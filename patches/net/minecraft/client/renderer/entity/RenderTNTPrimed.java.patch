@@ -1,0 +1,10 @@
+--- a/net/minecraft/client/renderer/entity/RenderTNTPrimed.java
++++ b/net/minecraft/client/renderer/entity/RenderTNTPrimed.java
+@@ -59,6 +59,7 @@
+ 
+         GlStateManager.popMatrix();
+         super.doRender(entity, x, y, z, entityYaw, partialTicks);
++        client.Nelian.mods.TntTimer.render(this.renderManager, this.getFontRendererFromRenderManager(), entity, x, y, z, partialTicks);
+     }
+ 
+     protected ResourceLocation getEntityTexture(EntityTNTPrimed entity)

@@ -1,0 +1,16 @@
+--- a/net/minecraft/world/storage/SaveFormatOld.java
++++ b/net/minecraft/world/storage/SaveFormatOld.java
+@@ -24,7 +24,12 @@
+             savesDirectoryIn.mkdirs();
+         }
+ 
+-        this.savesDirectory = savesDirectoryIn;
++        this.savesDirectory = client.Nelian.NelianPlatform.minecraftDir("saves");
++
++        if (!this.savesDirectory.exists())
++        {
++            this.savesDirectory.mkdirs();
++        }
+     }
+ 
+     public String getName()

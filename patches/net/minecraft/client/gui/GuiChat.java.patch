@@ -1,0 +1,93 @@
+--- a/net/minecraft/client/gui/GuiChat.java
++++ b/net/minecraft/client/gui/GuiChat.java
+@@ -1,8 +1,16 @@
+ package net.minecraft.client.gui;
+ 
++import client.Nelian.Nelianoptions;
++import client.Nelian.Render.RenderUtil;
++import client.Nelian.Render.animation.Animation;
++import client.Nelian.Render.animation.Easing;
++import client.Nelian.Render.shader.RenderEffect;
++import client.Nelian.Render.shader.ShaderRenderManager;
++import net.minecraft.client.renderer.GlStateManager;
+ import com.google.common.collect.Lists;
+ import java.io.IOException;
+ import java.util.List;
++
+ import net.minecraft.network.play.client.C14PacketTabComplete;
+ import net.minecraft.util.BlockPos;
+ import net.minecraft.util.ChatComponentText;
+@@ -26,6 +34,7 @@
+     private List<String> foundPlayerNames = Lists.<String>newArrayList();
+     protected GuiTextField inputField;
+     private String defaultInputFieldText = "";
++    private final Animation inputOpenAnimation = new Animation(Easing.LINEAR, 350L);
+ 
+     public GuiChat()
+     {
+@@ -40,7 +49,14 @@
+     {
+         Keyboard.enableRepeatEvents(true);
+         this.sentHistoryCursor = this.mc.ingameGUI.getChatGUI().getSentMessages().size();
+-        this.inputField = new GuiTextField(0, this.fontRendererObj, 4, this.height - 12, this.width - 4, 12);
++        boolean betterChat = Nelianoptions.betterChatEnabled;
++        int chatWidth = betterChat ? Math.min(this.width - 10, Nelianoptions.betterChatWidth) : this.width - 4;
++        int inputHeight = betterChat ? 18 : 12;
++        this.inputField = new GuiTextField(0, this.fontRendererObj, betterChat ? 5 : 4, this.height - (betterChat ? 21 : 12), chatWidth, inputHeight);
++        this.inputField.setTextYOffset(Nelianoptions.betterChatEnabled ? (inputHeight - this.fontRendererObj.FONT_HEIGHT) / 2 : 0);
++        this.inputField.setCentered(betterChat && Nelianoptions.betterChatInputCentered);
++        this.inputField.setTextColor(betterChat && Nelianoptions.betterChatLightTheme ? 0xFF26272B : 0xFFE0E0E0);
++        this.inputField.setTextShadow(!(betterChat && Nelianoptions.betterChatLightTheme));
+         this.inputField.setMaxStringLength(100);
+         this.inputField.setEnableBackgroundDrawing(false);
+         this.inputField.setFocused(true);
+@@ -259,8 +275,48 @@
+ 
+     public void drawScreen(int mouseX, int mouseY, float partialTicks)
+     {
+-        drawRect(2, this.height - 14, this.width - 2, this.height - 2, Integer.MIN_VALUE);
++        if (!Nelianoptions.betterChatEnabled)
++        {
++            drawRect(2, this.height - 14, this.width - 2, this.height - 2, 0x80000000);
++            this.inputField.setRenderAlpha(1.0F);
++            this.inputField.drawTextBox();
++            IChatComponent vanillaComponent = this.mc.ingameGUI.getChatGUI().getChatComponent(Mouse.getX(), Mouse.getY());
++            if (vanillaComponent != null && vanillaComponent.getChatStyle().getChatHoverEvent() != null)
++                this.handleComponentHover(vanillaComponent, mouseX, mouseY);
++            super.drawScreen(mouseX, mouseY, partialTicks);
++            return;
++        }
++        this.inputOpenAnimation.setDuration(Nelianoptions.betterChatFadeDuration);
++        this.inputOpenAnimation.animateTo(1.0F);
++        float openProgress = Nelianoptions.betterChatAnimation ? (float)this.inputOpenAnimation.getValue() : 1.0F;
++        int alpha = Math.min(110, Math.max(0, Math.round(110.0F * openProgress)));
++        int top = this.height - 22;
++        int chatWidth = Math.min(this.width - 10, Nelianoptions.betterChatWidth);
++        int panelHeight = this.height - top - 3;
++        int panelWidth = chatWidth + 8;
++        float scale = Nelianoptions.betterChatEnabled ? 0.90F + 0.10F * openProgress : 1.0F;
++        float centerX = 2.0F + panelWidth / 2.0F;
++        float centerY = top + panelHeight / 2.0F;
++        GlStateManager.pushMatrix();
++        GlStateManager.translate(centerX, centerY, 0.0F);
++        GlStateManager.scale(scale, scale, 1.0F);
++        GlStateManager.translate(-centerX, -centerY, 0.0F);
++        if (alpha > 0 && Nelianoptions.betterChatEnabled && Nelianoptions.betterChatBackgroundOpacity > 0)
++        {
++            final int panelAlpha = Math.round(Nelianoptions.betterChatBackgroundOpacity * openProgress);
++            final java.awt.Color panelColor = Nelianoptions.betterChatLightTheme
++                    ? new java.awt.Color(245, 247, 250, panelAlpha)
++                    : new java.awt.Color(0, 0, 0, panelAlpha);
++            final double radius = Nelianoptions.betterChatCornerRadius;
++            ShaderRenderManager effects = ShaderRenderManager.getInstance();
++            effects.queue(RenderEffect.BLUR, () -> RenderUtil.roundedRectangle(2, top, panelWidth, panelHeight, radius, new java.awt.Color(0, 0, 0, Math.round(255.0F * openProgress))));
++            effects.queue(RenderEffect.BLOOM, () -> RenderUtil.roundedRectangle(3, top + 1, panelWidth - 2, panelHeight - 2, radius, new java.awt.Color(0, 0, 0, Math.round(190.0F * openProgress))));
++            effects.queue(RenderEffect.REGULAR, () -> RenderUtil.roundedRectangle(2, top, panelWidth, panelHeight, radius, panelColor));
++            effects.flushOverlay();
++        }
++        this.inputField.setRenderAlpha(Nelianoptions.betterChatEnabled ? openProgress : 1.0F);
+         this.inputField.drawTextBox();
++        GlStateManager.popMatrix();
+         IChatComponent ichatcomponent = this.mc.ingameGUI.getChatGUI().getChatComponent(Mouse.getX(), Mouse.getY());
+ 
+         if (ichatcomponent != null && ichatcomponent.getChatStyle().getChatHoverEvent() != null)

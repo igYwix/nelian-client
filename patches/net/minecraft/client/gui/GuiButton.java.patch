@@ -1,0 +1,217 @@
+--- a/net/minecraft/client/gui/GuiButton.java
++++ b/net/minecraft/client/gui/GuiButton.java
+@@ -4,13 +4,14 @@
+ import net.minecraft.client.audio.PositionedSoundRecord;
+ import net.minecraft.client.audio.SoundHandler;
+ import net.minecraft.client.renderer.GlStateManager;
++import net.minecraft.client.resources.I18n;
+ import net.minecraft.util.ResourceLocation;
+ 
+ public class GuiButton extends Gui
+ {
+     protected static final ResourceLocation buttonTextures = new ResourceLocation("textures/gui/widgets.png");
+-    protected int width;
+-    protected int height;
++    public int width;
++    public int height;
+     public int xPosition;
+     public int yPosition;
+     public String displayString;
+@@ -18,7 +19,18 @@
+     public boolean enabled;
+     public boolean visible;
+     protected boolean hovered;
++    
++    // Modern button properties
++    private ButtonType buttonType = ButtonType.NEUTRAL;
++    private boolean isHovered = false;
++    private float hoverProgress = 0;
+ 
++    public enum ButtonType {
++        PRIMARY,    // Green - Accept/Confirm/Yes
++        DANGER,     // Red - Cancel/Delete/No/Quit
++        NEUTRAL     // Blue - Other buttons
++    }
++
+     public GuiButton(int buttonId, int x, int y, String buttonText)
+     {
+         this(buttonId, x, y, 200, 20, buttonText);
+@@ -36,8 +48,101 @@
+         this.width = widthIn;
+         this.height = heightIn;
+         this.displayString = buttonText;
++        this.buttonType = determineButtonType(buttonText);
+     }
+ 
++    private ButtonType determineButtonType(String translationKey)
++    {
++        String text = I18n.format(translationKey, new Object[0]);
++        String lowerText = text.toLowerCase();
++
++        if (lowerText.equals(I18n.format("gui.yes", new Object[0]).toLowerCase()) ||
++            lowerText.equals(I18n.format("gui.done", new Object[0]).toLowerCase()) ||
++            lowerText.equals(I18n.format("gui.accept", new Object[0]).toLowerCase()) ||
++            lowerText.equals(I18n.format("menu.playdemo", new Object[0]).toLowerCase()) ||
++            lowerText.equals(I18n.format("selectWorld.select", new Object[0]).toLowerCase()) ||
++            lowerText.equals(I18n.format("selectWorld.create", new Object[0]).toLowerCase()) ||
++            lowerText.equals(I18n.format("selectServer.select", new Object[0]).toLowerCase()) ||
++            lowerText.equals(I18n.format("selectServer.direct", new Object[0]).toLowerCase()) ||
++            lowerText.equals(I18n.format("selectServer.add", new Object[0]).toLowerCase()) ||
++            lowerText.equals(I18n.format("selectServer.refresh", new Object[0]).toLowerCase()) ||
++            lowerText.equals(I18n.format("lanServer.start", new Object[0]).toLowerCase()) ||
++            lowerText.equals(I18n.format("multiplayer.connect", new Object[0]).toLowerCase()) ||
++            lowerText.equals(I18n.format("controls.reset", new Object[0]).toLowerCase()) ||
++            lowerText.equals(I18n.format("controls.resetAll", new Object[0]).toLowerCase()))
++        {
++            return ButtonType.PRIMARY;
++        }
++
++        if (lowerText.equals(I18n.format("gui.cancel", new Object[0]).toLowerCase()) ||
++            lowerText.equals(I18n.format("gui.no", new Object[0]).toLowerCase()) ||
++            lowerText.equals(I18n.format("gui.back", new Object[0]).toLowerCase()) ||
++            lowerText.equals(I18n.format("gui.toTitle", new Object[0]).toLowerCase()) ||
++            lowerText.equals(I18n.format("menu.quit", new Object[0]).toLowerCase()) ||
++            lowerText.equals(I18n.format("menu.disconnect", new Object[0]).toLowerCase()) ||
++            lowerText.equals(I18n.format("selectWorld.delete", new Object[0]).toLowerCase()) ||
++            lowerText.equals(I18n.format("selectWorld.deleteButton", new Object[0]).toLowerCase()) ||
++            lowerText.equals(I18n.format("selectServer.delete", new Object[0]).toLowerCase()) ||
++            lowerText.equals(I18n.format("selectServer.deleteButton", new Object[0]).toLowerCase()) ||
++            lowerText.equals(I18n.format("multiplayer.stopSleeping", new Object[0]).toLowerCase()))
++        {
++            return ButtonType.DANGER;
++        }
++
++        return ButtonType.NEUTRAL;
++    }
++    
++
++    public void setPrimaryMode(boolean primary)
++    {
++        if (primary)
++        {
++            this.buttonType = ButtonType.PRIMARY;
++        }
++    }
++
++    public void setDangerMode(boolean danger)
++    {
++        if (danger)
++        {
++            this.buttonType = ButtonType.DANGER;
++        }
++    }
++
++    public void setButtonType(ButtonType type)
++    {
++        this.buttonType = type;
++    }
++
++    public ButtonType getButtonType()
++    {
++        return this.buttonType;
++    }
++
++    public void setHovered(boolean hovered)
++    {
++        if (hovered != this.isHovered)
++        {
++            this.isHovered = hovered;
++        }
++        
++        if (hovered && hoverProgress < 1.0f)
++        {
++            hoverProgress += 0.1f;
++            if (hoverProgress > 1.0f) hoverProgress = 1.0f;
++        }
++        else if (!hovered && hoverProgress > 0.0f)
++        {
++            hoverProgress -= 0.1f;
++            if (hoverProgress < 0.0f) hoverProgress = 0.0f;
++        }
++    }
++
++    public float getHoverProgress()
++    {
++        return hoverProgress;
++    }
++
+     protected int getHoverState(boolean mouseOver)
+     {
+         int i = 1;
+@@ -58,30 +163,28 @@
+     {
+         if (this.visible)
+         {
+-            FontRenderer fontrenderer = mc.fontRendererObj;
+-            mc.getTextureManager().bindTexture(buttonTextures);
+-            GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
+-            this.hovered = mouseX >= this.xPosition && mouseY >= this.yPosition && mouseX < this.xPosition + this.width && mouseY < this.yPosition + this.height;
+-            int i = this.getHoverState(this.hovered);
+-            GlStateManager.enableBlend();
+-            GlStateManager.tryBlendFuncSeparate(770, 771, 1, 0);
+-            GlStateManager.blendFunc(770, 771);
+-            this.drawTexturedModalRect(this.xPosition, this.yPosition, 0, 46 + i * 20, this.width / 2, this.height);
+-            this.drawTexturedModalRect(this.xPosition + this.width / 2, this.yPosition, 200 - this.width / 2, 46 + i * 20, this.width / 2, this.height);
++            this.hovered = mouseX >= this.xPosition && mouseY >= this.yPosition &&
++                           mouseX < this.xPosition + this.width &&
++                           mouseY < this.yPosition + this.height;
++            this.setHovered(this.hovered && this.enabled);
++            drawModernButton(mc);
++            // sliders draw their track/knob here (vanilla behaviour)
+             this.mouseDragged(mc, mouseX, mouseY);
+-            int j = 14737632;
++        }
++    }
+ 
+-            if (!this.enabled)
+-            {
+-                j = 10526880;
+-            }
+-            else if (this.hovered)
+-            {
+-                j = 16777120;
+-            }
+-
+-            this.drawCenteredString(fontrenderer, this.displayString, this.xPosition + this.width / 2, this.yPosition + (this.height - 8) / 2, j);
++    /** Button face in the shared menu style ({@link client.Nelian.gui.MenuStyle}). */
++    protected void drawModernButton(Minecraft mc)
++    {
++        client.Nelian.gui.MenuStyle.Kind kind;
++        switch (this.buttonType)
++        {
++            case PRIMARY: kind = client.Nelian.gui.MenuStyle.Kind.PRIMARY; break;
++            case DANGER: kind = client.Nelian.gui.MenuStyle.Kind.DANGER; break;
++            default: kind = client.Nelian.gui.MenuStyle.Kind.NEUTRAL; break;
+         }
++        client.Nelian.gui.MenuStyle.button(this.xPosition, this.yPosition, this.width, this.height,
++                this.displayString, kind, this.enabled, this.hoverProgress);
+     }
+ 
+     protected void mouseDragged(Minecraft mc, int mouseX, int mouseY)
+@@ -94,7 +197,10 @@
+ 
+     public boolean mousePressed(Minecraft mc, int mouseX, int mouseY)
+     {
+-        return this.enabled && this.visible && mouseX >= this.xPosition && mouseY >= this.yPosition && mouseX < this.xPosition + this.width && mouseY < this.yPosition + this.height;
++        return this.enabled && this.visible && 
++               mouseX >= this.xPosition && mouseY >= this.yPosition && 
++               mouseX < this.xPosition + this.width && 
++               mouseY < this.yPosition + this.height;
+     }
+ 
+     public boolean isMouseOver()
+@@ -108,7 +214,8 @@
+ 
+     public void playPressSound(SoundHandler soundHandlerIn)
+     {
+-        soundHandlerIn.playSound(PositionedSoundRecord.create(new ResourceLocation("gui.button.press"), 1.0F));
++        soundHandlerIn.playSound(PositionedSoundRecord.create(
++            new ResourceLocation("gui.button.press"), 1.0F));
+     }
+ 
+     public int getButtonWidth()
+@@ -121,4 +228,3 @@
+         this.width = width;
+     }
+ }
+-

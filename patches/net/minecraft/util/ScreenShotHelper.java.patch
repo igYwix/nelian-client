@@ -1,0 +1,172 @@
+--- a/net/minecraft/util/ScreenShotHelper.java
++++ b/net/minecraft/util/ScreenShotHelper.java
+@@ -6,6 +6,10 @@
+ import java.text.DateFormat;
+ import java.text.SimpleDateFormat;
+ import java.util.Date;
++import java.util.concurrent.ExecutorService;
++import java.util.concurrent.Executors;
++import java.util.concurrent.ThreadFactory;
++import java.util.function.Consumer;
+ import javax.imageio.ImageIO;
+ import net.minecraft.client.Minecraft;
+ import net.minecraft.client.gui.ScaledResolution;
+@@ -140,6 +144,158 @@
+         }
+     }
+ 
++    /** One worker so screenshots are written in order and timestamped names never collide. */
++    private static final ExecutorService WRITER = Executors.newSingleThreadExecutor(new ThreadFactory()
++    {
++        public Thread newThread(Runnable task)
++        {
++            Thread thread = new Thread(task, "Nelian Screenshot Writer");
++            thread.setDaemon(true);
++            thread.setPriority(Thread.NORM_PRIORITY - 1);
++            return thread;
++        }
++    });
++
++    /**
++     * Nelian: only the GPU read-back runs on the render thread. Building the image and PNG
++     * encoding (the slow part, often 200+ ms at 1080p) run on a worker; {@code onDone} is
++     * called back on the render thread with the chat message.
++     */
++    public static void saveScreenshotAsync(final File gameDirectory, int width, int height, Framebuffer buffer,
++            final Consumer<IChatComponent> onDone)
++    {
++        final Minecraft minecraft = Minecraft.getMinecraft();
++
++        try
++        {
++            int i = Config.getGameSettings().guiScale;
++            ScaledResolution scaledresolution = new ScaledResolution(minecraft);
++            int j = scaledresolution.getScaleFactor();
++            int k = Config.getScreenshotSize();
++            boolean flag = OpenGlHelper.isFramebufferEnabled() && k > 1;
++            boolean fbo = OpenGlHelper.isFramebufferEnabled();
++            final int originalWidth = width;
++            final int originalHeight = height;
++
++            if (flag)
++            {
++                Config.getGameSettings().guiScale = j * k;
++                resize(width * k, height * k);
++                GlStateManager.pushMatrix();
++                GlStateManager.clear(16640);
++                minecraft.getFramebuffer().bindFramebuffer(true);
++                minecraft.entityRenderer.updateCameraAndRender(Config.renderPartialTicks, System.nanoTime());
++            }
++
++            if (fbo)
++            {
++                width = buffer.framebufferTextureWidth;
++                height = buffer.framebufferTextureHeight;
++            }
++
++            final int texWidth = width;
++            final int texHeight = height;
++            final int imageWidth = fbo ? buffer.framebufferWidth : width;
++            final int imageHeight = fbo ? buffer.framebufferHeight : height;
++            int l = width * height;
++            IntBuffer pixels = BufferUtils.createIntBuffer(l);
++
++            GL11.glPixelStorei(GL11.GL_PACK_ALIGNMENT, 1);
++            GL11.glPixelStorei(GL11.GL_UNPACK_ALIGNMENT, 1);
++
++            if (fbo)
++            {
++                GlStateManager.bindTexture(buffer.framebufferTexture);
++                GL11.glGetTexImage(GL11.GL_TEXTURE_2D, 0, GL12.GL_BGRA, GL12.GL_UNSIGNED_INT_8_8_8_8_REV, pixels);
++            }
++            else
++            {
++                GL11.glReadPixels(0, 0, width, height, GL12.GL_BGRA, GL12.GL_UNSIGNED_INT_8_8_8_8_REV, pixels);
++            }
++
++            final int[] values = new int[l];
++            pixels.get(values);
++
++            if (flag)
++            {
++                minecraft.getFramebuffer().unbindFramebuffer();
++                GlStateManager.popMatrix();
++                Config.getGameSettings().guiScale = i;
++                resize(originalWidth, originalHeight);
++            }
++
++            WRITER.execute(new Runnable()
++            {
++                public void run()
++                {
++                    final Saved saved = new Saved();
++                    final IChatComponent result = encodeAndWrite(gameDirectory, values, texWidth, texHeight,
++                            imageWidth, imageHeight, saved);
++                    minecraft.addScheduledTask(new Runnable()
++                    {
++                        public void run()
++                        {
++                            onDone.accept(client.Nelian.mods.ScreenshotMod.onSaved(result, saved.file, saved.preview));
++                        }
++                    });
++                }
++            });
++        }
++        catch (Exception exception)
++        {
++            logger.warn((String)"Couldn\'t save screenshot", (Throwable)exception);
++            onDone.accept(new ChatComponentTranslation("screenshot.failure", new Object[] {exception.getMessage()}));
++        }
++    }
++
++    /** Nelian: what the worker produced, for the Screenshot mod (file is null when saving failed). */
++    private static final class Saved
++    {
++        File file;
++        BufferedImage preview;
++    }
++
++    private static IChatComponent encodeAndWrite(File gameDirectory, int[] values, int texWidth, int texHeight,
++            int imageWidth, int imageHeight, Saved saved)
++    {
++        try
++        {
++            TextureUtil.processPixelValues(values, texWidth, texHeight);
++            BufferedImage bufferedimage = new BufferedImage(imageWidth, imageHeight, 1);
++            int top = texHeight - imageHeight;
++
++            for (int y = 0; y < imageHeight; ++y)
++            {
++                bufferedimage.setRGB(0, y, imageWidth, 1, values, (y + top) * texWidth, texWidth);
++            }
++
++            File file1 = new File(gameDirectory, "screenshots");
++            file1.mkdir();
++            File file2 = getTimestampedPNGFileForDirectory(file1).getCanonicalFile();
++            ImageIO.write(bufferedimage, "png", (File)file2);
++            saved.file = file2;
++
++            try
++            {
++                saved.preview = client.Nelian.mods.ScreenshotMod.makePreview(bufferedimage);
++            }
++            catch (Throwable throwable)
++            {
++                logger.warn("Couldn't make the screenshot preview", throwable);
++            }
++
++            IChatComponent ichatcomponent = new ChatComponentText(file2.getName());
++            ichatcomponent.getChatStyle().setChatClickEvent(new ClickEvent(ClickEvent.Action.OPEN_FILE, file2.getAbsolutePath()));
++            ichatcomponent.getChatStyle().setUnderlined(Boolean.valueOf(true));
++            return new ChatComponentTranslation("screenshot.success", new Object[] {ichatcomponent});
++        }
++        catch (Exception exception)
++        {
++            logger.warn((String)"Couldn\'t save screenshot", (Throwable)exception);
++            return new ChatComponentTranslation("screenshot.failure", new Object[] {exception.getMessage()});
++        }
++    }
++
+     private static File getTimestampedPNGFileForDirectory(File gameDirectory)
+     {
+         String s = dateFormat.format(new Date()).toString();

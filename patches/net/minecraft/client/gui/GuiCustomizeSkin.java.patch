@@ -1,0 +1,133 @@
+--- a/net/minecraft/client/gui/GuiCustomizeSkin.java
++++ b/net/minecraft/client/gui/GuiCustomizeSkin.java
+@@ -1,97 +1,65 @@
+ package net.minecraft.client.gui;
+ 
+-import java.io.IOException;
++import client.Nelian.gui.NelianSettingsScreen;
++import net.minecraft.client.Minecraft;
+ import net.minecraft.client.resources.I18n;
+ import net.minecraft.entity.player.EnumPlayerModelParts;
+-import net.optifine.gui.GuiButtonOF;
+ import net.optifine.gui.GuiScreenCapeOF;
+ 
+-public class GuiCustomizeSkin extends GuiScreen
++public class GuiCustomizeSkin extends NelianSettingsScreen
+ {
+-    private final GuiScreen parentScreen;
+-    private String title;
+-
+-    public GuiCustomizeSkin(GuiScreen parentScreenIn)
++    public GuiCustomizeSkin(GuiScreen parent)
+     {
+-        this.parentScreen = parentScreenIn;
++        super(parent, Minecraft.getMinecraft().gameSettings);
+     }
+ 
+-    public void initGui()
++    @Override
++    protected void build()
+     {
+-        int i = 0;
+         this.title = I18n.format("options.skinCustomisation.title", new Object[0]);
++        this.subtitle = "Skin";
+ 
+-        for (EnumPlayerModelParts enumplayermodelparts : EnumPlayerModelParts.values())
++        this.addSection("Parts");
++        for (EnumPlayerModelParts part : EnumPlayerModelParts.values())
+         {
+-            this.buttonList.add(new GuiCustomizeSkin.ButtonPart(enumplayermodelparts.getPartId(), this.width / 2 - 155 + i % 2 * 160, this.height / 6 + 24 * (i >> 1), 150, 20, enumplayermodelparts));
+-            ++i;
++            this.addButton(part.getPartId(), this.buildLabel(part));
+         }
+ 
+-        if (i % 2 == 1)
+-        {
+-            ++i;
+-        }
+-
+-        this.buttonList.add(new GuiButtonOF(210, this.width / 2 - 100, this.height / 6 + 24 * (i >> 1), I18n.format("of.options.skinCustomisation.ofCape", new Object[0])));
+-        i = i + 2;
+-        this.buttonList.add(new GuiButton(200, this.width / 2 - 100, this.height / 6 + 24 * (i >> 1), I18n.format("gui.done", new Object[0])));
++        this.addSection("Actions");
++        this.addButton(210, I18n.format("of.options.skinCustomisation.ofCape", new Object[0]));
+     }
+ 
+-    protected void actionPerformed(GuiButton button) throws IOException
++    @Override
++    protected void onButtonClicked(GuiButton button)
+     {
+-        if (button.enabled)
++        if (button.id == 210)
+         {
+-            if (button.id == 210)
+-            {
+-                this.mc.displayGuiScreen(new GuiScreenCapeOF(this));
+-            }
++            this.mc.displayGuiScreen(new GuiScreenCapeOF(this));
++            return;
++        }
+ 
+-            if (button.id == 200)
++        for (EnumPlayerModelParts part : EnumPlayerModelParts.values())
++        {
++            if (part.getPartId() == button.id)
+             {
+-                this.mc.gameSettings.saveOptions();
+-                this.mc.displayGuiScreen(this.parentScreen);
++                this.mc.gameSettings.switchModelPartEnabled(part);
++                button.displayString = this.buildLabel(part);
++                return;
+             }
+-            else if (button instanceof GuiCustomizeSkin.ButtonPart)
+-            {
+-                EnumPlayerModelParts enumplayermodelparts = ((GuiCustomizeSkin.ButtonPart)button).playerModelParts;
+-                this.mc.gameSettings.switchModelPartEnabled(enumplayermodelparts);
+-                button.displayString = this.func_175358_a(enumplayermodelparts);
+-            }
+         }
+     }
+ 
+-    public void drawScreen(int mouseX, int mouseY, float partialTicks)
++    @Override
++    protected boolean searchEnabled()
+     {
+-        this.drawDefaultBackground();
+-        this.drawCenteredString(this.fontRendererObj, this.title, this.width / 2, 20, 16777215);
+-        super.drawScreen(mouseX, mouseY, partialTicks);
++        return false;
+     }
+ 
+-    private String func_175358_a(EnumPlayerModelParts playerModelParts)
++    private String buildLabel(EnumPlayerModelParts part)
+     {
+-        String s;
+-
+-        if (this.mc.gameSettings.getModelParts().contains(playerModelParts))
+-        {
+-            s = I18n.format("options.on", new Object[0]);
+-        }
+-        else
+-        {
+-            s = I18n.format("options.off", new Object[0]);
+-        }
+-
+-        return playerModelParts.func_179326_d().getFormattedText() + ": " + s;
++        String state = this.mc.gameSettings.getModelParts().contains(part)
++            ? I18n.format("options.on", new Object[0])
++            : I18n.format("options.off", new Object[0]);
++        return part.func_179326_d().getFormattedText() + ": " + state;
+     }
+-
+-    class ButtonPart extends GuiButton
+-    {
+-        private final EnumPlayerModelParts playerModelParts;
+-
+-        private ButtonPart(int p_i45514_2_, int p_i45514_3_, int p_i45514_4_, int p_i45514_5_, int p_i45514_6_, EnumPlayerModelParts playerModelParts)
+-        {
+-            super(p_i45514_2_, p_i45514_3_, p_i45514_4_, p_i45514_5_, p_i45514_6_, GuiCustomizeSkin.this.func_175358_a(playerModelParts));
+-            this.playerModelParts = playerModelParts;
+-        }
+-    }
+ }
+-

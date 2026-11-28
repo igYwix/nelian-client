@@ -1,0 +1,86 @@
+--- a/net/optifine/CustomSky.java
++++ b/net/optifine/CustomSky.java
+@@ -30,12 +30,72 @@
+ 
+         if (Config.isCustomSky())
+         {
+-            worldSkyLayers = readCustomSkies();
++            try
++            {
++                worldSkyLayers = readCustomSkies();
++            }
++            finally
++            {
++                client.Nelian.loading.ImagePrefetch.clear();
++            }
+         }
+     }
+ 
++    /**
++     * Nelian: finds the sky layer images first and decodes them on worker threads (big PNGs, the
++     * slowest part of a resource reload with a sky pack); the loop below then only uploads them.
++     */
++    private static void prefetchSkyImages()
++    {
++        java.util.List<ResourceLocation> images = new ArrayList();
++        String s = "mcpatcher/sky/world";
++
++        for (int j = 0; j < 10; ++j)
++        {
++            String s1 = s + j + "/sky";
++
++            for (int k = 1; k < 1000; ++k)
++            {
++                try
++                {
++                    InputStream inputstream = Config.getResourceStream(new ResourceLocation(s1 + k + ".properties"));
++
++                    if (inputstream == null)
++                    {
++                        break;
++                    }
++
++                    Properties properties = new PropertiesOrdered();
++                    properties.load(inputstream);
++                    inputstream.close();
++                    CustomSkyLayer customskylayer = new CustomSkyLayer(properties, s1 + k + ".png");
++
++                    if (customskylayer.source != null)
++                    {
++                        // same path resolution as CustomSkyLayer.isValid
++                        ResourceLocation image = new ResourceLocation(TextureUtils.fixResourcePath(customskylayer.source, TextureUtils.getBasePath(s1 + k + ".properties")));
++
++                        if (Config.getTextureManager().getTexture(image) == null)
++                        {
++                            images.add(image);
++                        }
++                    }
++                }
++                catch (Exception e)
++                {
++                    break;
++                }
++            }
++        }
++
++        client.Nelian.loading.SplashPump.tick();
++        client.Nelian.loading.ImagePrefetch.prefetch(Config.getResourceManager(), images);
++        client.Nelian.loading.SplashPump.tick();
++    }
++
+     private static CustomSkyLayer[][] readCustomSkies()
+     {
++        prefetchSkyImages();
+         CustomSkyLayer[][] acustomskylayer = new CustomSkyLayer[10][0];
+         String s = "mcpatcher/sky/world";
+         int i = -1;
+@@ -69,7 +129,9 @@
+                     if (customskylayer.isValid(s2))
+                     {
+                         ResourceLocation resourcelocation1 = new ResourceLocation(customskylayer.source);
++                        client.Nelian.loading.SplashPump.tick();
+                         ITextureObject itextureobject = TextureUtils.getTexture(resourcelocation1);
++                        client.Nelian.loading.SplashPump.tick();
+ 
+                         if (itextureobject == null)
+                         {

@@ -1,0 +1,182 @@
+--- a/net/minecraft/client/gui/GuiSlot.java
++++ b/net/minecraft/client/gui/GuiSlot.java
+@@ -182,33 +182,20 @@
+             int k = this.left + this.width / 2 - this.getListWidth() / 2 + 2;
+             int l = this.top + 4 - (int)this.amountScrolled;
+ 
++            // clip rows to the list area (replaces the opaque dirt/black bars above and below)
++            ScaledResolution sr = new ScaledResolution(this.mc);
++            int sf = sr.getScaleFactor();
++            org.lwjgl.opengl.GL11.glEnable(org.lwjgl.opengl.GL11.GL_SCISSOR_TEST);
++            org.lwjgl.opengl.GL11.glScissor(0, this.mc.displayHeight - this.bottom * sf, this.mc.displayWidth, Math.max(0, (this.bottom - this.top) * sf));
++
+             if (this.hasListHeader)
+             {
+                 this.drawListHeader(k, l, tessellator);
+             }
+ 
+             this.drawSelectionBox(k, l, mouseXIn, mouseYIn);
++            org.lwjgl.opengl.GL11.glDisable(org.lwjgl.opengl.GL11.GL_SCISSOR_TEST);
+             GlStateManager.disableDepth();
+-            int i1 = 4;
+-            this.overlayBackground(0, this.top, 255, 255);
+-            this.overlayBackground(this.bottom, this.height, 255, 255);
+-            GlStateManager.enableBlend();
+-            GlStateManager.tryBlendFuncSeparate(770, 771, 0, 1);
+-            GlStateManager.disableAlpha();
+-            GlStateManager.shadeModel(7425);
+-            GlStateManager.disableTexture2D();
+-            worldrenderer.begin(7, DefaultVertexFormats.POSITION_TEX_COLOR);
+-            worldrenderer.pos((double)this.left, (double)(this.top + i1), 0.0D).tex(0.0D, 1.0D).color(0, 0, 0, 0).endVertex();
+-            worldrenderer.pos((double)this.right, (double)(this.top + i1), 0.0D).tex(1.0D, 1.0D).color(0, 0, 0, 0).endVertex();
+-            worldrenderer.pos((double)this.right, (double)this.top, 0.0D).tex(1.0D, 0.0D).color(0, 0, 0, 255).endVertex();
+-            worldrenderer.pos((double)this.left, (double)this.top, 0.0D).tex(0.0D, 0.0D).color(0, 0, 0, 255).endVertex();
+-            tessellator.draw();
+-            worldrenderer.begin(7, DefaultVertexFormats.POSITION_TEX_COLOR);
+-            worldrenderer.pos((double)this.left, (double)this.bottom, 0.0D).tex(0.0D, 1.0D).color(0, 0, 0, 255).endVertex();
+-            worldrenderer.pos((double)this.right, (double)this.bottom, 0.0D).tex(1.0D, 1.0D).color(0, 0, 0, 255).endVertex();
+-            worldrenderer.pos((double)this.right, (double)(this.bottom - i1), 0.0D).tex(1.0D, 0.0D).color(0, 0, 0, 0).endVertex();
+-            worldrenderer.pos((double)this.left, (double)(this.bottom - i1), 0.0D).tex(0.0D, 0.0D).color(0, 0, 0, 0).endVertex();
+-            tessellator.draw();
+             int j1 = this.func_148135_f();
+ 
+             if (j1 > 0)
+@@ -222,26 +209,10 @@
+                     l1 = this.top;
+                 }
+ 
+-                worldrenderer.begin(7, DefaultVertexFormats.POSITION_TEX_COLOR);
+-                worldrenderer.pos((double)i, (double)this.bottom, 0.0D).tex(0.0D, 1.0D).color(0, 0, 0, 255).endVertex();
+-                worldrenderer.pos((double)j, (double)this.bottom, 0.0D).tex(1.0D, 1.0D).color(0, 0, 0, 255).endVertex();
+-                worldrenderer.pos((double)j, (double)this.top, 0.0D).tex(1.0D, 0.0D).color(0, 0, 0, 255).endVertex();
+-                worldrenderer.pos((double)i, (double)this.top, 0.0D).tex(0.0D, 0.0D).color(0, 0, 0, 255).endVertex();
+-                tessellator.draw();
+-                worldrenderer.begin(7, DefaultVertexFormats.POSITION_TEX_COLOR);
+-                worldrenderer.pos((double)i, (double)(l1 + k1), 0.0D).tex(0.0D, 1.0D).color(128, 128, 128, 255).endVertex();
+-                worldrenderer.pos((double)j, (double)(l1 + k1), 0.0D).tex(1.0D, 1.0D).color(128, 128, 128, 255).endVertex();
+-                worldrenderer.pos((double)j, (double)l1, 0.0D).tex(1.0D, 0.0D).color(128, 128, 128, 255).endVertex();
+-                worldrenderer.pos((double)i, (double)l1, 0.0D).tex(0.0D, 0.0D).color(128, 128, 128, 255).endVertex();
+-                tessellator.draw();
+-                worldrenderer.begin(7, DefaultVertexFormats.POSITION_TEX_COLOR);
+-                worldrenderer.pos((double)i, (double)(l1 + k1 - 1), 0.0D).tex(0.0D, 1.0D).color(192, 192, 192, 255).endVertex();
+-                worldrenderer.pos((double)(j - 1), (double)(l1 + k1 - 1), 0.0D).tex(1.0D, 1.0D).color(192, 192, 192, 255).endVertex();
+-                worldrenderer.pos((double)(j - 1), (double)l1, 0.0D).tex(1.0D, 0.0D).color(192, 192, 192, 255).endVertex();
+-                worldrenderer.pos((double)i, (double)l1, 0.0D).tex(0.0D, 0.0D).color(192, 192, 192, 255).endVertex();
+-                tessellator.draw();
++                client.Nelian.gui.MenuStyle.scrollbar(i + 1, this.top, this.bottom, l1, k1);
+             }
+ 
++            GlStateManager.disableTexture2D();
+             this.func_148142_b(mouseXIn, mouseYIn);
+             GlStateManager.enableTexture2D();
+             GlStateManager.shadeModel(7424);
+@@ -401,19 +372,7 @@
+             {
+                 int i1 = this.left + (this.width / 2 - this.getListWidth() / 2);
+                 int j1 = this.left + this.width / 2 + this.getListWidth() / 2;
+-                GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
+-                GlStateManager.disableTexture2D();
+-                worldrenderer.begin(7, DefaultVertexFormats.POSITION_TEX_COLOR);
+-                worldrenderer.pos((double)i1, (double)(k + l + 2), 0.0D).tex(0.0D, 1.0D).color(128, 128, 128, 255).endVertex();
+-                worldrenderer.pos((double)j1, (double)(k + l + 2), 0.0D).tex(1.0D, 1.0D).color(128, 128, 128, 255).endVertex();
+-                worldrenderer.pos((double)j1, (double)(k - 2), 0.0D).tex(1.0D, 0.0D).color(128, 128, 128, 255).endVertex();
+-                worldrenderer.pos((double)i1, (double)(k - 2), 0.0D).tex(0.0D, 0.0D).color(128, 128, 128, 255).endVertex();
+-                worldrenderer.pos((double)(i1 + 1), (double)(k + l + 1), 0.0D).tex(0.0D, 1.0D).color(0, 0, 0, 255).endVertex();
+-                worldrenderer.pos((double)(j1 - 1), (double)(k + l + 1), 0.0D).tex(1.0D, 1.0D).color(0, 0, 0, 255).endVertex();
+-                worldrenderer.pos((double)(j1 - 1), (double)(k - 1), 0.0D).tex(1.0D, 0.0D).color(0, 0, 0, 255).endVertex();
+-                worldrenderer.pos((double)(i1 + 1), (double)(k - 1), 0.0D).tex(0.0D, 0.0D).color(0, 0, 0, 255).endVertex();
+-                tessellator.draw();
+-                GlStateManager.enableTexture2D();
++                client.Nelian.gui.MenuStyle.selection(i1, k - 2, j1 - i1, l + 4);
+             }
+ 
+             if (!(this instanceof GuiResourcePackList) || k >= this.top - this.slotHeight && k <= this.bottom)
+@@ -430,19 +389,61 @@
+ 
+     protected void overlayBackground(int startY, int endY, int startAlpha, int endAlpha)
+     {
++    	
++        	Tessellator tessellator = Tessellator.getInstance();
++            WorldRenderer worldrenderer = tessellator.getWorldRenderer();
++
++            GlStateManager.disableTexture2D();
++            GlStateManager.enableBlend();
++            GlStateManager.tryBlendFuncSeparate(770, 771, 0, 1);
++
++            worldrenderer.begin(7, DefaultVertexFormats.POSITION_COLOR);
++
++            worldrenderer.pos(this.left, endY, 0.0D).color(0, 0, 0, endAlpha).endVertex();
++            worldrenderer.pos(this.right, endY, 0.0D).color(0, 0, 0, endAlpha).endVertex();
++            worldrenderer.pos(this.right, startY, 0.0D).color(0, 0, 0, startAlpha).endVertex();
++            worldrenderer.pos(this.left, startY, 0.0D).color(0, 0, 0, startAlpha).endVertex();
++
++            tessellator.draw();
++
++            GlStateManager.enableTexture2D();
++            GlStateManager.disableBlend();
++        }
++    	
++       
++    
++
++    protected float zLevel = 0.0F;  
++    protected void drawGradientRect(int left, int top, int right, int bottom, int startColor, int endColor)
++    {
++        float f = (float)(startColor >> 24 & 255) / 255.0F;
++        float f1 = (float)(startColor >> 16 & 255) / 255.0F;
++        float f2 = (float)(startColor >> 8 & 255) / 255.0F;
++        float f3 = (float)(startColor & 255) / 255.0F;
++        float f4 = (float)(endColor >> 24 & 255) / 255.0F;
++        float f5 = (float)(endColor >> 16 & 255) / 255.0F;
++        float f6 = (float)(endColor >> 8 & 255) / 255.0F;
++        float f7 = (float)(endColor & 255) / 255.0F;
++        GlStateManager.disableTexture2D();
++        GlStateManager.enableBlend();
++        GlStateManager.disableAlpha();
++        GlStateManager.tryBlendFuncSeparate(770, 771, 1, 0);
++        GlStateManager.shadeModel(7425);
+         Tessellator tessellator = Tessellator.getInstance();
+         WorldRenderer worldrenderer = tessellator.getWorldRenderer();
+-        this.mc.getTextureManager().bindTexture(Gui.optionsBackground);
+-        GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
+-        float f = 32.0F;
+-        worldrenderer.begin(7, DefaultVertexFormats.POSITION_TEX_COLOR);
+-        worldrenderer.pos((double)this.left, (double)endY, 0.0D).tex(0.0D, (double)((float)endY / 32.0F)).color(64, 64, 64, endAlpha).endVertex();
+-        worldrenderer.pos((double)(this.left + this.width), (double)endY, 0.0D).tex((double)((float)this.width / 32.0F), (double)((float)endY / 32.0F)).color(64, 64, 64, endAlpha).endVertex();
+-        worldrenderer.pos((double)(this.left + this.width), (double)startY, 0.0D).tex((double)((float)this.width / 32.0F), (double)((float)startY / 32.0F)).color(64, 64, 64, startAlpha).endVertex();
+-        worldrenderer.pos((double)this.left, (double)startY, 0.0D).tex(0.0D, (double)((float)startY / 32.0F)).color(64, 64, 64, startAlpha).endVertex();
++        worldrenderer.begin(7, DefaultVertexFormats.POSITION_COLOR);
++        worldrenderer.pos((double)right, (double)top, (double)this.zLevel).color(f1, f2, f3, f).endVertex();
++        worldrenderer.pos((double)left, (double)top, (double)this.zLevel).color(f1, f2, f3, f).endVertex();
++        worldrenderer.pos((double)left, (double)bottom, (double)this.zLevel).color(f5, f6, f7, f4).endVertex();
++        worldrenderer.pos((double)right, (double)bottom, (double)this.zLevel).color(f5, f6, f7, f4).endVertex();
+         tessellator.draw();
++        GlStateManager.shadeModel(7424);
++        GlStateManager.disableBlend();
++        GlStateManager.enableAlpha();
++        GlStateManager.enableTexture2D();
+     }
+-
++    
++    
+     public void setSlotXBoundsFromLeft(int leftIn)
+     {
+         this.left = leftIn;
+@@ -456,16 +457,7 @@
+ 
+     protected void drawContainerBackground(Tessellator p_drawContainerBackground_1_)
+     {
+-        WorldRenderer worldrenderer = p_drawContainerBackground_1_.getWorldRenderer();
+-        this.mc.getTextureManager().bindTexture(Gui.optionsBackground);
+-        GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
+-        float f = 32.0F;
+-        worldrenderer.begin(7, DefaultVertexFormats.POSITION_TEX_COLOR);
+-        worldrenderer.pos((double)this.left, (double)this.bottom, 0.0D).tex((double)((float)this.left / f), (double)((float)(this.bottom + (int)this.amountScrolled) / f)).color(32, 32, 32, 255).endVertex();
+-        worldrenderer.pos((double)this.right, (double)this.bottom, 0.0D).tex((double)((float)this.right / f), (double)((float)(this.bottom + (int)this.amountScrolled) / f)).color(32, 32, 32, 255).endVertex();
+-        worldrenderer.pos((double)this.right, (double)this.top, 0.0D).tex((double)((float)this.right / f), (double)((float)(this.top + (int)this.amountScrolled) / f)).color(32, 32, 32, 255).endVertex();
+-        worldrenderer.pos((double)this.left, (double)this.top, 0.0D).tex((double)((float)this.left / f), (double)((float)(this.top + (int)this.amountScrolled) / f)).color(32, 32, 32, 255).endVertex();
+-        p_drawContainerBackground_1_.draw();
++        
+     }
+ }
+ 

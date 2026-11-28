@@ -1,0 +1,186 @@
+--- a/net/minecraft/client/network/NetHandlerPlayClient.java
++++ b/net/minecraft/client/network/NetHandlerPlayClient.java
+@@ -4,9 +4,12 @@
+ import com.google.common.util.concurrent.FutureCallback;
+ import com.google.common.util.concurrent.Futures;
+ import com.mojang.authlib.GameProfile;
++
++import client.Nelian.gui.GuiMainMenu;
+ import io.netty.buffer.Unpooled;
+ import java.io.File;
+ import java.io.IOException;
++import java.net.InetSocketAddress;
+ import java.util.Collection;
+ import java.util.List;
+ import java.util.Map;
+@@ -22,7 +25,6 @@
+ import net.minecraft.client.gui.GuiChat;
+ import net.minecraft.client.gui.GuiDisconnected;
+ import net.minecraft.client.gui.GuiDownloadTerrain;
+-import net.minecraft.client.gui.GuiMainMenu;
+ import net.minecraft.client.gui.GuiMerchant;
+ import net.minecraft.client.gui.GuiMultiplayer;
+ import net.minecraft.client.gui.GuiScreen;
+@@ -478,7 +480,22 @@
+         double d2 = (double)packetIn.getZ() / 32.0D;
+         float f = (float)(packetIn.getYaw() * 360) / 256.0F;
+         float f1 = (float)(packetIn.getPitch() * 360) / 256.0F;
+-        EntityOtherPlayerMP entityotherplayermp = new EntityOtherPlayerMP(this.gameController.theWorld, this.getPlayerInfo(packetIn.getPlayer()).getGameProfile());
++        NetworkPlayerInfo playerInfo = this.getPlayerInfo(packetIn.getPlayer());
++        if (playerInfo == null || playerInfo.getGameProfile() == null) {
++            return;
++        }
++        EntityOtherPlayerMP entityotherplayermp;
++        try
++        {
++            entityotherplayermp = new EntityOtherPlayerMP(
++                this.gameController.theWorld,
++                playerInfo.getGameProfile()
++            );
++        }
++        catch (NullPointerException e)
++        {
++            return;
++        }
+         entityotherplayermp.prevPosX = entityotherplayermp.lastTickPosX = (double)(entityotherplayermp.serverPosX = packetIn.getX());
+         entityotherplayermp.prevPosY = entityotherplayermp.lastTickPosY = (double)(entityotherplayermp.serverPosY = packetIn.getY());
+         entityotherplayermp.prevPosZ = entityotherplayermp.lastTickPosZ = (double)(entityotherplayermp.serverPosZ = packetIn.getZ());
+@@ -703,12 +720,25 @@
+             }
+             else
+             {
+-                this.gameController.displayGuiScreen(new GuiDisconnected(this.guiScreenServer, "disconnect.lost", reason));
++                java.net.SocketAddress remote = this.netManager.getRemoteAddress();
++                if (remote instanceof InetSocketAddress) {
++                    InetSocketAddress address = (InetSocketAddress)remote;
++                    this.gameController.displayGuiScreen(new GuiDisconnected(this.guiScreenServer, "disconnect.lost", reason, address.getHostString(), address.getPort()));
++                } else {
++                    this.gameController.displayGuiScreen(new GuiDisconnected(this.guiScreenServer, "disconnect.lost", reason));
++                }
+             }
+         }
+         else
+         {
+-            this.gameController.displayGuiScreen(new GuiDisconnected(new GuiMultiplayer(new GuiMainMenu()), "disconnect.lost", reason));
++            java.net.SocketAddress remote = this.netManager.getRemoteAddress();
++            GuiScreen fallback = new GuiMultiplayer(new GuiMainMenu());
++            if (remote instanceof InetSocketAddress) {
++                InetSocketAddress address = (InetSocketAddress)remote;
++                this.gameController.displayGuiScreen(new GuiDisconnected(fallback, "disconnect.lost", reason, address.getHostString(), address.getPort()));
++            } else {
++                this.gameController.displayGuiScreen(new GuiDisconnected(fallback, "disconnect.lost", reason));
++            }
+         }
+     }
+ 
+@@ -744,6 +774,7 @@
+         }
+     }
+ 
++
+     public void handleChat(S02PacketChat packetIn)
+     {
+         PacketThreadUtil.checkThreadAndEnqueue(packetIn, this, this.gameController);
+@@ -751,13 +782,92 @@
+         if (packetIn.getType() == 2)
+         {
+             this.gameController.ingameGUI.setRecordPlaying(packetIn.getChatComponent(), false);
++            return;
+         }
+-        else
++
++        Minecraft.getMinecraft().getAutoGG().onChat(
++            packetIn.getChatComponent().getUnformattedText()
++        );
++
++        this.gameController.ingameGUI.getChatGUI().printChatMessage(packetIn.getChatComponent());
++    }
++
++
++    private String extractSenderName(String rawMessage)
++    {
++        if (rawMessage.startsWith("<") && rawMessage.contains(">"))
+         {
+-            this.gameController.ingameGUI.getChatGUI().printChatMessage(packetIn.getChatComponent());
++            int endOfName = rawMessage.indexOf(">");
++            return rawMessage.substring(0, endOfName + 1);
+         }
++        else if (rawMessage.contains(": ") && !rawMessage.startsWith("["))
++        {
++            int endOfName = rawMessage.indexOf(": ");
++            String possibleName = rawMessage.substring(0, endOfName);
++            if (possibleName.length() > 0 && possibleName.length() < 30)
++            {
++                return possibleName + ":";
++            }
++        }
++        else if (rawMessage.contains("] ") && rawMessage.contains(": "))
++        {
++            int tagEnd = rawMessage.indexOf("] ");
++            if (tagEnd > 0 && rawMessage.length() > tagEnd + 2)
++            {
++                String afterTag = rawMessage.substring(tagEnd + 2);
++                if (afterTag.contains(": "))
++                {
++                    int nameEnd = afterTag.indexOf(": ");
++                    String possibleName = afterTag.substring(0, nameEnd);
++                    if (possibleName.length() > 0 && possibleName.length() < 30)
++                    {
++                        return rawMessage.substring(0, tagEnd + 1) + " " + possibleName + ":";
++                    }
++                }
++            }
++        }
++        return "";
+     }
+ 
++    /**
++     * Mesajın isim/prefiks kısmını ayıklayıp yalnızca içeriği döner - SafeChat
++     * yalnızca gerçek mesaj metnini analiz etmeli, kullanıcı adını değil.
++     */
++    private String extractMessageContent(String rawMessage)
++    {
++        if (rawMessage.startsWith("<") && rawMessage.contains(">"))
++        {
++            int endOfName = rawMessage.indexOf(">");
++            return rawMessage.substring(endOfName + 1).trim();
++        }
++        else if (rawMessage.contains(": ") && !rawMessage.startsWith("["))
++        {
++            int endOfName = rawMessage.indexOf(": ");
++            String possibleName = rawMessage.substring(0, endOfName);
++            if (possibleName.length() > 0 && possibleName.length() < 30)
++            {
++                return rawMessage.substring(endOfName + 2).trim();
++            }
++        }
++        else if (rawMessage.contains("] ") && rawMessage.contains(": "))
++        {
++            int tagEnd = rawMessage.indexOf("] ");
++            if (tagEnd > 0 && rawMessage.length() > tagEnd + 2)
++            {
++                String afterTag = rawMessage.substring(tagEnd + 2);
++                if (afterTag.contains(": "))
++                {
++                    int nameEnd = afterTag.indexOf(": ");
++                    String possibleName = afterTag.substring(0, nameEnd);
++                    if (possibleName.length() > 0 && possibleName.length() < 30)
++                    {
++                        return afterTag.substring(nameEnd + 2).trim();
++                    }
++                }
++            }
++        }
++        return rawMessage;
++    }
+     public void handleAnimation(S0BPacketAnimation packetIn)
+     {
+         PacketThreadUtil.checkThreadAndEnqueue(packetIn, this, this.gameController);
+@@ -1684,6 +1794,7 @@
+                 this.gameController.displayGuiScreen(new GuiScreenBook(this.gameController.thePlayer, itemstack, false));
+             }
+         }
++       
+     }
+ 
+     public void handleScoreboardObjective(S3BPacketScoreboardObjective packetIn)

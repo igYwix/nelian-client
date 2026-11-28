@@ -1,0 +1,21 @@
+--- a/net/minecraft/client/gui/stream/GuiStreamUnavailable.java
++++ b/net/minecraft/client/gui/stream/GuiStreamUnavailable.java
+@@ -1,6 +1,9 @@
+ package net.minecraft.client.gui.stream;
+ 
+ import com.google.common.collect.Lists;
++
++import client.Nelian.gui.GlobalMenuBackground;
++
+ import java.io.IOException;
+ import java.net.URI;
+ import java.util.Arrays;
+@@ -79,7 +82,7 @@
+ 
+     public void drawScreen(int mouseX, int mouseY, float partialTicks)
+     {
+-        this.drawDefaultBackground();
++    	GlobalMenuBackground.get().render(this, width, height);
+         int i = Math.max((int)((double)this.height * 0.85D / 2.0D - (double)((float)(this.field_152323_r.size() * this.fontRendererObj.FONT_HEIGHT) / 2.0F)), 50);
+         this.drawCenteredString(this.fontRendererObj, this.field_152324_f.getFormattedText(), this.width / 2, i - this.fontRendererObj.FONT_HEIGHT * 2, 16777215);
+ 

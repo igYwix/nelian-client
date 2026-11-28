@@ -1,0 +1,619 @@
+--- a/net/minecraft/client/gui/GuiScreenResourcePacks.java
++++ b/net/minecraft/client/gui/GuiScreenResourcePacks.java
+@@ -1,31 +1,76 @@
+ package net.minecraft.client.gui;
+ 
+ import com.google.common.collect.Lists;
++import java.awt.image.BufferedImage;
+ import java.io.File;
+ import java.io.IOException;
+ import java.net.URI;
+ import java.util.Collections;
+ import java.util.List;
++
++import client.Nelian.Render.RenderUtil;
++import client.Nelian.gui.GlobalMenuBackground;
++import client.Nelian.gui.GuiStyle;
++import client.Nelian.gui.NelianInterface;
++import net.minecraft.client.Minecraft;
++import net.minecraft.client.renderer.GlStateManager;
++import net.minecraft.client.renderer.texture.DynamicTexture;
+ import net.minecraft.client.resources.I18n;
+ import net.minecraft.client.resources.ResourcePackListEntry;
+ import net.minecraft.client.resources.ResourcePackListEntryDefault;
+ import net.minecraft.client.resources.ResourcePackListEntryFound;
+ import net.minecraft.client.resources.ResourcePackRepository;
++import net.minecraft.client.resources.data.PackMetadataSection;
++import net.minecraft.util.ResourceLocation;
+ import net.minecraft.util.Util;
+ import org.apache.logging.log4j.LogManager;
+ import org.apache.logging.log4j.Logger;
+ import org.lwjgl.Sys;
++import org.lwjgl.input.Mouse;
++import org.lwjgl.opengl.GL11;
+ 
+ public class GuiScreenResourcePacks extends GuiScreen
+ {
+     private static final Logger logger = LogManager.getLogger();
++    protected static final int PW = 410;
++    protected static final int pH = 344;
++    private static final int widthlist = 200;
++    private static final int cwidth = 194;
++    private static final int ch = 36;
++    private static final int row = 40;
++    private static final int accenti = 0xFF6F5FD0;
++    private static final int Ahover = 0xFF7E6EDC;
++    private static final int panelcolor = NelianInterface.colorpanelbackground;
++    private static final int cardcolor = NelianInterface.colorcardbackground;
++    private static final int cardhover = NelianInterface.colorcardhover;
++    private static final int titlecolor = NelianInterface.colortitle;
++    private static final int desccolor = NelianInterface.colordesc;
++
+     private final GuiScreen parentScreen;
+     private List<ResourcePackListEntry> availableResourcePacks;
+     private List<ResourcePackListEntry> selectedResourcePacks;
+-    private GuiResourcePackAvailable availableResourcePacksList;
+-    private GuiResourcePackSelected selectedResourcePacksList;
+     private boolean changed = false;
++    private boolean reloadInProgress;
++    private int px;
++    private int py;
++    private int ph;
++    private int viewTop;
++    private int viewBottom;
+ 
++    private final float[] scrollCur = new float[2];
++    private final float[] scrollTarget = new float[2];
++
++    private ResourcePackListEntry pressed;
++    private boolean pressedFromSelected;
++    private boolean dragging;
++    private int pressX;
++    private int pressY;
++    private int grabX;
++    private int grabY;
++
++    private ResourceLocation defaultIcon;
++    private String defaultDesc;
++
+     public GuiScreenResourcePacks(GuiScreen parentScreenIn)
+     {
+         this.parentScreen = parentScreenIn;
+@@ -33,9 +78,19 @@
+ 
+     public void initGui()
+     {
+-        this.buttonList.add(new GuiOptionButton(2, this.width / 2 - 154, this.height - 48, I18n.format("resourcePack.openFolder", new Object[0])));
+-        this.buttonList.add(new GuiOptionButton(1, this.width / 2 + 4, this.height - 48, I18n.format("gui.done", new Object[0])));
++        this.buttonList.clear();
++        this.ph = this.height;
++        this.px = (this.width - PW) / 2;
++        this.py = 0;
++        this.viewTop = 60;
++        this.viewBottom = this.height - 42;
+ 
++        int footerButtonWidth = 150;
++        int footerButtonX = (this.width - (2 * footerButtonWidth + 4)) / 2;
++        int footerButtonY = this.height - 30;
++        this.buttonList.add(new ModernButton(2, footerButtonX, footerButtonY, footerButtonWidth, 20, I18n.format("resourcePack.openFolder", new Object[0]), false));
++        this.buttonList.add(new ModernButton(1, footerButtonX + footerButtonWidth + 4, footerButtonY, footerButtonWidth, 20, I18n.format("gui.done", new Object[0]), true));
++
+         if (!this.changed)
+         {
+             this.availableResourcePacks = Lists.<ResourcePackListEntry>newArrayList();
+@@ -56,21 +111,27 @@
+             }
+ 
+             this.selectedResourcePacks.add(new ResourcePackListEntryDefault(this));
++            this.scrollCur[0] = this.scrollCur[1] = 0.0F;
++            this.scrollTarget[0] = this.scrollTarget[1] = 0.0F;
+         }
+ 
+-        this.availableResourcePacksList = new GuiResourcePackAvailable(this.mc, 200, this.height, this.availableResourcePacks);
+-        this.availableResourcePacksList.setSlotXBoundsFromLeft(this.width / 2 - 4 - 200);
+-        this.availableResourcePacksList.registerScrollButtons(7, 8);
+-        this.selectedResourcePacksList = new GuiResourcePackSelected(this.mc, 200, this.height, this.selectedResourcePacks);
+-        this.selectedResourcePacksList.setSlotXBoundsFromLeft(this.width / 2 + 4);
+-        this.selectedResourcePacksList.registerScrollButtons(7, 8);
++        this.pressed = null;
++        this.dragging = false;
+     }
+ 
+     public void handleMouseInput() throws IOException
+     {
+         super.handleMouseInput();
+-        this.selectedResourcePacksList.handleMouseInput();
+-        this.availableResourcePacksList.handleMouseInput();
++
++        int wheel = Mouse.getEventDWheel();
++
++        if (wheel != 0)
++        {
++            int mx = Mouse.getEventX() * this.width / this.mc.displayWidth;
++            int list = mx < this.width / 2 ? 0 : 1;
++            this.scrollTarget[list] -= Integer.signum(wheel) * row * 1.5F;
++            this.clampScroll(list);
++        }
+     }
+ 
+     public boolean hasResourcePackEntry(ResourcePackListEntry p_146961_1_)
+@@ -93,15 +154,141 @@
+         return this.selectedResourcePacks;
+     }
+ 
++    private List<ResourcePackListEntry> listOf(int list)
++    {
++        return list == 0 ? this.availableResourcePacks : this.selectedResourcePacks;
++    }
++
++    private int colX(int list)
++    {
++        return list == 0 ? this.width / 2 - 4 - widthlist : this.width / 2 + 4;
++    }
++
++    private float maxScroll(int list)
++    {
++        int n = this.listOf(list).size();
++        float content = n * row - (row - ch);
++        return Math.max(0.0F, content - (this.viewBottom - this.viewTop));
++    }
++
++    private void clampScroll(int list)
++    {
++        float max = this.maxScroll(list);
++        this.scrollTarget[list] = Math.max(0.0F, Math.min(max, this.scrollTarget[list]));
++    }
++
++    private int hitIndex(int list, int mouseX, int mouseY)
++    {
++        int cx = this.colX(list);
++
++        if (mouseX < cx || mouseX >= cx + cwidth || mouseY < this.viewTop || mouseY >= this.viewBottom)
++        {
++            return -1;
++        }
++
++        float rel = mouseY - this.viewTop + this.scrollCur[list];
++        int idx = (int)Math.floor(rel / row);
++
++        if (idx < 0 || idx >= this.listOf(list).size())
++        {
++            return -1;
++        }
++
++        if (rel - idx * row >= ch)
++        {
++            return -1;
++        }
++
++        return idx;
++    }
++
++    private int insertIndex(int list, int mouseY)
++    {
++        float rel = mouseY - this.viewTop + this.scrollCur[list];
++        int idx = (int)Math.floor(rel / row + 0.5F);
++        return Math.max(0, Math.min(this.listOf(list).size(), idx));
++    }
++
++    private void moveToOther(ResourcePackListEntry e, boolean fromSelected)
++    {
++        if (fromSelected)
++        {
++            this.selectedResourcePacks.remove(e);
++            this.availableResourcePacks.add(0, e);
++        }
++        else
++        {
++            this.availableResourcePacks.remove(e);
++            this.selectedResourcePacks.add(0, e);
++        }
++
++        this.markChanged();
++    }
++
++    private void drop(int mouseX, int mouseY)
++    {
++        boolean toRight = mouseX >= this.width / 2;
++        ResourcePackListEntry e = this.pressed;
++
++        if (this.pressedFromSelected)
++        {
++            if (!toRight)
++            {
++                int ins = Math.min(this.insertIndex(0, mouseY), this.availableResourcePacks.size());
++                this.selectedResourcePacks.remove(e);
++                this.availableResourcePacks.add(Math.min(ins, this.availableResourcePacks.size()), e);
++                this.markChanged();
++            }
++            else
++            {
++                int old = this.selectedResourcePacks.indexOf(e);
++                int ins = this.insertIndex(1, mouseY);
++
++                if (old < ins)
++                {
++                    ins--;
++                }
++
++                this.selectedResourcePacks.remove(e);
++                ins = Math.max(0, Math.min(this.selectedResourcePacks.size() - 1, ins));
++                this.selectedResourcePacks.add(ins, e);
++
++                if (ins != old)
++                {
++                    this.markChanged();
++                }
++            }
++        }
++        else if (toRight)
++        {
++            int ins = this.insertIndex(1, mouseY);
++            this.availableResourcePacks.remove(e);
++            ins = Math.max(0, Math.min(this.selectedResourcePacks.size() - 1, ins));
++            this.selectedResourcePacks.add(ins, e);
++            this.markChanged();
++        }
++    }
++
+     protected void actionPerformed(GuiButton button) throws IOException
+     {
+-        if (button.enabled)
++        if (button.enabled && !this.reloadInProgress)
+         {
+             if (button.id == 2)
+             {
+-                File file1 = this.mc.getResourcePackRepository().getDirResourcepacks();
++                File file1 = client.Nelian.NelianPlatform.minecraftDir("resourcepacks");
++
++                if (!file1.exists())
++                {
++                    file1.mkdirs();
++                }
++
+                 String s = file1.getAbsolutePath();
+ 
++                if (client.Nelian.NelianPlatform.LINUX && client.Nelian.NelianPlatform.open(file1))
++                {
++                    return;
++                }
++
+                 if (Util.getOSType() == Util.EnumOS.OSX)
+                 {
+                     try
+@@ -180,7 +367,16 @@
+                     }
+ 
+                     this.mc.gameSettings.saveOptions();
+-                    this.mc.refreshResources();
++                    this.reloadInProgress = true;
++                    this.mc.refreshResourcesAsync(this.parentScreen, new Minecraft.ResourceReloadCallback() {
++                        public void onComplete(boolean successful) {
++                            GuiScreenResourcePacks.this.reloadInProgress = false;
++                            if (GuiScreenResourcePacks.this.mc.currentScreen == GuiScreenResourcePacks.this) {
++                                GuiScreenResourcePacks.this.mc.displayGuiScreen(GuiScreenResourcePacks.this.parentScreen);
++                            }
++                        }
++                    });
++                    return;
+                 }
+ 
+                 this.mc.displayGuiScreen(this.parentScreen);
+@@ -191,28 +387,310 @@
+     protected void mouseClicked(int mouseX, int mouseY, int mouseButton) throws IOException
+     {
+         super.mouseClicked(mouseX, mouseY, mouseButton);
+-        this.availableResourcePacksList.mouseClicked(mouseX, mouseY, mouseButton);
+-        this.selectedResourcePacksList.mouseClicked(mouseX, mouseY, mouseButton);
++
++        if (mouseButton != 0)
++        {
++            return;
++        }
++
++        for (int list = 0; list < 2; list++)
++        {
++            int idx = this.hitIndex(list, mouseX, mouseY);
++
++            if (idx >= 0)
++            {
++                ResourcePackListEntry e = this.listOf(list).get(idx);
++
++                if (e instanceof ResourcePackListEntryDefault)
++                {
++                    return;
++                }
++
++                this.pressed = e;
++                this.pressedFromSelected = list == 1;
++                this.dragging = false;
++                this.pressX = mouseX;
++                this.pressY = mouseY;
++                this.grabX = mouseX - this.colX(list);
++                this.grabY = (int)(mouseY - (this.viewTop + idx * row - this.scrollCur[list]));
++                return;
++            }
++        }
+     }
+ 
+     protected void mouseReleased(int mouseX, int mouseY, int state)
+     {
+         super.mouseReleased(mouseX, mouseY, state);
++
++        if (state == 0)
++        {
++            this.finishPress(mouseX, mouseY);
++        }
+     }
+ 
++    private void updateScroll()
++    {
++        for (int i = 0; i < 2; i++)
++        {
++            this.clampScroll(i);
++            float diff = this.scrollTarget[i] - this.scrollCur[i];
++
++            if (Math.abs(diff) < 0.05F)
++            {
++                this.scrollCur[i] = this.scrollTarget[i];
++            }
++            else
++            {
++                this.scrollCur[i] += diff * 0.22F;
++            }
++        }
++    }
++
++    private void loadDefaultInfo()
++    {
++        if (this.defaultIcon != null)
++        {
++            return;
++        }
++
++        try
++        {
++            BufferedImage img = this.mc.getResourcePackRepository().rprDefaultResourcePack.getPackImage();
++            this.defaultIcon = this.mc.getTextureManager().getDynamicTextureLocation("nelian_default_pack", new DynamicTexture(img));
++        }
++        catch (Throwable t)
++        {
++            this.defaultIcon = new ResourceLocation("textures/misc/unknown_pack.png");
++        }
++
++        try
++        {
++            PackMetadataSection meta = (PackMetadataSection)this.mc.getResourcePackRepository().rprDefaultResourcePack.getPackMetadata(this.mc.getResourcePackRepository().rprMetadataSerializer, "pack");
++            this.defaultDesc = meta.getPackDescription().getFormattedText();
++        }
++        catch (Throwable t)
++        {
++            this.defaultDesc = "Minecraft varsayilan kaynaklari";
++        }
++    }
++
++    private void drawCard(ResourcePackListEntry e, int x, int y, boolean hover, boolean dragged)
++    {
++        String name;
++        String desc;
++        boolean incompatible = false;
++
++        if (e instanceof ResourcePackListEntryFound)
++        {
++            ResourcePackRepository.Entry en = ((ResourcePackListEntryFound)e).func_148318_i();
++            name = en.getResourcePackName();
++            desc = en.getTexturePackDescription();
++            incompatible = en.func_183027_f() != 1;
++            en.bindTexturePackIcon(this.mc.getTextureManager());
++        }
++        else
++        {
++            this.loadDefaultInfo();
++            name = "Default";
++            desc = this.defaultDesc;
++            this.mc.getTextureManager().bindTexture(this.defaultIcon);
++        }
++
++        int bg = dragged ? 0x40FFFFFF : (hover ? client.Nelian.gui.MenuStyle.FILL_HOVER : client.Nelian.gui.MenuStyle.FILL);
++        client.Nelian.gui.GuiStyle.rect(x, y, cwidth, ch, 6.0F, bg);
++
++        GlStateManager.enableBlend();
++        GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
++        drawModalRectWithCustomSizedTexture(x + 3, y + 2, 0.0F, 0.0F, 32, 32, 32.0F, 32.0F);
++
++        int tw = cwidth - 44;
++        String shownName = this.fontRendererObj.trimStringToWidth(name, tw);
++        String shownDesc = incompatible ? "\u00A7cINVALID" : this.fontRendererObj.trimStringToWidth(desc == null ? "" : desc.replace("\n", " "), tw);
++
++        this.fontRendererObj.drawString(shownName, x + 40, y + 6, client.Nelian.gui.MenuStyle.TEXT);
++        this.fontRendererObj.drawString(shownDesc, x + 40, y + 20, desccolor);
++    }
++
++    private void drawList(int list, int mouseX, int mouseY)
++    {
++        List<ResourcePackListEntry> entries = this.listOf(list);
++        int cx = this.colX(list);
++
++        if (entries.isEmpty())
++        {
++            String t = "Empty";
++            this.fontRendererObj.drawString(t, cx + (cwidth - this.fontRendererObj.getStringWidth(t)) / 2, this.viewTop + 10, desccolor);
++        }
++
++        int hoverIdx = (this.dragging || this.pressed != null) ? -1 : this.hitIndex(list, mouseX, mouseY);
++
++        for (int i = 0; i < entries.size(); i++)
++        {
++            int y = Math.round(this.viewTop + i * row - this.scrollCur[list]);
++
++            if (y + ch < this.viewTop || y > this.viewBottom)
++            {
++                continue;
++            }
++
++            ResourcePackListEntry e = entries.get(i);
++
++            if (this.dragging && e == this.pressed)
++            {
++                client.Nelian.gui.GuiStyle.rect(cx, y, cwidth, ch, 6.0F, 0x0CFFFFFF);
++                continue;
++            }
++
++            this.drawCard(e, cx, y, i == hoverIdx, false);
++        }
++
++        float max = this.maxScroll(list);
++
++        if (max > 0.0F)
++        {
++            int viewH = this.viewBottom - this.viewTop;
++            float content = entries.size() * row - (row - ch);
++            int bh = Math.max(16, (int)(viewH * viewH / content));
++            int by = this.viewTop + (int)((viewH - bh) * (this.scrollCur[list] / max));
++            client.Nelian.gui.MenuStyle.scrollbar(cx + cwidth + 3, this.viewTop, this.viewBottom, by, bh);
++        }
++    }
++
+     public void drawScreen(int mouseX, int mouseY, float partialTicks)
+     {
+-        this.drawBackground(0);
+-        this.availableResourcePacksList.drawScreen(mouseX, mouseY, partialTicks);
+-        this.selectedResourcePacksList.drawScreen(mouseX, mouseY, partialTicks);
+-        this.drawCenteredString(this.fontRendererObj, I18n.format("resourcePack.title", new Object[0]), this.width / 2, 16, 16777215);
+-        this.drawCenteredString(this.fontRendererObj, I18n.format("resourcePack.folderInfo", new Object[0]), this.width / 2 - 77, this.height - 26, 8421504);
++    	if (this.pressed != null && !Mouse.isButtonDown(0))
++    	{
++    	    this.finishPress(mouseX, mouseY);
++    	}
++
++        if (this.pressed != null && !this.dragging)
++        {
++            int dx = mouseX - this.pressX;
++            int dy = mouseY - this.pressY;
++
++            if (dx * dx + dy * dy > 16)
++            {
++                this.dragging = true;
++            }
++        }
++
++        if (this.dragging)
++        {
++            int list = mouseX < this.width / 2 ? 0 : 1;
++
++            if (mouseY < this.viewTop + 16)
++            {
++                this.scrollTarget[list] -= 6.0F;
++            }
++            else if (mouseY > this.viewBottom - 16)
++            {
++                this.scrollTarget[list] += 6.0F;
++            }
++        }
++
++        this.updateScroll();
++
++        if (this.mc.theWorld != null)
++        {
++            this.drawGradientRect(0, 0, this.width, this.height, -1072689136, -804253680);
++        }
++        else
++        {
++            GlobalMenuBackground.get().render(this, this.width, this.height);
++        }
++
++        client.Nelian.gui.MenuStyle.title(I18n.format("resourcePack.title", new Object[0]), this.width / 2.0F, 12.0F);
++        client.Nelian.gui.MenuStyle.caption(this.fontRendererObj.trimStringToWidth(I18n.format("resourcePack.folderInfo", new Object[0]), Math.min(this.width - 40, 400)), this.width / 2.0F, 29.0F, 1.0F);
++        this.fontRendererObj.drawString(I18n.format("resourcePack.available.title", new Object[0]), this.colX(0) + 2, this.viewTop - 12, client.Nelian.gui.MenuStyle.TEXT_DIM, false);
++        this.fontRendererObj.drawString(I18n.format("resourcePack.selected.title", new Object[0]), this.colX(1) + 2, this.viewTop - 12, client.Nelian.gui.MenuStyle.TEXT_DIM, false);
++
++        if (this.dragging)
++        {
++            boolean right = mouseX >= this.width / 2;
++            int cx = this.colX(right ? 1 : 0);
++            client.Nelian.gui.GuiStyle.rect(cx - 4, this.viewTop - 4, widthlist + 8, this.viewBottom - this.viewTop + 8, 8.0F, 0x0CFFFFFF);
++        }
++
++        int f = new ScaledResolution(this.mc).getScaleFactor();
++        GL11.glEnable(GL11.GL_SCISSOR_TEST);
++        GL11.glScissor(0, this.mc.displayHeight - this.viewBottom * f, this.mc.displayWidth, (this.viewBottom - this.viewTop) * f);
++        this.drawList(0, mouseX, mouseY);
++        this.drawList(1, mouseX, mouseY);
++
++        if (this.dragging && mouseX >= this.width / 2)
++        {
++            int ins = this.insertIndex(1, mouseY);
++            ins = Math.min(ins, this.selectedResourcePacks.size() - 1);
++            int ly = Math.round(this.viewTop + ins * row - this.scrollCur[1]) - 2;
++            drawRect(this.colX(1), ly, this.colX(1) + cwidth, ly + 2, accenti);
++        }
++
++        GL11.glDisable(GL11.GL_SCISSOR_TEST);
++
+         super.drawScreen(mouseX, mouseY, partialTicks);
++
++        if (this.dragging && this.pressed != null)
++        {
++            GlStateManager.pushMatrix();
++            GlStateManager.translate(0.0F, 0.0F, 200.0F);
++            this.drawCard(this.pressed, mouseX - this.grabX, mouseY - this.grabY, false, true);
++            GlStateManager.popMatrix();
++        }
++
++
+     }
++    private void finishPress(int mouseX, int mouseY)
++    {
++        if (this.pressed == null)
++        {
++            return;
++        }
+ 
++        int dx = mouseX - this.pressX;
++        int dy = mouseY - this.pressY;
++        boolean drag = this.dragging || dx * dx + dy * dy > 16;
++
++        if (drag)
++        {
++            this.drop(mouseX, mouseY);
++        }
++        else
++        {
++            this.moveToOther(this.pressed, this.pressedFromSelected);
++        }
++
++        this.pressed = null;
++        this.dragging = false;
++    }
+     public void markChanged()
+     {
+         this.changed = true;
+     }
++
++    class ModernButton extends GuiButton
++    {
++        private float hover = 0.0F;
++        private final boolean primary;
++
++        public ModernButton(int id, int x, int y, int w, int h, String text, boolean primary)
++        {
++            super(id, x, y, w, h, text);
++            this.primary = primary;
++        }
++
++        public void drawButton(Minecraft mc, int mouseX, int mouseY)
++        {
++            if (!this.visible)
++            {
++                return;
++            }
++
++            boolean over = this.enabled && mouseX >= this.xPosition && mouseY >= this.yPosition && mouseX < this.xPosition + this.width && mouseY < this.yPosition + this.height;
++            this.hover = Math.max(0.0F, Math.min(1.0F, this.hover + (over ? 0.15F : -0.15F)));
++
++            client.Nelian.gui.MenuStyle.button(this.xPosition, this.yPosition, this.width, this.height, this.displayString,
++                    this.primary ? client.Nelian.gui.MenuStyle.Kind.PRIMARY : client.Nelian.gui.MenuStyle.Kind.NEUTRAL, this.enabled, this.hover);
++        }
++    }
+ }
+ 

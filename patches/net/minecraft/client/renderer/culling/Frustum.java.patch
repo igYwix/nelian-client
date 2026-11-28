@@ -1,0 +1,63 @@
+--- a/net/minecraft/client/renderer/culling/Frustum.java
++++ b/net/minecraft/client/renderer/culling/Frustum.java
+@@ -9,6 +9,9 @@
+     private double yPosition;
+     private double zPosition;
+ 
++    private double lookX, lookY, lookZ;
++    private final double backCullThreshold = -0.15D;
++    private final double minCullDistSq = 64.0D;
+     public Frustum()
+     {
+         this(ClippingHelperImpl.getInstance());
+@@ -26,19 +29,46 @@
+         this.zPosition = p_78547_5_;
+     }
+ 
+-    public boolean isBoxInFrustum(double p_78548_1_, double p_78548_3_, double p_78548_5_, double p_78548_7_, double p_78548_9_, double p_78548_11_)
++    public void setLookVector(double x, double y, double z)
+     {
+-        return this.clippingHelper.isBoxInFrustum(p_78548_1_ - this.xPosition, p_78548_3_ - this.yPosition, p_78548_5_ - this.zPosition, p_78548_7_ - this.xPosition, p_78548_9_ - this.yPosition, p_78548_11_ - this.zPosition);
++        this.lookX = x;
++        this.lookY = y;
++        this.lookZ = z;
+     }
+ 
++    public boolean isBoxInFrustum(double minX, double minY, double minZ, double maxX, double maxY, double maxZ)
++    {
++        double centerX = (minX + maxX) * 0.5D - this.xPosition;
++        double centerY = (minY + maxY) * 0.5D - this.yPosition;
++        double centerZ = (minZ + maxZ) * 0.5D - this.zPosition;
++        double distSq = centerX * centerX + centerY * centerY + centerZ * centerZ;
++
++        if (distSq > minCullDistSq)
++        {
++            double dot = centerX * this.lookX + centerY * this.lookY + centerZ * this.lookZ;
++            if (dot < backCullThreshold * distSq)
++            {
++                return false;
++            }
++        }
++
++        return this.clippingHelper.isBoxInFrustum(
++            minX - this.xPosition, minY - this.yPosition, minZ - this.zPosition, 
++            maxX - this.xPosition, maxY - this.yPosition, maxZ - this.zPosition
++        );
++    }
++
+     public boolean isBoundingBoxInFrustum(AxisAlignedBB p_78546_1_)
+     {
+         return this.isBoxInFrustum(p_78546_1_.minX, p_78546_1_.minY, p_78546_1_.minZ, p_78546_1_.maxX, p_78546_1_.maxY, p_78546_1_.maxZ);
+     }
+ 
+-    public boolean isBoxInFrustumFully(double p_isBoxInFrustumFully_1_, double p_isBoxInFrustumFully_3_, double p_isBoxInFrustumFully_5_, double p_isBoxInFrustumFully_7_, double p_isBoxInFrustumFully_9_, double p_isBoxInFrustumFully_11_)
++    public boolean isBoxInFrustumFully(double minX, double minY, double minZ, double maxX, double maxY, double maxZ)
+     {
+-        return this.clippingHelper.isBoxInFrustumFully(p_isBoxInFrustumFully_1_ - this.xPosition, p_isBoxInFrustumFully_3_ - this.yPosition, p_isBoxInFrustumFully_5_ - this.zPosition, p_isBoxInFrustumFully_7_ - this.xPosition, p_isBoxInFrustumFully_9_ - this.yPosition, p_isBoxInFrustumFully_11_ - this.zPosition);
++        return this.clippingHelper.isBoxInFrustumFully(
++            minX - this.xPosition, minY - this.yPosition, minZ - this.zPosition, 
++            maxX - this.xPosition, maxY - this.yPosition, maxZ - this.zPosition
++        );
+     }
+ }
+ 

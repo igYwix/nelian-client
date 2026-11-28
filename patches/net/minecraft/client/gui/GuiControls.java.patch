@@ -1,0 +1,847 @@
+--- a/net/minecraft/client/gui/GuiControls.java
++++ b/net/minecraft/client/gui/GuiControls.java
+@@ -1,62 +1,406 @@
+ package net.minecraft.client.gui;
+ 
+ import java.io.IOException;
++import java.util.ArrayList;
++import java.util.Arrays;
++import java.util.List;
++import java.util.Locale;
++import java.util.Random;
++
++import client.Nelian.Render.RenderUtil;
++import client.Nelian.gui.GlobalMenuBackground;
++import client.Nelian.gui.NelianInterface;
+ import net.minecraft.client.Minecraft;
++import net.minecraft.client.renderer.GlStateManager;
+ import net.minecraft.client.resources.I18n;
+ import net.minecraft.client.settings.GameSettings;
+ import net.minecraft.client.settings.KeyBinding;
++import org.apache.commons.lang3.ArrayUtils;
++import org.lwjgl.input.Keyboard;
++import org.lwjgl.input.Mouse;
++import org.lwjgl.opengl.GL11;
+ 
+ public class GuiControls extends GuiScreen
+ {
+-    private static final GameSettings.Options[] optionsArr = new GameSettings.Options[] {GameSettings.Options.INVERT_MOUSE, GameSettings.Options.SENSITIVITY, GameSettings.Options.TOUCHSCREEN};
++    private static final int TOP = 16;
++    private static final int GAP_L = 25;
++    private static final int ROW = 50;
++    private static final int CARD_H = 44;
++    private static final int INTRO_MS = 380;
++    private static final int CLOSE_MS = 240;
++    private static final int SEARCH_W = 170;
++    private static final int SEARCH_H = 18;
++    private static final int ACCENT = 0xFF6F5FD0;
++    private static final int ACCENT_HOVER = 0xFF7E6EDC;
++    private static final int panelcolor = NelianInterface.colorpanelbackground;
++    private static final int cardcolor = NelianInterface.colorcardbackground;
++    private static final int cardhover = NelianInterface.colorcardhover;
++    private static final int titlecolor = NelianInterface.colortitle;
++    private static final int desccolor = NelianInterface.colordesc;
++
++    public KeyBinding buttonId = null;
++    public long time;
+     private GuiScreen parentScreen;
+     protected String screenTitle = "Controls";
+     private GameSettings options;
+-    public KeyBinding buttonId = null;
+-    public long time;
+-    private GuiKeyBindingList keyBindingList;
+-    private GuiButton buttonReset;
+ 
++    private final List<BindingRow> allRows = new ArrayList<BindingRow>();
++    private final List<BindingRow> rows = new ArrayList<BindingRow>();
++    private int maxListLabelWidth = 0;
++
++    private GuiTextField searchField;
++    private String searchText = "";
++    private float searchAppear = 0.0F;
++
++    private int selected = -1;
++    private long lastClickTime;
++    private int pW;
++    private int cw;
++    private int listX;
++    private int viewTop;
++    private int viewBottom;
++    private int panelBottom;
++    private int curMouseX;
++    private int curMouseY;
++    private float scrollCur;
++    private float scrollTarget;
++    private float[] cardHover = new float[0];
++
++    private long open;
++    private long closeAt;
++    private boolean closing;
++    private boolean initialized;
++    private boolean skipIntro;
++    private float gt;
++
++    private final float[] dx = new float[24];
++    private final float[] dy = new float[24];
++    private final float[] ds = new float[24];
++
++    private static class BindingRow
++    {
++        KeyBinding binding;
++        String category;
++        String categoryRaw;
++        String desc;
++        boolean categoryRow;
++    }
++
+     public GuiControls(GuiScreen screen, GameSettings settings)
+     {
+         this.parentScreen = screen;
+         this.options = settings;
+     }
+ 
++    private static float clamp(float v)
++    {
++        return v < 0 ? 0 : v > 1 ? 1 : v;
++    }
++
++    private static float ease(float t)
++    {
++        float f = 1 - t;
++        return 1 - f * f * f;
++    }
++
++    private static int al(int c, float a)
++    {
++        int na = (int)(((c >>> 24) & 255) * clamp(a));
++        return (na << 24) | (c & 0xFFFFFF);
++    }
++
++    private static int mix(int a, int b, float t)
++    {
++        int ra = (a >> 16) & 255, ga = (a >> 8) & 255, ba = a & 255;
++        int rb = (b >> 16) & 255, gb = (b >> 8) & 255, bb = b & 255;
++        int r = (int)(ra + (rb - ra) * t);
++        int g = (int)(ga + (gb - ga) * t);
++        int bl = (int)(ba + (bb - ba) * t);
++        return 0xFF000000 | (r << 16) | (g << 8) | bl;
++    }
++
+     public void initGui()
+     {
+-        this.keyBindingList = new GuiKeyBindingList(this, this.mc);
+-        this.buttonList.add(new GuiButton(200, this.width / 2 - 155, this.height - 29, 150, 20, I18n.format("gui.done", new Object[0])));
+-        this.buttonList.add(this.buttonReset = new GuiButton(201, this.width / 2 - 155 + 160, this.height - 29, 150, 20, I18n.format("controls.resetAll", new Object[0])));
++        Keyboard.enableRepeatEvents(true);
++        this.buttonList.clear();
+         this.screenTitle = I18n.format("controls.title", new Object[0]);
+-        int i = 0;
+ 
+-        for (GameSettings.Options gamesettings$options : optionsArr)
++        if (!this.initialized)
+         {
+-            if (gamesettings$options.getEnumFloat())
++            this.initialized = true;
++            this.open = System.currentTimeMillis() - (this.skipIntro ? 5000L : 0L);
++
++            Random r = new Random();
++
++            for (int i = 0; i < this.dx.length; i++)
+             {
+-                this.buttonList.add(new GuiOptionSlider(gamesettings$options.returnEnumOrdinal(), this.width / 2 - 155 + i % 2 * 160, 18 + 24 * (i >> 1), gamesettings$options));
++                this.dx[i] = r.nextFloat() * Math.max(1, this.width);
++                this.dy[i] = r.nextFloat() * Math.max(1, this.height);
++                this.ds[i] = 0.2F + r.nextFloat() * 0.6F;
+             }
+-            else
++        }
++
++        this.buildAllRows();
++        this.createButtons();
++
++        if (this.searchField != null)
++        {
++            this.searchText = this.searchField.getText();
++        }
++
++        this.searchField = new GuiTextField(0, this.fontRendererObj, 0, 0, SEARCH_W - 16, 10);
++        this.searchField.setEnableBackgroundDrawing(false);
++        this.searchField.setMaxStringLength(32);
++        this.searchField.setFocused(true);
++        this.searchField.setText(this.searchText);
++        this.applyFilter();
++    }
++
++    private void buildAllRows()
++    {
++        this.allRows.clear();
++        this.maxListLabelWidth = 0;
++        KeyBinding[] akeybinding = (KeyBinding[])ArrayUtils.clone(this.mc.gameSettings.keyBindings);
++        Arrays.sort((Object[])akeybinding);
++        String s = null;
++
++        for (KeyBinding kb : akeybinding)
++        {
++            String cat = kb.getKeyCategory();
++
++            if (!cat.equals(s))
+             {
+-                this.buttonList.add(new GuiOptionButton(gamesettings$options.returnEnumOrdinal(), this.width / 2 - 155 + i % 2 * 160, 18 + 24 * (i >> 1), gamesettings$options, this.options.getKeyBinding(gamesettings$options)));
++                s = cat;
++                BindingRow cr = new BindingRow();
++                cr.categoryRow = true;
++                cr.categoryRaw = cat;
++                cr.category = I18n.format(cat, new Object[0]);
++                this.allRows.add(cr);
+             }
+ 
+-            ++i;
++            int j = this.fontRendererObj.getStringWidth(I18n.format(kb.getKeyDescription(), new Object[0]));
++
++            if (j > this.maxListLabelWidth)
++            {
++                this.maxListLabelWidth = j;
++            }
++
++            BindingRow r = new BindingRow();
++            r.binding = kb;
++            r.desc = I18n.format(kb.getKeyDescription(), new Object[0]);
++            r.category = I18n.format(cat, new Object[0]);
++            r.categoryRaw = cat;
++            this.allRows.add(r);
+         }
+     }
+ 
+-    public void handleMouseInput() throws IOException
++    private void applyFilter()
+     {
+-        super.handleMouseInput();
+-        this.keyBindingList.handleMouseInput();
++        this.rows.clear();
++        String q = this.searchText.trim().toLowerCase(Locale.ROOT);
++
++        if (q.isEmpty())
++        {
++            this.rows.addAll(this.allRows);
++        }
++        else
++        {
++            BindingRow pending = null;
++
++            for (BindingRow r : this.allRows)
++            {
++                if (r.categoryRow)
++                {
++                    pending = r;
++                    continue;
++                }
++
++                String desc = r.desc.toLowerCase(Locale.ROOT);
++                String cat = r.category.toLowerCase(Locale.ROOT);
++
++                if (desc.contains(q) || cat.contains(q))
++                {
++                    if (pending != null)
++                    {
++                        this.rows.add(pending);
++                        pending = null;
++                    }
++
++                    this.rows.add(r);
++                }
++            }
++        }
++
++        this.selected = -1;
++        this.scrollTarget = 0.0F;
++        this.scrollCur = 0.0F;
+     }
+ 
++    public void createButtons()
++    {
++        int[] ids = {200, 201};
++        String[] labels = {
++            I18n.format("gui.done", new Object[0]),
++            I18n.format("controls.resetAll", new Object[0])
++        };
++
++        int bgap = 4;
++        int bh = 20;
++        this.pW = this.width;
++        this.cw = Math.min(this.width - 40, 420);
++        this.listX = (this.width - this.cw) / 2;
++
++        int bw = 160;
++        int x = (this.width - (2 * bw + bgap)) / 2;
++        int y = this.height - 30;
++
++        for (int i = 0; i < ids.length; i++)
++        {
++            MButton b = new MButton(ids[i], x, y, bw, bh, labels[i], i, ids[i] == 200);
++            this.buttonList.add(b);
++            x += bw + bgap;
++        }
++
++        this.panelBottom = y - 4;
++        this.viewTop = 60;
++        this.viewBottom = Math.max(this.viewTop + ROW, y - 10);
++    }
++
++    private int searchBaseX()
++    {
++        return (this.width - SEARCH_W) / 2;
++    }
++
++    private int searchBaseY()
++    {
++        return 32;
++    }
++
++    private int searchCurrentX()
++    {
++        return this.searchBaseX();
++    }
++
++    private int searchCurrentY()
++    {
++        return this.searchBaseY();
++    }
++
++    private void onSearchChanged()
++    {
++        this.searchText = this.searchField.getText();
++        this.applyFilter();
++    }
++
++    private float maxScroll()
++    {
++        float content = this.rows.size() * ROW - (ROW - CARD_H);
++        return Math.max(0.0F, content - (this.viewBottom - this.viewTop));
++    }
++
++    private void clampScroll()
++    {
++        this.scrollTarget = Math.max(0.0F, Math.min(this.maxScroll(), this.scrollTarget));
++    }
++
++    private void scrollTo(int idx)
++    {
++        float t = idx * ROW;
++        float b = t + CARD_H;
++        float vh = this.viewBottom - this.viewTop;
++
++        if (t < this.scrollTarget)
++        {
++            this.scrollTarget = t;
++        }
++        else if (b > this.scrollTarget + vh)
++        {
++            this.scrollTarget = b - vh;
++        }
++
++        this.clampScroll();
++    }
++
++    private int hitIndex(int mouseX, int mouseY)
++    {
++        if (this.gt < 0.98F || this.closing)
++        {
++            return -1;
++        }
++
++        if (mouseX < this.listX || mouseX >= this.listX + this.cw || mouseY < this.viewTop || mouseY >= this.viewBottom)
++        {
++            return -1;
++        }
++
++        float rel = mouseY - this.viewTop + this.scrollCur;
++        int i = (int)Math.floor(rel / ROW);
++
++        if (i < 0 || i >= this.rows.size() || rel - i * ROW >= CARD_H)
++        {
++            return -1;
++        }
++
++        return i;
++    }
++
++    public void updateScreen()
++    {
++        super.updateScreen();
++
++        if (this.searchField != null)
++        {
++            this.searchField.updateCursorCounter();
++        }
++
++        if (this.selected >= this.rows.size())
++        {
++            this.selected = -1;
++        }
++
++        for (int i = 0; i < this.dy.length; i++)
++        {
++            this.dy[i] -= this.ds[i];
++
++            if (this.dy[i] < 0)
++            {
++                this.dy[i] = Math.max(1, this.panelBottom);
++                this.dx[i] = (float)Math.random() * Math.max(1, this.pW);
++            }
++        }
++
++        if (this.closing && System.currentTimeMillis() - this.closeAt >= CLOSE_MS)
++        {
++            this.mc.displayGuiScreen(this.parentScreen);
++        }
++    }
++
++    public void onGuiClosed()
++    {
++        Keyboard.enableRepeatEvents(false);
++    }
++
++    private void beginClose()
++    {
++        if (this.closing)
++        {
++            return;
++        }
++
++        this.closing = true;
++        this.closeAt = System.currentTimeMillis();
++    }
++
+     protected void actionPerformed(GuiButton button) throws IOException
+     {
++        if (!button.enabled || this.closing)
++        {
++            return;
++        }
++
+         if (button.id == 200)
+         {
+-            this.mc.displayGuiScreen(this.parentScreen);
++            this.beginClose();
+         }
+         else if (button.id == 201)
+         {
+@@ -74,73 +418,389 @@
+         }
+     }
+ 
++    protected void keyTyped(char typedChar, int keyCode) throws IOException
++    {
++        if (this.closing)
++        {
++            return;
++        }
++
++        if (this.buttonId != null)
++        {
++            if (keyCode == 1)
++            {
++                this.options.setOptionKeyBinding(this.buttonId, 0);
++            }
++            else if (keyCode != 0)
++            {
++                this.options.setOptionKeyBinding(this.buttonId, keyCode);
++            }
++            else if (typedChar > 0)
++            {
++                this.options.setOptionKeyBinding(this.buttonId, typedChar + 256);
++            }
++
++            this.buttonId = null;
++            this.time = Minecraft.getSystemTime();
++            KeyBinding.resetKeyBindingArrayAndHash();
++            return;
++        }
++
++        if (keyCode == Keyboard.KEY_ESCAPE)
++        {
++            if (this.searchField != null && !this.searchField.getText().isEmpty())
++            {
++                this.searchField.setText("");
++                this.onSearchChanged();
++                return;
++            }
++
++            this.beginClose();
++            return;
++        }
++
++        if (this.searchField != null && this.searchField.textboxKeyTyped(typedChar, keyCode))
++        {
++            this.onSearchChanged();
++            return;
++        }
++
++        if (keyCode == Keyboard.KEY_UP || keyCode == Keyboard.KEY_DOWN)
++        {
++            int dir = keyCode == Keyboard.KEY_UP ? -1 : 1;
++
++            if (!this.rows.isEmpty())
++            {
++                int to = this.selected < 0 ? (dir > 0 ? 0 : this.rows.size() - 1) : Math.max(0, Math.min(this.rows.size() - 1, this.selected + dir));
++                this.selected = to;
++                this.scrollTo(to);
++            }
++
++            return;
++        }
++
++        super.keyTyped(typedChar, keyCode);
++    }
++
++    public void handleMouseInput() throws IOException
++    {
++        super.handleMouseInput();
++        int w = Mouse.getEventDWheel();
++
++        if (w != 0 && !this.closing)
++        {
++            this.scrollTarget -= Integer.signum(w) * ROW * 1.2F;
++            this.clampScroll();
++        }
++    }
++
+     protected void mouseClicked(int mouseX, int mouseY, int mouseButton) throws IOException
+     {
++        if (this.closing)
++        {
++            return;
++        }
++
++        int sx = this.searchCurrentX();
++        int sy = this.searchCurrentY();
++
++        if (this.searchField != null && this.searchAppear > 0.5F && mouseX >= sx && mouseX < sx + SEARCH_W && mouseY >= sy && mouseY < sy + SEARCH_H)
++        {
++            int fx = sx + 8;
++            int cx = Math.max(fx, Math.min(fx + SEARCH_W - 17, mouseX));
++            this.searchField.mouseClicked(cx, sy + 6, mouseButton);
++            return;
++        }
++
+         if (this.buttonId != null)
+         {
+             this.options.setOptionKeyBinding(this.buttonId, -100 + mouseButton);
+             this.buttonId = null;
+             KeyBinding.resetKeyBindingArrayAndHash();
++            return;
+         }
+-        else if (mouseButton != 0 || !this.keyBindingList.mouseClicked(mouseX, mouseY, mouseButton))
++
++        super.mouseClicked(mouseX, mouseY, mouseButton);
++
++        if (mouseButton != 0)
+         {
+-            super.mouseClicked(mouseX, mouseY, mouseButton);
++            return;
+         }
++
++        int i = this.hitIndex(mouseX, mouseY);
++
++        if (i < 0)
++        {
++            return;
++        }
++
++        BindingRow r = this.rows.get(i);
++
++        if (r.categoryRow || r.binding == null)
++        {
++            return;
++        }
++
++        int x = this.listX;
++        int y = Math.round(this.viewTop + i * ROW - this.scrollCur);
++        int btnChangeX = x + this.cw - 160;
++        int btnResetX = x + this.cw - 80;
++        int btnW = 72;
++        int btnH = 20;
++        int btnY = y + (CARD_H - btnH) / 2;
++
++        if (mouseX >= btnChangeX && mouseX < btnChangeX + btnW && mouseY >= btnY && mouseY < btnY + btnH)
++        {
++            this.buttonId = r.binding;
++            this.selected = i;
++            return;
++        }
++
++        if (mouseX >= btnResetX && mouseX < btnResetX + btnW && mouseY >= btnY && mouseY < btnY + btnH)
++        {
++            this.mc.gameSettings.setOptionKeyBinding(r.binding, r.binding.getKeyCodeDefault());
++            KeyBinding.resetKeyBindingArrayAndHash();
++            return;
++        }
++
++        long now = System.currentTimeMillis();
++        boolean dbl = i == this.selected && now - this.lastClickTime < 300L;
++        this.selected = i;
++        this.lastClickTime = now;
++
++        if (dbl)
++        {
++            this.buttonId = r.binding;
++        }
+     }
+ 
+     protected void mouseReleased(int mouseX, int mouseY, int state)
+     {
+-        if (state != 0 || !this.keyBindingList.mouseReleased(mouseX, mouseY, state))
++        super.mouseReleased(mouseX, mouseY, state);
++    }
++
++    private float introP(int idx)
++    {
++        if (this.closing)
+         {
+-            super.mouseReleased(mouseX, mouseY, state);
++            return this.gt;
+         }
++
++        return ease(clamp((System.currentTimeMillis() - this.open - 60) / 260f));
+     }
+ 
+-    protected void keyTyped(char typedChar, int keyCode) throws IOException
++    private void drawBackdrop()
+     {
+-        if (this.buttonId != null)
++        if (this.mc.theWorld != null)
+         {
+-            if (keyCode == 1)
++            this.drawGradientRect(0, 0, this.width, this.height, -1072689136, -804253680);
++        }
++        else
++        {
++            GlobalMenuBackground.get().render(this, this.width, this.height);
++        }
++    }
++
++    private void drawCard(int i, int x, int y, float p, float hv, boolean sel)
++    {
++        BindingRow r = this.rows.get(i);
++
++        if (r.categoryRow)
++        {
++            if (p > 0.15F)
+             {
+-                this.options.setOptionKeyBinding(this.buttonId, 0);
++                this.fontRendererObj.drawString(r.category, x + 4, y + CARD_H - 12, client.Nelian.gui.MenuStyle.alpha(client.Nelian.gui.MenuStyle.TEXT_DIM, p));
+             }
+-            else if (keyCode != 0)
++
++            return;
++        }
++
++        KeyBinding kb = r.binding;
++        int bg = sel ? client.Nelian.gui.MenuStyle.mix(0x30FFFFFF, 0x3AFFFFFF, hv) : client.Nelian.gui.MenuStyle.mix(client.Nelian.gui.MenuStyle.FILL, client.Nelian.gui.MenuStyle.FILL_HOVER, hv);
++        client.Nelian.gui.GuiStyle.rect(x, y, this.cw, CARD_H, 6.0F, client.Nelian.gui.MenuStyle.alpha(bg, p));
++
++        if (p > 0.15F)
++        {
++            this.fontRendererObj.drawString(this.fontRendererObj.trimStringToWidth(r.desc, this.cw - 200), x + 14, y + 7, al(titlecolor, p));
++
++            String keyName = GameSettings.getKeyDisplayString(kb.getKeyCode());
++            boolean active = this.buttonId == kb;
++            boolean conflict = false;
++
++            if (kb.getKeyCode() != 0)
+             {
+-                this.options.setOptionKeyBinding(this.buttonId, keyCode);
++                for (KeyBinding other : this.mc.gameSettings.keyBindings)
++                {
++                    if (other != kb && other.getKeyCode() == kb.getKeyCode())
++                    {
++                        conflict = true;
++                        break;
++                    }
++                }
+             }
+-            else if (typedChar > 0)
++
++            int btnChangeX = x + this.cw - 160;
++            int btnResetX = x + this.cw - 80;
++            int btnW = 72;
++            int btnH = 20;
++            int btnY = y + (CARD_H - btnH) / 2;
++
++            int changeBg = active ? (0xE0000000 | client.Nelian.gui.MenuStyle.ACCENT) : client.Nelian.gui.MenuStyle.mix(0x14FFFFFF, 0x24FFFFFF, hv);
++            client.Nelian.gui.GuiStyle.rect(btnChangeX, btnY, btnW, btnH, client.Nelian.gui.MenuStyle.RADIUS, client.Nelian.gui.MenuStyle.alpha(changeBg, p));
++            String changeText = active ? "> " + keyName + " <" : keyName;
++
++            if (conflict && !active)
+             {
+-                this.options.setOptionKeyBinding(this.buttonId, typedChar + 256);
++                this.fontRendererObj.drawString(changeText, btnChangeX + (btnW - this.fontRendererObj.getStringWidth(changeText)) / 2, btnY + (btnH - 8) / 2, al(0xFFFF5555, p));
+             }
++            else
++            {
++                this.fontRendererObj.drawString(changeText, btnChangeX + (btnW - this.fontRendererObj.getStringWidth(changeText)) / 2, btnY + (btnH - 8) / 2, al(active ? 0xFFFFFFFF : titlecolor, p));
++            }
+ 
+-            this.buttonId = null;
+-            this.time = Minecraft.getSystemTime();
+-            KeyBinding.resetKeyBindingArrayAndHash();
++            boolean canReset = kb.getKeyCode() != kb.getKeyCodeDefault();
++            int resetBg = canReset ? client.Nelian.gui.MenuStyle.mix(0x14FFFFFF, 0x24FFFFFF, hv) : client.Nelian.gui.MenuStyle.FILL_OFF;
++            client.Nelian.gui.GuiStyle.rect(btnResetX, btnY, btnW, btnH, client.Nelian.gui.MenuStyle.RADIUS, client.Nelian.gui.MenuStyle.alpha(resetBg, p));
++            String resetText = I18n.format("controls.reset", new Object[0]);
++            this.fontRendererObj.drawString(resetText, btnResetX + (btnW - this.fontRendererObj.getStringWidth(resetText)) / 2, btnY + (btnH - 8) / 2, al(canReset ? titlecolor : 0xFF666666, p));
+         }
+-        else
+-        {
+-            super.keyTyped(typedChar, keyCode);
+-        }
+     }
+ 
+     public void drawScreen(int mouseX, int mouseY, float partialTicks)
+     {
+-        this.drawDefaultBackground();
+-        this.keyBindingList.drawScreen(mouseX, mouseY, partialTicks);
+-        this.drawCenteredString(this.fontRendererObj, this.screenTitle, this.width / 2, 8, 16777215);
+-        boolean flag = true;
++        GlStateManager.clear(16640);
+ 
+-        for (KeyBinding keybinding : this.options.keyBindings)
++        long now = System.currentTimeMillis();
++        float t = this.closing ? 1.0F - ease(clamp((now - this.closeAt) / (float)CLOSE_MS)) : ease(clamp((now - this.open) / (float)INTRO_MS));
++        this.gt = t;
++        this.curMouseX = mouseX;
++        this.curMouseY = mouseY;
++
++        float sp = this.closing ? t : ease(clamp((now - this.open - 220) / 300.0F));
++        this.searchAppear = sp;
++
++        this.drawBackdrop();
++
++        this.clampScroll();
++        float diff = this.scrollTarget - this.scrollCur;
++        this.scrollCur = Math.abs(diff) < 0.05F ? this.scrollTarget : this.scrollCur + diff * 0.22F;
++
++        int lx = this.listX;
++        int total = this.rows.size();
++        client.Nelian.gui.MenuStyle.title(this.screenTitle, this.width / 2.0F, 12.0F, t);
++
++        if (this.searchField != null && sp > 0.01F)
+         {
+-            if (keybinding.getKeyCode() != keybinding.getKeyCodeDefault())
++            int sx = this.searchBaseX();
++            int sy = this.searchBaseY();
++            int sa = (int)(255.0F * sp);
++
++            this.searchField.xPosition = sx + 8;
++            this.searchField.yPosition = sy + 5;
++
++            client.Nelian.gui.MenuStyle.field(sx, sy, SEARCH_W, SEARCH_H, this.searchField.isFocused());
++            this.searchField.drawTextBox();
++
++            if (this.searchField.getText().isEmpty())
+             {
+-                flag = false;
+-                break;
++                this.fontRendererObj.drawString("Search...", sx + 8, sy + 5, (sa << 24) | 0x666672);
+             }
+         }
+ 
+-        this.buttonReset.enabled = !flag;
++        if (this.cardHover.length < total)
++        {
++            this.cardHover = Arrays.copyOf(this.cardHover, total + 8);
++        }
++
++        int hoverIdx = this.closing ? -1 : this.hitIndex(mouseX, mouseY);
++        int f = new ScaledResolution(this.mc).getScaleFactor();
++
++        GL11.glEnable(GL11.GL_SCISSOR_TEST);
++        GL11.glScissor(Math.max(0, (lx - 8) * f), this.mc.displayHeight - this.viewBottom * f, (this.cw + 16) * f, (this.viewBottom - this.viewTop) * f);
++
++        for (int i = 0; i < total; i++)
++        {
++            this.cardHover[i] += ((i == hoverIdx ? 1.0F : 0.0F) - this.cardHover[i]) * 0.25F;
++            int y = Math.round(this.viewTop + i * ROW - this.scrollCur);
++
++            if (y + CARD_H < this.viewTop || y > this.viewBottom)
++            {
++                continue;
++            }
++
++            float p = this.closing ? t : ease(clamp((now - this.open - 60) / 260.0F));
++
++            if (p <= 0.01F)
++            {
++                continue;
++            }
++
++            int x = lx;
++            this.drawCard(i, x, y, p, this.cardHover[i], i == this.selected);
++        }
++
++        if (total == 0)
++        {
++            String a = this.searchText.trim().isEmpty() ? "No bindings" : "No results";
++            client.Nelian.gui.MenuStyle.caption(a, this.width / 2.0F, this.viewTop + 24, t);
++        }
++
++        GL11.glDisable(GL11.GL_SCISSOR_TEST);
++
++        float max = this.maxScroll();
++
++        if (max > 0.0F)
++        {
++            int viewH = this.viewBottom - this.viewTop;
++            float content = total * ROW - (ROW - CARD_H);
++            int bh = Math.max(16, (int)(viewH * viewH / content));
++            int by = this.viewTop + (int)((viewH - bh) * (this.scrollCur / max));
++            client.Nelian.gui.MenuStyle.scrollbar(lx + this.cw + 5, this.viewTop, this.viewBottom, by, bh);
++        }
++
+         super.drawScreen(mouseX, mouseY, partialTicks);
++
++
++        GlStateManager.enableDepth();
+     }
+-}
+ 
++    class MButton extends GuiButton
++    {
++        private final int idx;
++        private final boolean primary;
++        private float hov;
++
++        MButton(int id, int x, int y, int w, int h, String text, int idx, boolean primary)
++        {
++            super(id, x, y, w, h, text);
++            this.idx = idx;
++            this.primary = primary;
++        }
++
++        public boolean mousePressed(Minecraft mc, int mouseX, int mouseY)
++        {
++            return this.enabled && this.visible && !GuiControls.this.closing && GuiControls.this.introP(this.idx) > 0.9F && mouseX >= this.xPosition && mouseY >= this.yPosition && mouseX < this.xPosition + this.width && mouseY < this.yPosition + this.height;
++        }
++
++        public void drawButton(Minecraft mc, int mouseX, int mouseY)
++        {
++            if (!this.visible)
++            {
++                return;
++            }
++
++            float p = GuiControls.this.introP(this.idx);
++
++            if (p <= 0.02F)
++            {
++                return;
++            }
++
++            boolean h = this.enabled && !GuiControls.this.closing && p > 0.9F && mouseX >= this.xPosition && mouseY >= this.yPosition && mouseX < this.xPosition + this.width && mouseY < this.yPosition + this.height;
++            this.hov += ((h ? 1.0F : 0.0F) - this.hov) * 0.25F;
++            GlStateManager.enableBlend();
++            client.Nelian.gui.MenuStyle.button(this.xPosition, this.yPosition, this.width, this.height, this.displayString,
++                    this.primary ? client.Nelian.gui.MenuStyle.Kind.PRIMARY : client.Nelian.gui.MenuStyle.Kind.NEUTRAL, this.enabled, this.hov);
++        }
++    }
++}

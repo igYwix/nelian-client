@@ -1,0 +1,13 @@
+--- a/net/minecraft/client/resources/model/ModelManager.java
++++ b/net/minecraft/client/resources/model/ModelManager.java
+@@ -29,7 +29,9 @@
+ 
+     public IBakedModel getModel(ModelResourceLocation modelLocation)
+     {
+-        if (modelLocation == null)
++        // Nelian: null before the first resource reload (startup registers RenderItem before the
++        // splash loads the models; RenderItem rebuilds its cache after that reload).
++        if (modelLocation == null || this.modelRegistry == null)
+         {
+             return this.defaultModel;
+         }

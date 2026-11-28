@@ -1,0 +1,109 @@
+--- a/net/minecraft/client/audio/SoundHandler.java
++++ b/net/minecraft/client/audio/SoundHandler.java
+@@ -60,6 +60,10 @@
+     {
+         this.sndManager.reloadSoundSystem();
+         this.sndRegistry.clearMap();
++        // Nelian: parse every sounds.json first, check that the sound files exist on worker
++        // threads (that check opens ~1000 files), then register the events in the original order.
++        List<String> domains = new java.util.ArrayList<String>();
++        List<Map<String, SoundList>> maps = new java.util.ArrayList<Map<String, SoundList>>();
+ 
+         for (String s : resourceManager.getResourceDomains())
+         {
+@@ -70,11 +74,8 @@
+                     try
+                     {
+                         Map<String, SoundList> map = this.getSoundMap(iresource.getInputStream());
+-
+-                        for (Entry<String, SoundList> entry : map.entrySet())
+-                        {
+-                            this.loadSoundResource(new ResourceLocation(s, (String)entry.getKey()), (SoundList)entry.getValue());
+-                        }
++                        domains.add(s);
++                        maps.add(map);
+                     }
+                     catch (RuntimeException runtimeexception)
+                     {
+@@ -87,8 +88,69 @@
+                 ;
+             }
+         }
++
++        java.util.Set<ResourceLocation> files = new java.util.HashSet<ResourceLocation>();
++
++        for (int i = 0; i < maps.size(); ++i)
++        {
++            for (Entry<String, SoundList> entry : maps.get(i).entrySet())
++            {
++                if (entry.getValue() == null || entry.getValue().getSoundList() == null) continue;
++
++                for (SoundList.SoundEntry soundentry : entry.getValue().getSoundList())
++                {
++                    if (soundentry.getSoundEntryType() == SoundList.SoundEntry.Type.FILE)
++                    {
++                        files.add(soundFileLocation(soundentry, domains.get(i)));
++                    }
++                }
++            }
++        }
++
++        final IResourceManager rm = this.mcResourceManager;
++        this.existingSoundFiles = client.Nelian.loading.ParallelLoad.map(files, file -> {
++            IOUtils.closeQuietly(rm.getResource(file).getInputStream());
++            return Boolean.TRUE;
++        });
++
++        try
++        {
++            for (int i = 0; i < maps.size(); ++i)
++            {
++                String s = domains.get(i);
++
++                try
++                {
++                    for (Entry<String, SoundList> entry : maps.get(i).entrySet())
++                    {
++                        this.loadSoundResource(new ResourceLocation(s, (String)entry.getKey()), (SoundList)entry.getValue());
++                        client.Nelian.loading.SplashPump.tick();
++                    }
++                }
++                catch (RuntimeException runtimeexception)
++                {
++                    logger.warn((String)"Invalid sounds.json", (Throwable)runtimeexception);
++                }
++            }
++        }
++        finally
++        {
++            this.existingSoundFiles = null;
++        }
+     }
+ 
++    /** Nelian: sound files already found by the parallel check of the current reload. */
++    private Map<ResourceLocation, Boolean> existingSoundFiles;
++
++    /** Same location loadSoundResource builds for a FILE entry. */
++    private static ResourceLocation soundFileLocation(SoundList.SoundEntry entry, String eventDomain)
++    {
++        String s = entry.getSoundEntryName();
++        ResourceLocation resourcelocation = new ResourceLocation(s);
++        String s1 = s.contains(":") ? resourcelocation.getResourceDomain() : eventDomain;
++        return new ResourceLocation(s1, "sounds/" + resourcelocation.getResourcePath() + ".ogg");
++    }
++
+     protected Map<String, SoundList> getSoundMap(InputStream stream)
+     {
+         Map map;
+@@ -140,7 +202,10 @@
+ 
+                     try
+                     {
+-                        inputstream = this.mcResourceManager.getResource(resourcelocation1).getInputStream();
++                        if (this.existingSoundFiles == null || !this.existingSoundFiles.containsKey(resourcelocation1))
++                        {
++                            inputstream = this.mcResourceManager.getResource(resourcelocation1).getInputStream();
++                        }
+                     }
+                     catch (FileNotFoundException var18)
+                     {

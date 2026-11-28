@@ -1,0 +1,11 @@
+--- a/net/minecraft/client/renderer/BlockModelRenderer.java
++++ b/net/minecraft/client/renderer/BlockModelRenderer.java
+@@ -2,6 +2,8 @@
+ 
+ import java.util.BitSet;
+ import java.util.List;
++
++import client.Nelian.Render.venom.EntityRenderer;
+ import net.minecraft.block.Block;
+ import net.minecraft.block.state.IBlockState;
+ import net.minecraft.client.Minecraft;

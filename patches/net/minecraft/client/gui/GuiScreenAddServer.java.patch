@@ -1,0 +1,90 @@
+--- a/net/minecraft/client/gui/GuiScreenAddServer.java
++++ b/net/minecraft/client/gui/GuiScreenAddServer.java
+@@ -1,8 +1,14 @@
+ package net.minecraft.client.gui;
+ 
+ import com.google.common.base.Predicate;
++
++import client.Nelian.gui.GlobalMenuBackground;
++import client.Nelian.gui.MenuStyle;
++
+ import java.io.IOException;
+ import java.net.IDN;
++
++import net.minecraft.client.Minecraft;
+ import net.minecraft.client.multiplayer.ServerData;
+ import net.minecraft.client.resources.I18n;
+ import org.lwjgl.input.Keyboard;
+@@ -58,20 +64,43 @@
+         this.serverIPField.updateCursorCounter();
+     }
+ 
++    /** Top of the centred group: title, two labelled fields, resource-pack toggle, add/cancel. */
++    private int groupTop()
++    {
++        int h = 16 + 14 + (12 + 20) * 2 + 10 + 20 + 14 + 20 + 4 + 20;
++        return Math.max(10, (this.height - h) / 2);
++    }
++
+     public void initGui()
+     {
+         Keyboard.enableRepeatEvents(true);
+         this.buttonList.clear();
+-        this.buttonList.add(new GuiButton(0, this.width / 2 - 100, this.height / 4 + 96 + 18, I18n.format("addServer.add", new Object[0])));
+-        this.buttonList.add(new GuiButton(1, this.width / 2 - 100, this.height / 4 + 120 + 18, I18n.format("gui.cancel", new Object[0])));
+-        this.buttonList.add(this.serverResourcePacks = new GuiButton(2, this.width / 2 - 100, this.height / 4 + 72, I18n.format("addServer.resourcePack", new Object[0]) + ": " + this.serverData.getResourceMode().getMotd().getFormattedText()));
+-        this.serverNameField = new GuiTextField(0, this.fontRendererObj, this.width / 2 - 100, 66, 200, 20);
++        int x = this.width / 2 - 100;
++        int y = this.groupTop() + 16 + 14;
++
++        this.serverNameField = new GuiTextField(0, this.fontRendererObj, x, y + 12, 200, 20);
+         this.serverNameField.setFocused(true);
+         this.serverNameField.setText(this.serverData.serverName);
+-        this.serverIPField = new GuiTextField(1, this.fontRendererObj, this.width / 2 - 100, 106, 200, 20);
++        this.serverNameField.setMaxStringLength(128);
++        y += 12 + 20 + 10;
++
++        this.serverIPField = new GuiTextField(1, this.fontRendererObj, x, y + 12, 200, 20);
+         this.serverIPField.setMaxStringLength(128);
+         this.serverIPField.setText(this.serverData.serverIP);
+         this.serverIPField.setValidator(this.field_181032_r);
++        y += 12 + 20 + 10;
++
++        // ids/order unchanged: 0 = add (buttonList[0]), 1 = cancel, 2 = resource packs
++        GuiButton add = new GuiButton(0, x, y + 20 + 14, 200, 20, I18n.format("addServer.add", new Object[0]));
++        add.setButtonType(GuiButton.ButtonType.PRIMARY);
++        this.buttonList.add(add);
++        GuiButton cancel = new GuiButton(1, x, y + 20 + 14 + 24, 200, 20, I18n.format("gui.cancel", new Object[0]));
++        cancel.setButtonType(GuiButton.ButtonType.NEUTRAL);
++        this.buttonList.add(cancel);
++        GuiButton packs = new GuiButton(2, x, y, 200, 20, I18n.format("addServer.resourcePack", new Object[0]) + ": " + this.serverData.getResourceMode().getMotd().getFormattedText());
++        packs.setButtonType(GuiButton.ButtonType.NEUTRAL);
++        this.buttonList.add(this.serverResourcePacks = packs);
++
+         ((GuiButton)this.buttonList.get(0)).enabled = this.serverIPField.getText().length() > 0 && this.serverIPField.getText().split(":").length > 0 && this.serverNameField.getText().length() > 0;
+     }
+ 
+@@ -130,10 +159,19 @@
+ 
+     public void drawScreen(int mouseX, int mouseY, float partialTicks)
+     {
+-        this.drawDefaultBackground();
+-        this.drawCenteredString(this.fontRendererObj, I18n.format("addServer.title", new Object[0]), this.width / 2, 17, 16777215);
+-        this.drawString(this.fontRendererObj, I18n.format("addServer.enterName", new Object[0]), this.width / 2 - 100, 53, 10526880);
+-        this.drawString(this.fontRendererObj, I18n.format("addServer.enterIp", new Object[0]), this.width / 2 - 100, 94, 10526880);
++        if (this.mc.theWorld != null)
++        {
++            this.drawGradientRect(0, 0, this.width, this.height, -1072689136, -804253680);
++        }
++        else
++        {
++            GlobalMenuBackground.get().render(this, this.width, this.height);
++        }
++
++        int top = this.groupTop();
++        MenuStyle.title(I18n.format("addServer.title", new Object[0]), this.width / 2.0F, top);
++        this.fontRendererObj.drawString(I18n.format("addServer.enterName", new Object[0]), this.serverNameField.xPosition, this.serverNameField.yPosition - 11, MenuStyle.TEXT_DIM, false);
++        this.fontRendererObj.drawString(I18n.format("addServer.enterIp", new Object[0]), this.serverIPField.xPosition, this.serverIPField.yPosition - 11, MenuStyle.TEXT_DIM, false);
+         this.serverNameField.drawTextBox();
+         this.serverIPField.drawTextBox();
+         super.drawScreen(mouseX, mouseY, partialTicks);

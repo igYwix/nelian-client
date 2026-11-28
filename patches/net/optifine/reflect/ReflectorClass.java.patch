@@ -1,0 +1,11 @@
+--- a/net/optifine/reflect/ReflectorClass.java
++++ b/net/optifine/reflect/ReflectorClass.java
+@@ -37,7 +37,7 @@
+             }
+             catch (ClassNotFoundException var2)
+             {
+-                Log.log("(Reflector) Class not present: " + this.targetClassName);
++            	
+             }
+             catch (Throwable throwable)
+             {

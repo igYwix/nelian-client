@@ -1,0 +1,173 @@
+--- a/net/minecraft/client/renderer/entity/RenderManager.java
++++ b/net/minecraft/client/renderer/entity/RenderManager.java
+@@ -1,8 +1,16 @@
+ package net.minecraft.client.renderer.entity;
+ 
+ import com.google.common.collect.Maps;
++
++import client.Nelian.Nelianoptions;
++import client.Nelian.Render.venom.RenderGlobal;
++import client.Nelian.gui.GuiNelianOverlay;
++
+ import java.util.Collections;
+ import java.util.Map;
++
++import org.lwjgl.opengl.GL11;
++
+ import net.minecraft.block.Block;
+ import net.minecraft.block.BlockBed;
+ import net.minecraft.block.state.IBlockState;
+@@ -21,7 +29,6 @@
+ import net.minecraft.client.model.ModelZombie;
+ import net.minecraft.client.renderer.GlStateManager;
+ import net.minecraft.client.renderer.OpenGlHelper;
+-import net.minecraft.client.renderer.RenderGlobal;
+ import net.minecraft.client.renderer.Tessellator;
+ import net.minecraft.client.renderer.WorldRenderer;
+ import net.minecraft.client.renderer.culling.ICamera;
+@@ -85,6 +92,7 @@
+ import net.minecraft.entity.passive.EntitySquid;
+ import net.minecraft.entity.passive.EntityVillager;
+ import net.minecraft.entity.passive.EntityWolf;
++import net.minecraft.entity.player.EntityPlayer;
+ import net.minecraft.entity.projectile.EntityArrow;
+ import net.minecraft.entity.projectile.EntityEgg;
+ import net.minecraft.entity.projectile.EntityFishHook;
+@@ -95,6 +103,7 @@
+ import net.minecraft.entity.projectile.EntityWitherSkull;
+ import net.minecraft.init.Blocks;
+ import net.minecraft.init.Items;
++import net.minecraft.item.Item;
+ import net.minecraft.util.AxisAlignedBB;
+ import net.minecraft.util.BlockPos;
+ import net.minecraft.util.EnumFacing;
+@@ -312,6 +321,11 @@
+ 
+     public boolean shouldRender(Entity entityIn, ICamera camera, double camX, double camY, double camZ)
+     {
++        if (!client.Nelian.mods.OptimizationMods.entityVisible(entityIn, camX, camY, camZ))
++        {
++            return false;
++        }
++
+         Render<Entity> render = this.<Entity>getEntityRenderObject(entityIn);
+         return render != null && render.shouldRender(entityIn, camera, camX, camY, camZ);
+     }
+@@ -368,6 +382,22 @@
+ 
+     public boolean doRenderEntity(Entity entity, double x, double y, double z, float entityYaw, float partialTicks, boolean hideDebugBox)
+     {
++        if (this.livingPlayer != null && entity != this.livingPlayer)
++        {
++            double distSq = entity.getDistanceSqToEntity(this.livingPlayer);
++
++            if (entity instanceof EntityItem)
++            {
++                if (distSq > 48.0D * 48.0D) return false;
++
++                Item item = ((EntityItem) entity).getEntityItem().getItem();
++                if (item == Items.stick || item == Items.feather || item == Items.string)
++                {
++                    if (distSq > 24.0D * 24.0D) return false;
++                }
++            }
++        }
++
+         Render<Entity> render = null;
+ 
+         try
+@@ -407,7 +437,7 @@
+                     throw new ReportedException(CrashReport.makeCrashReport(throwable1, "Post-rendering entity in world"));
+                 }
+ 
+-                if (this.debugBoundingBox && !entity.isInvisible() && !hideDebugBox)
++                if (!entity.isInvisible() && !hideDebugBox && this.debugBoundingBox)
+                 {
+                     try
+                     {
+@@ -442,39 +472,56 @@
+ 
+     private void renderDebugBoundingBox(Entity entityIn, double x, double y, double z, float entityYaw, float partialTicks)
+     {
+-        if (!Shaders.isShadowPass)
+-        {
+-            GlStateManager.depthMask(false);
+-            GlStateManager.disableTexture2D();
+-            GlStateManager.disableLighting();
+-            GlStateManager.disableCull();
+-            GlStateManager.disableBlend();
+-            float f = entityIn.width / 2.0F;
+-            AxisAlignedBB axisalignedbb = entityIn.getEntityBoundingBox();
+-            AxisAlignedBB axisalignedbb1 = new AxisAlignedBB(axisalignedbb.minX - entityIn.posX + x, axisalignedbb.minY - entityIn.posY + y, axisalignedbb.minZ - entityIn.posZ + z, axisalignedbb.maxX - entityIn.posX + x, axisalignedbb.maxY - entityIn.posY + y, axisalignedbb.maxZ - entityIn.posZ + z);
+-            RenderGlobal.drawOutlinedBoundingBox(axisalignedbb1, 255, 255, 255, 255);
++        if (Shaders.isShadowPass) return;
+ 
+-            if (entityIn instanceof EntityLivingBase)
+-            {
+-                float f1 = 0.01F;
+-                RenderGlobal.drawOutlinedBoundingBox(new AxisAlignedBB(x - (double)f, y + (double)entityIn.getEyeHeight() - 0.009999999776482582D, z - (double)f, x + (double)f, y + (double)entityIn.getEyeHeight() + 0.009999999776482582D, z + (double)f), 255, 0, 0, 255);
+-            }
++        GlStateManager.depthMask(false);
++        GlStateManager.disableTexture2D();
++        GlStateManager.disableLighting();
++        GlStateManager.disableCull();
++        GlStateManager.disableBlend();
++        Tessellator tessellator = Tessellator.getInstance();
++        WorldRenderer worldrenderer = tessellator.getWorldRenderer();
++        float f = entityIn.width / 2.0F;
++        AxisAlignedBB axisalignedbb = entityIn.getEntityBoundingBox();
++        AxisAlignedBB axisalignedbb1 = new AxisAlignedBB(
++            axisalignedbb.minX - entityIn.posX + x,
++            axisalignedbb.minY - entityIn.posY + y,
++            axisalignedbb.minZ - entityIn.posZ + z,
++            axisalignedbb.maxX - entityIn.posX + x,
++            axisalignedbb.maxY - entityIn.posY + y,
++            axisalignedbb.maxZ - entityIn.posZ + z
++        );
++        RenderGlobal.drawOutlinedBoundingBox(axisalignedbb1, 255, 255, 255, 255);
+ 
+-            Tessellator tessellator = Tessellator.getInstance();
+-            WorldRenderer worldrenderer = tessellator.getWorldRenderer();
+-            Vec3 vec3 = entityIn.getLook(partialTicks);
+-            worldrenderer.begin(3, DefaultVertexFormats.POSITION_COLOR);
+-            worldrenderer.pos(x, y + (double)entityIn.getEyeHeight(), z).color(0, 0, 255, 255).endVertex();
+-            worldrenderer.pos(x + vec3.xCoord * 2.0D, y + (double)entityIn.getEyeHeight() + vec3.yCoord * 2.0D, z + vec3.zCoord * 2.0D).color(0, 0, 255, 255).endVertex();
+-            tessellator.draw();
+-            GlStateManager.enableTexture2D();
+-            GlStateManager.enableLighting();
+-            GlStateManager.enableCull();
+-            GlStateManager.disableBlend();
+-            GlStateManager.depthMask(true);
++        if (entityIn instanceof EntityLivingBase)
++        {
++            RenderGlobal.drawOutlinedBoundingBox(new AxisAlignedBB(
++                x - (double)f,
++                y + (double)entityIn.getEyeHeight() - 0.01D,
++                z - (double)f,
++                x + (double)f,
++                y + (double)entityIn.getEyeHeight() + 0.01D,
++                z + (double)f
++            ), 255, 0, 0, 255);
+         }
+-    }
+ 
++        Vec3 vec3 = entityIn.getLook(partialTicks);
++        worldrenderer.begin(3, DefaultVertexFormats.POSITION_COLOR);
++        worldrenderer.pos(x, y + (double)entityIn.getEyeHeight(), z).color(0, 0, 255, 255).endVertex();
++        worldrenderer.pos(
++            x + vec3.xCoord * 2.0D,
++            y + (double)entityIn.getEyeHeight() + vec3.yCoord * 2.0D,
++            z + vec3.zCoord * 2.0D
++        ).color(0, 0, 255, 255).endVertex();
++        tessellator.draw();
++
++        GlStateManager.enableTexture2D();
++        GlStateManager.enableLighting();
++        GlStateManager.enableCull();
++        GlStateManager.disableBlend();
++        GlStateManager.depthMask(true);
++    }
++   
+     public void set(World worldIn)
+     {
+         this.worldObj = worldIn;

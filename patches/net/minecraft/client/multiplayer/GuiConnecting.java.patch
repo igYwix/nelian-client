@@ -1,0 +1,353 @@
+--- a/net/minecraft/client/multiplayer/GuiConnecting.java
++++ b/net/minecraft/client/multiplayer/GuiConnecting.java
+@@ -1,14 +1,22 @@
++
+ package net.minecraft.client.multiplayer;
+ 
++import java.awt.Color;
+ import java.io.IOException;
+ import java.net.InetAddress;
+ import java.net.UnknownHostException;
+ import java.util.concurrent.atomic.AtomicInteger;
++
++import net.minecraft.client.LoadingScreenRenderer;
+ import net.minecraft.client.Minecraft;
+ import net.minecraft.client.gui.GuiButton;
+ import net.minecraft.client.gui.GuiDisconnected;
+ import net.minecraft.client.gui.GuiScreen;
+ import net.minecraft.client.network.NetHandlerLoginClient;
++import net.minecraft.client.renderer.GlStateManager;
++import net.minecraft.client.renderer.Tessellator;
++import net.minecraft.client.renderer.WorldRenderer;
++import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
+ import net.minecraft.client.resources.I18n;
+ import net.minecraft.network.EnumConnectionState;
+ import net.minecraft.network.NetworkManager;
+@@ -16,24 +24,42 @@
+ import net.minecraft.network.login.client.C00PacketLoginStart;
+ import net.minecraft.util.ChatComponentText;
+ import net.minecraft.util.ChatComponentTranslation;
++import net.minecraft.util.ResourceLocation;
++
+ import org.apache.logging.log4j.LogManager;
+ import org.apache.logging.log4j.Logger;
+ 
++import client.Nelian.Nelianoptions;
++import client.Nelian.Nelianinfo;
++import client.Nelian.gui.GlobalMenuBackground;
++
+ public class GuiConnecting extends GuiScreen
+ {
++    private String currentIp;
++    private int currentPort;
+     private static final AtomicInteger CONNECTION_ID = new AtomicInteger(0);
+     private static final Logger logger = LogManager.getLogger();
+     private NetworkManager networkManager;
+     private boolean cancel;
+     private final GuiScreen previousGuiScreen;
+ 
++    private float dotProgress = 0;
++
+     public GuiConnecting(GuiScreen p_i1181_1_, Minecraft mcIn, ServerData p_i1181_3_)
+     {
+         this.mc = mcIn;
+         this.previousGuiScreen = p_i1181_1_;
++
++        if (this.rejectUnconfiguredRemoteConnection(p_i1181_3_.isOnLAN()))
++        {
++            return;
++        }
++
+         ServerAddress serveraddress = ServerAddress.fromString(p_i1181_3_.serverIP);
++
+         mcIn.loadWorld((WorldClient)null);
+         mcIn.setServerData(p_i1181_3_);
++
+         this.connect(serveraddress.getIP(), serveraddress.getPort());
+     }
+ 
+@@ -41,13 +67,36 @@
+     {
+         this.mc = mcIn;
+         this.previousGuiScreen = p_i1182_1_;
++
++        if (this.rejectUnconfiguredRemoteConnection(false))
++        {
++            return;
++        }
++
+         mcIn.loadWorld((WorldClient)null);
++
+         this.connect(hostName, port);
+     }
+ 
++    private boolean rejectUnconfiguredRemoteConnection(boolean lanServer)
++    {
++        if (!lanServer && Nelianinfo.blocksAllServerConnections())
++        {
++            this.mc.setServerData(null);
++            this.mc.displayGuiScreen(new GuiDisconnected(this.previousGuiScreen, "connect.failed",
++                    new ChatComponentText("Server access is disabled without a configured launch environment.")));
++            return true;
++        }
++        return false;
++    }
++
+     private void connect(final String ip, final int port)
+     {
++        this.currentIp = ip;
++        this.currentPort = port;
++
+         logger.info("Connecting to " + ip + ", " + port);
++
+         (new Thread("Server Connector #" + CONNECTION_ID.incrementAndGet())
+         {
+             public void run()
+@@ -62,10 +111,36 @@
+                     }
+ 
+                     inetaddress = InetAddress.getByName(ip);
+-                    GuiConnecting.this.networkManager = NetworkManager.createNetworkManagerAndConnect(inetaddress, port, GuiConnecting.this.mc.gameSettings.isUsingNativeTransport());
+-                    GuiConnecting.this.networkManager.setNetHandler(new NetHandlerLoginClient(GuiConnecting.this.networkManager, GuiConnecting.this.mc, GuiConnecting.this.previousGuiScreen));
+-                    GuiConnecting.this.networkManager.sendPacket(new C00Handshake(47, ip, port, EnumConnectionState.LOGIN));
+-                    GuiConnecting.this.networkManager.sendPacket(new C00PacketLoginStart(GuiConnecting.this.mc.getSession().getProfile()));
++
++                    GuiConnecting.this.networkManager =
++                            NetworkManager.createNetworkManagerAndConnect(
++                                    inetaddress,
++                                    port,
++                                    GuiConnecting.this.mc.gameSettings.isUsingNativeTransport()
++                            );
++
++                    GuiConnecting.this.networkManager.setNetHandler(
++                            new NetHandlerLoginClient(
++                                    GuiConnecting.this.networkManager,
++                                    GuiConnecting.this.mc,
++                                    GuiConnecting.this.previousGuiScreen
++                            )
++                    );
++
++                    GuiConnecting.this.networkManager.sendPacket(
++                            new C00Handshake(
++                                    47,
++                                    ip,
++                                    port,
++                                    EnumConnectionState.LOGIN
++                            )
++                    );
++
++                    GuiConnecting.this.networkManager.sendPacket(
++                            new C00PacketLoginStart(
++                                    GuiConnecting.this.mc.getSession().getProfile()
++                            )
++                    );
+                 }
+                 catch (UnknownHostException unknownhostexception)
+                 {
+@@ -74,8 +149,25 @@
+                         return;
+                     }
+ 
+-                    GuiConnecting.logger.error((String)"Couldn\'t connect to server", (Throwable)unknownhostexception);
+-                    GuiConnecting.this.mc.displayGuiScreen(new GuiDisconnected(GuiConnecting.this.previousGuiScreen, "connect.failed", new ChatComponentTranslation("disconnect.genericReason", new Object[] {"Unknown host"})));
++                    GuiConnecting.logger.error(
++                            "Could'nt connect to: " + currentIp + ", " + currentPort,
++                            unknownhostexception
++                    );
++
++                    GuiConnecting.this.mc.addScheduledTask(() -> {
++                    if (GuiConnecting.this.cancel) return null;
++                    GuiConnecting.this.mc.displayGuiScreen(
++                            new GuiDisconnected(
++                                    GuiConnecting.this.previousGuiScreen,
++                                    "Could'nt connect to(fail): " + currentIp + ", " + currentPort,
++                                    new ChatComponentTranslation(
++                                            "disconnect.genericReason",
++                                            new Object[] {"Unknown host"}
++                                    ), currentIp, currentPort
++                            )
++                    );
++                    return null;
++                    });
+                 }
+                 catch (Exception exception)
+                 {
+@@ -84,7 +176,11 @@
+                         return;
+                     }
+ 
+-                    GuiConnecting.logger.error((String)"Couldn\'t connect to server", (Throwable)exception);
++                    GuiConnecting.logger.error(
++                            "Couldn\\'t connect to: " + ip + ":" + port + " " + exception,
++                            exception
++                    );
++
+                     String s = exception.toString();
+ 
+                     if (inetaddress != null)
+@@ -92,8 +188,22 @@
+                         String s1 = inetaddress.toString() + ":" + port;
+                         s = s.replaceAll(s1, "");
+                     }
++                    final String errorText = s;
+ 
+-                    GuiConnecting.this.mc.displayGuiScreen(new GuiDisconnected(GuiConnecting.this.previousGuiScreen, "connect.failed", new ChatComponentTranslation("disconnect.genericReason", new Object[] {s})));
++                    GuiConnecting.this.mc.addScheduledTask(() -> {
++                    if (GuiConnecting.this.cancel) return null;
++                    GuiConnecting.this.mc.displayGuiScreen(
++                            new GuiDisconnected(
++                                    GuiConnecting.this.previousGuiScreen,
++                                    "Could'nt connect to: " + currentIp + ", " + currentPort,
++                                    new ChatComponentTranslation(
++                                            "disconnect.genericReason",
++                                            new Object[] {errorText}
++                                    ), currentIp, currentPort
++                            )
++                    );
++                    return null;
++                    });
+                 }
+             }
+         }).start();
+@@ -101,6 +211,15 @@
+ 
+     public void updateScreen()
+     {
++        super.updateScreen();
++
++        dotProgress += 0.05f;
++
++        if (dotProgress > 1.0f)
++        {
++            dotProgress = 0.0f;
++        }
++
+         if (this.networkManager != null)
+         {
+             if (this.networkManager.isChannelOpen())
+@@ -121,7 +240,10 @@
+     public void initGui()
+     {
+         this.buttonList.clear();
+-        this.buttonList.add(new GuiButton(0, this.width / 2 - 100, this.height / 4 + 120 + 12, I18n.format("gui.cancel", new Object[0])));
++
++        GuiButton cancelButton = new GuiButton(0, this.width / 2 - 100, this.height / 2 + 14, 200, 20, I18n.format("gui.cancel", new Object[0]));
++        cancelButton.setButtonType(GuiButton.ButtonType.NEUTRAL);
++        this.buttonList.add(cancelButton);
+     }
+ 
+     protected void actionPerformed(GuiButton button) throws IOException
+@@ -132,7 +254,9 @@
+ 
+             if (this.networkManager != null)
+             {
+-                this.networkManager.closeChannel(new ChatComponentText("Aborted"));
++                this.networkManager.closeChannel(
++                        new ChatComponentText("Aborted")
++                );
+             }
+ 
+             this.mc.displayGuiScreen(this.previousGuiScreen);
+@@ -141,17 +265,93 @@
+ 
+     public void drawScreen(int mouseX, int mouseY, float partialTicks)
+     {
+-        this.drawDefaultBackground();
++        /*
++         * Nelian Loading Art açıksa:
++         * Background Art çizilir.
++         *
++         * Nelian Loading Art kapalıysa:
++         * GlobalMenuBackground çizilir.
++         */
++    	if (this.mc.theWorld != null)
++    	{
++    	    this.drawGradientRect(
++    	            0,
++    	            0,
++    	            this.width,
++    	            this.height,
++    	            -1072689136,
++    	            -804253680
++    	    );
++    	}
++    	else
++    	{
++    	    if (Nelianoptions.IsCustomLoadingArtEnabled)
++    	    {
++    	        this.mc.getTextureManager().bindTexture(
++    	       LoadingScreenRenderer.CUSTOM_LOADING_ART);
++    	        GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
+ 
+-        if (this.networkManager == null)
+-        {
+-            this.drawCenteredString(this.fontRendererObj, I18n.format("connect.connecting", new Object[0]), this.width / 2, this.height / 2 - 50, 16777215);
+-        }
+-        else
+-        {
+-            this.drawCenteredString(this.fontRendererObj, I18n.format("connect.authorizing", new Object[0]), this.width / 2, this.height / 2 - 50, 16777215);
+-        }
++    	        Tessellator tessellator = Tessellator.getInstance();
++    	        WorldRenderer worldrenderer = tessellator.getWorldRenderer();
+ 
++    	        worldrenderer.begin(7, DefaultVertexFormats.POSITION_TEX);
++
++    	        worldrenderer.pos(0.0D, this.height, 0.0D)
++    	                .tex(0.0D, 1.0D)
++    	                .endVertex();
++
++    	        worldrenderer.pos(this.width, this.height, 0.0D)
++    	                .tex(1.0D, 1.0D)
++    	                .endVertex();
++
++    	        worldrenderer.pos(this.width, 0.0D, 0.0D)
++    	                .tex(1.0D, 0.0D)
++    	                .endVertex();
++
++    	        worldrenderer.pos(0.0D, 0.0D, 0.0D)
++    	                .tex(0.0D, 0.0D)
++    	                .endVertex();
++
++    	        tessellator.draw();
++
++    	        GlStateManager.disableTexture2D();
++    	        GlStateManager.enableBlend();
++
++    	        worldrenderer.begin(7, DefaultVertexFormats.POSITION_COLOR);
++
++    	        worldrenderer.pos(0.0D, this.height, 0.0D)
++    	                .color(0, 0, 0, 80)
++    	                .endVertex();
++
++    	        worldrenderer.pos(this.width, this.height, 0.0D)
++    	                .color(0, 0, 0, 80)
++    	                .endVertex();
++
++    	        worldrenderer.pos(this.width, 0.0D, 0.0D)
++    	                .color(0, 0, 0, 80)
++    	                .endVertex();
++
++    	        worldrenderer.pos(0.0D, 0.0D, 0.0D)
++    	                .color(0, 0, 0, 80)
++    	                .endVertex();
++
++    	        tessellator.draw();
++
++    	        GlStateManager.enableTexture2D();
++    	        GlStateManager.disableBlend();
++    	    }
++    	    else
++    	    {
++    	        GlobalMenuBackground.get().render(this, this.width, this.height);
++    	    }
++    	}
++
++        // title + one status line + cancel, centred (main menu style)
++        boolean auth = this.networkManager != null;
++        client.Nelian.gui.MenuStyle.title(auth ? "Logging in" : "Connecting", this.width / 2.0F, this.height / 2.0F - 34.0F);
++        client.Nelian.gui.MenuStyle.caption(this.currentIp + (this.currentPort != 25565 && this.currentPort > 0 ? ":" + this.currentPort : ""),
++                this.width / 2.0F, this.height / 2.0F - 14.0F, 1.0F);
++
+         super.drawScreen(mouseX, mouseY, partialTicks);
+     }
+ }

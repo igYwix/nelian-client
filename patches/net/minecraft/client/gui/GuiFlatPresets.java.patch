@@ -1,0 +1,90 @@
+--- a/net/minecraft/client/gui/GuiFlatPresets.java
++++ b/net/minecraft/client/gui/GuiFlatPresets.java
+@@ -2,6 +2,10 @@
+ 
+ import com.google.common.collect.Lists;
+ import com.google.common.collect.Maps;
++
++import client.Nelian.Nelianoptions;
++import client.Nelian.gui.GlobalMenuBackground;
++
+ import java.io.IOException;
+ import java.util.Arrays;
+ import java.util.List;
+@@ -16,6 +20,7 @@
+ import net.minecraft.init.Items;
+ import net.minecraft.item.Item;
+ import net.minecraft.item.ItemStack;
++import net.minecraft.util.ResourceLocation;
+ import net.minecraft.world.biome.BiomeGenBase;
+ import net.minecraft.world.gen.FlatGeneratorInfo;
+ import net.minecraft.world.gen.FlatLayerInfo;
+@@ -93,7 +98,67 @@
+ 
+     public void drawScreen(int mouseX, int mouseY, float partialTicks)
+     {
+-        this.drawDefaultBackground();
++    	if (Nelianoptions.IsCustomLoadingArtEnabled)
++    	{
++    	    mc.getTextureManager().bindTexture(
++    	            new ResourceLocation("minecraft", "textures/gui/loading_background.png")
++    	    );
++
++    	    GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
++
++    	    Tessellator tessellator = Tessellator.getInstance();
++    	    WorldRenderer worldrenderer = tessellator.getWorldRenderer();
++
++    	    worldrenderer.begin(7, DefaultVertexFormats.POSITION_TEX);
++
++    	    worldrenderer.pos(0.0D, height, 0.0D)
++    	            .tex(0.0D, 1.0D)
++    	            .endVertex();
++
++    	    worldrenderer.pos(width, height, 0.0D)
++    	            .tex(1.0D, 1.0D)
++    	            .endVertex();
++
++    	    worldrenderer.pos(width, 0.0D, 0.0D)
++    	            .tex(1.0D, 0.0D)
++    	            .endVertex();
++
++    	    worldrenderer.pos(0.0D, 0.0D, 0.0D)
++    	            .tex(0.0D, 0.0D)
++    	            .endVertex();
++
++    	    tessellator.draw();
++
++    	    GlStateManager.disableTexture2D();
++    	    GlStateManager.enableBlend();
++
++    	    worldrenderer.begin(7, DefaultVertexFormats.POSITION_COLOR);
++
++    	    worldrenderer.pos(0.0D, height, 0.0D)
++    	            .color(0, 0, 0, 80)
++    	            .endVertex();
++
++    	    worldrenderer.pos(width, height, 0.0D)
++    	            .color(0, 0, 0, 80)
++    	            .endVertex();
++
++    	    worldrenderer.pos(width, 0.0D, 0.0D)
++    	            .color(0, 0, 0, 80)
++    	            .endVertex();
++
++    	    worldrenderer.pos(0.0D, 0.0D, 0.0D)
++    	            .color(0, 0, 0, 80)
++    	            .endVertex();
++
++    	    tessellator.draw();
++
++    	    GlStateManager.enableTexture2D();
++    	    GlStateManager.disableBlend();
++    	}
++    	else
++    	{
++    	    GlobalMenuBackground.get().render(this, width, height);
++    	}
+         this.field_146435_s.drawScreen(mouseX, mouseY, partialTicks);
+         this.drawCenteredString(this.fontRendererObj, this.presetsTitle, this.width / 2, 8, 16777215);
+         this.drawString(this.fontRendererObj, this.presetsShare, 50, 30, 10526880);

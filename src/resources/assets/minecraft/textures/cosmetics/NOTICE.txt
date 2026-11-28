@@ -1,0 +1,6 @@
+Cosmetic assets and adapted model code are from the Hyperium Client project:
+https://github.com/HyperiumClient/Hyperium/tree/master/src/main/java/cc/hyperium/cosmetics
+
+Copyright (C) 2018-present Hyperium. The adapted model code is distributed under
+the GNU Lesser General Public License, version 3 or later. See:
+https://www.gnu.org/licenses/lgpl-3.0.html

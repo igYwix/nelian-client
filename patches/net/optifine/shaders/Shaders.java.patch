@@ -1,0 +1,49 @@
+--- a/net/optifine/shaders/Shaders.java
++++ b/net/optifine/shaders/Shaders.java
+@@ -1,6 +1,9 @@
+ package net.optifine.shaders;
+ 
+ import com.google.common.base.Charsets;
++
++import client.Nelian.Render.venom.EntityRenderer;
++
+ import java.io.BufferedReader;
+ import java.io.File;
+ import java.io.FileInputStream;
+@@ -34,7 +37,6 @@
+ import net.minecraft.block.material.Material;
+ import net.minecraft.client.Minecraft;
+ import net.minecraft.client.renderer.ActiveRenderInfo;
+-import net.minecraft.client.renderer.EntityRenderer;
+ import net.minecraft.client.renderer.GLAllocation;
+ import net.minecraft.client.renderer.GlStateManager;
+ import net.minecraft.client.renderer.OpenGlHelper;
+@@ -801,6 +803,8 @@
+ 
+     public static void loadShaderPack()
+     {
++        // Nelian: block.properties etc. look up blocks; they are registered on a background thread at startup.
++        Minecraft.awaitBootstrap();
+         boolean flag = shaderPackLoaded;
+         boolean flag1 = isOldLighting();
+ 
+@@ -5864,9 +5868,16 @@
+         return hasGeometryShaders ? capabilities.GL_NV_geometry_shader4 : true;
+     }
+ 
+-    static
+-    {
+-        shaderPacksDir = new File(Minecraft.getMinecraft().mcDataDir, "shaderpacks");
++   
++    	static
++    	{
++    	    shaderPacksDir = client.Nelian.NelianPlatform.minecraftDir("shaderpacks");
++
++    	    if (!shaderPacksDir.exists())
++    	    {
++    	        shaderPacksDir.mkdirs();
++    	    }
++    	
+         configFile = new File(Minecraft.getMinecraft().mcDataDir, "optionsshaders.txt");
+     }
+ }

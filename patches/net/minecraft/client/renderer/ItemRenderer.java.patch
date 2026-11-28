@@ -1,0 +1,173 @@
+--- a/net/minecraft/client/renderer/ItemRenderer.java
++++ b/net/minecraft/client/renderer/ItemRenderer.java
+@@ -32,6 +32,9 @@
+ import net.optifine.shaders.Shaders;
+ import org.lwjgl.opengl.GL11;
+ 
++import client.Nelian.Render.HandRenderer;
++import client.Nelian.mods.HandOverlay;
++
+ public class ItemRenderer
+ {
+     private static final ResourceLocation RES_MAP_BACKGROUND = new ResourceLocation("textures/map/map_background.png");
+@@ -155,8 +158,11 @@
+         if (!clientPlayer.isInvisible())
+         {
+             GlStateManager.disableCull();
++            GlStateManager.pushMatrix();
++            HandRenderer.applyArmScale();
+             this.renderRightArm(renderplayer);
+             this.renderLeftArm(renderplayer);
++            GlStateManager.popMatrix();
+             GlStateManager.enableCull();
+         }
+     }
+@@ -227,6 +233,7 @@
+         Render<AbstractClientPlayer> render = this.renderManager.<AbstractClientPlayer>getEntityRenderObject(this.mc.thePlayer);
+         GlStateManager.disableCull();
+         RenderPlayer renderplayer = (RenderPlayer)render;
++        HandRenderer.applyArmScale();
+         renderplayer.renderRightArm(this.mc.thePlayer);
+         GlStateManager.enableCull();
+     }
+@@ -268,7 +275,8 @@
+         GlStateManager.rotate(f * -20.0F, 0.0F, 1.0F, 0.0F);
+         GlStateManager.rotate(f1 * -20.0F, 0.0F, 0.0F, 1.0F);
+         GlStateManager.rotate(f1 * -80.0F, 1.0F, 0.0F, 0.0F);
+-        GlStateManager.scale(0.4F, 0.4F, 0.4F);
++        float s = HandRenderer.itemScale(0.4F);
++        GlStateManager.scale(s, s, s);
+     }
+ 
+     private void doBowTransformations(float partialTicks, AbstractClientPlayer clientPlayer)
+@@ -319,54 +327,62 @@
+             this.setLightMapFromPlayer(abstractclientplayer);
+             this.rotateWithPlayerRotations((EntityPlayerSP)abstractclientplayer, partialTicks);
+             GlStateManager.enableRescaleNormal();
+-            GlStateManager.pushMatrix();
+ 
+-            if (this.itemToRender != null)
+-            {
+-                if (this.itemToRender.getItem() instanceof ItemMap)
+-                {
+-                    this.renderItemMap(abstractclientplayer, f2, f, f1);
+-                }
+-                else if (abstractclientplayer.getItemInUseCount() > 0)
+-                {
+-                    EnumAction enumaction = this.itemToRender.getItemUseAction();
++            HandOverlay.render(() -> {
++                GlStateManager.pushMatrix();
++                boolean mirrored = client.Nelian.mods.VisualMods.beginLeftHand(this.itemToRender != null && this.itemToRender.getItem() instanceof ItemMap);
++                HandRenderer.applyOffset();
+ 
+-                    switch (enumaction)
++                if (this.itemToRender != null)
++                {
++                    if (this.itemToRender.getItem() instanceof ItemMap)
+                     {
+-                        case NONE:
+-                            this.transformFirstPersonItem(f, 0.0F);
+-                            break;
++                        this.renderItemMap(abstractclientplayer, f2, f, f1);
++                    }
++                    else if (abstractclientplayer.getItemInUseCount() > 0)
++                    {
++                        EnumAction enumaction = this.itemToRender.getItemUseAction();
+ 
+-                        case EAT:
+-                        case DRINK:
+-                            this.performDrinking(abstractclientplayer, partialTicks);
+-                            this.transformFirstPersonItem(f, 0.0F);
+-                            break;
++                        switch (enumaction)
++                        {
++                            case NONE:
++                                this.transformFirstPersonItem(f, 0.0F);
++                                break;
+ 
+-                        case BLOCK:
+-                            this.transformFirstPersonItem(f, 0.0F);
+-                            this.doBlockTransformations();
+-                            break;
++                            case EAT:
++                            case DRINK:
++                                this.performDrinking(abstractclientplayer, partialTicks);
++                                this.transformFirstPersonItem(f, client.Nelian.mods.VisualMods.useSwing() ? f1 : 0.0F);
++                                break;
+ 
+-                        case BOW:
+-                            this.transformFirstPersonItem(f, 0.0F);
+-                            this.doBowTransformations(partialTicks, abstractclientplayer);
++                            case BLOCK:
++                                this.transformFirstPersonItem(f, client.Nelian.mods.VisualMods.blockHit() ? f1 : 0.0F);
++                                this.doBlockTransformations();
++                                break;
++
++                            case BOW:
++                                this.transformFirstPersonItem(f, client.Nelian.mods.VisualMods.useSwing() ? f1 : 0.0F);
++                                this.doBowTransformations(partialTicks, abstractclientplayer);
++                        }
+                     }
++                    else
++                    {
++                        this.doItemUsedTransformations(f1);
++                        this.transformFirstPersonItem(f, f1);
++                        client.Nelian.mods.VisualMods.rodTransform(this.itemToRender);
++                    }
++
++                    this.renderItem(abstractclientplayer, this.itemToRender, ItemCameraTransforms.TransformType.FIRST_PERSON);
+                 }
+-                else
++                else if (!abstractclientplayer.isInvisible())
+                 {
+-                    this.doItemUsedTransformations(f1);
+-                    this.transformFirstPersonItem(f, f1);
++                    this.renderPlayerArm(abstractclientplayer, f, f1);
+                 }
+ 
+-                this.renderItem(abstractclientplayer, this.itemToRender, ItemCameraTransforms.TransformType.FIRST_PERSON);
+-            }
+-            else if (!abstractclientplayer.isInvisible())
+-            {
+-                this.renderPlayerArm(abstractclientplayer, f, f1);
+-            }
++                client.Nelian.mods.VisualMods.endLeftHand(mirrored);
++                GlStateManager.popMatrix();
++            });
+ 
+-            GlStateManager.popMatrix();
+             GlStateManager.disableRescaleNormal();
+             RenderHelper.disableStandardItemLighting();
+         }
+@@ -410,7 +426,7 @@
+ 
+         if (!this.mc.thePlayer.isSpectator())
+         {
+-            if (this.mc.thePlayer.isInsideOfMaterial(Material.water) && !Reflector.callBoolean(Reflector.ForgeEventFactory_renderWaterOverlay, new Object[] {this.mc.thePlayer, Float.valueOf(partialTicks)}))
++            if (this.mc.thePlayer.isInsideOfMaterial(Material.water) && !client.Nelian.mods.VisualMods.hideWater() && !Reflector.callBoolean(Reflector.ForgeEventFactory_renderWaterOverlay, new Object[] {this.mc.thePlayer, Float.valueOf(partialTicks)}))
+             {
+                 this.renderWaterOverlayTexture(partialTicks);
+             }
+@@ -487,7 +503,7 @@
+     {
+         Tessellator tessellator = Tessellator.getInstance();
+         WorldRenderer worldrenderer = tessellator.getWorldRenderer();
+-        GlStateManager.color(1.0F, 1.0F, 1.0F, 0.9F);
++        GlStateManager.color(1.0F, 1.0F, 1.0F, client.Nelian.mods.VisualMods.fireAlpha());
+         GlStateManager.depthFunc(519);
+         GlStateManager.depthMask(false);
+         GlStateManager.enableBlend();
+@@ -508,7 +524,7 @@
+             float f7 = 0.0F - f / 2.0F;
+             float f8 = f7 + f;
+             float f9 = -0.5F;
+-            GlStateManager.translate((float)(-(i * 2 - 1)) * 0.24F, -0.3F, 0.0F);
++            GlStateManager.translate((float)(-(i * 2 - 1)) * 0.24F, -0.3F + client.Nelian.mods.VisualMods.fireOffset(), 0.0F);
+             GlStateManager.rotate((float)(i * 2 - 1) * 10.0F, 0.0F, 1.0F, 0.0F);
+             worldrenderer.begin(7, DefaultVertexFormats.POSITION_TEX);
+             worldrenderer.setSprite(textureatlassprite);
+@@ -588,4 +604,3 @@
+         this.equippedProgress = 0.0F;
+     }
+ }
+-

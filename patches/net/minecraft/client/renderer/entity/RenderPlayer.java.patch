@@ -1,0 +1,184 @@
+--- a/net/minecraft/client/renderer/entity/RenderPlayer.java
++++ b/net/minecraft/client/renderer/entity/RenderPlayer.java
+@@ -1,6 +1,11 @@
+ package net.minecraft.client.renderer.entity;
+ 
+ import net.minecraft.client.entity.AbstractClientPlayer;
++import java.util.HashMap;
++import java.util.Map;
++import java.util.UUID;
++
++import client.Nelian.Render.Capesimulation;
+ import net.minecraft.client.entity.EntityPlayerSP;
+ import net.minecraft.client.model.ModelPlayer;
+ import net.minecraft.client.renderer.GlStateManager;
+@@ -8,6 +13,7 @@
+ import net.minecraft.client.renderer.entity.layers.LayerBipedArmor;
+ import net.minecraft.client.renderer.entity.layers.LayerCape;
+ import net.minecraft.client.renderer.entity.layers.LayerCustomHead;
++import client.Nelian.cosmetics.NelianCosmeticLayer;
+ import net.minecraft.client.renderer.entity.layers.LayerDeadmau5Head;
+ import net.minecraft.client.renderer.entity.layers.LayerHeldItem;
+ import net.minecraft.entity.player.EnumPlayerModelParts;
+@@ -17,10 +23,19 @@
+ import net.minecraft.scoreboard.ScoreObjective;
+ import net.minecraft.scoreboard.Scoreboard;
+ import net.minecraft.util.ResourceLocation;
++import net.minecraft.util.MathHelper;
+ 
+ public class RenderPlayer extends RendererLivingEntity<AbstractClientPlayer>
+ {
+     private boolean smallArms;
++    private final Map<UUID, Float> sneakProgress = new HashMap<UUID, Float>();
++    private final Map<UUID, Long> sneakLastNano = new HashMap<UUID, Long>();
++    private final Map<UUID, Capesimulation> capeSims = new HashMap<UUID, Capesimulation>();
++    private Capesimulation currentCapeSim;
++    private final Map<UUID, Integer> lastCapeTick = new HashMap<UUID, Integer>();
++    private float currentCapeLateral = 0.0f;
++    private static final float STEP = 0.02F;
++    private static final float RATE = 0.7F;
+ 
+     public RenderPlayer(RenderManager renderManager)
+     {
+@@ -37,29 +52,90 @@
+         this.addLayer(new LayerDeadmau5Head(this));
+         this.addLayer(new LayerCape(this));
+         this.addLayer(new LayerCustomHead(this.getMainModel().bipedHead));
++        this.addLayer(new NelianCosmeticLayer(this));
+     }
+ 
++    public float getCurrentCapeLateral()
++    {
++        return this.currentCapeLateral;
++    }
++
+     public ModelPlayer getMainModel()
+     {
+         return (ModelPlayer)super.getMainModel();
+     }
+ 
++    public Capesimulation getCurrentCapeSim()
++    {
++        return this.currentCapeSim;
++    }
++
++    public float getSneakProgress(AbstractClientPlayer player)
++    {
++        Float progress = this.sneakProgress.get(player.getUniqueID());
++        return progress != null ? progress.floatValue() : 0.0F;
++    }
++
+     public void doRender(AbstractClientPlayer entity, double x, double y, double z, float entityYaw, float partialTicks)
+     {
+         if (!entity.isUser() || this.renderManager.livingPlayer == entity)
+         {
+             double d0 = y;
++            UUID uuid = entity.getUniqueID();
+ 
+-            if (entity.isSneaking() && !(entity instanceof EntityPlayerSP))
++            long nowNano = System.nanoTime();
++            Long lastNanoObj = this.sneakLastNano.get(uuid);
++            long lastNano = lastNanoObj != null ? lastNanoObj.longValue() : nowNano;
++            float elapsed = (nowNano - lastNano) / 1000000000.0F;
++            this.sneakLastNano.put(uuid, Long.valueOf(nowNano));
++
++            if (elapsed > 0.25F) elapsed = 0.25F;
++
++            float progress = this.sneakProgress.containsKey(uuid)
++                    ? this.sneakProgress.get(uuid).floatValue() : 0.0F;
++            float target = entity.isSneaking() ? 1.0F : 0.0F;
++            float speed = RATE / STEP;
++            float remaining = elapsed;
++
++            while (remaining > 0.0F)
+             {
+-                d0 = y - 0.125D;
++                float dt = remaining > STEP ? STEP : remaining;
++                progress += (target - progress) * (dt * speed);
++                remaining -= dt;
+             }
+ 
++            if (Math.abs(target - progress) < 0.001F) progress = target;
++            this.sneakProgress.put(uuid, Float.valueOf(progress));
++
++            Capesimulation sim = this.capeSims.get(uuid);
++            if (sim == null) {
++                sim = new Capesimulation(17);
++                this.capeSims.put(uuid, sim);
++            }
++
++            int currentTick = entity.ticksExisted;
++            Integer lastTick = this.lastCapeTick.get(uuid);
++            if (lastTick == null || lastTick.intValue() != currentTick)
++            {
++                this.updateCapePhysics(entity, sim);
++                this.lastCapeTick.put(uuid, Integer.valueOf(currentTick));
++            }
++            this.currentCapeSim = sim;
++
++            ModelPlayer modelplayer = this.getMainModel();
++            modelplayer.setSneakProgress(progress);
++
+             this.setModelVisibilities(entity);
+             super.doRender(entity, x, d0, z, entityYaw, partialTicks);
+         }
+     }
+ 
++    private void updateCapePhysics(AbstractClientPlayer entity, Capesimulation sim)
++    {
++        sim.update(entity);
++        this.currentCapeLateral = sim.getBottomLateral();
++    }
++
+     private void setModelVisibilities(AbstractClientPlayer clientPlayer)
+     {
+         ModelPlayer modelplayer = this.getMainModel();
+@@ -127,6 +203,8 @@
+ 
+     protected void renderOffsetLivingLabel(AbstractClientPlayer entityIn, double x, double y, double z, String str, float p_177069_9_, double p_177069_10_)
+     {
++        y += NelianCosmeticLayer.nametagOffset(entityIn);
++
+         if (p_177069_10_ < 100.0D)
+         {
+             Scoreboard scoreboard = entityIn.getWorldScoreboard();
+@@ -151,6 +229,7 @@
+         this.setModelVisibilities(clientPlayer);
+         modelplayer.swingProgress = 0.0F;
+         modelplayer.isSneak = false;
++        modelplayer.setSneakProgress(0.0F);
+         modelplayer.setRotationAngles(0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0625F, clientPlayer);
+         modelplayer.renderRightArm();
+     }
+@@ -163,6 +242,7 @@
+         this.setModelVisibilities(clientPlayer);
+         modelplayer.isSneak = false;
+         modelplayer.swingProgress = 0.0F;
++        modelplayer.setSneakProgress(0.0F);
+         modelplayer.setRotationAngles(0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0625F, clientPlayer);
+         modelplayer.renderLeftArm();
+     }
+@@ -190,7 +270,22 @@
+         else
+         {
+             super.rotateCorpse(bat, p_77043_2_, p_77043_3_, partialTicks);
++            client.Nelian.cosmetics.CosmeticProfile cosmetics = client.Nelian.cosmetics.CosmeticSync.profileFor(bat);
++            if (cosmetics != null && cosmetics.flip != 0)
++            {
++                float center = bat.height + 0.1F;
++                if (cosmetics.flip == 1)
++                {
++                    GlStateManager.translate(0.0F, center, 0.0F);
++                    GlStateManager.rotate(180.0F, 0.0F, 0.0F, 1.0F);
++                }
++                else
++                {
++                    GlStateManager.translate(0.0F, center / 2.0F, 0.0F);
++                    GlStateManager.rotate((float)(System.currentTimeMillis() % (360 * 1.75) / 1.75), 0.1F, 0.0F, 0.0F);
++                    GlStateManager.translate(0.0F, -center / 2.0F, 0.0F);
++                }
++            }
+         }
+     }
+ }
+-

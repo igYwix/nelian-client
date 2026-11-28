@@ -1,0 +1,15 @@
+--- a/net/minecraft/client/multiplayer/ServerList.java
++++ b/net/minecraft/client/multiplayer/ServerList.java
+@@ -21,7 +21,11 @@
+         this.mc = mcIn;
+         this.loadServerList();
+     }
+-
++    public void moveServer(int from, int to)
++    {
++        ServerData data = this.servers.remove(from);
++        this.servers.add(to, data);
++    }
+     public void loadServerList()
+     {
+         try

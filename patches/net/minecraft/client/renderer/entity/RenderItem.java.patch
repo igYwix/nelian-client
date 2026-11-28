@@ -1,0 +1,46 @@
+--- a/net/minecraft/client/renderer/entity/RenderItem.java
++++ b/net/minecraft/client/renderer/entity/RenderItem.java
+@@ -2,6 +2,8 @@
+ 
+ import java.util.List;
+ import java.util.concurrent.Callable;
++
++import client.Nelian.Render.venom.EntityRenderer;
+ import net.minecraft.block.Block;
+ import net.minecraft.block.BlockDirt;
+ import net.minecraft.block.BlockDoublePlant;
+@@ -22,7 +24,6 @@
+ import net.minecraft.block.BlockWall;
+ import net.minecraft.client.Minecraft;
+ import net.minecraft.client.gui.FontRenderer;
+-import net.minecraft.client.renderer.EntityRenderer;
+ import net.minecraft.client.renderer.GlStateManager;
+ import net.minecraft.client.renderer.ItemMeshDefinition;
+ import net.minecraft.client.renderer.ItemModelMesher;
+@@ -206,7 +207,9 @@
+ 
+                 if (stack.hasEffect() && (!Config.isCustomItems() || !CustomItems.renderCustomEffect(this, stack, model)))
+                 {
++                    client.Nelian.mods.VisualMods.glintStack = stack;
+                     this.renderEffect(model);
++                    client.Nelian.mods.VisualMods.glintStack = null;
+                 }
+             }
+ 
+@@ -237,14 +240,14 @@
+                 float f = (float)(Minecraft.getSystemTime() % 3000L) / 3000.0F / 8.0F;
+                 GlStateManager.translate(f, 0.0F, 0.0F);
+                 GlStateManager.rotate(-50.0F, 0.0F, 0.0F, 1.0F);
+-                this.renderModel(model, -8372020);
++                this.renderModel(model, client.Nelian.mods.VisualMods.glintColor(-8372020));
+                 GlStateManager.popMatrix();
+                 GlStateManager.pushMatrix();
+                 GlStateManager.scale(8.0F, 8.0F, 8.0F);
+                 float f1 = (float)(Minecraft.getSystemTime() % 4873L) / 4873.0F / 8.0F;
+                 GlStateManager.translate(-f1, 0.0F, 0.0F);
+                 GlStateManager.rotate(10.0F, 0.0F, 0.0F, 1.0F);
+-                this.renderModel(model, -8372020);
++                this.renderModel(model, client.Nelian.mods.VisualMods.glintColor(-8372020));
+                 GlStateManager.popMatrix();
+                 GlStateManager.matrixMode(5888);
+                 GlStateManager.blendFunc(770, 771);

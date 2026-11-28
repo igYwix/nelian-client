@@ -1,0 +1,20 @@
+--- a/net/minecraft/client/gui/inventory/GuiEditSign.java
++++ b/net/minecraft/client/gui/inventory/GuiEditSign.java
+@@ -15,6 +15,8 @@
+ import net.minecraft.util.ChatComponentText;
+ import org.lwjgl.input.Keyboard;
+ 
++import client.Nelian.gui.GlobalMenuBackground;
++
+ public class GuiEditSign extends GuiScreen
+ {
+     private TileEntitySign tileSign;
+@@ -99,7 +101,7 @@
+ 
+     public void drawScreen(int mouseX, int mouseY, float partialTicks)
+     {
+-        this.drawDefaultBackground();
++    	this.drawDefaultBackground();
+         this.drawCenteredString(this.fontRendererObj, I18n.format("sign.edit", new Object[0]), this.width / 2, 40, 16777215);
+         GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
+         GlStateManager.pushMatrix();

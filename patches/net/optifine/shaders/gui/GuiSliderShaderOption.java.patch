@@ -1,0 +1,14 @@
+--- a/net/optifine/shaders/gui/GuiSliderShaderOption.java
++++ b/net/optifine/shaders/gui/GuiSliderShaderOption.java
+@@ -38,10 +38,7 @@
+                 this.displayString = GuiShaderOptions.getButtonText(this.shaderOption, this.width);
+             }
+ 
+-            mc.getTextureManager().bindTexture(buttonTextures);
+-            GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
+-            this.drawTexturedModalRect(this.xPosition + (int)(this.sliderValue * (float)(this.width - 8)), this.yPosition, 0, 66, 4, 20);
+-            this.drawTexturedModalRect(this.xPosition + (int)(this.sliderValue * (float)(this.width - 8)) + 4, this.yPosition, 196, 66, 4, 20);
++            client.Nelian.gui.MenuStyle.sliderTrack(this.xPosition, this.yPosition, this.width, this.height, this.sliderValue, this.enabled);
+         }
+     }
+ 

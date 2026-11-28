@@ -1,0 +1,77 @@
+--- a/net/minecraft/client/renderer/entity/Render.java
++++ b/net/minecraft/client/renderer/entity/Render.java
+@@ -25,6 +25,9 @@
+ import net.optifine.shaders.Shaders;
+ import org.lwjgl.opengl.GL11;
+ 
++import client.Nelian.BadgeManager;
++import client.Nelian.Render.FreeLookRenderer;
++
+ public abstract class Render<T extends Entity> implements IEntityRenderer
+ {
+     private static final ResourceLocation shadowTextures = new ResourceLocation("textures/misc/shadow.png");
+@@ -327,20 +330,36 @@
+         return this.renderManager.getFontRenderer();
+     }
+ 
++    private static final ResourceLocation BADGE_TEX = new ResourceLocation("textures/gui/logo.png");
+     protected void renderLivingLabel(T entityIn, String str, double x, double y, double z, int maxDistance)
+     {
+         double d0 = entityIn.getDistanceSqToEntity(this.renderManager.livingPlayer);
+ 
+         if (d0 <= (double)(maxDistance * maxDistance))
+         {
++            if (client.Nelian.Render.NametagRenderer.active())
++            {
++                client.Nelian.Render.NametagRenderer.renderWorld(this.renderManager, this.getFontRendererFromRenderManager(), entityIn, str, x, y, z, false);
++                return;
++            }
++
+             FontRenderer fontrenderer = this.getFontRendererFromRenderManager();
+             float f = 1.6F;
+             float f1 = 0.016666668F * f;
+             GlStateManager.pushMatrix();
+             GlStateManager.translate((float)x + 0.0F, (float)y + entityIn.height + 0.5F, (float)z);
+             GL11.glNormal3f(0.0F, 1.0F, 0.0F);
+-            GlStateManager.rotate(-this.renderManager.playerViewY, 0.0F, 1.0F, 0.0F);
+-            GlStateManager.rotate(this.renderManager.playerViewX, 1.0F, 0.0F, 0.0F);
++            float viewY = this.renderManager.playerViewY;
++            float viewX = this.renderManager.playerViewX;
++
++            if (FreeLookRenderer.isActive())
++            {
++                viewY = FreeLookRenderer.getCameraYaw();
++                viewX = FreeLookRenderer.getCameraPitch();
++            }
++
++            GlStateManager.rotate(-viewY, 0.0F, 1.0F, 0.0F);
++            GlStateManager.rotate(viewX, 1.0F, 0.0F, 0.0F);
+             GlStateManager.scale(-f1, -f1, f1);
+             GlStateManager.disableLighting();
+             GlStateManager.depthMask(false);
+@@ -369,6 +388,25 @@
+             GlStateManager.enableDepth();
+             GlStateManager.depthMask(true);
+             fontrenderer.drawString(str, -fontrenderer.getStringWidth(str) / 2, i, -1);
++            if (entityIn instanceof EntityPlayer
++                    && str.equals(entityIn.getDisplayName().getFormattedText())
++                    && BadgeManager.hasBadge(entityIn.getUniqueID()))
++            {
++                double bx1 = -j - 12;
++                double bx2 = -j - 3;
++                double by1 = -1 + i;
++                double by2 = 8 + i;
++
++                GlStateManager.enableTexture2D();
++                GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
++                this.renderManager.renderEngine.bindTexture(BADGE_TEX);
++                worldrenderer.begin(7, DefaultVertexFormats.POSITION_TEX);
++                worldrenderer.pos(bx1, by1, 0.0D).tex(0.0D, 0.0D).endVertex();
++                worldrenderer.pos(bx1, by2, 0.0D).tex(0.0D, 1.0D).endVertex();
++                worldrenderer.pos(bx2, by2, 0.0D).tex(1.0D, 1.0D).endVertex();
++                worldrenderer.pos(bx2, by1, 0.0D).tex(1.0D, 0.0D).endVertex();
++                tessellator.draw();
++            }
+             GlStateManager.enableLighting();
+             GlStateManager.disableBlend();
+             GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);

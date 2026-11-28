@@ -1,0 +1,13 @@
+--- a/net/minecraft/client/renderer/tileentity/TileEntityRendererDispatcher.java
++++ b/net/minecraft/client/renderer/tileentity/TileEntityRendererDispatcher.java
+@@ -107,7 +107,9 @@
+ 
+     public void renderTileEntity(TileEntity tileentityIn, float partialTicks, int destroyStage)
+     {
+-        if (tileentityIn.getDistanceSq(this.entityX, this.entityY, this.entityZ) < tileentityIn.getMaxRenderDistanceSquared())
++        double tileDistanceSq = tileentityIn.getDistanceSq(this.entityX, this.entityY, this.entityZ);
++
++        if (tileDistanceSq < tileentityIn.getMaxRenderDistanceSquared() && client.Nelian.mods.OptimizationMods.tileEntityVisible(tileentityIn, tileDistanceSq))
+         {
+             boolean flag = true;
+ 

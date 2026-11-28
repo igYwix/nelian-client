@@ -1,0 +1,16 @@
+--- a/net/minecraft/client/resources/ResourcePackRepository.java
++++ b/net/minecraft/client/resources/ResourcePackRepository.java
+@@ -61,7 +61,12 @@
+ 
+     public ResourcePackRepository(File dirResourcepacksIn, File dirServerResourcepacksIn, IResourcePack rprDefaultResourcePackIn, IMetadataSerializer rprMetadataSerializerIn, GameSettings settings)
+     {
+-        this.dirResourcepacks = dirResourcepacksIn;
++    	this.dirResourcepacks = client.Nelian.NelianPlatform.minecraftDir("resourcepacks");
++
++    	if (!this.dirResourcepacks.exists())
++    	{
++    	    this.dirResourcepacks.mkdirs();
++    	}
+         this.dirServerResourcepacks = dirServerResourcepacksIn;
+         this.rprDefaultResourcePack = rprDefaultResourcePackIn;
+         this.rprMetadataSerializer = rprMetadataSerializerIn;

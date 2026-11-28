@@ -1,0 +1,10 @@
+--- a/net/minecraft/client/renderer/chunk/ListChunkFactory.java
++++ b/net/minecraft/client/renderer/chunk/ListChunkFactory.java
+@@ -1,6 +1,6 @@
+ package net.minecraft.client.renderer.chunk;
+ 
+-import net.minecraft.client.renderer.RenderGlobal;
++import client.Nelian.Render.venom.RenderGlobal;
+ import net.minecraft.util.BlockPos;
+ import net.minecraft.world.World;
+ 

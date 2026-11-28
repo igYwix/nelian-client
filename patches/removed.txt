@@ -1,0 +1,3 @@
+net/minecraft/client/gui/GuiMainMenu.java
+net/minecraft/client/renderer/EntityRenderer.java
+net/minecraft/client/renderer/RenderGlobal.java

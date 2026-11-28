@@ -1,0 +1,11 @@
+--- a/net/minecraft/client/renderer/entity/RenderLiving.java
++++ b/net/minecraft/client/renderer/entity/RenderLiving.java
+@@ -22,7 +22,7 @@
+ 
+     protected boolean canRenderName(T entity)
+     {
+-        return super.canRenderName(entity) && (entity.getAlwaysRenderNameTagForRender() || entity.hasCustomName() && entity == this.renderManager.pointedEntity);
++        return super.canRenderName(entity) && (entity.getAlwaysRenderNameTagForRender() || entity.hasCustomName());
+     }
+ 
+     public boolean shouldRender(T livingEntity, ICamera camera, double camX, double camY, double camZ)

@@ -1,0 +1,197 @@
+--- a/net/minecraft/client/resources/model/ModelBakery.java
++++ b/net/minecraft/client/resources/model/ModelBakery.java
+@@ -87,17 +87,23 @@
+ 
+     public IRegistry<ModelResourceLocation, IBakedModel> setupModelRegistry()
+     {
++        client.Nelian.loading.SplashPump.tick();
+         this.loadVariantItemModels();
++        client.Nelian.loading.SplashPump.tick();
+         this.loadModelsCheck();
++        client.Nelian.loading.SplashPump.tick();
+         this.loadSprites();
++        client.Nelian.loading.SplashPump.tick();
+         this.bakeItemModels();
+         this.bakeBlockModels();
++        client.Nelian.loading.SplashPump.tick();
+         return this.bakedRegistry;
+     }
+ 
+     private void loadVariantItemModels()
+     {
+         this.loadVariants(this.blockModelShapes.getBlockStateMapper().putAllStateModelLocations().values());
++        client.Nelian.loading.SplashPump.tick();
+         this.variants.put(MODEL_MISSING, new ModelBlockDefinition.Variants(MODEL_MISSING.getVariant(), Lists.newArrayList(new ModelBlockDefinition.Variant[] {new ModelBlockDefinition.Variant(new ResourceLocation(MODEL_MISSING.getResourcePath()), ModelRotation.X0_Y0, false, 1)})));
+         ResourceLocation resourcelocation = new ResourceLocation("item_frame");
+         ModelBlockDefinition modelblockdefinition = this.getModelBlockDefinition(resourcelocation);
+@@ -109,8 +115,11 @@
+ 
+     private void loadVariants(Collection<ModelResourceLocation> p_177591_1_)
+     {
++        this.prefetchBlockDefinitions(p_177591_1_);
++
+         for (ModelResourceLocation modelresourcelocation : p_177591_1_)
+         {
++            client.Nelian.loading.SplashPump.tick();
+             try
+             {
+                 ModelBlockDefinition modelblockdefinition = this.getModelBlockDefinition(modelresourcelocation);
+@@ -136,6 +145,62 @@
+         this.variants.put(p_177569_2_, p_177569_1_.getVariants(p_177569_2_.getVariant()));
+     }
+ 
++    /**
++     * Nelian: reads and parses the blockstate files on worker threads first. Only successful
++     * results are cached; anything that fails is read again by getModelBlockDefinition, which
++     * reports it as before.
++     */
++    private void prefetchBlockDefinitions(Collection<ModelResourceLocation> locations)
++    {
++        Set<ResourceLocation> files = Sets.<ResourceLocation>newHashSet();
++
++        for (ModelResourceLocation modelresourcelocation : locations)
++        {
++            ResourceLocation resourcelocation = this.getBlockStateLocation(modelresourcelocation);
++
++            if (!this.blockDefinitions.containsKey(resourcelocation))
++            {
++                files.add(resourcelocation);
++            }
++        }
++
++        this.blockDefinitions.putAll(client.Nelian.loading.ParallelLoad.map(files, file -> {
++            List<ModelBlockDefinition> list = Lists.<ModelBlockDefinition>newArrayList();
++
++            for (IResource iresource : this.resourceManager.getAllResources(file))
++            {
++                InputStream inputstream = iresource.getInputStream();
++
++                try
++                {
++                    list.add(ModelBlockDefinition.parseFromReader(new InputStreamReader(inputstream, Charsets.UTF_8)));
++                }
++                finally
++                {
++                    IOUtils.closeQuietly(inputstream);
++                }
++            }
++
++            return new ModelBlockDefinition(list);
++        }));
++    }
++
++    /** Nelian: loads these models on worker threads; failed ones stay missing (see prefetchBlockDefinitions). */
++    private void prefetchModels(Collection<ResourceLocation> locations)
++    {
++        Set<ResourceLocation> missing = Sets.<ResourceLocation>newHashSet();
++
++        for (ResourceLocation resourcelocation : locations)
++        {
++            if (this.models.get(resourcelocation) == null)
++            {
++                missing.add(resourcelocation);
++            }
++        }
++
++        this.models.putAll(client.Nelian.loading.ParallelLoad.map(missing, this::loadModel));
++    }
++
+     private ModelBlockDefinition getModelBlockDefinition(ResourceLocation p_177586_1_)
+     {
+         ResourceLocation resourcelocation = this.getBlockStateLocation(p_177586_1_);
+@@ -186,6 +251,19 @@
+ 
+     private void loadVariantModels()
+     {
++        List<ResourceLocation> wanted = Lists.<ResourceLocation>newArrayList();
++
++        for (ModelBlockDefinition.Variants variants : this.variants.values())
++        {
++            for (ModelBlockDefinition.Variant variant : variants.getVariants())
++            {
++                wanted.add(variant.getModelLocation());
++            }
++        }
++
++        this.prefetchModels(wanted);
++        client.Nelian.loading.SplashPump.tick();
++
+         for (ModelResourceLocation modelresourcelocation : this.variants.keySet())
+         {
+             for (ModelBlockDefinition.Variant modelblockdefinition$variant : ((ModelBlockDefinition.Variants)this.variants.get(modelresourcelocation)).getVariants())
+@@ -294,10 +372,22 @@
+     {
+         this.registerVariantNames();
+ 
++        List<ResourceLocation> wanted = Lists.<ResourceLocation>newArrayList();
++
+         for (Item item : Item.itemRegistry)
+         {
+             for (String s : this.getVariantNames(item))
+             {
++                wanted.add(this.getItemLocation(s));
++            }
++        }
++
++        this.prefetchModels(wanted);
++
++        for (Item item : Item.itemRegistry)
++        {
++            for (String s : this.getVariantNames(item))
++            {
+                 ResourceLocation resourcelocation = this.getItemLocation(s);
+                 this.itemLocations.put(s, resourcelocation);
+ 
+@@ -419,6 +509,7 @@
+     {
+         for (ModelResourceLocation modelresourcelocation : this.variants.keySet())
+         {
++            client.Nelian.loading.SplashPump.tick();
+             WeightedBakedModel.Builder weightedbakedmodel$builder = new WeightedBakedModel.Builder();
+             int i = 0;
+ 
+@@ -577,6 +668,36 @@
+ 
+     private void loadModels()
+     {
++        // Nelian: load the parent chains level by level on worker threads first.
++        Set<ResourceLocation> tried = Sets.<ResourceLocation>newHashSet();
++        Set<ResourceLocation> level = Sets.<ResourceLocation>newHashSet();
++
++        for (ModelBlock modelblock : this.models.values())
++        {
++            if (modelblock.getParentLocation() != null && this.models.get(modelblock.getParentLocation()) == null)
++            {
++                level.add(modelblock.getParentLocation());
++            }
++        }
++
++        while (!level.isEmpty())
++        {
++            tried.addAll(level);
++            Map<ResourceLocation, ModelBlock> loaded = client.Nelian.loading.ParallelLoad.map(level, this::loadModel);
++            this.models.putAll(loaded);
++            level = Sets.<ResourceLocation>newHashSet();
++
++            for (ModelBlock modelblock : loaded.values())
++            {
++                ResourceLocation parent = modelblock.getParentLocation();
++
++                if (parent != null && this.models.get(parent) == null && !tried.contains(parent))
++                {
++                    level.add(parent);
++                }
++            }
++        }
++
+         Deque<ResourceLocation> deque = Queues.<ResourceLocation>newArrayDeque();
+         Set<ResourceLocation> set = Sets.<ResourceLocation>newHashSet();
+ 
+@@ -762,6 +883,7 @@
+     {
+         for (ResourceLocation resourcelocation : this.itemLocations.values())
+         {
++            client.Nelian.loading.SplashPump.tick();
+             ModelBlock modelblock = (ModelBlock)this.models.get(resourcelocation);
+ 
+             if (this.hasItemModel(modelblock))

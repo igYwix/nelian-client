@@ -1,0 +1,14 @@
+.gradle/
+build/
+buildSrc/.gradle/
+buildSrc/build/
+work/
+run/
+secrets.properties
+.idea/
+*.iml
+out/
+.classpath
+.project
+.settings/
+bin/

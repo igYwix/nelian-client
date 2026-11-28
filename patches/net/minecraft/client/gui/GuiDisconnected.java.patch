@@ -1,0 +1,148 @@
+--- a/net/minecraft/client/gui/GuiDisconnected.java
++++ b/net/minecraft/client/gui/GuiDisconnected.java
+@@ -2,34 +2,86 @@
+ 
+ import java.io.IOException;
+ import java.util.List;
++
++import client.Nelian.gui.GlobalMenuBackground;
++import client.Nelian.gui.MenuStyle;
++import net.minecraft.client.Minecraft;
++import net.minecraft.client.multiplayer.GuiConnecting;
+ import net.minecraft.client.resources.I18n;
+ import net.minecraft.util.IChatComponent;
+ 
++/**
++ * Disconnected screen in the main menu's style: title (the reason), the server's message as dim
++ * centred lines, then Reconnect and Back to menu in a centred column.
++ */
+ public class GuiDisconnected extends GuiScreen
+ {
++    private static final int BTN_W = 200;
++    private static final int BTN_H = 20;
++    private static final int GAP = 4;
++
+     private String reason;
+     private IChatComponent message;
+     private List<String> multilineMessage;
+     private final GuiScreen parentScreen;
++    private final net.minecraft.client.multiplayer.ServerData reconnectServer;
++    private String reconnectHost;
++    private int reconnectPort;
+     private int field_175353_i;
++    private long openedAt = -1L;
+ 
+     public GuiDisconnected(GuiScreen screen, String reasonLocalizationKey, IChatComponent chatComp)
+     {
+         this.parentScreen = screen;
+         this.reason = I18n.format(reasonLocalizationKey, new Object[0]);
+         this.message = chatComp;
++        this.reconnectServer = Minecraft.getMinecraft().getCurrentServerData();
++        if (this.reconnectServer != null) {
++            net.minecraft.client.multiplayer.ServerAddress address = net.minecraft.client.multiplayer.ServerAddress.fromString(this.reconnectServer.serverIP);
++            if (address != null) {
++                this.reconnectHost = address.getIP();
++                this.reconnectPort = address.getPort();
++            }
++        }
+     }
+ 
++    public GuiDisconnected(GuiScreen screen, String reasonLocalizationKey, IChatComponent chatComp, String host, int port)
++    {
++        this.parentScreen = screen;
++        this.reason = I18n.format(reasonLocalizationKey, new Object[0]);
++        this.message = chatComp;
++        this.reconnectServer = null;
++        this.reconnectHost = host;
++        this.reconnectPort = port;
++    }
++
+     protected void keyTyped(char typedChar, int keyCode) throws IOException
+     {
+     }
+ 
++    private int groupTop()
++    {
++        int h = 16 + 14 + this.field_175353_i + 20 + BTN_H * 2 + GAP;
++        return Math.max(12, (this.height - h) / 2 - 10);
++    }
++
+     public void initGui()
+     {
+         this.buttonList.clear();
+-        this.multilineMessage = this.fontRendererObj.listFormattedStringToWidth(this.message.getFormattedText(), this.width - 50);
++        this.multilineMessage = this.fontRendererObj.listFormattedStringToWidth(this.message.getFormattedText(), Math.min(this.width - 50, 320));
+         this.field_175353_i = this.multilineMessage.size() * this.fontRendererObj.FONT_HEIGHT;
+-        this.buttonList.add(new GuiButton(0, this.width / 2 - 100, this.height / 2 + this.field_175353_i / 2 + this.fontRendererObj.FONT_HEIGHT, I18n.format("gui.toMenu", new Object[0])));
++
++        int x = (this.width - BTN_W) / 2;
++        int y = this.groupTop() + 16 + 14 + this.field_175353_i + 20;
++
++        GuiButton retry = new GuiButton(1, x, y, BTN_W, BTN_H, "Reconnect");
++        retry.setButtonType(GuiButton.ButtonType.PRIMARY);
++        retry.enabled = (this.reconnectServer != null && this.reconnectServer.serverIP != null && !this.reconnectServer.serverIP.isEmpty()) || (this.reconnectHost != null && !this.reconnectHost.isEmpty() && this.reconnectPort > 0);
++        this.buttonList.add(retry);
++
++        GuiButton menu = new GuiButton(0, x, y + BTN_H + GAP, BTN_W, BTN_H, I18n.format("gui.toMenu", new Object[0]));
++        menu.setButtonType(GuiButton.ButtonType.NEUTRAL);
++        this.buttonList.add(menu);
+     }
+ 
+     protected void actionPerformed(GuiButton button) throws IOException
+@@ -37,25 +89,50 @@
+         if (button.id == 0)
+         {
+             this.mc.displayGuiScreen(this.parentScreen);
++            return;
+         }
++
++        if (button.id == 1)
++        {
++            if (this.reconnectServer != null && this.reconnectServer.serverIP != null && !this.reconnectServer.serverIP.isEmpty()) this.mc.displayGuiScreen(new GuiConnecting(this.parentScreen, this.mc, this.reconnectServer));
++            else if (this.reconnectHost != null && !this.reconnectHost.isEmpty() && this.reconnectPort > 0)
++                this.mc.displayGuiScreen(new GuiConnecting(this.parentScreen, this.mc, this.reconnectHost, this.reconnectPort));
++        }
+     }
+ 
+     public void drawScreen(int mouseX, int mouseY, float partialTicks)
+     {
+-        this.drawDefaultBackground();
+-        this.drawCenteredString(this.fontRendererObj, this.reason, this.width / 2, this.height / 2 - this.field_175353_i / 2 - this.fontRendererObj.FONT_HEIGHT * 2, 11184810);
+-        int i = this.height / 2 - this.field_175353_i / 2;
++        long now = System.currentTimeMillis();
++        if (this.openedAt < 0L) this.openedAt = now;
++        float f = Math.min(1.0F, (now - this.openedAt) / 300.0F);
++        float a = 1.0F - (1.0F - f) * (1.0F - f) * (1.0F - f);
+ 
++        if (this.mc.theWorld != null)
++        {
++            this.drawGradientRect(0, 0, this.width, this.height, -1072689136, -804253680);
++        }
++        else
++        {
++            GlobalMenuBackground.get().render(this, this.width, this.height);
++        }
++
++        int top = this.groupTop();
++        MenuStyle.title(this.reason, this.width / 2.0F, top, a);
++
++        int y = top + 16 + 14;
+         if (this.multilineMessage != null)
+         {
+             for (String s : this.multilineMessage)
+             {
+-                this.drawCenteredString(this.fontRendererObj, s, this.width / 2, i, 16777215);
+-                i += this.fontRendererObj.FONT_HEIGHT;
++                MenuStyle.caption(s, this.width / 2.0F, y, a);
++                y += this.fontRendererObj.FONT_HEIGHT;
+             }
+         }
+ 
+-        super.drawScreen(mouseX, mouseY, partialTicks);
++        if (a > 0.02F)
++        {
++            super.drawScreen(mouseX, mouseY, partialTicks);
++        }
+     }
+ }
+ 

@@ -1,0 +1,265 @@
+--- a/net/minecraft/client/gui/GuiCreateWorld.java
++++ b/net/minecraft/client/gui/GuiCreateWorld.java
+@@ -2,6 +2,9 @@
+ 
+ import java.io.IOException;
+ import java.util.Random;
++
++import net.minecraft.client.Minecraft;
++import net.minecraft.client.renderer.GlStateManager;
+ import net.minecraft.client.resources.I18n;
+ import net.minecraft.util.ChatAllowedCharacters;
+ import net.minecraft.world.WorldSettings;
+@@ -11,8 +14,18 @@
+ import org.apache.commons.lang3.StringUtils;
+ import org.lwjgl.input.Keyboard;
+ 
++import client.Nelian.gui.GlobalMenuBackground;
++
+ public class GuiCreateWorld extends GuiScreen
+ {
++    private static final int HEADER_H = 44;
++    private static final int FOOTER_H = 44;
++    private static final int OY = 12;
++    private static final int STYLE_NORMAL = 0;
++    private static final int STYLE_PRIMARY = 1;
++    private static final int STYLE_SUCCESS = 2;
++    private static final int ACCENT = 0xFF6F5FD0;
++
+     private GuiScreen parentScreen;
+     private GuiTextField worldNameField;
+     private GuiTextField worldSeedField;
+@@ -48,6 +61,40 @@
+         this.worldName = I18n.format("selectWorld.newWorld", new Object[0]);
+     }
+ 
++    private static int argb(int a, int r, int g, int b)
++    {
++        return (a & 255) << 24 | (r & 255) << 16 | (g & 255) << 8 | (b & 255);
++    }
++
++    private static int withAlpha(int color, int a)
++    {
++        return (a & 255) << 24 | (color & 0xFFFFFF);
++    }
++
++    private static int mix(int c1, int c2, float t)
++    {
++        int a = (int)((c1 >>> 24) + ((c2 >>> 24) - (c1 >>> 24)) * t);
++        int r = (int)(((c1 >> 16) & 255) + (((c2 >> 16) & 255) - ((c1 >> 16) & 255)) * t);
++        int g = (int)(((c1 >> 8) & 255) + (((c2 >> 8) & 255) - ((c1 >> 8) & 255)) * t);
++        int b = (int)((c1 & 255) + ((c2 & 255) - (c1 & 255)) * t);
++        return argb(a, r, g, b);
++    }
++
++    private static void fillRounded(int x1, int y1, int x2, int y2, int color)
++    {
++        drawRect(x1 + 1, y1, x2 - 1, y1 + 1, color);
++        drawRect(x1, y1 + 1, x2, y2 - 1, color);
++        drawRect(x1 + 1, y2 - 1, x2 - 1, y2, color);
++    }
++
++    private static void borderRounded(int x1, int y1, int x2, int y2, int color)
++    {
++        drawRect(x1 + 1, y1, x2 - 1, y1 + 1, color);
++        drawRect(x1 + 1, y2 - 1, x2 - 1, y2, color);
++        drawRect(x1, y1 + 1, x1 + 1, y2 - 1, color);
++        drawRect(x2 - 1, y1 + 1, x2, y2 - 1, color);
++    }
++
+     public void updateScreen()
+     {
+         this.worldNameField.updateCursorCounter();
+@@ -58,24 +105,33 @@
+     {
+         Keyboard.enableRepeatEvents(true);
+         this.buttonList.clear();
+-        this.buttonList.add(new GuiButton(0, this.width / 2 - 155, this.height - 28, 150, 20, I18n.format("selectWorld.create", new Object[0])));
+-        this.buttonList.add(new GuiButton(1, this.width / 2 + 5, this.height - 28, 150, 20, I18n.format("gui.cancel", new Object[0])));
+-        this.buttonList.add(this.btnGameMode = new GuiButton(2, this.width / 2 - 75, 115, 150, 20, I18n.format("selectWorld.gameMode", new Object[0])));
+-        this.buttonList.add(this.btnMoreOptions = new GuiButton(3, this.width / 2 - 75, 187, 150, 20, I18n.format("selectWorld.moreWorldOptions", new Object[0])));
+-        this.buttonList.add(this.btnMapFeatures = new GuiButton(4, this.width / 2 - 155, 100, 150, 20, I18n.format("selectWorld.mapFeatures", new Object[0])));
++
++        int cx = this.width / 2;
++
++        this.buttonList.add(new ModernCreateButton(0, cx - 155, this.height - 32, 150, 20, I18n.format("selectWorld.create", new Object[0]), STYLE_SUCCESS));
++        this.buttonList.add(new ModernCreateButton(1, cx + 5, this.height - 32, 150, 20, I18n.format("gui.cancel", new Object[0]), STYLE_NORMAL));
++
++        this.buttonList.add(this.btnGameMode = new ModernCreateButton(2, cx - 100, 115 + OY, 200, 20, I18n.format("selectWorld.gameMode", new Object[0]), STYLE_PRIMARY));
++        this.buttonList.add(this.btnMoreOptions = new ModernCreateButton(3, cx - 100, 187 + OY, 200, 20, I18n.format("selectWorld.moreWorldOptions", new Object[0]), STYLE_NORMAL));
++        this.buttonList.add(this.btnMapFeatures = new ModernCreateButton(4, cx - 155, 100 + OY, 150, 20, I18n.format("selectWorld.mapFeatures", new Object[0]), STYLE_NORMAL));
+         this.btnMapFeatures.visible = false;
+-        this.buttonList.add(this.btnBonusItems = new GuiButton(7, this.width / 2 + 5, 151, 150, 20, I18n.format("selectWorld.bonusItems", new Object[0])));
++        this.buttonList.add(this.btnBonusItems = new ModernCreateButton(7, cx + 5, 151 + OY, 150, 20, I18n.format("selectWorld.bonusItems", new Object[0]), STYLE_NORMAL));
+         this.btnBonusItems.visible = false;
+-        this.buttonList.add(this.btnMapType = new GuiButton(5, this.width / 2 + 5, 100, 150, 20, I18n.format("selectWorld.mapType", new Object[0])));
++        this.buttonList.add(this.btnMapType = new ModernCreateButton(5, cx + 5, 100 + OY, 150, 20, I18n.format("selectWorld.mapType", new Object[0]), STYLE_NORMAL));
+         this.btnMapType.visible = false;
+-        this.buttonList.add(this.btnAllowCommands = new GuiButton(6, this.width / 2 - 155, 151, 150, 20, I18n.format("selectWorld.allowCommands", new Object[0])));
++        this.buttonList.add(this.btnAllowCommands = new ModernCreateButton(6, cx - 155, 151 + OY, 150, 20, I18n.format("selectWorld.allowCommands", new Object[0]), STYLE_NORMAL));
+         this.btnAllowCommands.visible = false;
+-        this.buttonList.add(this.btnCustomizeType = new GuiButton(8, this.width / 2 + 5, 120, 150, 20, I18n.format("selectWorld.customizeType", new Object[0])));
++        this.buttonList.add(this.btnCustomizeType = new ModernCreateButton(8, cx + 5, 120 + OY, 150, 20, I18n.format("selectWorld.customizeType", new Object[0]), STYLE_NORMAL));
+         this.btnCustomizeType.visible = false;
+-        this.worldNameField = new GuiTextField(9, this.fontRendererObj, this.width / 2 - 100, 60, 200, 20);
++
++        int fx = cx - 100;
++        int fy = 60 + OY;
++        this.worldNameField = new GuiTextField(9, this.fontRendererObj, fx + 6, fy + 6, 188, 14);
++        this.worldNameField.setEnableBackgroundDrawing(false);
+         this.worldNameField.setFocused(true);
+         this.worldNameField.setText(this.worldName);
+-        this.worldSeedField = new GuiTextField(10, this.fontRendererObj, this.width / 2 - 100, 60, 200, 20);
++        this.worldSeedField = new GuiTextField(10, this.fontRendererObj, fx + 6, fy + 6, 188, 14);
++        this.worldSeedField.setEnableBackgroundDrawing(false);
+         this.worldSeedField.setText(this.worldSeed);
+         this.showMoreWorldOptions(this.inMoreWorldOptionsDisplay);
+         this.calcSaveDirName();
+@@ -405,54 +461,95 @@
+         this.calcSaveDirName();
+     }
+ 
++    private void clickField(GuiTextField field, int mouseX, int mouseY, int mouseButton)
++    {
++        int bx = this.width / 2 - 100;
++        int by = 60 + OY;
++        boolean inside = mouseX >= bx && mouseX < bx + 200 && mouseY >= by && mouseY < by + 20;
++        field.mouseClicked(mouseX, inside ? field.yPosition + 1 : mouseY, mouseButton);
++    }
++
+     protected void mouseClicked(int mouseX, int mouseY, int mouseButton) throws IOException
+     {
+         super.mouseClicked(mouseX, mouseY, mouseButton);
+ 
+         if (this.inMoreWorldOptionsDisplay)
+         {
+-            this.worldSeedField.mouseClicked(mouseX, mouseY, mouseButton);
++            this.clickField(this.worldSeedField, mouseX, mouseY, mouseButton);
+         }
+         else
+         {
+-            this.worldNameField.mouseClicked(mouseX, mouseY, mouseButton);
++            this.clickField(this.worldNameField, mouseX, mouseY, mouseButton);
+         }
+     }
+ 
++    private int modeColor()
++    {
++        if (this.gameMode.equals("hardcore")) return 0xFFE5484D;
++        if (this.gameMode.equals("creative")) return 0xFF5CB8FF;
++        if (this.gameMode.equals("spectator")) return 0xFFB0B7C3;
++        return 0xFF5CD68A;
++    }
++
++    private void drawInputBox(GuiTextField field, int bx, int by)
++    {
++        client.Nelian.gui.MenuStyle.field(bx, by, 200, 20, field.isFocused());
++        field.drawTextBox();
++    }
++
+     public void drawScreen(int mouseX, int mouseY, float partialTicks)
+     {
+-        this.drawDefaultBackground();
+-        this.drawCenteredString(this.fontRendererObj, I18n.format("selectWorld.create", new Object[0]), this.width / 2, 20, -1);
++        if (this.mc.theWorld != null)
++        {
++            this.drawGradientRect(0, 0, this.width, this.height, -1072689136, -804253680);
++        }
++        else
++        {
++            GlobalMenuBackground.get().render(this, this.width, this.height);
++        }
+ 
++        int cx = this.width / 2;
++        client.Nelian.gui.MenuStyle.title(I18n.format("selectWorld.create", new Object[0]), cx, 12.0F);
++        client.Nelian.gui.MenuStyle.caption(this.inMoreWorldOptionsDisplay ? "Advanced options" : "Basics", cx, 29.0F, 1.0F);
++
++        int fx = cx - 100;
++        int fy = 60 + OY;
++        int labelColor = client.Nelian.gui.MenuStyle.TEXT_DIM;
++        int infoColor = 0xFF7A808E;
++
+         if (this.inMoreWorldOptionsDisplay)
+         {
+-            this.drawString(this.fontRendererObj, I18n.format("selectWorld.enterSeed", new Object[0]), this.width / 2 - 100, 47, -6250336);
+-            this.drawString(this.fontRendererObj, I18n.format("selectWorld.seedInfo", new Object[0]), this.width / 2 - 100, 85, -6250336);
++            this.drawString(this.fontRendererObj, I18n.format("selectWorld.enterSeed", new Object[0]), fx, 47 + OY, labelColor);
++            this.drawInputBox(this.worldSeedField, fx, fy);
++            this.drawString(this.fontRendererObj, this.fontRendererObj.trimStringToWidth(I18n.format("selectWorld.seedInfo", new Object[0]), 300), fx, 85 + OY, infoColor);
+ 
+             if (this.btnMapFeatures.visible)
+             {
+-                this.drawString(this.fontRendererObj, I18n.format("selectWorld.mapFeatures.info", new Object[0]), this.width / 2 - 150, 122, -6250336);
++                this.drawString(this.fontRendererObj, this.fontRendererObj.trimStringToWidth(I18n.format("selectWorld.mapFeatures.info", new Object[0]), 150), cx - 155, 122 + OY, infoColor);
+             }
+ 
+             if (this.btnAllowCommands.visible)
+             {
+-                this.drawString(this.fontRendererObj, I18n.format("selectWorld.allowCommands.info", new Object[0]), this.width / 2 - 150, 172, -6250336);
++                this.drawString(this.fontRendererObj, this.fontRendererObj.trimStringToWidth(I18n.format("selectWorld.allowCommands.info", new Object[0]), 150), cx - 155, 172 + OY, infoColor);
+             }
+ 
+-            this.worldSeedField.drawTextBox();
+-
+             if (WorldType.worldTypes[this.selectedIndex].showWorldInfoNotice())
+             {
+-                this.fontRendererObj.drawSplitString(I18n.format(WorldType.worldTypes[this.selectedIndex].getTranslatedInfo(), new Object[0]), this.btnMapType.xPosition + 2, this.btnMapType.yPosition + 22, this.btnMapType.getButtonWidth(), 10526880);
++                this.fontRendererObj.drawSplitString(I18n.format(WorldType.worldTypes[this.selectedIndex].getTranslatedInfo(), new Object[0]), this.btnMapType.xPosition + 2, this.btnMapType.yPosition + 22, this.btnMapType.getButtonWidth(), labelColor);
+             }
+         }
+         else
+         {
+-            this.drawString(this.fontRendererObj, I18n.format("selectWorld.enterName", new Object[0]), this.width / 2 - 100, 47, -6250336);
+-            this.drawString(this.fontRendererObj, I18n.format("selectWorld.resultFolder", new Object[0]) + " " + this.saveDirName, this.width / 2 - 100, 85, -6250336);
+-            this.worldNameField.drawTextBox();
+-            this.drawString(this.fontRendererObj, this.gameModeDesc1, this.width / 2 - 100, 137, -6250336);
+-            this.drawString(this.fontRendererObj, this.gameModeDesc2, this.width / 2 - 100, 149, -6250336);
++            this.drawString(this.fontRendererObj, I18n.format("selectWorld.enterName", new Object[0]), fx, 47 + OY, labelColor);
++            this.drawInputBox(this.worldNameField, fx, fy);
++            this.drawString(this.fontRendererObj, this.fontRendererObj.trimStringToWidth(I18n.format("selectWorld.resultFolder", new Object[0]) + " " + this.saveDirName, 300), fx, 85 + OY, infoColor);
++
++            int accent = this.modeColor();
++            int cy1 = 153 + OY - 12;
++            int cy2 = cy1 + 34;
++            client.Nelian.gui.GuiStyle.rect(cx - 160, cy1, 320, cy2 - cy1, 6.0F, 0x14FFFFFF);
++            this.drawString(this.fontRendererObj, this.fontRendererObj.trimStringToWidth(this.gameModeDesc1, 304), cx - 152, cy1 + 6, client.Nelian.gui.MenuStyle.TEXT);
++            this.drawString(this.fontRendererObj, this.fontRendererObj.trimStringToWidth(this.gameModeDesc2, 304), cx - 152, cy1 + 19, client.Nelian.gui.MenuStyle.TEXT_DIM);
+         }
+ 
+         super.drawScreen(mouseX, mouseY, partialTicks);
+@@ -480,5 +577,34 @@
+             this.gameMode = "creative";
+         }
+     }
+-}
+ 
++    class ModernCreateButton extends GuiButton
++    {
++        private float hoverAnim = 0.0F;
++        private final int style;
++
++        public ModernCreateButton(int buttonId, int x, int y, int widthIn, int heightIn, String buttonText, int style)
++        {
++            super(buttonId, x, y, widthIn, heightIn, buttonText);
++            this.style = style;
++        }
++
++        @Override
++        public void drawButton(Minecraft mc, int mouseX, int mouseY)
++        {
++            if (!this.visible)
++            {
++                return;
++            }
++
++            boolean over = this.enabled && mouseX >= this.xPosition && mouseY >= this.yPosition && mouseX < this.xPosition + this.width && mouseY < this.yPosition + this.height;
++            this.hoverAnim += over ? 0.18F : -0.18F;
++
++            if (this.hoverAnim > 1.0F) this.hoverAnim = 1.0F;
++            if (this.hoverAnim < 0.0F) this.hoverAnim = 0.0F;
++
++            client.Nelian.gui.MenuStyle.Kind kind = this.style == STYLE_SUCCESS ? client.Nelian.gui.MenuStyle.Kind.PRIMARY : client.Nelian.gui.MenuStyle.Kind.NEUTRAL;
++            client.Nelian.gui.MenuStyle.button(this.xPosition, this.yPosition, this.width, this.height, this.displayString, kind, this.enabled, this.hoverAnim);
++        }
++    }
++}

@@ -1,0 +1,118 @@
+--- a/net/minecraft/client/renderer/texture/TextureMap.java
++++ b/net/minecraft/client/renderer/texture/TextureMap.java
+@@ -126,6 +126,7 @@
+         this.mapRegisteredSprites.clear();
+         this.counterIndexInMap.reset();
+         p_174943_2_.registerSprites(this);
++        client.Nelian.loading.SplashPump.tick();
+ 
+         if (this.mipmapLevels >= 4)
+         {
+@@ -133,6 +134,7 @@
+             Config.log("Mipmap levels: " + this.mipmapLevels);
+         }
+ 
++        client.Nelian.loading.SplashPump.tick();
+         this.initMissingImage();
+         this.deleteGlTexture();
+         this.loadTextureAtlas(resourceManager);
+@@ -150,9 +152,12 @@
+             }
+         }
+ 
++        client.Nelian.loading.SplashPump.tick();
+         ConnectedTextures.updateIcons(this);
++        client.Nelian.loading.SplashPump.tick();
+         CustomItems.updateIcons(this);
+         BetterGrass.updateIcons(this);
++        client.Nelian.loading.SplashPump.tick();
+         int i2 = TextureUtils.getGLMaximumTextureSize();
+         Stitcher stitcher = new Stitcher(i2, i2, true, 0, this.mipmapLevels);
+         this.mapUploadedSprites.clear();
+@@ -164,6 +169,8 @@
+         int k = 1 << this.mipmapLevels;
+         int l = 0;
+         int i1 = 0;
++        Map<ResourceLocation, BufferedImage> prefetched = this.prefetchSpriteImages(resourceManager);
++        client.Nelian.loading.SplashPump.tick();
+         Iterator iterator = this.mapRegisteredSprites.entrySet().iterator();
+ 
+         while (true)
+@@ -171,6 +178,7 @@
+             if (iterator.hasNext())
+             {
+                 Entry<String, TextureAtlasSprite> entry = (Entry)iterator.next();
++                client.Nelian.loading.SplashPump.tick();
+ 
+                 if (!this.skipFirst)
+                 {
+@@ -198,7 +206,17 @@
+                     {
+                         IResource iresource = resourceManager.getResource(resourcelocation2);
+                         BufferedImage[] abufferedimage = new BufferedImage[1 + this.mipmapLevels];
+-                        abufferedimage[0] = TextureUtil.readBufferedImage(iresource.getInputStream());
++                        BufferedImage prefetchedImage = (BufferedImage)prefetched.remove(resourcelocation2);
++
++                        if (prefetchedImage != null)
++                        {
++                            org.apache.commons.io.IOUtils.closeQuietly(iresource.getInputStream());
++                            abufferedimage[0] = prefetchedImage;
++                        }
++                        else
++                        {
++                            abufferedimage[0] = TextureUtil.readBufferedImage(iresource.getInputStream());
++                        }
+                         int k3 = abufferedimage[0].getWidth();
+                         int l3 = abufferedimage[0].getHeight();
+ 
+@@ -297,6 +315,7 @@
+                 }
+             }
+ 
++            client.Nelian.loading.SplashPump.tick();
+             if (l > 0)
+             {
+                 Config.dbg("Custom loader sprites: " + l);
+@@ -375,6 +394,7 @@
+                 throw stitcherexception;
+             }
+ 
++            client.Nelian.loading.SplashPump.tick();
+             logger.info("Created: {}x{} {}-atlas", new Object[] {Integer.valueOf(stitcher.getCurrentWidth()), Integer.valueOf(stitcher.getCurrentHeight()), this.basePath});
+ 
+             if (Config.isShaders())
+@@ -489,6 +509,34 @@
+         }
+     }
+ 
++    /**
++     * Nelian: decodes the sprite PNGs on worker threads before the (sequential) sprite loop, which
++     * then only has to take the decoded image. A sprite whose image failed to load here is read
++     * again in the loop, which reports the error as before.
++     */
++    private Map<ResourceLocation, BufferedImage> prefetchSpriteImages(final IResourceManager resourceManager)
++    {
++        if (this.skipFirst)
++        {
++            return new HashMap<ResourceLocation, BufferedImage>();
++        }
++
++        List<ResourceLocation> list = Lists.<ResourceLocation>newArrayList();
++
++        for (TextureAtlasSprite textureatlassprite : this.mapRegisteredSprites.values())
++        {
++            ResourceLocation resourcelocation = new ResourceLocation(textureatlassprite.getIconName());
++
++            if (!textureatlassprite.hasCustomLoader(resourceManager, resourcelocation))
++            {
++                list.add(this.completeResourceLocation(resourcelocation, 0));
++            }
++        }
++
++        return new HashMap<ResourceLocation, BufferedImage>(client.Nelian.loading.ParallelLoad.map(list,
++                location -> TextureUtil.toIntArgb(TextureUtil.readBufferedImage(resourceManager.getResource(location).getInputStream()))));
++    }
++
+     public ResourceLocation completeResourceLocation(ResourceLocation p_completeResourceLocation_1_)
+     {
+         return this.completeResourceLocation(p_completeResourceLocation_1_, 0);

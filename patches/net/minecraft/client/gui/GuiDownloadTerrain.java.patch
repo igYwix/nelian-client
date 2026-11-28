@@ -1,0 +1,20 @@
+--- a/net/minecraft/client/gui/GuiDownloadTerrain.java
++++ b/net/minecraft/client/gui/GuiDownloadTerrain.java
+@@ -1,6 +1,8 @@
+ package net.minecraft.client.gui;
+ 
+ import java.io.IOException;
++
++import client.Nelian.gui.GlobalMenuBackground;
+ import net.minecraft.client.network.NetHandlerPlayClient;
+ import net.minecraft.client.resources.I18n;
+ import net.minecraft.network.play.client.C00PacketKeepAlive;
+@@ -45,7 +47,7 @@
+         }
+         else
+         {
+-            this.drawBackground(0);
++        	GlobalMenuBackground.get().render(this, this.width, this.height);
+         }
+ 
+         this.drawCenteredString(this.fontRendererObj, I18n.format("multiplayer.downloadingTerrain", new Object[0]), this.width / 2, this.height / 2 - 50, 16777215);

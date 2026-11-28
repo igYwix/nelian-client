@@ -1,0 +1,409 @@
+--- a/net/minecraft/client/renderer/entity/layers/LayerCape.java
++++ b/net/minecraft/client/renderer/entity/layers/LayerCape.java
+@@ -2,74 +2,371 @@
+ 
+ import net.minecraft.client.entity.AbstractClientPlayer;
+ import net.minecraft.client.renderer.GlStateManager;
++import net.minecraft.client.renderer.Tessellator;
++import net.minecraft.client.renderer.WorldRenderer;
+ import net.minecraft.client.renderer.entity.RenderPlayer;
++import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
+ import net.minecraft.entity.player.EnumPlayerModelParts;
+ import net.minecraft.util.MathHelper;
++import net.minecraft.client.Minecraft;
+ 
++import org.lwjgl.opengl.GL11;
++
++import client.Nelian.Nelianoptions;
++import client.Nelian.Render.Capesimulation;
++import client.Nelian.gui.GuiNelianOverlay;
++
+ public class LayerCape implements LayerRenderer<AbstractClientPlayer>
+ {
++    private static final float thick = 0.055F;
++    private static final double maxdistance = 25.0D;
++    private static final double highdetaildis = 14.0D;
++    private static final double middetaildis = 22.0D;
++
++    /** Set while a GUI preview draws the player: the cape hangs straight, without physics or swing. */
++    public static boolean flat;
++
++    /**
++     * Set while an inventory-style GUI draws the player with a faked yaw. The physics cape lives in world
++     * space and would be turned into the body by that yaw, so the vanilla cape is drawn instead.
++     */
++    public static boolean noPhysics;
++
+     private final RenderPlayer playerRenderer;
++    private float[] simBuf = new float[0];
++    private float[] grid = new float[0];
++    private float[] nbuf = new float[0];
++    private final float[] rv = new float[4];
++    private final float[] nrm = new float[3];
+ 
+     public LayerCape(RenderPlayer playerRendererIn)
+     {
+         this.playerRenderer = playerRendererIn;
+     }
+ 
+-    public void doRenderLayer(AbstractClientPlayer entitylivingbaseIn, float p_177141_2_, float p_177141_3_, float partialTicks, float p_177141_5_, float p_177141_6_, float p_177141_7_, float scale)
++    @Override
++    public void doRenderLayer(AbstractClientPlayer entitylivingbaseIn, float limbSwing, float limbSwingAmount, float partialTicks, float ageInTicks, float netHeadYaw, float headPitch, float scale)
+     {
+-        if (entitylivingbaseIn.hasPlayerInfo() && !entitylivingbaseIn.isInvisible() && entitylivingbaseIn.isWearing(EnumPlayerModelParts.CAPE) && entitylivingbaseIn.getLocationCape() != null)
++        if (!entitylivingbaseIn.hasPlayerInfo()
++                || entitylivingbaseIn.isInvisible()
++                || !entitylivingbaseIn.isWearing(EnumPlayerModelParts.CAPE)
++                || entitylivingbaseIn.getLocationCape() == null)
+         {
+-            GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
+-            this.playerRenderer.bindTexture(entitylivingbaseIn.getLocationCape());
+-            GlStateManager.pushMatrix();
+-            GlStateManager.translate(0.0F, 0.0F, 0.125F);
+-            double d0 = entitylivingbaseIn.prevChasingPosX + (entitylivingbaseIn.chasingPosX - entitylivingbaseIn.prevChasingPosX) * (double)partialTicks - (entitylivingbaseIn.prevPosX + (entitylivingbaseIn.posX - entitylivingbaseIn.prevPosX) * (double)partialTicks);
+-            double d1 = entitylivingbaseIn.prevChasingPosY + (entitylivingbaseIn.chasingPosY - entitylivingbaseIn.prevChasingPosY) * (double)partialTicks - (entitylivingbaseIn.prevPosY + (entitylivingbaseIn.posY - entitylivingbaseIn.prevPosY) * (double)partialTicks);
+-            double d2 = entitylivingbaseIn.prevChasingPosZ + (entitylivingbaseIn.chasingPosZ - entitylivingbaseIn.prevChasingPosZ) * (double)partialTicks - (entitylivingbaseIn.prevPosZ + (entitylivingbaseIn.posZ - entitylivingbaseIn.prevPosZ) * (double)partialTicks);
+-            float f = entitylivingbaseIn.prevRenderYawOffset + (entitylivingbaseIn.renderYawOffset - entitylivingbaseIn.prevRenderYawOffset) * partialTicks;
+-            double d3 = (double)MathHelper.sin(f * (float)Math.PI / 180.0F);
+-            double d4 = (double)(-MathHelper.cos(f * (float)Math.PI / 180.0F));
+-            float f1 = (float)d1 * 10.0F;
+-            f1 = MathHelper.clamp_float(f1, -6.0F, 32.0F);
+-            float f2 = (float)(d0 * d3 + d2 * d4) * 100.0F;
+-            float f3 = (float)(d0 * d4 - d2 * d3) * 100.0F;
++            return;
++        }
++        Minecraft mc = Minecraft.getMinecraft();
++        if (mc == null || mc.getRenderViewEntity() == null) return;
++        double distance = mc.getRenderViewEntity().getDistanceToEntity(entitylivingbaseIn);
++        if (distance > maxdistance) return;
+ 
+-            if (f2 < 0.0F)
++        if (flat)
++        {
++            renderFlatCape(entitylivingbaseIn);
++        }
++        else if (Nelianoptions.CapeFizik && !noPhysics)
++        {
++            renderPhysicsCape(entitylivingbaseIn, partialTicks, distance);
++        }
++        else
++        {
++            renderVanillaCape(entitylivingbaseIn, limbSwing, limbSwingAmount, partialTicks, ageInTicks, netHeadYaw, headPitch, scale);
++        }
++    }
++
++    private static float cr(float p0, float p1, float p2, float p3, float t)
++    {
++        float t2 = t * t, t3 = t2 * t;
++        return 0.5F * ((2.0F * p1) + (-p0 + p2) * t + (2.0F * p0 - 5.0F * p1 + 4.0F * p2 - p3) * t2 + (-p0 + 3.0F * p1 - 3.0F * p2 + p3) * t3);
++    }
++
++    private static int clamp(int v, int lo, int hi)
++    {
++        return v < lo ? lo : (v > hi ? hi : v);
++    }
++
++    private void resample(float[] src, int sr, int sc, float[] dst, int dr, int dc)
++    {
++        for (int r = 0; r < dr; r++)
++        {
++            float fr = r * (sr - 1) / (float) (dr - 1);
++            int r1 = Math.min((int) fr, sr - 2);
++            float tr = fr - r1;
++            for (int c = 0; c < dc; c++)
+             {
+-                f2 = 0.0F;
++                float fc = c * (sc - 1) / (float) (dc - 1);
++                int c1 = Math.min((int) fc, sc - 2);
++                float tc = fc - c1;
++                int ca = clamp(c1 - 1, 0, sc - 1), cb = c1, cc = c1 + 1, cd = clamp(c1 + 2, 0, sc - 1);
++                for (int k = 0; k < 3; k++)
++                {
++                    for (int j = 0; j < 4; j++)
++                    {
++                        int rr = clamp(r1 - 1 + j, 0, sr - 1);
++                        int base = rr * sc;
++                        rv[j] = cr(src[(base + ca) * 3 + k], src[(base + cb) * 3 + k], src[(base + cc) * 3 + k], src[(base + cd) * 3 + k], tc);
++                    }
++                    dst[(r * dc + c) * 3 + k] = cr(rv[0], rv[1], rv[2], rv[3], tr);
++                }
+             }
++        }
++    }
+ 
+-            if (f2 > 165.0F)
++    private void faceNormal(float[] g, int a, int b, int d)
++    {
++        float ux = g[b] - g[a], uy = g[b + 1] - g[a + 1], uz = g[b + 2] - g[a + 2];
++        float wx = g[d] - g[a], wy = g[d + 1] - g[a + 1], wz = g[d + 2] - g[a + 2];
++        float nx = uy * wz - uz * wy;
++        float ny = uz * wx - ux * wz;
++        float nz = ux * wy - uy * wx;
++        float len = (float) Math.sqrt(nx * nx + ny * ny + nz * nz);
++        if (len < 1.0E-6F) { nrm[0] = 0; nrm[1] = 0; nrm[2] = 1; return; }
++        nrm[0] = nx / len; nrm[1] = ny / len; nrm[2] = nz / len;
++    }
++
++    private static void vtx(WorldRenderer wr, float x, float y, float z, float u, float v, float nx, float ny, float nz)
++    {
++        wr.pos(x, y, z).tex(u, v).normal(nx, ny, nz).endVertex();
++    }
++
++    private void computeNormals(float[] g, float[] n, int rows, int stride)
++    {
++        for (int r = 0; r < rows; r++)
++        {
++            int ru = Math.max(r - 1, 0), rd = Math.min(r + 1, rows - 1);
++            for (int c = 0; c < stride; c++)
+             {
+-                f2 = 165.0F;
++                int cl = Math.max(c - 1, 0), cr2 = Math.min(c + 1, stride - 1);
++                int l = (r * stride + cl) * 3, rr = (r * stride + cr2) * 3;
++                int u = (ru * stride + c) * 3, d = (rd * stride + c) * 3;
++                float ux = g[rr] - g[l], uy = g[rr + 1] - g[l + 1], uz = g[rr + 2] - g[l + 2];
++                float wx = g[d] - g[u], wy = g[d + 1] - g[u + 1], wz = g[d + 2] - g[u + 2];
++                float nx = uy * wz - uz * wy;
++                float ny = uz * wx - ux * wz;
++                float nz = ux * wy - uy * wx;
++                float len = (float) Math.sqrt(nx * nx + ny * ny + nz * nz);
++                int o = (r * stride + c) * 3;
++                if (len < 1.0E-6F) { n[o] = 0; n[o + 1] = 0; n[o + 2] = 1; }
++                else { n[o] = nx / len; n[o + 1] = ny / len; n[o + 2] = nz / len; }
+             }
++        }
++    }
+ 
+-            if (f1 < -5.0F)
++    private void edgeNormal(float[] g, int i0, int i1, float sign)
++    {
++        float dx = g[i1] - g[i0], dy = g[i1 + 1] - g[i0 + 1], dz = g[i1 + 2] - g[i0 + 2];
++        float len = (float) Math.sqrt(dx * dx + dy * dy + dz * dz);
++        if (len < 1.0E-6F) { nrm[0] = sign; nrm[1] = 0; nrm[2] = 0; return; }
++        nrm[0] = sign * dx / len; nrm[1] = sign * dy / len; nrm[2] = sign * dz / len;
++    }
++
++    private void renderPhysicsCape(AbstractClientPlayer p, float pt, double distance)
++    {
++        Capesimulation sim = this.playerRenderer.getCurrentCapeSim();
++        if (sim == null) return;
++        sim.update(p);
++
++        final int srcRows = sim.rows;
++        final int srcCols = Capesimulation.cols;
++        final int oc = distance < middetaildis ? 10 : 5;
++        final int orows = distance < highdetaildis ? (srcRows - 1) * 2 + 1 : srcRows;
++
++        if (simBuf.length < srcRows * srcCols * 3) simBuf = new float[srcRows * srcCols * 3];
++        if (grid.length < orows * (oc + 1) * 3) grid = new float[orows * (oc + 1) * 3];
++        if (nbuf.length < grid.length) nbuf = new float[grid.length];
++
++        double ex = p.prevPosX + (p.posX - p.prevPosX) * pt;
++        double ey = p.prevPosY + (p.posY - p.prevPosY) * pt;
++        double ez = p.prevPosZ + (p.posZ - p.prevPosZ) * pt;
++        float yaw = p.prevRenderYawOffset + (p.renderYawOffset - p.prevRenderYawOffset) * pt;
++
++        sim.getLocal(pt, ex, ey, ez, yaw, simBuf);
++        resample(simBuf, srcRows, srcCols, grid, orows, oc + 1);
++
++        final float[] g = grid;
++        final int stride = oc + 1;
++        computeNormals(g, nbuf, orows, stride);
++        final float[] nb = nbuf;
++        final float uPixel = 1.0F / 64.0F;
++        final float vPixel = 1.0F / 32.0F;
++        final float segV = 16.0F / (orows - 1);
++        final float uStep = 10.0F / oc;
++        final float T = thick;
++
++        this.playerRenderer.bindTexture(p.getLocationCape());
++        GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
++        GlStateManager.pushMatrix();
++        GlStateManager.disableCull();
++        // Follow the body's own sneak transform (ModelBiped: translate 0.2 down, body pitched 0.5 rad,
++        // both scaled by the smooth sneak progress), so the cape stays on the back instead of the
++        // tilted body and jacket poking through it.
++        float sneak = this.playerRenderer.getMainModel().getSneakProgress();
++        if (sneak > 0.0F)
++        {
++            GlStateManager.translate(0.0F, 0.2F * sneak, 0.0F);
++            GlStateManager.rotate(0.5F * sneak * (180.0F / (float) Math.PI), 1.0F, 0.0F, 0.0F);
++        }
++        GlStateManager.translate(0.0F, 0.0F, 0.125F);
++        GlStateManager.rotate(180.0F, 0.0F, 1.0F, 0.0F);
++
++        Tessellator tess = Tessellator.getInstance();
++        WorldRenderer wr = tess.getWorldRenderer();
++
++        wr.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX_NORMAL);
++        for (int r = 0; r < orows - 1; r++)
++        {
++            float v0 = (1.0F + r * segV) * vPixel;
++            float v1 = (1.0F + (r + 1) * segV) * vPixel;
++            for (int c = 0; c < oc; c++)
+             {
+-                f1 = -5.0F;
++                int a = (r * stride + c) * 3, b = a + 3;
++                int d = ((r + 1) * stride + c) * 3, e = d + 3;
++                float u0 = (1.0F + c * uStep) * uPixel;
++                float u1 = (1.0F + (c + 1) * uStep) * uPixel;
++                vtx(wr, g[a], g[a + 1], g[a + 2], u0, v0, -nb[a], -nb[a + 1], -nb[a + 2]);
++                vtx(wr, g[b], g[b + 1], g[b + 2], u1, v0, -nb[b], -nb[b + 1], -nb[b + 2]);
++                vtx(wr, g[e], g[e + 1], g[e + 2], u1, v1, -nb[e], -nb[e + 1], -nb[e + 2]);
++                vtx(wr, g[d], g[d + 1], g[d + 2], u0, v1, -nb[d], -nb[d + 1], -nb[d + 2]);
+             }
++        }
++        // Front, back, sides and bottom share one texture and vertex format: one draw call.
++        for (int r = 0; r < orows - 1; r++)
++        {
++            float v0 = (1.0F + r * segV) * vPixel;
++            float v1 = (1.0F + (r + 1) * segV) * vPixel;
++            for (int c = 0; c < oc; c++)
++            {
++                int a = (r * stride + c) * 3, b = a + 3;
++                int d = ((r + 1) * stride + c) * 3, e = d + 3;
++                float u0 = (1.0F + c * uStep) * uPixel;
++                float u1 = (1.0F + (c + 1) * uStep) * uPixel;
++                vtx(wr, g[b] + nb[b] * T, g[b + 1] + nb[b + 1] * T, g[b + 2] + nb[b + 2] * T, u1, v0, nb[b], nb[b + 1], nb[b + 2]);
++                vtx(wr, g[a] + nb[a] * T, g[a + 1] + nb[a + 1] * T, g[a + 2] + nb[a + 2] * T, u0, v0, nb[a], nb[a + 1], nb[a + 2]);
++                vtx(wr, g[d] + nb[d] * T, g[d + 1] + nb[d + 1] * T, g[d + 2] + nb[d + 2] * T, u0, v1, nb[d], nb[d + 1], nb[d + 2]);
++                vtx(wr, g[e] + nb[e] * T, g[e + 1] + nb[e + 1] * T, g[e + 2] + nb[e + 2] * T, u1, v1, nb[e], nb[e + 1], nb[e + 2]);
++            }
++        }
++        for (int side = 0; side < 2; side++)
++        {
++            int col = side == 0 ? 0 : oc;
++            float ua = (side == 0 ? 1.0F : 11.0F) * uPixel;
++            float ub = (side == 0 ? 2.0F : 12.0F) * uPixel;
++            for (int r = 0; r < orows - 1; r++)
++            {
++                float v0 = (1.0F + r * segV) * vPixel;
++                float v1 = (1.0F + (r + 1) * segV) * vPixel;
++                int t = (r * stride + col) * 3;
++                int bt = ((r + 1) * stride + col) * 3;
++                if (side == 0) edgeNormal(g, t, t + 3, -1.0F);
++                else edgeNormal(g, t - 3, t, 1.0F);
++                float nx = nrm[0], ny = nrm[1], nz = nrm[2];
++                float tfx = g[t] + nb[t] * T, tfy = g[t + 1] + nb[t + 1] * T, tfz = g[t + 2] + nb[t + 2] * T;
++                float bfx = g[bt] + nb[bt] * T, bfy = g[bt + 1] + nb[bt + 1] * T, bfz = g[bt + 2] + nb[bt + 2] * T;
++                if (side == 0)
++                {
++                    vtx(wr, tfx, tfy, tfz, ua, v0, nx, ny, nz);
++                    vtx(wr, g[t], g[t + 1], g[t + 2], ub, v0, nx, ny, nz);
++                    vtx(wr, g[bt], g[bt + 1], g[bt + 2], ub, v1, nx, ny, nz);
++                    vtx(wr, bfx, bfy, bfz, ua, v1, nx, ny, nz);
++                }
++                else
++                {
++                    vtx(wr, g[t], g[t + 1], g[t + 2], ua, v0, nx, ny, nz);
++                    vtx(wr, tfx, tfy, tfz, ub, v0, nx, ny, nz);
++                    vtx(wr, bfx, bfy, bfz, ub, v1, nx, ny, nz);
++                    vtx(wr, g[bt], g[bt + 1], g[bt + 2], ua, v1, nx, ny, nz);
++                }
++            }
++        }
+ 
+-            float f4 = entitylivingbaseIn.prevCameraYaw + (entitylivingbaseIn.cameraYaw - entitylivingbaseIn.prevCameraYaw) * partialTicks;
+-            f1 = f1 + MathHelper.sin((entitylivingbaseIn.prevDistanceWalkedModified + (entitylivingbaseIn.distanceWalkedModified - entitylivingbaseIn.prevDistanceWalkedModified) * partialTicks) * 6.0F) * 32.0F * f4;
+-
+-            if (entitylivingbaseIn.isSneaking())
++        {
++            int last = orows - 1;
++            float v0 = (1.0F + (last - 1) * segV) * vPixel;
++            float v1 = (1.0F + last * segV) * vPixel;
++            for (int c = 0; c < oc; c++)
+             {
+-                f1 += 25.0F;
+-                GlStateManager.translate(0.0F, 0.142F, -0.0178F);
++                int a = (last * stride + c) * 3, b = a + 3;
++                float u0 = (1.0F + c * uStep) * uPixel;
++                float u1 = (1.0F + (c + 1) * uStep) * uPixel;
++                edgeNormal(g, ((last - 1) * stride + c) * 3, a, 1.0F);
++                float nx = nrm[0], ny = nrm[1], nz = nrm[2];
++                vtx(wr, g[a], g[a + 1], g[a + 2], u0, v0, nx, ny, nz);
++                vtx(wr, g[b], g[b + 1], g[b + 2], u1, v0, nx, ny, nz);
++                vtx(wr, g[b] + nb[b] * T, g[b + 1] + nb[b + 1] * T, g[b + 2] + nb[b + 2] * T, u1, v1, nx, ny, nz);
++                vtx(wr, g[a] + nb[a] * T, g[a + 1] + nb[a + 1] * T, g[a + 2] + nb[a + 2] * T, u0, v1, nx, ny, nz);
+             }
++        }
++        tess.draw();
+ 
+-            GlStateManager.rotate(6.0F + f2 / 2.0F + f1, 1.0F, 0.0F, 0.0F);
+-            GlStateManager.rotate(f3 / 2.0F, 0.0F, 0.0F, 1.0F);
+-            GlStateManager.rotate(-f3 / 2.0F, 0.0F, 1.0F, 0.0F);
+-            GlStateManager.rotate(180.0F, 0.0F, 1.0F, 0.0F);
+-            this.playerRenderer.getMainModel().renderCape(0.0625F);
+-            GlStateManager.popMatrix();
++        GlStateManager.enableCull();
++        GlStateManager.popMatrix();
++    }
++
++    private void renderFlatCape(AbstractClientPlayer p)
++    {
++        GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
++        this.playerRenderer.bindTexture(p.getLocationCape());
++        GlStateManager.pushMatrix();
++        GlStateManager.translate(0.0F, 0.0F, 0.125F);
++        GlStateManager.rotate(180.0F, 0.0F, 1.0F, 0.0F);
++        this.playerRenderer.getMainModel().renderCape(0.0625F);
++        GlStateManager.popMatrix();
++    }
++
++    private void renderVanillaCape(
++            AbstractClientPlayer entitylivingbaseIn,
++            float limbSwing,
++            float limbSwingAmount,
++            float partialTicks,
++            float ageInTicks,
++            float netHeadYaw,
++            float headPitch,
++            float scale)
++    {
++        GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
++        this.playerRenderer.bindTexture(entitylivingbaseIn.getLocationCape());
++        GlStateManager.pushMatrix();
++        GlStateManager.translate(0.0F, 0.0F, 0.125F);
++
++        double d0 = entitylivingbaseIn.prevChasingPosX + (entitylivingbaseIn.chasingPosX - entitylivingbaseIn.prevChasingPosX) * (double)partialTicks - (entitylivingbaseIn.prevPosX + (entitylivingbaseIn.posX - entitylivingbaseIn.prevPosX) * (double)partialTicks);
++        double d1 = entitylivingbaseIn.prevChasingPosY + (entitylivingbaseIn.chasingPosY - entitylivingbaseIn.prevChasingPosY) * (double)partialTicks - (entitylivingbaseIn.prevPosY + (entitylivingbaseIn.posY - entitylivingbaseIn.prevPosY) * (double)partialTicks);
++        double d2 = entitylivingbaseIn.prevChasingPosZ + (entitylivingbaseIn.chasingPosZ - entitylivingbaseIn.prevChasingPosZ) * (double)partialTicks - (entitylivingbaseIn.prevPosZ + (entitylivingbaseIn.posZ - entitylivingbaseIn.prevPosZ) * (double)partialTicks);
++
++        float f = entitylivingbaseIn.prevRenderYawOffset + (entitylivingbaseIn.renderYawOffset - entitylivingbaseIn.prevRenderYawOffset) * partialTicks;
++        double d3 = (double)MathHelper.sin(f * (float)Math.PI / 180.0F);
++        double d4 = (double)(-MathHelper.cos(f * (float)Math.PI / 180.0F));
++
++        float f1 = (float)d1 * 10.0F;
++        f1 = MathHelper.clamp_float(f1, -6.0F, 32.0F);
++
++        float f2 = (float)(d0 * d3 + d2 * d4) * 100.0F;
++        float f3 = (float)(d0 * d4 - d2 * d3) * 100.0F;
++
++        if (f2 < 0.0F)
++        {
++            f2 = 0.0F;
+         }
++
++        float f4 = entitylivingbaseIn.prevCameraYaw + (entitylivingbaseIn.cameraYaw - entitylivingbaseIn.prevCameraYaw) * partialTicks;
++        f1 = f1 + MathHelper.sin((entitylivingbaseIn.prevDistanceWalkedModified + (entitylivingbaseIn.distanceWalkedModified - entitylivingbaseIn.prevDistanceWalkedModified) * partialTicks) * 6.0F) * 32.0F * f4;
++
++        if (entitylivingbaseIn.isSneaking())
++        {
++            GlStateManager.translate(0.0F, 0.15F, 0.0F);
++            GlStateManager.rotate(25.0F, 1.0F, 0.0F, 0.0F);
++        }
++
++        GlStateManager.rotate(6.0F + f2 / 2.0F + f1, 1.0F, 0.0F, 0.0F);
++        GlStateManager.rotate(f3 / 2.0F, 0.0F, 0.0F, 1.0F);
++        GlStateManager.rotate(-f3 / 2.0F, 0.0F, 1.0F, 0.0F);
++        GlStateManager.rotate(180.0F, 0.0F, 1.0F, 0.0F);
++
++        this.playerRenderer.getMainModel().renderCape(0.0625F);
++        GlStateManager.popMatrix();
+     }
+ 
++    @Override
+     public boolean shouldCombineTextures()
+     {
+         return false;
+     }
+ }
+-

@@ -1,0 +1,62 @@
+--- a/net/minecraft/client/resources/ResourcePackListEntryDefault.java
++++ b/net/minecraft/client/resources/ResourcePackListEntryDefault.java
+@@ -35,12 +35,12 @@
+         this.resourcePackIcon = this.mc.getTextureManager().getDynamicTextureLocation("texturepackicon", dynamictexture);
+     }
+ 
+-    protected int func_183019_a()
++    public int func_183019_a()
+     {
+         return 1;
+     }
+ 
+-    protected String func_148311_a()
++    public String func_148311_a()
+     {
+         try
+         {
+@@ -63,37 +63,37 @@
+         return EnumChatFormatting.RED + "Missing " + "pack.mcmeta" + " :(";
+     }
+ 
+-    protected boolean func_148309_e()
++    public boolean func_148309_e()
+     {
+         return false;
+     }
+ 
+-    protected boolean func_148308_f()
++    public boolean func_148308_f()
+     {
+         return false;
+     }
+ 
+-    protected boolean func_148314_g()
++    public boolean func_148314_g()
+     {
+         return false;
+     }
+ 
+-    protected boolean func_148307_h()
++    public boolean func_148307_h()
+     {
+         return false;
+     }
+ 
+-    protected String func_148312_b()
++    public String func_148312_b()
+     {
+         return "Default";
+     }
+ 
+-    protected void func_148313_c()
++    public void func_148313_c()
+     {
+         this.mc.getTextureManager().bindTexture(this.resourcePackIcon);
+     }
+ 
+-    protected boolean func_148310_d()
++    public boolean func_148310_d()
+     {
+         return false;
+     }

@@ -1,0 +1,111 @@
+--- a/net/minecraft/client/gui/GuiCommandBlock.java
++++ b/net/minecraft/client/gui/GuiCommandBlock.java
+@@ -2,15 +2,25 @@
+ 
+ import io.netty.buffer.Unpooled;
+ import java.io.IOException;
++
++import net.minecraft.client.renderer.GlStateManager;
++import net.minecraft.client.renderer.Tessellator;
++import net.minecraft.client.renderer.WorldRenderer;
++import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
+ import net.minecraft.client.resources.I18n;
+ import net.minecraft.command.server.CommandBlockLogic;
+ import net.minecraft.network.PacketBuffer;
+ import net.minecraft.network.play.client.C17PacketCustomPayload;
+ import net.minecraft.util.IChatComponent;
++import net.minecraft.util.ResourceLocation;
++
+ import org.apache.logging.log4j.LogManager;
+ import org.apache.logging.log4j.Logger;
+ import org.lwjgl.input.Keyboard;
+ 
++import client.Nelian.Nelianoptions;
++import client.Nelian.gui.GlobalMenuBackground;
++
+ public class GuiCommandBlock extends GuiScreen
+ {
+     private static final Logger field_146488_a = LogManager.getLogger();
+@@ -118,7 +128,81 @@
+ 
+     public void drawScreen(int mouseX, int mouseY, float partialTicks)
+     {
+-        this.drawDefaultBackground();
++    	if (this.mc.theWorld != null)
++    	{
++    	    this.drawGradientRect(
++    	            0,
++    	            0,
++    	            this.width,
++    	            this.height,
++    	            -1072689136,
++    	            -804253680
++    	    );
++    	}
++    	else
++    	{
++    	    if (Nelianoptions.IsCustomLoadingArtEnabled)
++    	    {
++    	        this.mc.getTextureManager().bindTexture(
++    	                new ResourceLocation("minecraft", "textures/gui/loading_background.png")
++    	        );
++
++    	        GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
++
++    	        Tessellator tessellator = Tessellator.getInstance();
++    	        WorldRenderer worldrenderer = tessellator.getWorldRenderer();
++
++    	        worldrenderer.begin(7, DefaultVertexFormats.POSITION_TEX);
++
++    	        worldrenderer.pos(0.0D, this.height, 0.0D)
++    	                .tex(0.0D, 1.0D)
++    	                .endVertex();
++
++    	        worldrenderer.pos(this.width, this.height, 0.0D)
++    	                .tex(1.0D, 1.0D)
++    	                .endVertex();
++
++    	        worldrenderer.pos(this.width, 0.0D, 0.0D)
++    	                .tex(1.0D, 0.0D)
++    	                .endVertex();
++
++    	        worldrenderer.pos(0.0D, 0.0D, 0.0D)
++    	                .tex(0.0D, 0.0D)
++    	                .endVertex();
++
++    	        tessellator.draw();
++
++    	        GlStateManager.disableTexture2D();
++    	        GlStateManager.enableBlend();
++
++    	        worldrenderer.begin(7, DefaultVertexFormats.POSITION_COLOR);
++
++    	        worldrenderer.pos(0.0D, this.height, 0.0D)
++    	                .color(0, 0, 0, 80)
++    	                .endVertex();
++
++    	        worldrenderer.pos(this.width, this.height, 0.0D)
++    	                .color(0, 0, 0, 80)
++    	                .endVertex();
++
++    	        worldrenderer.pos(this.width, 0.0D, 0.0D)
++    	                .color(0, 0, 0, 80)
++    	                .endVertex();
++
++    	        worldrenderer.pos(0.0D, 0.0D, 0.0D)
++    	                .color(0, 0, 0, 80)
++    	                .endVertex();
++
++    	        tessellator.draw();
++
++    	        GlStateManager.enableTexture2D();
++    	        GlStateManager.disableBlend();
++    	    }
++    	    else
++    	    {
++    	        GlobalMenuBackground.get().render(this, this.width, this.height);
++    	    }
++    	}
+         this.drawCenteredString(this.fontRendererObj, I18n.format("advMode.setCommand", new Object[0]), this.width / 2, 20, 16777215);
+         this.drawString(this.fontRendererObj, I18n.format("advMode.command", new Object[0]), this.width / 2 - 150, 37, 10526880);
+         this.commandTextField.drawTextBox();

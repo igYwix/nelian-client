@@ -1,0 +1,93 @@
+--- a/net/minecraft/client/gui/stream/GuiIngestServers.java
++++ b/net/minecraft/client/gui/stream/GuiIngestServers.java
+@@ -1,13 +1,21 @@
+ package net.minecraft.client.gui.stream;
+ 
+ import java.io.IOException;
++
++import client.Nelian.Nelianoptions;
++import client.Nelian.gui.GlobalMenuBackground;
+ import net.minecraft.client.Minecraft;
+ import net.minecraft.client.gui.GuiButton;
+ import net.minecraft.client.gui.GuiScreen;
+ import net.minecraft.client.gui.GuiSlot;
++import net.minecraft.client.renderer.GlStateManager;
++import net.minecraft.client.renderer.Tessellator;
++import net.minecraft.client.renderer.WorldRenderer;
++import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
+ import net.minecraft.client.resources.I18n;
+ import net.minecraft.client.stream.IngestServerTester;
+ import net.minecraft.util.EnumChatFormatting;
++import net.minecraft.util.ResourceLocation;
+ import tv.twitch.broadcast.IngestServer;
+ 
+ public class GuiIngestServers extends GuiScreen
+@@ -67,7 +75,67 @@
+ 
+     public void drawScreen(int mouseX, int mouseY, float partialTicks)
+     {
+-        this.drawDefaultBackground();
++    	if (Nelianoptions.IsCustomLoadingArtEnabled)
++    	{
++    	    mc.getTextureManager().bindTexture(
++    	            new ResourceLocation("minecraft", "textures/gui/loading_background.png")
++    	    );
++
++    	    GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
++
++    	    Tessellator tessellator = Tessellator.getInstance();
++    	    WorldRenderer worldrenderer = tessellator.getWorldRenderer();
++
++    	    worldrenderer.begin(7, DefaultVertexFormats.POSITION_TEX);
++
++    	    worldrenderer.pos(0.0D, height, 0.0D)
++    	            .tex(0.0D, 1.0D)
++    	            .endVertex();
++
++    	    worldrenderer.pos(width, height, 0.0D)
++    	            .tex(1.0D, 1.0D)
++    	            .endVertex();
++
++    	    worldrenderer.pos(width, 0.0D, 0.0D)
++    	            .tex(1.0D, 0.0D)
++    	            .endVertex();
++
++    	    worldrenderer.pos(0.0D, 0.0D, 0.0D)
++    	            .tex(0.0D, 0.0D)
++    	            .endVertex();
++
++    	    tessellator.draw();
++
++    	    GlStateManager.disableTexture2D();
++    	    GlStateManager.enableBlend();
++
++    	    worldrenderer.begin(7, DefaultVertexFormats.POSITION_COLOR);
++
++    	    worldrenderer.pos(0.0D, height, 0.0D)
++    	            .color(0, 0, 0, 80)
++    	            .endVertex();
++
++    	    worldrenderer.pos(width, height, 0.0D)
++    	            .color(0, 0, 0, 80)
++    	            .endVertex();
++
++    	    worldrenderer.pos(width, 0.0D, 0.0D)
++    	            .color(0, 0, 0, 80)
++    	            .endVertex();
++
++    	    worldrenderer.pos(0.0D, 0.0D, 0.0D)
++    	            .color(0, 0, 0, 80)
++    	            .endVertex();
++
++    	    tessellator.draw();
++
++    	    GlStateManager.enableTexture2D();
++    	    GlStateManager.disableBlend();
++    	}
++    	else
++    	{
++    	    GlobalMenuBackground.get().render(this, width, height);
++    	}
+         this.field_152311_g.drawScreen(mouseX, mouseY, partialTicks);
+         this.drawCenteredString(this.fontRendererObj, this.field_152310_f, this.width / 2, 20, 16777215);
+         super.drawScreen(mouseX, mouseY, partialTicks);

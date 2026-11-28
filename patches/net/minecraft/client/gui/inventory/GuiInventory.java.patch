@@ -1,0 +1,19 @@
+--- a/net/minecraft/client/gui/inventory/GuiInventory.java
++++ b/net/minecraft/client/gui/inventory/GuiInventory.java
+@@ -96,7 +96,15 @@
+         RenderManager rendermanager = Minecraft.getMinecraft().getRenderManager();
+         rendermanager.setPlayerViewY(180.0F);
+         rendermanager.setRenderShadow(false);
+-        rendermanager.renderEntityWithPosYaw(ent, 0.0D, 0.0D, 0.0D, 0.0F, 1.0F);
++        net.minecraft.client.renderer.entity.layers.LayerCape.noPhysics = true;
++        try
++        {
++            rendermanager.renderEntityWithPosYaw(ent, 0.0D, 0.0D, 0.0D, 0.0F, 1.0F);
++        }
++        finally
++        {
++            net.minecraft.client.renderer.entity.layers.LayerCape.noPhysics = false;
++        }
+         rendermanager.setRenderShadow(true);
+         ent.renderYawOffset = f;
+         ent.rotationYaw = f1;

@@ -1,0 +1,64 @@
+--- a/net/optifine/reflect/Reflector.java
++++ b/net/optifine/reflect/Reflector.java
+@@ -1,6 +1,10 @@
+ package net.optifine.reflect;
+ 
+ import com.google.common.base.Optional;
++
++import client.Nelian.Render.venom.EntityRenderer;
++import client.Nelian.gui.GuiMainMenu;
++
+ import java.lang.reflect.Constructor;
+ import java.lang.reflect.Field;
+ import java.lang.reflect.InvocationTargetException;
+@@ -13,7 +17,6 @@
+ import net.minecraft.client.Minecraft;
+ import net.minecraft.client.gui.GuiEnchantment;
+ import net.minecraft.client.gui.GuiHopper;
+-import net.minecraft.client.gui.GuiMainMenu;
+ import net.minecraft.client.gui.GuiScreen;
+ import net.minecraft.client.gui.inventory.GuiBeacon;
+ import net.minecraft.client.gui.inventory.GuiBrewingStand;
+@@ -46,7 +49,6 @@
+ import net.minecraft.client.model.ModelWither;
+ import net.minecraft.client.model.ModelWolf;
+ import net.minecraft.client.multiplayer.ChunkProviderClient;
+-import net.minecraft.client.renderer.EntityRenderer;
+ import net.minecraft.client.renderer.block.model.ModelBlock;
+ import net.minecraft.client.renderer.entity.RenderBoat;
+ import net.minecraft.client.renderer.entity.RenderLeashKnot;
+@@ -102,7 +104,6 @@
+ public class Reflector
+ {
+     private static final Logger LOGGER = LogManager.getLogger();
+-    private static boolean logForge = logEntry("*** Reflector Forge ***");
+     public static ReflectorClass BetterFoliageClient = new ReflectorClass("mods.betterfoliage.client.BetterFoliageClient");
+     public static ReflectorClass BlamingTransformer = new ReflectorClass("net.minecraftforge.fml.common.asm.transformers.BlamingTransformer");
+     public static ReflectorMethod BlamingTransformer_onCrash = new ReflectorMethod(BlamingTransformer, "onCrash");
+@@ -296,7 +297,7 @@
+     public static ReflectorClass SplashScreen = new ReflectorClass("net.minecraftforge.fml.client.SplashProgress");
+     public static ReflectorClass WorldEvent_Load = new ReflectorClass("net.minecraftforge.event.world.WorldEvent$Load");
+     public static ReflectorConstructor WorldEvent_Load_Constructor = new ReflectorConstructor(WorldEvent_Load, new Class[] {World.class});
+-    private static boolean logVanilla = logEntry("*** Reflector Vanilla ***");
++    private static boolean logVanilla = logEntry("*** Reflector Nelian ***");
+     public static ReflectorClass ChunkProviderClient = new ReflectorClass(ChunkProviderClient.class);
+     public static ReflectorField ChunkProviderClient_chunkMapping = new ReflectorField(ChunkProviderClient, LongHashMap.class);
+     public static ReflectorClass EntityVillager = new ReflectorClass(EntityVillager.class);
+@@ -1156,7 +1157,7 @@
+ 
+     private static boolean logEntry(String str)
+     {
+-        LOGGER.info("[OptiFine] " + str);
++        LOGGER.info("[Nelian Optifine] " + str);
+         return true;
+     }
+ 
+@@ -1166,7 +1167,7 @@
+         {
+             public void resolve()
+             {
+-                Reflector.LOGGER.info("[OptiFine] " + str);
++                Reflector.LOGGER.info("[Nelian OptiFine] " + str);
+             }
+         };
+         ReflectorResolver.register(iresolvable);

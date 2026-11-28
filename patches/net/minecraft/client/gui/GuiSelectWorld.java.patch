@@ -1,0 +1,1040 @@
+--- a/net/minecraft/client/gui/GuiSelectWorld.java
++++ b/net/minecraft/client/gui/GuiSelectWorld.java
+@@ -1,14 +1,38 @@
+ package net.minecraft.client.gui;
+ 
++import com.google.common.base.Splitter;
++import com.google.common.collect.Lists;
++import com.google.common.util.concurrent.ThreadFactoryBuilder;
++import java.awt.image.BufferedImage;
++import java.io.File;
+ import java.io.IOException;
+ import java.text.DateFormat;
+ import java.text.SimpleDateFormat;
++import java.util.ArrayList;
++import java.util.Arrays;
+ import java.util.Collections;
+ import java.util.Date;
++import java.util.HashMap;
++import java.util.HashSet;
++import java.util.IdentityHashMap;
++import java.util.List;
++import java.util.Map;
++import java.util.Random;
++import java.util.Set;
++import java.util.concurrent.ScheduledThreadPoolExecutor;
++import java.util.concurrent.ThreadPoolExecutor;
++import javax.imageio.ImageIO;
++
++import client.Nelian.Render.RenderUtil;
++import client.Nelian.gui.GlobalMenuBackground;
++import client.Nelian.gui.NelianInterface;
+ import net.minecraft.client.AnvilConverterException;
+ import net.minecraft.client.Minecraft;
++import net.minecraft.client.renderer.GlStateManager;
++import net.minecraft.client.renderer.texture.DynamicTexture;
+ import net.minecraft.client.resources.I18n;
+ import net.minecraft.util.EnumChatFormatting;
++import net.minecraft.util.ResourceLocation;
+ import net.minecraft.world.WorldSettings;
+ import net.minecraft.world.storage.ISaveFormat;
+ import net.minecraft.world.storage.ISaveHandler;
+@@ -17,300 +41,830 @@
+ import org.apache.commons.lang3.StringUtils;
+ import org.apache.logging.log4j.LogManager;
+ import org.apache.logging.log4j.Logger;
++import org.lwjgl.input.Keyboard;
++import org.lwjgl.input.Mouse;
++import org.lwjgl.opengl.GL11;
+ 
+ public class GuiSelectWorld extends GuiScreen implements GuiYesNoCallback
+ {
+     private static final Logger logger = LogManager.getLogger();
+-    private final DateFormat field_146633_h = new SimpleDateFormat();
++    private static final int TOP = 16;
++    private static final int GAP_L = 25;
++    private static final int ROW = 50;
++    private static final int CARD_H = 44;
++    private static final int INTRO_MS = 380;
++    private static final int CLOSE_MS = 240;
++    private static final int ACCENT = 0xFF6F5FD0;
++    private static final int ACCENT_HOVER = 0xFF7E6EDC;
++    private static final int panelcolor = NelianInterface.colorpanelbackground;
++    private static final int cardcolor = NelianInterface.colorcardbackground;
++    private static final int cardhover = NelianInterface.colorcardhover;
++    private static final int titlecolor = NelianInterface.colortitle;
++    private static final int desccolor = NelianInterface.colordesc;
++    private static final int[] MODE_COLORS = new int[] {0xFF5CD68A, 0xFF5CB8FF, 0xFFFFB454, 0xFFB0B7C3};
++
++    private final DateFormat dateFormat = new SimpleDateFormat("dd.MM.yyyy HH:mm");
++    private final Map<String, ResourceLocation> icons = new HashMap<String, ResourceLocation>();
++    private final Set<String> noIcon = new HashSet<String>();
+     protected GuiScreen parentScreen;
+     protected String screenTitle = "Select world";
+-    private boolean field_146634_i;
+-    private int selectedIndex;
+-    private java.util.List<SaveFormatComparator> field_146639_s;
+-    private GuiSelectWorld.List availableWorlds;
+-    private String field_146637_u;
+-    private String field_146636_v;
+-    private String[] field_146635_w = new String[4];
+-    private boolean confirmingDelete;
+-    private GuiButton deleteButton;
+-    private GuiButton selectButton;
+-    private GuiButton renameButton;
+-    private GuiButton recreateButton;
++    private boolean launching;
++    private boolean deleting;
++    private int selectedIndex = -1;
++    private List<SaveFormatComparator> worlds;
++    private String worldLabel;
++    private String conversionLabel;
++    private String[] modeNames = new String[4];
+ 
++    private GuiButton btnPlay;
++    private GuiButton btnCreate;
++    private GuiButton btnRename;
++    private GuiButton btnDelete;
++    private GuiButton btnRecreate;
++    private GuiButton btnCancel;
++
++    private long lastClickTime;
++    private float gt;
++
++    private int pW;
++    private int cw;
++    private int listX;
++    private int viewTop;
++    private int viewBottom;
++    private int panelBottom;
++    private int curMouseX;
++    private int curMouseY;
++    private float scrollCur;
++    private float scrollTarget;
++    private float[] cardHover = new float[0];
++
++    private long open;
++    private long closeAt;
++    private boolean closing;
++    private boolean initialized;
++    private boolean skipIntro;
++
++    private final float[] dx = new float[24];
++    private final float[] dy = new float[24];
++    private final float[] ds = new float[24];
++
+     public GuiSelectWorld(GuiScreen parentScreenIn)
+     {
+         this.parentScreen = parentScreenIn;
+     }
+ 
++    private static float clamp(float v)
++    {
++        return v < 0 ? 0 : v > 1 ? 1 : v;
++    }
++
++    private static float ease(float t)
++    {
++        float f = 1 - t;
++        return 1 - f * f * f;
++    }
++
++    private static int al(int c, float a)
++    {
++        int na = (int)(((c >>> 24) & 255) * clamp(a));
++        return (na << 24) | (c & 0xFFFFFF);
++    }
++
++    private static int mix(int a, int b, float t)
++    {
++        int ra = (a >> 16) & 255, ga = (a >> 8) & 255, ba = a & 255;
++        int rb = (b >> 16) & 255, gb = (b >> 8) & 255, bb = b & 255;
++        int r = (int)(ra + (rb - ra) * t);
++        int g = (int)(ga + (gb - ga) * t);
++        int bl = (int)(ba + (bb - ba) * t);
++        return 0xFF000000 | (r << 16) | (g << 8) | bl;
++    }
++
+     public void initGui()
+     {
++        Keyboard.enableRepeatEvents(true);
+         this.screenTitle = I18n.format("selectWorld.title", new Object[0]);
+ 
+         try
+         {
+-            this.loadLevelList();
++            this.loadWorlds();
+         }
+-        catch (AnvilConverterException anvilconverterexception)
++        catch (AnvilConverterException e)
+         {
+-            logger.error((String)"Couldn\'t load level list", (Throwable)anvilconverterexception);
+-            this.mc.displayGuiScreen(new GuiErrorScreen("Unable to load worlds", anvilconverterexception.getMessage()));
++            logger.error((String)"Couldn\'t load level list", (Throwable)e);
++            this.mc.displayGuiScreen(new GuiErrorScreen("Unable to load worlds", e.getMessage()));
+             return;
+         }
+ 
+-        this.field_146637_u = I18n.format("selectWorld.world", new Object[0]);
+-        this.field_146636_v = I18n.format("selectWorld.conversion", new Object[0]);
+-        this.field_146635_w[WorldSettings.GameType.SURVIVAL.getID()] = I18n.format("gameMode.survival", new Object[0]);
+-        this.field_146635_w[WorldSettings.GameType.CREATIVE.getID()] = I18n.format("gameMode.creative", new Object[0]);
+-        this.field_146635_w[WorldSettings.GameType.ADVENTURE.getID()] = I18n.format("gameMode.adventure", new Object[0]);
+-        this.field_146635_w[WorldSettings.GameType.SPECTATOR.getID()] = I18n.format("gameMode.spectator", new Object[0]);
+-        this.availableWorlds = new GuiSelectWorld.List(this.mc);
+-        this.availableWorlds.registerScrollButtons(4, 5);
+-        this.addWorldSelectionButtons();
++        this.worldLabel = I18n.format("selectWorld.world", new Object[0]);
++        this.conversionLabel = I18n.format("selectWorld.conversion", new Object[0]);
++        this.modeNames[WorldSettings.GameType.SURVIVAL.getID()] = I18n.format("gameMode.survival", new Object[0]);
++        this.modeNames[WorldSettings.GameType.CREATIVE.getID()] = I18n.format("gameMode.creative", new Object[0]);
++        this.modeNames[WorldSettings.GameType.ADVENTURE.getID()] = I18n.format("gameMode.adventure", new Object[0]);
++        this.modeNames[WorldSettings.GameType.SPECTATOR.getID()] = I18n.format("gameMode.spectator", new Object[0]);
++
++        if (!this.initialized)
++        {
++            this.initialized = true;
++            this.open = System.currentTimeMillis() - (this.skipIntro ? 5000L : 0L);
++
++            Random r = new Random();
++
++            for (int i = 0; i < this.dx.length; i++)
++            {
++                this.dx[i] = r.nextFloat() * Math.max(1, this.width);
++                this.dy[i] = r.nextFloat() * Math.max(1, this.height);
++                this.ds[i] = 0.2F + r.nextFloat() * 0.6F;
++            }
++        }
++
++        this.createButtons();
+     }
+ 
++    private void createButtons()
++    {
++        this.buttonList.clear();
++
++        int[] ids = {1, 3, 6, 2, 7, 0};
++        String[] labels = {
++            I18n.format("selectWorld.select", new Object[0]),
++            I18n.format("selectWorld.create", new Object[0]),
++            I18n.format("selectWorld.rename", new Object[0]),
++            I18n.format("selectWorld.delete", new Object[0]),
++            I18n.format("selectWorld.recreate", new Object[0]),
++            I18n.format("gui.cancel", new Object[0])
++        };
++
++        int bgap = 4;
++        int bh = 20;
++        this.pW = this.width;
++        this.cw = Math.min(this.width - 40, 360);
++        this.listX = (this.width - this.cw) / 2;
++
++        // row 1: play, create  -  row 2: rename, delete, re-create, cancel
++        int rowW = Math.min(this.cw, 330);
++        int[][] rows = {{0, 1}, {2, 3, 4, 5}};
++        int top = this.height - 12 - 2 * bh - bgap;
++
++        for (int r = 0; r < rows.length; r++)
++        {
++            int n = rows[r].length;
++            int each = (rowW - (n - 1) * bgap) / n;
++            int x = (this.width - rowW) / 2;
++            int y = top + r * (bh + bgap);
++
++            for (int k = 0; k < n; k++)
++            {
++                int idx = rows[r][k];
++                int w = k == n - 1 ? (this.width - rowW) / 2 + rowW - x : each;
++                MButton b = new MButton(ids[idx], x, y, w, bh, labels[idx], idx, idx == 0);
++                this.buttonList.add(b);
++
++                if (ids[idx] == 1)
++                {
++                    this.btnPlay = b;
++                }
++                else if (ids[idx] == 3)
++                {
++                    this.btnCreate = b;
++                }
++                else if (ids[idx] == 6)
++                {
++                    this.btnRename = b;
++                }
++                else if (ids[idx] == 2)
++                {
++                    this.btnDelete = b;
++                }
++                else if (ids[idx] == 7)
++                {
++                    this.btnRecreate = b;
++                }
++                else if (ids[idx] == 0)
++                {
++                    this.btnCancel = b;
++                }
++
++                x += w + bgap;
++            }
++        }
++
++        this.panelBottom = top - 4;
++        this.viewTop = 48;
++        this.viewBottom = Math.max(this.viewTop + ROW, top - 10);
++        this.updateButtonStates();
++    }
++
++    private void updateButtonStates()
++    {
++        if (this.btnPlay == null)
++        {
++            return;
++        }
++
++        boolean has = this.selectedIndex >= 0 && this.worlds != null && this.selectedIndex < this.worlds.size();
++        this.btnPlay.enabled = has;
++        this.btnRename.enabled = has;
++        this.btnDelete.enabled = has;
++        this.btnRecreate.enabled = has;
++    }
++
++    private float maxScroll()
++    {
++        int n = this.worlds == null ? 0 : this.worlds.size();
++        float content = n * ROW - (ROW - CARD_H);
++        return Math.max(0.0F, content - (this.viewBottom - this.viewTop));
++    }
++
++    private void clampScroll()
++    {
++        this.scrollTarget = Math.max(0.0F, Math.min(this.maxScroll(), this.scrollTarget));
++    }
++
++    private void scrollTo(int idx)
++    {
++        float t = idx * ROW;
++        float b = t + CARD_H;
++        float vh = this.viewBottom - this.viewTop;
++
++        if (t < this.scrollTarget)
++        {
++            this.scrollTarget = t;
++        }
++        else if (b > this.scrollTarget + vh)
++        {
++            this.scrollTarget = b - vh;
++        }
++
++        this.clampScroll();
++    }
++
++    private int hitIndex(int mouseX, int mouseY)
++    {
++        if (this.gt < 0.98F || this.closing || this.worlds == null)
++        {
++            return -1;
++        }
++
++        if (mouseX < this.listX || mouseX >= this.listX + this.cw || mouseY < this.viewTop || mouseY >= this.viewBottom)
++        {
++            return -1;
++        }
++
++        float rel = mouseY - this.viewTop + this.scrollCur;
++        int i = (int)Math.floor(rel / ROW);
++
++        if (i < 0 || i >= this.worlds.size() || rel - i * ROW >= CARD_H)
++        {
++            return -1;
++        }
++
++        return i;
++    }
++
++    public void onGuiClosed()
++    {
++        Keyboard.enableRepeatEvents(false);
++
++        for (ResourceLocation loc : this.icons.values())
++        {
++            this.mc.getTextureManager().deleteTexture(loc);
++        }
++
++        this.icons.clear();
++        this.noIcon.clear();
++    }
++
+     public void handleMouseInput() throws IOException
+     {
+         super.handleMouseInput();
+-        this.availableWorlds.handleMouseInput();
++        int w = Mouse.getEventDWheel();
++
++        if (w != 0 && !this.closing)
++        {
++            this.scrollTarget -= Integer.signum(w) * ROW * 1.2F;
++            this.clampScroll();
++        }
+     }
+ 
+-    private void loadLevelList() throws AnvilConverterException
++    private void loadWorlds() throws AnvilConverterException
+     {
+-        ISaveFormat isaveformat = this.mc.getSaveLoader();
+-        this.field_146639_s = isaveformat.getSaveList();
+-        Collections.sort(this.field_146639_s);
++        ISaveFormat format = this.mc.getSaveLoader();
++        this.worlds = format.getSaveList();
++        Collections.sort(this.worlds);
+         this.selectedIndex = -1;
+     }
+ 
+-    protected String func_146621_a(int p_146621_1_)
++    protected String getWorldFileName(int index)
+     {
+-        return ((SaveFormatComparator)this.field_146639_s.get(p_146621_1_)).getFileName();
++        return this.worlds.get(index).getFileName();
+     }
+ 
+-    protected String func_146614_d(int p_146614_1_)
++    protected String getWorldDisplayName(int index)
+     {
+-        String s = ((SaveFormatComparator)this.field_146639_s.get(p_146614_1_)).getDisplayName();
++        String name = this.worlds.get(index).getDisplayName();
+ 
+-        if (StringUtils.isEmpty(s))
++        if (StringUtils.isEmpty(name))
+         {
+-            s = I18n.format("selectWorld.world", new Object[0]) + " " + (p_146614_1_ + 1);
++            name = I18n.format("selectWorld.world", new Object[0]) + " " + (index + 1);
+         }
+ 
+-        return s;
++        return name;
+     }
+ 
+-    public void addWorldSelectionButtons()
++    private void setSelection(int index)
+     {
+-        this.buttonList.add(this.selectButton = new GuiButton(1, this.width / 2 - 154, this.height - 52, 150, 20, I18n.format("selectWorld.select", new Object[0])));
+-        this.buttonList.add(new GuiButton(3, this.width / 2 + 4, this.height - 52, 150, 20, I18n.format("selectWorld.create", new Object[0])));
+-        this.buttonList.add(this.renameButton = new GuiButton(6, this.width / 2 - 154, this.height - 28, 72, 20, I18n.format("selectWorld.rename", new Object[0])));
+-        this.buttonList.add(this.deleteButton = new GuiButton(2, this.width / 2 - 76, this.height - 28, 72, 20, I18n.format("selectWorld.delete", new Object[0])));
+-        this.buttonList.add(this.recreateButton = new GuiButton(7, this.width / 2 + 4, this.height - 28, 72, 20, I18n.format("selectWorld.recreate", new Object[0])));
+-        this.buttonList.add(new GuiButton(0, this.width / 2 + 82, this.height - 28, 72, 20, I18n.format("gui.cancel", new Object[0])));
+-        this.selectButton.enabled = false;
+-        this.deleteButton.enabled = false;
+-        this.renameButton.enabled = false;
+-        this.recreateButton.enabled = false;
++        this.selectedIndex = index;
++        this.updateButtonStates();
+     }
+ 
++    private void beginClose()
++    {
++        if (this.closing)
++        {
++            return;
++        }
++
++        this.closing = true;
++        this.closeAt = System.currentTimeMillis();
++    }
++
+     protected void actionPerformed(GuiButton button) throws IOException
+     {
+-        if (button.enabled)
++        if (!button.enabled || this.closing)
+         {
+-            if (button.id == 2)
+-            {
+-                String s = this.func_146614_d(this.selectedIndex);
++            return;
++        }
+ 
+-                if (s != null)
+-                {
+-                    this.confirmingDelete = true;
+-                    GuiYesNo guiyesno = makeDeleteWorldYesNo(this, s, this.selectedIndex);
+-                    this.mc.displayGuiScreen(guiyesno);
+-                }
+-            }
+-            else if (button.id == 1)
++        if (button.id == 2)
++        {
++            String name = this.getWorldDisplayName(this.selectedIndex);
++
++            if (name != null)
+             {
+-                this.func_146615_e(this.selectedIndex);
++                this.deleting = true;
++                this.mc.displayGuiScreen(makeDeleteWorldYesNo(this, name, this.selectedIndex));
+             }
+-            else if (button.id == 3)
++        }
++        else if (button.id == 1)
++        {
++            this.playWorld(this.selectedIndex);
++        }
++        else if (button.id == 3)
++        {
++            this.mc.displayGuiScreen(new GuiCreateWorld(this));
++        }
++        else if (button.id == 6)
++        {
++            this.mc.displayGuiScreen(new GuiRenameWorld(this, this.getWorldFileName(this.selectedIndex)));
++        }
++        else if (button.id == 0)
++        {
++            this.beginClose();
++        }
++        else if (button.id == 7)
++        {
++            GuiCreateWorld create = new GuiCreateWorld(this);
++            ISaveHandler handler = this.mc.getSaveLoader().getSaveLoader(this.getWorldFileName(this.selectedIndex), false);
++            WorldInfo info = handler.loadWorldInfo();
++            handler.flush();
++            create.recreateFromExistingWorld(info);
++            this.mc.displayGuiScreen(create);
++        }
++    }
++
++    public void playWorld(int index)
++    {
++        this.mc.displayGuiScreen((GuiScreen)null);
++
++        if (this.launching)
++        {
++            return;
++        }
++
++        this.launching = true;
++        String file = this.getWorldFileName(index);
++
++        if (file == null)
++        {
++            file = "World" + index;
++        }
++
++        String name = this.getWorldDisplayName(index);
++
++        if (name == null)
++        {
++            name = "World" + index;
++        }
++
++        if (this.mc.getSaveLoader().canLoadWorld(file))
++        {
++            this.mc.launchIntegratedServer(file, name, (WorldSettings)null);
++        }
++    }
++
++    public void confirmClicked(boolean result, int id)
++    {
++        if (!this.deleting)
++        {
++            return;
++        }
++
++        this.deleting = false;
++
++        if (result)
++        {
++            ISaveFormat format = this.mc.getSaveLoader();
++            format.flushCache();
++            format.deleteWorldDirectory(this.getWorldFileName(id));
++
++            try
+             {
+-                this.mc.displayGuiScreen(new GuiCreateWorld(this));
++                this.loadWorlds();
+             }
+-            else if (button.id == 6)
++            catch (AnvilConverterException e)
+             {
+-                this.mc.displayGuiScreen(new GuiRenameWorld(this, this.func_146621_a(this.selectedIndex)));
++                logger.error((String)"Couldn\'t load level list", (Throwable)e);
+             }
+-            else if (button.id == 0)
++
++            this.setSelection(-1);
++            this.scrollTarget = 0.0F;
++            this.scrollCur = 0.0F;
++        }
++
++        this.mc.displayGuiScreen(this);
++    }
++
++    private ResourceLocation getIcon(SaveFormatComparator save)
++    {
++        String key = save.getFileName();
++        ResourceLocation cached = this.icons.get(key);
++
++        if (cached != null)
++        {
++            return cached;
++        }
++
++        if (this.noIcon.contains(key))
++        {
++            return null;
++        }
++
++        try
++        {
++            ISaveHandler handler = this.mc.getSaveLoader().getSaveLoader(key, false);
++            File file = new File(handler.getWorldDirectory(), "icon.png");
++
++            if (file.isFile())
+             {
+-                this.mc.displayGuiScreen(this.parentScreen);
++                BufferedImage image = ImageIO.read(file);
++
++                if (image != null)
++                {
++                    ResourceLocation loc = this.mc.getTextureManager().getDynamicTextureLocation("worldicon", new DynamicTexture(image));
++                    this.icons.put(key, loc);
++                    return loc;
++                }
+             }
+-            else if (button.id == 7)
+-            {
+-                GuiCreateWorld guicreateworld = new GuiCreateWorld(this);
+-                ISaveHandler isavehandler = this.mc.getSaveLoader().getSaveLoader(this.func_146621_a(this.selectedIndex), false);
+-                WorldInfo worldinfo = isavehandler.loadWorldInfo();
+-                isavehandler.flush();
+-                guicreateworld.recreateFromExistingWorld(worldinfo);
+-                this.mc.displayGuiScreen(guicreateworld);
+-            }
+-            else
+-            {
+-                this.availableWorlds.actionPerformed(button);
+-            }
+         }
++        catch (Throwable t)
++        {
++        }
++
++        this.noIcon.add(key);
++        return null;
+     }
+ 
+-    public void func_146615_e(int p_146615_1_)
++    public void updateScreen()
+     {
+-        this.mc.displayGuiScreen((GuiScreen)null);
++        super.updateScreen();
+ 
+-        if (!this.field_146634_i)
++        if (this.worlds != null && this.selectedIndex >= this.worlds.size())
+         {
+-            this.field_146634_i = true;
+-            String s = this.func_146621_a(p_146615_1_);
++            this.selectedIndex = -1;
++        }
+ 
+-            if (s == null)
++        this.updateButtonStates();
++
++        for (int i = 0; i < this.dy.length; i++)
++        {
++            this.dy[i] -= this.ds[i];
++
++            if (this.dy[i] < 0)
+             {
+-                s = "World" + p_146615_1_;
++                this.dy[i] = Math.max(1, this.panelBottom);
++                this.dx[i] = (float)Math.random() * Math.max(1, this.pW);
+             }
++        }
+ 
+-            String s1 = this.func_146614_d(p_146615_1_);
++        if (this.closing && System.currentTimeMillis() - this.closeAt >= CLOSE_MS)
++        {
++            this.mc.displayGuiScreen(this.parentScreen);
++        }
++    }
+ 
+-            if (s1 == null)
++    protected void keyTyped(char typedChar, int keyCode) throws IOException
++    {
++        if (this.closing)
++        {
++            return;
++        }
++
++        if (keyCode == Keyboard.KEY_ESCAPE)
++        {
++            this.beginClose();
++            return;
++        }
++
++        if (keyCode == Keyboard.KEY_UP || keyCode == Keyboard.KEY_DOWN)
++        {
++            int dir = keyCode == Keyboard.KEY_UP ? -1 : 1;
++            int n = this.worlds == null ? 0 : this.worlds.size();
++
++            if (n > 0)
+             {
+-                s1 = "World" + p_146615_1_;
++                int to = this.selectedIndex < 0 ? (dir > 0 ? 0 : n - 1) : Math.max(0, Math.min(n - 1, this.selectedIndex + dir));
++                this.setSelection(to);
++                this.scrollTo(to);
+             }
+ 
+-            if (this.mc.getSaveLoader().canLoadWorld(s))
++            return;
++        }
++
++        if (keyCode == Keyboard.KEY_RETURN || keyCode == Keyboard.KEY_NUMPADENTER)
++        {
++            if (this.selectedIndex >= 0 && this.selectedIndex < this.worlds.size())
+             {
+-                this.mc.launchIntegratedServer(s, s1, (WorldSettings)null);
++                this.playWorld(this.selectedIndex);
+             }
+         }
+     }
+ 
+-    public void confirmClicked(boolean result, int id)
++    protected void mouseClicked(int mouseX, int mouseY, int mouseButton) throws IOException
+     {
+-        if (this.confirmingDelete)
++        if (this.closing)
+         {
+-            this.confirmingDelete = false;
++            return;
++        }
+ 
+-            if (result)
+-            {
+-                ISaveFormat isaveformat = this.mc.getSaveLoader();
+-                isaveformat.flushCache();
+-                isaveformat.deleteWorldDirectory(this.func_146621_a(id));
++        super.mouseClicked(mouseX, mouseY, mouseButton);
+ 
+-                try
+-                {
+-                    this.loadLevelList();
+-                }
+-                catch (AnvilConverterException anvilconverterexception)
+-                {
+-                    logger.error((String)"Couldn\'t load level list", (Throwable)anvilconverterexception);
+-                }
+-            }
++        if (mouseButton != 0)
++        {
++            return;
++        }
+ 
+-            this.mc.displayGuiScreen(this);
++        int i = this.hitIndex(mouseX, mouseY);
++
++        if (i < 0)
++        {
++            return;
+         }
++
++        long now = System.currentTimeMillis();
++        boolean dbl = i == this.selectedIndex && now - this.lastClickTime < 300L;
++        this.setSelection(i);
++        this.lastClickTime = now;
++
++        if (dbl)
++        {
++            this.playWorld(i);
++        }
+     }
+ 
+-    public void drawScreen(int mouseX, int mouseY, float partialTicks)
++    private float introP(int idx)
+     {
+-        this.availableWorlds.drawScreen(mouseX, mouseY, partialTicks);
+-        this.drawCenteredString(this.fontRendererObj, this.screenTitle, this.width / 2, 20, 16777215);
+-        super.drawScreen(mouseX, mouseY, partialTicks);
++        if (this.closing)
++        {
++            return this.gt;
++        }
++
++        return ease(clamp((System.currentTimeMillis() - this.open - 60) / 260f));
+     }
+ 
+-    public static GuiYesNo makeDeleteWorldYesNo(GuiYesNoCallback selectWorld, String name, int id)
++    private void drawBackdrop()
+     {
+-        String s = I18n.format("selectWorld.deleteQuestion", new Object[0]);
+-        String s1 = "\'" + name + "\' " + I18n.format("selectWorld.deleteWarning", new Object[0]);
+-        String s2 = I18n.format("selectWorld.deleteButton", new Object[0]);
+-        String s3 = I18n.format("gui.cancel", new Object[0]);
+-        GuiYesNo guiyesno = new GuiYesNo(selectWorld, s, s1, s2, s3, id);
+-        return guiyesno;
++        if (this.mc.theWorld != null)
++        {
++            this.drawGradientRect(0, 0, this.width, this.height, -1072689136, -804253680);
++        }
++        else
++        {
++            GlobalMenuBackground.get().render(this.parentScreen, this.width, this.height);
++        }
+     }
+ 
+-    class List extends GuiSlot
++    private void drawCard(int i, int x, int y, float p, float hv, boolean sel)
+     {
+-        public List(Minecraft mcIn)
++        SaveFormatComparator save = this.worlds.get(i);
++        int textW = this.cw - 50 - 96;
++        String name = save.getDisplayName();
++
++        if (StringUtils.isEmpty(name))
+         {
+-            super(mcIn, GuiSelectWorld.this.width, GuiSelectWorld.this.height, 32, GuiSelectWorld.this.height - 64, 36);
++            name = this.worldLabel + " " + (i + 1);
+         }
+ 
+-        protected int getSize()
++        String info = save.getFileName() + " | " + this.dateFormat.format(new Date(save.getLastTimePlayed()));
++        String modeText;
++        int accent;
++
++        if (save.requiresConversion())
+         {
+-            return GuiSelectWorld.this.field_146639_s.size();
++            modeText = this.conversionLabel;
++            accent = 0xFFE0A030;
+         }
+-
+-        protected void elementClicked(int slotIndex, boolean isDoubleClick, int mouseX, int mouseY)
++        else
+         {
+-            GuiSelectWorld.this.selectedIndex = slotIndex;
+-            boolean flag = GuiSelectWorld.this.selectedIndex >= 0 && GuiSelectWorld.this.selectedIndex < this.getSize();
+-            GuiSelectWorld.this.selectButton.enabled = flag;
+-            GuiSelectWorld.this.deleteButton.enabled = flag;
+-            GuiSelectWorld.this.renameButton.enabled = flag;
+-            GuiSelectWorld.this.recreateButton.enabled = flag;
++            int id = save.getEnumGameType().getID();
++            accent = MODE_COLORS[id];
++            modeText = this.modeNames[id];
+ 
+-            if (isDoubleClick && flag)
++            if (save.isHardcoreModeEnabled())
+             {
+-                GuiSelectWorld.this.func_146615_e(slotIndex);
++                modeText = I18n.format("gameMode.hardcore", new Object[0]);
++                accent = 0xFFE5484D;
+             }
++
++            if (save.getCheatsEnabled())
++            {
++                modeText = modeText + " | " + I18n.format("selectWorld.cheats", new Object[0]);
++            }
+         }
+ 
+-        protected boolean isSelected(int slotIndex)
++        int bg = client.Nelian.gui.MenuStyle.mix(client.Nelian.gui.MenuStyle.FILL, client.Nelian.gui.MenuStyle.FILL_HOVER, hv);
++
++        if (sel)
+         {
+-            return slotIndex == GuiSelectWorld.this.selectedIndex;
++            bg = client.Nelian.gui.MenuStyle.mix(0x30FFFFFF, 0x3AFFFFFF, hv);
+         }
+ 
+-        protected int getContentHeight()
++        client.Nelian.gui.GuiStyle.rect(x, y, this.cw, CARD_H, 6.0F, client.Nelian.gui.MenuStyle.alpha(bg, p));
++
++        int ix = x + 10;
++        int iy = y + 6;
++        ResourceLocation icon = this.getIcon(save);
++
++        if (icon != null)
+         {
+-            return GuiSelectWorld.this.field_146639_s.size() * 36;
++            GlStateManager.enableBlend();
++            GlStateManager.color(1.0F, 1.0F, 1.0F, p);
++            this.mc.getTextureManager().bindTexture(icon);
++            drawModalRectWithCustomSizedTexture(ix, iy, 0.0F, 0.0F, 32, 32, 32.0F, 32.0F);
++            GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
+         }
++        else
++        {
++            RenderUtil.roundedRectangle(ix, iy, 32, 32, 6, al(mix(accent, 0xFF101018, 0.55F), p));
++            GlStateManager.pushMatrix();
++            GlStateManager.translate((float)(ix + 16), (float)(iy + 12), 0.0F);
++            GlStateManager.scale(2.0F, 2.0F, 1.0F);
++            this.drawCenteredString(this.fontRendererObj, name.substring(0, 1).toUpperCase(), 0, 0, al(0xFFFFFFFF, p));
++            GlStateManager.popMatrix();
++        }
+ 
+-        protected void drawBackground()
++        if (p > 0.15F)
+         {
+-            GuiSelectWorld.this.drawDefaultBackground();
++            this.fontRendererObj.drawString(this.fontRendererObj.trimStringToWidth(name, textW), x + 50, y + 7, al(titlecolor, p));
++            this.fontRendererObj.drawString(this.fontRendererObj.trimStringToWidth(info, textW), x + 50, y + 19, al(desccolor, p));
++
++            String chip = this.fontRendererObj.trimStringToWidth(modeText, textW - 8);
++            int chipW = this.fontRendererObj.getStringWidth(chip) + 8;
++            client.Nelian.gui.GuiStyle.rect(x + 50, y + 29, chipW, 11, 4.0F, client.Nelian.gui.MenuStyle.alpha(0x14FFFFFF, p));
++            this.fontRendererObj.drawString(chip, x + 54, y + 31, al(accent, p));
+         }
++    }
+ 
+-        protected void drawSlot(int entryID, int p_180791_2_, int p_180791_3_, int p_180791_4_, int mouseXIn, int mouseYIn)
++    public void drawScreen(int mouseX, int mouseY, float partialTicks)
++    {
++        GlStateManager.clear(16640);
++
++        long now = System.currentTimeMillis();
++        float t = this.closing ? 1.0F - ease(clamp((now - this.closeAt) / (float)CLOSE_MS)) : ease(clamp((now - this.open) / (float)INTRO_MS));
++        this.gt = t;
++        this.curMouseX = mouseX;
++        this.curMouseY = mouseY;
++
++        this.drawBackdrop();
++
++        this.clampScroll();
++        float diff = this.scrollTarget - this.scrollCur;
++        this.scrollCur = Math.abs(diff) < 0.05F ? this.scrollTarget : this.scrollCur + diff * 0.22F;
++
++        int lx = this.listX;
++
++        client.Nelian.gui.MenuStyle.title(this.screenTitle, this.width / 2.0F, 14.0F, t);
++        int count = this.worlds == null ? 0 : this.worlds.size();
++        client.Nelian.gui.MenuStyle.caption(count + (count == 1 ? " world" : " worlds"), this.width / 2.0F, 31.0F, t);
++
++        int total = count;
++
++        if (this.cardHover.length < total)
+         {
+-            SaveFormatComparator saveformatcomparator = (SaveFormatComparator)GuiSelectWorld.this.field_146639_s.get(entryID);
+-            String s = saveformatcomparator.getDisplayName();
++            this.cardHover = Arrays.copyOf(this.cardHover, total + 8);
++        }
+ 
+-            if (StringUtils.isEmpty(s))
++        int hoverIdx = this.closing ? -1 : this.hitIndex(mouseX, mouseY);
++        int f = new ScaledResolution(this.mc).getScaleFactor();
++
++        GL11.glEnable(GL11.GL_SCISSOR_TEST);
++        GL11.glScissor(Math.max(0, (lx - 8) * f), this.mc.displayHeight - this.viewBottom * f, (this.cw + 16) * f, (this.viewBottom - this.viewTop) * f);
++
++        for (int i = 0; i < total; i++)
++        {
++            this.cardHover[i] += ((i == hoverIdx ? 1.0F : 0.0F) - this.cardHover[i]) * 0.25F;
++            int y = Math.round(this.viewTop + i * ROW - this.scrollCur);
++
++            if (y + CARD_H < this.viewTop || y > this.viewBottom)
+             {
+-                s = GuiSelectWorld.this.field_146637_u + " " + (entryID + 1);
++                continue;
+             }
+ 
+-            String s1 = saveformatcomparator.getFileName();
+-            s1 = s1 + " (" + GuiSelectWorld.this.field_146633_h.format(new Date(saveformatcomparator.getLastTimePlayed()));
+-            s1 = s1 + ")";
+-            String s2 = "";
++            float p = this.closing ? t : ease(clamp((now - this.open - 60) / 260.0F));
+ 
+-            if (saveformatcomparator.requiresConversion())
++            if (p <= 0.01F)
+             {
+-                s2 = GuiSelectWorld.this.field_146636_v + " " + s2;
++                continue;
+             }
+-            else
++
++            int x = lx;
++            this.drawCard(i, x, y, p, this.cardHover[i], i == this.selectedIndex);
++        }
++
++        if (total == 0)
++        {
++            String a = "No worlds yet";
++            String b = "Create one with the button below";
++            client.Nelian.gui.MenuStyle.caption(a, this.width / 2.0F, this.viewTop + 24, t);
++            client.Nelian.gui.MenuStyle.caption(b, this.width / 2.0F, this.viewTop + 38, t * 0.7F);
++        }
++
++        GL11.glDisable(GL11.GL_SCISSOR_TEST);
++
++        float max = this.maxScroll();
++
++        if (max > 0.0F)
++        {
++            int viewH = this.viewBottom - this.viewTop;
++            float content = total * ROW - (ROW - CARD_H);
++            int bh = Math.max(16, (int)(viewH * viewH / content));
++            int by = this.viewTop + (int)((viewH - bh) * (this.scrollCur / max));
++            client.Nelian.gui.MenuStyle.scrollbar(lx + this.cw + 5, this.viewTop, this.viewBottom, by, bh);
++        }
++
++        super.drawScreen(mouseX, mouseY, partialTicks);
++
++
++        GlStateManager.enableDepth();
++    }
++
++    public static GuiYesNo makeDeleteWorldYesNo(GuiYesNoCallback callback, String name, int id)
++    {
++        String question = I18n.format("selectWorld.deleteQuestion", new Object[0]);
++        String warning = "\'" + name + "\' " + I18n.format("selectWorld.deleteWarning", new Object[0]);
++        String yes = I18n.format("selectWorld.deleteButton", new Object[0]);
++        String no = I18n.format("gui.cancel", new Object[0]);
++        return new GuiYesNo(callback, question, warning, yes, no, id);
++    }
++
++    class MButton extends GuiButton
++    {
++        private final int idx;
++        private final boolean primary;
++        private float hov;
++
++        MButton(int id, int x, int y, int w, int h, String text, int idx, boolean primary)
++        {
++            super(id, x, y, w, h, text);
++            this.idx = idx;
++            this.primary = primary;
++        }
++
++        public boolean mousePressed(Minecraft mc, int mouseX, int mouseY)
++        {
++            return this.enabled && this.visible && !GuiSelectWorld.this.closing && GuiSelectWorld.this.introP(this.idx) > 0.9F && mouseX >= this.xPosition && mouseY >= this.yPosition && mouseX < this.xPosition + this.width && mouseY < this.yPosition + this.height;
++        }
++
++        public void drawButton(Minecraft mc, int mouseX, int mouseY)
++        {
++            if (!this.visible)
+             {
+-                s2 = GuiSelectWorld.this.field_146635_w[saveformatcomparator.getEnumGameType().getID()];
++                return;
++            }
+ 
+-                if (saveformatcomparator.isHardcoreModeEnabled())
+-                {
+-                    s2 = EnumChatFormatting.DARK_RED + I18n.format("gameMode.hardcore", new Object[0]) + EnumChatFormatting.RESET;
+-                }
++            float p = GuiSelectWorld.this.introP(this.idx);
+ 
+-                if (saveformatcomparator.getCheatsEnabled())
+-                {
+-                    s2 = s2 + ", " + I18n.format("selectWorld.cheats", new Object[0]);
+-                }
++            if (p <= 0.02F)
++            {
++                return;
+             }
+ 
+-            GuiSelectWorld.this.drawString(GuiSelectWorld.this.fontRendererObj, s, p_180791_2_ + 2, p_180791_3_ + 1, 16777215);
+-            GuiSelectWorld.this.drawString(GuiSelectWorld.this.fontRendererObj, s1, p_180791_2_ + 2, p_180791_3_ + 12, 8421504);
+-            GuiSelectWorld.this.drawString(GuiSelectWorld.this.fontRendererObj, s2, p_180791_2_ + 2, p_180791_3_ + 12 + 10, 8421504);
++            boolean h = this.enabled && !GuiSelectWorld.this.closing && p > 0.9F && mouseX >= this.xPosition && mouseY >= this.yPosition && mouseX < this.xPosition + this.width && mouseY < this.yPosition + this.height;
++            this.hov += ((h ? 1.0F : 0.0F) - this.hov) * 0.25F;
++            client.Nelian.gui.MenuStyle.Kind kind = this.primary ? client.Nelian.gui.MenuStyle.Kind.PRIMARY
++                    : (this.id == 2 ? client.Nelian.gui.MenuStyle.Kind.DANGER : client.Nelian.gui.MenuStyle.Kind.NEUTRAL);
++            GlStateManager.enableBlend();
++            client.Nelian.gui.MenuStyle.button(this.xPosition, this.yPosition, this.width, this.height, this.displayString, kind, this.enabled, this.hov);
+         }
+     }
+ }
+-

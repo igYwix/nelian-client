@@ -1,0 +1,198 @@
+--- a/net/minecraft/client/gui/GuiResourcePackList.java
++++ b/net/minecraft/client/gui/GuiResourcePackList.java
+@@ -1,56 +1,174 @@
+ package net.minecraft.client.gui;
+ 
+ import java.util.List;
++
++import client.Nelian.Render.RenderUtil;
++import client.Nelian.gui.NelianInterface;
+ import net.minecraft.client.Minecraft;
+ import net.minecraft.client.renderer.Tessellator;
+ import net.minecraft.client.resources.ResourcePackListEntry;
+-import net.minecraft.util.EnumChatFormatting;
+ 
+ public abstract class GuiResourcePackList extends GuiListExtended
+ {
++    protected static final int ROW_H = 40;
++
++    private static final int ACCENT     = 0xFF6F5FD0;
++    private static final int cardcolor  = NelianInterface.colorcardbackground;
++    private static final int cardhover  = NelianInterface.colorcardhover;
++    private static final int titlecolor = NelianInterface.colortitle;
++
+     protected final Minecraft mc;
+     protected final List<ResourcePackListEntry> field_148204_l;
+ 
+-    public GuiResourcePackList(Minecraft mcIn, int p_i45055_2_, int p_i45055_3_, List<ResourcePackListEntry> p_i45055_4_)
++    private final float[] hoverAnim;
++    private final float[] appearAnim;
++    private int selectedIndex = -1;
++
++    private float smoothScroll = 0.0F;
++    private boolean smoothInit = false;
++
++    public GuiResourcePackList(Minecraft mcIn, int width, int height, List<ResourcePackListEntry> entries)
+     {
+-        super(mcIn, p_i45055_2_, p_i45055_3_, 32, p_i45055_3_ - 55 + 4, 36);
++        super(mcIn, width, height, 32, height - 55 + 4, ROW_H + 6);
+         this.mc = mcIn;
+-        this.field_148204_l = p_i45055_4_;
++        this.field_148204_l = entries;
+         this.field_148163_i = false;
+-        this.setHasListHeader(true, (int)((float)mcIn.fontRendererObj.FONT_HEIGHT * 1.5F));
+-    }
++        this.setHasListHeader(true, 22);
+ 
+-    protected void drawListHeader(int p_148129_1_, int p_148129_2_, Tessellator p_148129_3_)
+-    {
+-        String s = EnumChatFormatting.UNDERLINE + "" + EnumChatFormatting.BOLD + this.getListHeader();
+-        this.mc.fontRendererObj.drawString(s, p_148129_1_ + this.width / 2 - this.mc.fontRendererObj.getStringWidth(s) / 2, Math.min(this.top + 3, p_148129_2_), 16777215);
++        this.hoverAnim  = new float[entries.size()];
++        this.appearAnim = new float[entries.size()];
+     }
+ 
+     protected abstract String getListHeader();
+ 
+-    public List<ResourcePackListEntry> getList()
++    public List<ResourcePackListEntry> getList() { return this.field_148204_l; }
++
++    @Override
++    protected int getSize() { return this.getList().size(); }
++
++    @Override
++    public ResourcePackListEntry getListEntry(int index) { return this.getList().get(index); }
++
++    @Override
++    public int getListWidth() { return this.width; }
++
++    @Override
++    protected int getScrollBarX() { return -1000; } 
++
++    @Override
++    protected int getContentHeight() { return this.getSize() * (ROW_H + 6) + 6; }
++
++    private int computeMaxScroll()
+     {
+-        return this.field_148204_l;
++        return Math.max(0, this.getContentHeight() - (this.bottom - this.top));
+     }
+ 
+-    protected int getSize()
++    
++    @Override
++    public void drawScreen(int mouseX, int mouseY, float partialTicks)
+     {
+-        return this.getList().size();
++        float target = this.amountScrolled;
++        float max    = this.computeMaxScroll();
++
++        if (!this.smoothInit)
++        {
++            this.smoothScroll = target;
++            this.smoothInit   = true;
++        }
++
++        this.smoothScroll += (target - this.smoothScroll) * 0.25F;
++        if (Math.abs(target - this.smoothScroll) < 0.1F) this.smoothScroll = target;
++
++        float realScroll = this.amountScrolled;
++        this.amountScrolled = this.smoothScroll;
++
++        super.drawScreen(mouseX, mouseY, partialTicks);
++
++        this.amountScrolled = realScroll;
++
++        if (max > 0)
++        {
++            int viewH = this.bottom - this.top;
++            int contentH = this.getContentHeight();
++            int thumb = Math.max(16, viewH * viewH / contentH);
++            int ty = this.top + (int)((viewH - thumb) * (this.smoothScroll / max));
++
++            int sx = this.right - 5;
++            RenderUtil.roundedRectangle(sx, this.top, 3, viewH, 1, 0x22FFFFFF);
++            RenderUtil.roundedRectangle(sx, ty, 3, thumb, 1, 0x886F5FD0);
++        }
+     }
+ 
+-    public ResourcePackListEntry getListEntry(int index)
++    @Override
++    protected void drawListHeader(int x, int y, Tessellator tess)
+     {
+-        return (ResourcePackListEntry)this.getList().get(index);
++        RenderUtil.roundedRectangle(x + 2, y + 4, 3, 12, 1, ACCENT);
++        String s = getListHeader();
++        this.mc.fontRendererObj.drawString(s, x + 12, y + 6, titlecolor);
+     }
+ 
+-    public int getListWidth()
++    @Override
++    protected void drawSlot(int entryID, int x, int y, int slotHeight, int mouseX, int mouseY)
+     {
+-        return this.width;
++        ResourcePackListEntry entry = this.getListEntry(entryID);
++
++        int rowW = getListWidth() - 12;
++        int rowX = x + 4;
++        int rowY = y + 2;
++
++        boolean over = mouseX >= rowX && mouseX < rowX + rowW
++                    && mouseY >= rowY && mouseY < rowY + ROW_H;
++
++        if (this.hoverAnim.length > entryID)
++            this.hoverAnim[entryID] += ((over ? 1.0F : 0.0F) - this.hoverAnim[entryID]) * 0.25F;
++        if (this.appearAnim.length > entryID)
++            this.appearAnim[entryID] += (1.0F - this.appearAnim[entryID]) * 0.18F;
++
++        float hover  = this.hoverAnim.length  > entryID ? this.hoverAnim[entryID]  : 0.0F;
++        float appear = this.appearAnim.length > entryID ? this.appearAnim[entryID] : 1.0F;
++        boolean selected = (entryID == this.selectedIndex);
++
++        int bg = mixColor(cardcolor, cardhover, hover);
++        if (selected) bg = mixColor(bg, ACCENT, 0.35F);
++
++        RenderUtil.roundedRectangle(rowX, rowY, rowW, ROW_H, 6, bg);
++
++        if (hover > 0.01F || selected)
++        {
++            int a = Math.max((int)(255.0F * hover), selected ? 255 : 0);
++            RenderUtil.roundedRectangle(rowX, rowY + 6, 3, ROW_H - 12, 1,
++                (a << 24) | (ACCENT & 0x00FFFFFF));
++        }
++
++   
++        entry.drawEntry(entryID, rowX + 4, rowY + 4, rowW, ROW_H, mouseX, mouseY, selected);
++
++        if (appear < 0.99F)
++        {
++            int oa = (int)(255.0F * (1.0F - appear));
++            if (oa > 2)
++                RenderUtil.roundedRectangle(rowX, rowY, rowW, ROW_H, 6,
++                    (oa << 24) | (NelianInterface.colorpanelbackground & 0x00FFFFFF));
++        }
+     }
++    @Override
++    protected void elementClicked(int slotIndex, boolean isDoubleClick, int mouseX, int mouseY)
++    {
++        this.selectedIndex = slotIndex;
++        this.onEntryClicked(this.getListEntry(slotIndex), slotIndex, isDoubleClick ? 2 : 0);
++    }
+ 
+-    protected int getScrollBarX()
++    protected void onEntryClicked(ResourcePackListEntry entry, int index, int button) {}
++
++    @Override
++    protected boolean isSelected(int slotIndex) { return slotIndex == this.selectedIndex; }
++
++    private static int mixColor(int c1, int c2, float t)
+     {
+-        return this.right - 6;
++        int a = (int)((c1 >>> 24) + ((c2 >>> 24) - (c1 >>> 24)) * t);
++        int r = (int)(((c1 >> 16) & 255) + (((c2 >> 16) & 255) - ((c1 >> 16) & 255)) * t);
++        int g = (int)(((c1 >> 8) & 255) + (((c2 >> 8) & 255) - ((c1 >> 8) & 255)) * t);
++        int b = (int)((c1 & 255) + ((c2 & 255) - (c1 & 255)) * t);
++        return (a & 255) << 24 | (r & 255) << 16 | (g & 255) << 8 | (b & 255);
+     }
+ }
+-

@@ -1,0 +1,156 @@
+--- a/net/minecraft/client/gui/GuiScreenServerList.java
++++ b/net/minecraft/client/gui/GuiScreenServerList.java
+@@ -1,87 +1,119 @@
+ package net.minecraft.client.gui;
+ 
+ import java.io.IOException;
++
++import net.minecraft.client.Minecraft;
+ import net.minecraft.client.multiplayer.ServerData;
+ import net.minecraft.client.resources.I18n;
+ import org.lwjgl.input.Keyboard;
+ 
++import client.Nelian.gui.GlobalMenuBackground;
++import client.Nelian.gui.MenuStyle;
++
+ public class GuiScreenServerList extends GuiScreen
+ {
+-    private final GuiScreen field_146303_a;
+-    private final ServerData field_146301_f;
+-    private GuiTextField field_146302_g;
++    private final GuiScreen parent;
++    private final ServerData data;
++    private GuiTextField field;
++    private long open;
+ 
+-    public GuiScreenServerList(GuiScreen p_i1031_1_, ServerData p_i1031_2_)
++    public GuiScreenServerList(GuiScreen parent, ServerData data)
+     {
+-        this.field_146303_a = p_i1031_1_;
+-        this.field_146301_f = p_i1031_2_;
++        this.parent = parent;
++        this.data = data;
+     }
+ 
+     public void updateScreen()
+     {
+-        this.field_146302_g.updateCursorCounter();
++        this.field.updateCursorCounter();
+     }
+ 
+     public void initGui()
+     {
+         Keyboard.enableRepeatEvents(true);
+         this.buttonList.clear();
+-        this.buttonList.add(new GuiButton(0, this.width / 2 - 100, this.height / 4 + 96 + 12, I18n.format("selectServer.select", new Object[0])));
+-        this.buttonList.add(new GuiButton(1, this.width / 2 - 100, this.height / 4 + 120 + 12, I18n.format("gui.cancel", new Object[0])));
+-        this.field_146302_g = new GuiTextField(2, this.fontRendererObj, this.width / 2 - 100, 116, 200, 20);
+-        this.field_146302_g.setMaxStringLength(128);
+-        this.field_146302_g.setFocused(true);
+-        this.field_146302_g.setText(this.mc.gameSettings.lastServer);
+-        ((GuiButton)this.buttonList.get(0)).enabled = this.field_146302_g.getText().length() > 0 && this.field_146302_g.getText().split(":").length > 0;
++        this.open = System.currentTimeMillis();
++
++        int top = Math.max(10, (this.height - (16 + 14 + 12 + 20 + 14 + 20 + 4 + 20)) / 2);
++        int fy = top + 16 + 14 + 12;
++
++        this.field = new GuiTextField(2, this.fontRendererObj, this.width / 2 - 100, fy, 200, 20);
++        this.field.setMaxStringLength(128);
++        this.field.setFocused(true);
++        this.field.setText(this.data.serverIP);
++
++        GuiButton join = new GuiButton(0, this.width / 2 - 100, fy + 20 + 14, 200, 20, I18n.format("selectServer.select", new Object[0]));
++        join.setButtonType(GuiButton.ButtonType.PRIMARY);
++        this.buttonList.add(join);
++        GuiButton cancel = new GuiButton(1, this.width / 2 - 100, fy + 20 + 14 + 24, 200, 20, I18n.format("gui.cancel", new Object[0]));
++        cancel.setButtonType(GuiButton.ButtonType.NEUTRAL);
++        this.buttonList.add(cancel);
++        check();
+     }
+ 
++    private void check()
++    {
++        ((GuiButton) this.buttonList.get(0)).enabled = this.field.getText().trim().length() > 0;
++    }
++
+     public void onGuiClosed()
+     {
+         Keyboard.enableRepeatEvents(false);
+-        this.mc.gameSettings.lastServer = this.field_146302_g.getText();
+-        this.mc.gameSettings.saveOptions();
+     }
+ 
+     protected void actionPerformed(GuiButton button) throws IOException
+     {
+-        if (button.enabled)
++        if (!button.enabled) return;
++
++        if (button.id == 1)
+         {
+-            if (button.id == 1)
+-            {
+-                this.field_146303_a.confirmClicked(false, 0);
+-            }
+-            else if (button.id == 0)
+-            {
+-                this.field_146301_f.serverIP = this.field_146302_g.getText();
+-                this.field_146303_a.confirmClicked(true, 0);
+-            }
++            this.parent.confirmClicked(false, 0);
+         }
++        else if (button.id == 0)
++        {
++            this.data.serverIP = this.field.getText().trim();
++            this.parent.confirmClicked(true, 0);
++        }
+     }
+ 
+     protected void keyTyped(char typedChar, int keyCode) throws IOException
+     {
+-        if (this.field_146302_g.textboxKeyTyped(typedChar, keyCode))
++        if (this.field.textboxKeyTyped(typedChar, keyCode))
+         {
+-            ((GuiButton)this.buttonList.get(0)).enabled = this.field_146302_g.getText().length() > 0 && this.field_146302_g.getText().split(":").length > 0;
++            check();
+         }
+         else if (keyCode == 28 || keyCode == 156)
+         {
+-            this.actionPerformed((GuiButton)this.buttonList.get(0));
++            this.actionPerformed((GuiButton) this.buttonList.get(0));
+         }
++        else if (keyCode == 1)
++        {
++            this.actionPerformed((GuiButton) this.buttonList.get(1));
++        }
+     }
+ 
+     protected void mouseClicked(int mouseX, int mouseY, int mouseButton) throws IOException
+     {
+         super.mouseClicked(mouseX, mouseY, mouseButton);
+-        this.field_146302_g.mouseClicked(mouseX, mouseY, mouseButton);
++        this.field.mouseClicked(mouseX, mouseY, mouseButton);
+     }
+ 
+     public void drawScreen(int mouseX, int mouseY, float partialTicks)
+     {
+-        this.drawDefaultBackground();
+-        this.drawCenteredString(this.fontRendererObj, I18n.format("selectServer.direct", new Object[0]), this.width / 2, 20, 16777215);
+-        this.drawString(this.fontRendererObj, I18n.format("addServer.enterIp", new Object[0]), this.width / 2 - 100, 100, 10526880);
+-        this.field_146302_g.drawTextBox();
++        if (this.mc.theWorld != null)
++        {
++            this.drawGradientRect(0, 0, this.width, this.height, -1072689136, -804253680);
++        }
++        else
++        {
++            GlobalMenuBackground.get().render(this, this.width, this.height);
++        }
++
++        float t = Math.min(1f, (System.currentTimeMillis() - open) / 300f);
++        t = 1 - (1 - t) * (1 - t) * (1 - t);
++        MenuStyle.title(I18n.format("selectServer.direct", new Object[0]), this.width / 2.0F, this.field.yPosition - 12 - 14 - 16 + 4, t);
++        this.fontRendererObj.drawString(I18n.format("addServer.enterIp", new Object[0]), this.field.xPosition, this.field.yPosition - 11, MenuStyle.TEXT_DIM, false);
++        this.field.drawTextBox();
+         super.drawScreen(mouseX, mouseY, partialTicks);
+     }
+ }

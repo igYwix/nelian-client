@@ -1,0 +1,84 @@
+--- a/net/optifine/util/TextureUtils.java
++++ b/net/optifine/util/TextureUtils.java
+@@ -253,26 +253,47 @@
+         {
+             Config.dbg("*** Reloading custom textures ***");
+             CustomSky.reset();
++            client.Nelian.loading.SplashPump.tick();
+             TextureAnimations.reset();
++            client.Nelian.loading.SplashPump.tick();
+             update();
++            client.Nelian.loading.SplashPump.tick();
+             NaturalTextures.update();
++            client.Nelian.loading.SplashPump.tick();
+             BetterGrass.update();
++            client.Nelian.loading.SplashPump.tick();
+             BetterSnow.update();
++            client.Nelian.loading.SplashPump.tick();
+             TextureAnimations.update();
++            client.Nelian.loading.SplashPump.tick();
+             CustomColors.update();
++            client.Nelian.loading.SplashPump.tick();
+             CustomSky.update();
++            client.Nelian.loading.SplashPump.tick();
+             RandomEntities.update();
++            client.Nelian.loading.SplashPump.tick();
+             CustomItems.updateModels();
++            client.Nelian.loading.SplashPump.tick();
+             CustomEntityModels.update();
++            client.Nelian.loading.SplashPump.tick();
+             Shaders.resourcesReloaded();
++            client.Nelian.loading.SplashPump.tick();
+             Lang.resourcesReloaded();
++            client.Nelian.loading.SplashPump.tick();
+             Config.updateTexturePackClouds();
++            client.Nelian.loading.SplashPump.tick();
+             SmartLeaves.updateLeavesModels();
++            client.Nelian.loading.SplashPump.tick();
+             CustomPanorama.update();
++            client.Nelian.loading.SplashPump.tick();
+             CustomGuis.update();
++            client.Nelian.loading.SplashPump.tick();
+             LayerMooshroomMushroom.update();
++            client.Nelian.loading.SplashPump.tick();
+             CustomLoadingScreens.update();
++            client.Nelian.loading.SplashPump.tick();
+             CustomBlockLayers.update();
++            client.Nelian.loading.SplashPump.tick();
+             Config.getTextureManager().tick();
+         }
+     }
+@@ -284,6 +305,16 @@
+ 
+     public static void registerResourceListener()
+     {
++        registerResourceListener(false);
++    }
++
++    /**
++     * @param deferLoad Nelian: when true the custom textures are not loaded now but by the next
++     *                  resource reload (the startup splash), so they are ready before the first
++     *                  GUI frame instead of freezing it.
++     */
++    public static void registerResourceListener(boolean deferLoad)
++    {
+         IResourceManager iresourcemanager = Config.getResourceManager();
+ 
+         if (iresourcemanager instanceof IReloadableResourceManager)
+@@ -296,7 +327,15 @@
+                     TextureUtils.resourcesReloaded(var1);
+                 }
+             };
+-            ireloadableresourcemanager.registerReloadListener(iresourcemanagerreloadlistener);
++
++            if (deferLoad && ireloadableresourcemanager instanceof net.minecraft.client.resources.SimpleReloadableResourceManager)
++            {
++                ((net.minecraft.client.resources.SimpleReloadableResourceManager)ireloadableresourcemanager).registerReloadListenerDeferred(iresourcemanagerreloadlistener);
++            }
++            else
++            {
++                ireloadableresourcemanager.registerReloadListener(iresourcemanagerreloadlistener);
++            }
+         }
+ 
+         ITickableTextureObject itickabletextureobject = new ITickableTextureObject()

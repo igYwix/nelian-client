@@ -1,0 +1,74 @@
+--- a/net/minecraft/client/renderer/texture/TextureUtil.java
++++ b/net/minecraft/client/renderer/texture/TextureUtil.java
+@@ -196,17 +196,69 @@
+         setTextureBlurred(p_110993_3_);
+         setTextureClamped(p_110993_4_);
+ 
++        int[] direct = directPixels(p_110993_0_);
++
+         for (int l = 0; l < i * j; l += i * k)
+         {
+             int i1 = l / i;
+             int j1 = Math.min(k, j - i1);
+             int k1 = i * j1;
+-            p_110993_0_.getRGB(0, i1, i, j1, aint, 0, i);
+-            copyToBuffer(aint, k1);
++
++            if (direct != null)
++            {
++                copyToBufferPos(direct, l, k1);
++            }
++            else
++            {
++                p_110993_0_.getRGB(0, i1, i, j1, aint, 0, i);
++                copyToBuffer(aint, k1);
++            }
+             GL11.glTexSubImage2D(GL11.GL_TEXTURE_2D, 0, p_110993_1_, p_110993_2_ + i1, i, j1, GL12.GL_BGRA, GL12.GL_UNSIGNED_INT_8_8_8_8_REV, (IntBuffer)dataBuffer);
+         }
+     }
+ 
++    /**
++     * Nelian: the pixel array of a plain TYPE_INT_ARGB image (what getRGB would return, without
++     * converting pixel by pixel), or null for any other image.
++     */
++    private static int[] directPixels(BufferedImage image)
++    {
++        if (image.getType() != BufferedImage.TYPE_INT_ARGB)
++        {
++            return null;
++        }
++
++        java.awt.image.WritableRaster raster = image.getRaster();
++
++        if (!(raster.getDataBuffer() instanceof java.awt.image.DataBufferInt)
++                || !(raster.getSampleModel() instanceof java.awt.image.SinglePixelPackedSampleModel)
++                || raster.getSampleModelTranslateX() != 0 || raster.getSampleModelTranslateY() != 0
++                || ((java.awt.image.SinglePixelPackedSampleModel)raster.getSampleModel()).getScanlineStride() != image.getWidth()
++                || raster.getDataBuffer().getNumBanks() != 1 || raster.getDataBuffer().getOffset() != 0)
++        {
++            return null;
++        }
++
++        int[] data = ((java.awt.image.DataBufferInt)raster.getDataBuffer()).getData();
++        return data.length >= image.getWidth() * image.getHeight() ? data : null;
++    }
++
++    /** Nelian: the image as TYPE_INT_ARGB with the same pixels (getRGB values); used on loader threads. */
++    public static BufferedImage toIntArgb(BufferedImage image)
++    {
++        if (image == null || image.getType() == BufferedImage.TYPE_INT_ARGB)
++        {
++            return image;
++        }
++
++        int w = image.getWidth();
++        int h = image.getHeight();
++        BufferedImage out = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
++        int[] dst = ((java.awt.image.DataBufferInt)out.getRaster().getDataBuffer()).getData();
++        image.getRGB(0, 0, w, h, dst, 0, w);
++        return out;
++    }
++
+     public static void setTextureClamped(boolean p_110997_0_)
+     {
+         if (p_110997_0_)

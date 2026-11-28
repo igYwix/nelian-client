@@ -1,0 +1,301 @@
+--- a/net/optifine/gui/GuiScreenCapeOF.java
++++ b/net/optifine/gui/GuiScreenCapeOF.java
+@@ -1,9 +1,15 @@
+ package net.optifine.gui;
+ 
+ import com.mojang.authlib.exceptions.InvalidCredentialsException;
++
++import client.Nelian.gui.GlobalMenuBackground;
++
+ import java.math.BigInteger;
+ import java.net.URI;
+ import java.util.Random;
++import java.awt.Color;
++
++import net.minecraft.client.Minecraft;
+ import net.minecraft.client.gui.FontRenderer;
+ import net.minecraft.client.gui.GuiButton;
+ import net.minecraft.client.gui.GuiScreen;
+@@ -20,6 +26,7 @@
+     private String linkUrl;
+     private GuiButtonOF buttonCopyLink;
+     private FontRenderer fontRenderer;
++    private float fadeProgress = 0;
+ 
+     public GuiScreenCapeOF(GuiScreen parentScreenIn)
+     {
+@@ -29,18 +36,49 @@
+ 
+     public void initGui()
+     {
++        this.fadeProgress = 0;
+         int i = 0;
+         this.title = I18n.format("of.options.capeOF.title", new Object[0]);
+         i = i + 2;
+-        this.buttonList.add(new GuiButtonOF(210, this.width / 2 - 155, this.height / 6 + 24 * (i >> 1), 150, 20, I18n.format("of.options.capeOF.openEditor", new Object[0])));
+-        this.buttonList.add(new GuiButtonOF(220, this.width / 2 - 155 + 160, this.height / 6 + 24 * (i >> 1), 150, 20, I18n.format("of.options.capeOF.reloadCape", new Object[0])));
++        
++        // Open Editor butonu
++        ModernCapeButton openEditorButton = new ModernCapeButton(210, this.width / 2 - 155, this.height / 6 + 24 * (i >> 1), 150, 20, I18n.format("of.options.capeOF.openEditor", new Object[0]));
++        openEditorButton.setPrimaryMode(true);
++        this.buttonList.add(openEditorButton);
++        
++        // Reload Cape butonu
++        ModernCapeButton reloadCapeButton = new ModernCapeButton(220, this.width / 2 - 155 + 160, this.height / 6 + 24 * (i >> 1), 150, 20, I18n.format("of.options.capeOF.reloadCape", new Object[0]));
++        this.buttonList.add(reloadCapeButton);
+         i = i + 6;
+-        this.buttonCopyLink = new GuiButtonOF(230, this.width / 2 - 100, this.height / 6 + 24 * (i >> 1), 200, 20, I18n.format("of.options.capeOF.copyEditorLink", new Object[0]));
++        
++        // Copy Link butonu
++        this.buttonCopyLink = new ModernCapeButton(230, this.width / 2 - 100, this.height / 6 + 24 * (i >> 1), 200, 20, I18n.format("of.options.capeOF.copyEditorLink", new Object[0]));
+         this.buttonCopyLink.visible = this.linkUrl != null;
+         this.buttonList.add(this.buttonCopyLink);
+         i = i + 4;
+-        this.buttonList.add(new GuiButtonOF(200, this.width / 2 - 100, this.height / 6 + 24 * (i >> 1), I18n.format("gui.done", new Object[0])));
++        
++        // Done butonu
++        ModernCapeButton doneButton = new ModernCapeButton(200, this.width / 2 - 100, this.height / 6 + 24 * (i >> 1), 200, 20, I18n.format("gui.done", new Object[0]));
++        doneButton.setDoneMode(true);
++        this.buttonList.add(doneButton);
+     }
++    
++    public void updateScreen()
++    {
++        super.updateScreen();
++        if (fadeProgress < 1.0f) {
++            fadeProgress += 0.05f;
++            if (fadeProgress > 1.0f) fadeProgress = 1.0f;
++        }
++        
++        // Buton hover durumlarını güncelle
++        for (Object obj : this.buttonList) {
++            if (obj instanceof ModernCapeButton) {
++                ModernCapeButton btn = (ModernCapeButton) obj;
++                btn.updateHover();
++            }
++        }
++    }
+ 
+     protected void actionPerformed(GuiButton button)
+     {
+@@ -106,6 +144,7 @@
+             if (button.id == 230 && this.linkUrl != null)
+             {
+                 setClipboardString(this.linkUrl);
++                this.showMessage(Lang.get("of.message.capeOF.linkCopied"), 3000L);
+             }
+         }
+     }
+@@ -119,12 +158,32 @@
+ 
+     public void drawScreen(int mouseX, int mouseY, float partialTicks)
+     {
+-        this.drawDefaultBackground();
+-        this.drawCenteredString(this.fontRenderer, this.title, this.width / 2, 20, 16777215);
++        // ORİJİNAL ARKAPLAN SİSTEMİ - AYNEN KORUNDU
++        if (this.mc.theWorld != null)
++        {
++            this.drawGradientRect(0, 0, this.width, this.height, -1072689136, -804253680);
++        }
++        else
++        {
++            GlobalMenuBackground.get().render(this, this.width, this.height);
++        }
++        
++        // Overlay efekti
++        drawRect(0, 0, this.width, this.height, new Color(0, 0, 0, 100).getRGB());
++        
++        // Modern başlık çizimi
++        drawModernTitle();
++        
++        // Dekoratif çizgi
++        drawDecorativeLine();
+ 
++        // Mesaj varsa göster
+         if (this.message != null)
+         {
+-            this.drawCenteredString(this.fontRenderer, this.message, this.width / 2, this.height / 6 + 60, 16777215);
++            int alpha = System.currentTimeMillis() > this.messageHideTimeMs - 2000L ? 100 : 255;
++            if (alpha > 100) {
++                this.drawCenteredString(this.fontRenderer, this.message, this.width / 2, this.height / 6 + 80, new Color(200, 220, 255, alpha).getRGB());
++            }
+ 
+             if (System.currentTimeMillis() > this.messageHideTimeMs)
+             {
+@@ -132,14 +191,173 @@
+                 this.setLinkUrl((String)null);
+             }
+         }
+-
++        
++        // Buton hover durumlarını güncelle
++        for (Object obj : this.buttonList) {
++            if (obj instanceof ModernCapeButton) {
++                ModernCapeButton btn = (ModernCapeButton) obj;
++                boolean isHovered = mouseX >= btn.xPosition && mouseY >= btn.yPosition && 
++                                   mouseX < btn.xPosition + btn.getButtonWidth() && 
++                                   mouseY < btn.yPosition + btn.getButtonHeight();
++                btn.setHovered(isHovered);
++            }
++        }
++        
+         super.drawScreen(mouseX, mouseY, partialTicks);
++        
++        // Köşe süslemeleri
++        drawCornerDecorations();
+     }
++    
++    private void drawModernTitle() {
++        String title = this.title;
++        int titleWidth = this.fontRendererObj.getStringWidth(title);
++        int titleX = this.width / 2 - titleWidth / 2;
++        int titleY = 20;
++        
++        // Gölge
++        this.fontRendererObj.drawString(title, titleX + 2, titleY + 2, new Color(0, 0, 0, 100).getRGB());
++        
++        // Gradient metin (OptiFine teması - mavi/mor)
++        for (int i = 0; i < title.length(); i++) {
++            String letter = String.valueOf(title.charAt(i));
++            int xPos = titleX + this.fontRendererObj.getStringWidth(title.substring(0, i));
++            float progress = (float)i / title.length();
++            int r = (int)(100 + 155 * Math.sin(progress * Math.PI * 0.5 + 0.5));
++            int g = (int)(80 + 175 * Math.cos(progress * Math.PI * 0.3));
++            int b = (int)(180 + 75 * Math.sin(progress * Math.PI * 0.7 + 1.0));
++            int color = new Color(r, g, b).getRGB();
++            this.fontRendererObj.drawString(letter, xPos, titleY, color);
++        }
++    }
++    
++    private void drawDecorativeLine() {
++        int lineWidth = 150;
++        int lineY = 45;
++        int lineStartX = this.width / 2 - lineWidth / 2;
++        
++        for (int i = 0; i < lineWidth; i++) {
++            float progress = (float)i / lineWidth;
++            int alpha = (int)(150 * Math.sin(progress * Math.PI));
++            int color = new Color(100, 150, 255, alpha).getRGB();
++            drawRect(lineStartX + i, lineY, lineStartX + i + 1, lineY + 2, color);
++        }
++    }
++    
++    private void drawCornerDecorations() {
++        int cornerSize = 40;
++        int cornerThickness = 2;
++        Color cornerColor = new Color(100, 150, 255, 60);
++        
++        drawRect(0, 0, cornerSize, cornerThickness, cornerColor.getRGB());
++        drawRect(0, 0, cornerThickness, cornerSize, cornerColor.getRGB());
++        drawRect(this.width - cornerSize, 0, this.width, cornerThickness, cornerColor.getRGB());
++        drawRect(this.width - cornerThickness, 0, this.width, cornerSize, cornerColor.getRGB());
++        drawRect(0, this.height - cornerThickness, cornerSize, this.height, cornerColor.getRGB());
++        drawRect(0, this.height - cornerSize, cornerThickness, this.height, cornerColor.getRGB());
++        drawRect(this.width - cornerSize, this.height - cornerThickness, this.width, this.height, cornerColor.getRGB());
++        drawRect(this.width - cornerThickness, this.height - cornerSize, this.width, this.height, cornerColor.getRGB());
++    }
+ 
+     public void setLinkUrl(String linkUrl)
+     {
+         this.linkUrl = linkUrl;
+-        this.buttonCopyLink.visible = linkUrl != null;
++        if (this.buttonCopyLink != null) {
++            this.buttonCopyLink.visible = linkUrl != null;
++        }
+     }
+-}
+ 
++    // Modern Cape Button Sınıfı
++    class ModernCapeButton extends GuiButtonOF {
++        private boolean isHovered = false;
++        private float hoverProgress = 0;
++        private boolean isPrimary = false;
++        private boolean isDone = false;
++        
++        public ModernCapeButton(int buttonId, int x, int y, int widthIn, int heightIn, String buttonText) {
++            super(buttonId, x, y, widthIn, heightIn, buttonText);
++        }
++        
++        public int getButtonWidth() {
++            return this.width;
++        }
++        
++        public int getButtonHeight() {
++            return this.height;
++        }
++        
++        public void setPrimaryMode(boolean primary) {
++            this.isPrimary = primary;
++        }
++        
++        public void setDoneMode(boolean done) {
++            this.isDone = done;
++        }
++        
++        public void updateHover() {
++            // Boş - hover drawScreen'de yapılıyor
++        }
++        
++        public void setHovered(boolean hovered) {
++            if (hovered != this.isHovered) {
++                this.isHovered = hovered;
++            }
++            
++            if (hovered && hoverProgress < 1.0f) {
++                hoverProgress += 0.1f;
++                if (hoverProgress > 1.0f) hoverProgress = 1.0f;
++            } else if (!hovered && hoverProgress > 0.0f) {
++                hoverProgress -= 0.1f;
++                if (hoverProgress < 0.0f) hoverProgress = 0.0f;
++            }
++        }
++        
++        @Override
++        public void drawButton(Minecraft mc, int mouseX, int mouseY) {
++            if (this.visible) {
++                Color bgColor, borderColor, textColor;
++                
++                if (!this.enabled) {
++                    bgColor = new Color(60, 60, 70, 150);
++                    borderColor = new Color(80, 80, 90, 200);
++                    textColor = new Color(120, 120, 130);
++                } else if (isDone) {
++                    bgColor = new Color(50, 150, 200, (int)(200 + 55 * hoverProgress));
++                    borderColor = new Color(80, 200, 255);
++                    textColor = Color.WHITE;
++                } else if (isPrimary) {
++                    bgColor = new Color(80, 60, 180, (int)(200 + 55 * hoverProgress));
++                    borderColor = new Color(130, 100, 220);
++                    textColor = Color.WHITE;
++                } else {
++                    bgColor = new Color(30, 30, 50, (int)(180 + 75 * hoverProgress));
++                    borderColor = new Color(80, 80, 120);
++                    textColor = new Color(200, 200, 230);
++                }
++                
++                drawRect(this.xPosition, this.yPosition, this.xPosition + this.width, this.yPosition + this.height, bgColor.getRGB());
++                drawHorizontalLine(this.xPosition, this.xPosition + this.width, this.yPosition, borderColor.getRGB());
++                drawHorizontalLine(this.xPosition, this.xPosition + this.width, this.yPosition + this.height - 1, borderColor.getRGB());
++                drawVerticalLine(this.xPosition, this.yPosition, this.yPosition + this.height, borderColor.getRGB());
++                drawVerticalLine(this.xPosition + this.width - 1, this.yPosition, this.yPosition + this.height, borderColor.getRGB());
++                
++                // Shimmer efekti (sadece primary butonda)
++                if (isHovered && enabled && isPrimary) {
++                    int shimmerX = this.xPosition + (int)((System.currentTimeMillis() / 5) % (this.width + 50)) - 50;
++                    for (int i = 0; i < 20; i++) {
++                        int alpha = (int)(30 * (1.0f - Math.abs(i - 10) / 10.0f));
++                        drawRect(shimmerX + i, this.yPosition, shimmerX + i + 1, this.yPosition + this.height, 
++                            new Color(200, 150, 255, alpha).getRGB());
++                    }
++                }
++                
++                int textWidth = mc.fontRendererObj.getStringWidth(this.displayString);
++                int textX = this.xPosition + (this.width - textWidth) / 2;
++                int textY = this.yPosition + (this.height - 8) / 2;
++                
++                mc.fontRendererObj.drawString(this.displayString, textX + 1, textY + 1, new Color(0, 0, 0, 100).getRGB());
++                mc.fontRendererObj.drawString(this.displayString, textX, textY, textColor.getRGB());
++            }
++        }
++    }
++}

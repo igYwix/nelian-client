@@ -1,0 +1,13 @@
+--- a/net/minecraft/client/gui/GuiSlider.java
++++ b/net/minecraft/client/gui/GuiSlider.java
+@@ -79,9 +79,7 @@
+                 this.responder.onTick(this.id, this.func_175220_c());
+             }
+ 
+-            GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
+-            this.drawTexturedModalRect(this.xPosition + (int)(this.sliderPosition * (float)(this.width - 8)), this.yPosition, 0, 66, 4, 20);
+-            this.drawTexturedModalRect(this.xPosition + (int)(this.sliderPosition * (float)(this.width - 8)) + 4, this.yPosition, 196, 66, 4, 20);
++            client.Nelian.gui.MenuStyle.sliderTrack(this.xPosition, this.yPosition, this.width, this.height, this.sliderPosition, this.enabled);
+         }
+     }
+ 

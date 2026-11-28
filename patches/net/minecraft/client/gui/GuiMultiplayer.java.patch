@@ -1,0 +1,1309 @@
+--- a/net/minecraft/client/gui/GuiMultiplayer.java
++++ b/net/minecraft/client/gui/GuiMultiplayer.java
+@@ -2,43 +2,166 @@
+ 
+ import com.google.common.base.Splitter;
+ import com.google.common.collect.Lists;
++import com.google.common.util.concurrent.ThreadFactoryBuilder;
++import java.awt.image.BufferedImage;
++import java.io.ByteArrayInputStream;
+ import java.io.IOException;
++import java.net.UnknownHostException;
++import java.util.ArrayList;
++import java.util.Arrays;
++import java.util.Base64;
++import java.util.Collections;
++import java.util.IdentityHashMap;
+ import java.util.List;
++import java.util.Map;
++import java.util.Random;
++import java.util.Set;
++import java.util.concurrent.ScheduledThreadPoolExecutor;
++import java.util.concurrent.ThreadPoolExecutor;
++import javax.imageio.ImageIO;
++
++import client.Nelian.Render.RenderUtil;
++import client.Nelian.gui.GlobalMenuBackground;
++import client.Nelian.gui.NelianInterface;
++import net.minecraft.client.Minecraft;
+ import net.minecraft.client.multiplayer.GuiConnecting;
+ import net.minecraft.client.multiplayer.ServerData;
+ import net.minecraft.client.multiplayer.ServerList;
+ import net.minecraft.client.network.LanServerDetector;
+ import net.minecraft.client.network.OldServerPinger;
++import net.minecraft.client.renderer.GlStateManager;
++import net.minecraft.client.renderer.texture.DynamicTexture;
+ import net.minecraft.client.resources.I18n;
++import net.minecraft.util.EnumChatFormatting;
++import net.minecraft.util.ResourceLocation;
+ import org.apache.logging.log4j.LogManager;
+ import org.apache.logging.log4j.Logger;
+ import org.lwjgl.input.Keyboard;
++import org.lwjgl.input.Mouse;
++import org.lwjgl.opengl.GL11;
+ 
+ public class GuiMultiplayer extends GuiScreen implements GuiYesNoCallback
+ {
+     private static final Logger logger = LogManager.getLogger();
++    private static final ThreadPoolExecutor pingPool = new ScheduledThreadPoolExecutor(5, new ThreadFactoryBuilder().setNameFormat("Nelian Server Pinger #%d").setDaemon(true).build());
++    private static final ResourceLocation UNKNOWN = new ResourceLocation("textures/misc/unknown_server.png");
++    private static final int TOP = 16;
++    private static final int GAP_L = 25;
++    private static final int ROW = 50;
++    private static final int CARD_H = 44;
++    private static final int INTRO_MS = 380;
++    private static final int CLOSE_MS = 240;
++    private static final int ACCENT = 0xFF6F5FD0;
++    private static final int ACCENT_HOVER = 0xFF7E6EDC;
++    private static final int panelcolor = NelianInterface.colorpanelbackground;
++    private static final int cardcolor = NelianInterface.colorcardbackground;
++    private static final int cardhover = NelianInterface.colorcardhover;
++    private static final int titlecolor = NelianInterface.colortitle;
++    private static final int desccolor = NelianInterface.colordesc;
++
+     private final OldServerPinger oldServerPinger = new OldServerPinger();
+-    private GuiScreen parentScreen;
+-    private ServerSelectionList serverListSelector;
++    private final GuiScreen parentScreen;
+     private ServerList savedServerList;
+-    private GuiButton btnEditServer;
+-    private GuiButton btnSelectServer;
+-    private GuiButton btnDeleteServer;
++    private LanServerDetector.LanServerList lanServerList;
++    private LanServerDetector.ThreadLanServerFind lanServerDetector;
++    private final List<LanServerDetector.LanServer> lanServers = new ArrayList<LanServerDetector.LanServer>();
++    private final Set<ServerData> pinged = Collections.newSetFromMap(new IdentityHashMap<ServerData, Boolean>());
++    private final Map<ServerData, IconEntry> icons = new IdentityHashMap<ServerData, IconEntry>();
++    private int iconCounter;
++
++    private GuiButton btnSelect;
++    private GuiButton btnEdit;
++    private GuiButton btnDelete;
++    private ServerData selectedServer;
++    private String hoveringText;
+     private boolean deletingServer;
+     private boolean addingServer;
+     private boolean editingServer;
+     private boolean directConnect;
+-    private String hoveringText;
+-    private ServerData selectedServer;
+-    private LanServerDetector.LanServerList lanServerList;
+-    private LanServerDetector.ThreadLanServerFind lanServerDetector;
+     private boolean initialized;
++    private boolean skipIntro;
+ 
++    private int selected = -1;
++    private long lastClickTime;
++    private int dragIndex = -1;
++    private int dragStartY;
++    private boolean dragging;
++
++    private long open;
++    private long closeAt;
++    private boolean closing;
++    private float gt;
++
++    private int pW;
++    private int cw;
++    private int listX;
++    private int viewTop;
++    private int viewBottom;
++    private int panelBottom;
++    private int curMouseX;
++    private int curMouseY;
++    private float scrollCur;
++    private float scrollTarget;
++    private float[] cardHover = new float[0];
++
++    private final float[] dx = new float[24];
++    private final float[] dy = new float[24];
++    private final float[] ds = new float[24];
++
++    private static class IconEntry
++    {
++        final String data;
++        final ResourceLocation loc;
++
++        IconEntry(String data, ResourceLocation loc)
++        {
++            this.data = data;
++            this.loc = loc;
++        }
++    }
++
+     public GuiMultiplayer(GuiScreen parentScreen)
+     {
+         this.parentScreen = parentScreen;
+     }
+ 
++    private static float clamp(float v)
++    {
++        return v < 0 ? 0 : v > 1 ? 1 : v;
++    }
++
++    private static float ease(float t)
++    {
++        float f = 1 - t;
++        return 1 - f * f * f;
++    }
++
++    private static int al(int c, float a)
++    {
++        int na = (int)(((c >>> 24) & 255) * clamp(a));
++        return (na << 24) | (c & 0xFFFFFF);
++    }
++
++    private static int mix(int a, int b, float t)
++    {
++        int ra = (a >> 16) & 255, ga = (a >> 8) & 255, ba = a & 255;
++        int rb = (b >> 16) & 255, gb = (b >> 8) & 255, bb = b & 255;
++        int r = (int)(ra + (rb - ra) * t);
++        int g = (int)(ga + (gb - ga) * t);
++        int bl = (int)(ba + (bb - ba) * t);
++        return 0xFF000000 | (r << 16) | (g << 8) | bl;
++    }
++
++    private int total()
++    {
++        return this.savedServerList == null ? 0 : this.savedServerList.countServers() + this.lanServers.size();
++    }
++
++    private int savedCount()
++    {
++        return this.savedServerList == null ? 0 : this.savedServerList.countServers();
++    }
++
+     public void initGui()
+     {
+         Keyboard.enableRepeatEvents(true);
+@@ -47,10 +170,23 @@
+         if (!this.initialized)
+         {
+             this.initialized = true;
++            this.open = System.currentTimeMillis() - (this.skipIntro ? 5000L : 0L);
+             this.savedServerList = new ServerList(this.mc);
+             this.savedServerList.loadServerList();
+             this.lanServerList = new LanServerDetector.LanServerList();
+ 
++            Random r = new Random();
++
++            for (int i = 0; i < this.dx.length; i++)
++            {
++                this.dx[i] = r.nextFloat() * Math.max(1, this.width);
++                this.dy[i] = r.nextFloat() * Math.max(1, this.height);
++                this.ds[i] = 0.2F + r.nextFloat() * 0.6F;
++            }
++        }
++
++        if (this.lanServerDetector == null)
++        {
+             try
+             {
+                 this.lanServerDetector = new LanServerDetector.ThreadLanServerFind(this.lanServerList);
+@@ -60,36 +196,202 @@
+             {
+                 logger.warn("Unable to start LAN server detection: " + exception.getMessage());
+             }
++        }
+ 
+-            this.serverListSelector = new ServerSelectionList(this, this.mc, this.width, this.height, 32, this.height - 64, 36);
+-            this.serverListSelector.func_148195_a(this.savedServerList);
++        this.createButtons();
++    }
++
++    public void createButtons()
++    {
++        int[] ids = {1, 4, 3, 7, 2, 8, 0};
++        String[] labels = {
++            I18n.format("selectServer.select", new Object[0]),
++            I18n.format("selectServer.direct", new Object[0]),
++            I18n.format("selectServer.add", new Object[0]),
++            I18n.format("selectServer.edit", new Object[0]),
++            I18n.format("selectServer.delete", new Object[0]),
++            I18n.format("selectServer.refresh", new Object[0]),
++            I18n.format("gui.cancel", new Object[0])
++        };
++
++        int bgap = 4;
++        int bh = 20;
++        this.pW = this.width;
++        this.cw = Math.min(this.width - 40, 360);
++        this.listX = (this.width - this.cw) / 2;
++
++        // row 1: join, direct, add  -  row 2: edit, delete, refresh, cancel
++        int rowW = Math.min(this.cw, 330);
++        int[][] rows = {{0, 1, 2}, {3, 4, 5, 6}};
++        int top = this.height - 12 - 2 * bh - bgap;
++
++        for (int r = 0; r < rows.length; r++)
++        {
++            int n = rows[r].length;
++            int each = (rowW - (n - 1) * bgap) / n;
++            int x = (this.width - rowW) / 2;
++            int y = top + r * (bh + bgap);
++
++            for (int k = 0; k < n; k++)
++            {
++                int idx = rows[r][k];
++                int w = k == n - 1 ? (this.width - rowW) / 2 + rowW - x : each;
++                MButton b = new MButton(ids[idx], x, y, w, bh, labels[idx], idx, idx == 0);
++                this.buttonList.add(b);
++
++                if (ids[idx] == 1)
++                {
++                    this.btnSelect = b;
++                }
++                else if (ids[idx] == 7)
++                {
++                    this.btnEdit = b;
++                }
++                else if (ids[idx] == 2)
++                {
++                    this.btnDelete = b;
++                }
++
++                x += w + bgap;
++            }
+         }
+-        else
++
++        this.panelBottom = top - 4;
++        this.viewTop = 48;
++        this.viewBottom = Math.max(this.viewTop + ROW, top - 10);
++        this.updateButtonStates();
++    }
++
++    private void updateButtonStates()
++    {
++        if (this.btnSelect == null)
+         {
+-            this.serverListSelector.setDimensions(this.width, this.height, 32, this.height - 64);
++            return;
+         }
+ 
+-        this.createButtons();
++        boolean has = this.selected >= 0 && this.selected < this.total();
++        boolean saved = has && this.selected < this.savedCount();
++        this.btnSelect.enabled = has;
++        this.btnEdit.enabled = saved;
++        this.btnDelete.enabled = saved;
+     }
+ 
+-    public void handleMouseInput() throws IOException
++    private float maxScroll()
+     {
+-        super.handleMouseInput();
+-        this.serverListSelector.handleMouseInput();
++        float content = this.total() * ROW - (ROW - CARD_H);
++        return Math.max(0.0F, content - (this.viewBottom - this.viewTop));
+     }
+ 
+-    public void createButtons()
++    private void clampScroll()
+     {
+-        this.buttonList.add(this.btnEditServer = new GuiButton(7, this.width / 2 - 154, this.height - 28, 70, 20, I18n.format("selectServer.edit", new Object[0])));
+-        this.buttonList.add(this.btnDeleteServer = new GuiButton(2, this.width / 2 - 74, this.height - 28, 70, 20, I18n.format("selectServer.delete", new Object[0])));
+-        this.buttonList.add(this.btnSelectServer = new GuiButton(1, this.width / 2 - 154, this.height - 52, 100, 20, I18n.format("selectServer.select", new Object[0])));
+-        this.buttonList.add(new GuiButton(4, this.width / 2 - 50, this.height - 52, 100, 20, I18n.format("selectServer.direct", new Object[0])));
+-        this.buttonList.add(new GuiButton(3, this.width / 2 + 4 + 50, this.height - 52, 100, 20, I18n.format("selectServer.add", new Object[0])));
+-        this.buttonList.add(new GuiButton(8, this.width / 2 + 4, this.height - 28, 70, 20, I18n.format("selectServer.refresh", new Object[0])));
+-        this.buttonList.add(new GuiButton(0, this.width / 2 + 4 + 76, this.height - 28, 75, 20, I18n.format("gui.cancel", new Object[0])));
+-        this.selectServer(this.serverListSelector.func_148193_k());
++        this.scrollTarget = Math.max(0.0F, Math.min(this.maxScroll(), this.scrollTarget));
+     }
+ 
++    private void scrollTo(int idx)
++    {
++        float t = idx * ROW;
++        float b = t + CARD_H;
++        float vh = this.viewBottom - this.viewTop;
++
++        if (t < this.scrollTarget)
++        {
++            this.scrollTarget = t;
++        }
++        else if (b > this.scrollTarget + vh)
++        {
++            this.scrollTarget = b - vh;
++        }
++
++        this.clampScroll();
++    }
++
++    private int hitIndex(int mouseX, int mouseY)
++    {
++        if (this.gt < 0.98F || this.closing)
++        {
++            return -1;
++        }
++
++        if (mouseX < this.listX || mouseX >= this.listX + this.cw || mouseY < this.viewTop || mouseY >= this.viewBottom)
++        {
++            return -1;
++        }
++
++        float rel = mouseY - this.viewTop + this.scrollCur;
++        int i = (int)Math.floor(rel / ROW);
++
++        if (i < 0 || i >= this.total() || rel - i * ROW >= CARD_H)
++        {
++            return -1;
++        }
++
++        return i;
++    }
++
++    private int slotAt(int mouseY)
++    {
++        return (int)Math.floor((mouseY - this.viewTop + this.scrollCur) / ROW);
++    }
++
++    private void startPing(final ServerData d)
++    {
++        this.pinged.add(d);
++        d.pingToServer = -2L;
++        d.serverMOTD = "";
++        d.populationInfo = "";
++
++        pingPool.submit(new Runnable()
++        {
++            public void run()
++            {
++                try
++                {
++                    GuiMultiplayer.this.oldServerPinger.ping(d);
++                }
++                catch (UnknownHostException e)
++                {
++                    d.pingToServer = -1L;
++                    d.serverMOTD = EnumChatFormatting.DARK_RED + "Can't resolve hostname";
++                }
++                catch (Exception e)
++                {
++                    d.pingToServer = -1L;
++                    d.serverMOTD = EnumChatFormatting.DARK_RED + "Can't connect to server";
++                }
++            }
++        });
++    }
++
++    private ResourceLocation getIcon(ServerData d)
++    {
++        String data = d.getBase64EncodedIconData();
++
++        if (data == null || data.isEmpty())
++        {
++            return UNKNOWN;
++        }
++
++        IconEntry e = this.icons.get(d);
++
++        if (e != null && data.equals(e.data))
++        {
++            return e.loc;
++        }
++
++        try
++        {
++            BufferedImage img = ImageIO.read(new ByteArrayInputStream(Base64.getMimeDecoder().decode(data)));
++            ResourceLocation loc = this.mc.getTextureManager().getDynamicTextureLocation("nelian_server_" + (this.iconCounter++), new DynamicTexture(img));
++            this.icons.put(d, new IconEntry(data, loc));
++            return loc;
++        }
++        catch (Throwable t)
++        {
++            this.icons.put(d, new IconEntry(data, UNKNOWN));
++            return UNKNOWN;
++        }
++    }
++
+     public void updateScreen()
+     {
+         super.updateScreen();
+@@ -98,12 +400,70 @@
+         {
+             List<LanServerDetector.LanServer> list = this.lanServerList.getLanServers();
+             this.lanServerList.setWasNotUpdated();
+-            this.serverListSelector.func_148194_a(list);
++            this.lanServers.clear();
++            this.lanServers.addAll(list);
+         }
+ 
+         this.oldServerPinger.pingPendingNetworks();
++
++        for (int i = 0; i < this.savedServerList.countServers(); i++)
++        {
++            ServerData d = this.savedServerList.getServerData(i);
++
++            if (!this.pinged.contains(d))
++            {
++                this.startPing(d);
++            }
++        }
++
++        if (this.selected >= this.total())
++        {
++            this.selected = -1;
++        }
++
++        this.updateButtonStates();
++
++        for (int i = 0; i < this.dy.length; i++)
++        {
++            this.dy[i] -= this.ds[i];
++
++            if (this.dy[i] < 0)
++            {
++                this.dy[i] = Math.max(1, this.panelBottom);
++                this.dx[i] = (float)Math.random() * Math.max(1, this.pW);
++            }
++        }
++
++        if (this.closing && System.currentTimeMillis() - this.closeAt >= CLOSE_MS)
++        {
++            this.mc.displayGuiScreen(this.parentScreen);
++        }
+     }
+ 
++    private String niceName(ServerData d)
++    {
++        String n = d.serverName == null ? "" : d.serverName.trim();
++        if (n.length() > 0 && !n.equals(I18n.format("selectServer.defaultName", new Object[0]))) return n;
++        String ip = d.serverIP.trim();
++        int c = ip.lastIndexOf(':');
++        if (c > 0 && ip.indexOf(':') == c) ip = ip.substring(0, c);
++        if (ip.length() == 0 || ip.matches("[\\d.]+")) return ip;
++        String[] p = ip.split("\\.");
++        if (p.length == 2) return cap(p[0]);
++        StringBuilder sb = new StringBuilder();
++        for (int i = 0; i < p.length; i++)
++        {
++            if (i > 0) sb.append('.');
++            sb.append(i < p.length - 1 ? cap(p[i]) : p[i]);
++        }
++        return sb.toString();
++    }
++
++    private String cap(String s)
++    {
++        return s.length() == 0 ? s : Character.toUpperCase(s.charAt(0)) + s.substring(1);
++    }
++
+     public void onGuiClosed()
+     {
+         Keyboard.enableRepeatEvents(false);
+@@ -115,81 +475,107 @@
+         }
+ 
+         this.oldServerPinger.clearPendingNetworks();
+-    }
+ 
+-    protected void actionPerformed(GuiButton button) throws IOException
+-    {
+-        if (button.enabled)
++        if (this.savedServerList != null)
+         {
+-            GuiListExtended.IGuiListEntry guilistextended$iguilistentry = this.serverListSelector.func_148193_k() < 0 ? null : this.serverListSelector.getListEntry(this.serverListSelector.func_148193_k());
+-
+-            if (button.id == 2 && guilistextended$iguilistentry instanceof ServerListEntryNormal)
++            for (int i = 0; i < this.savedServerList.countServers(); i++)
+             {
+-                String s4 = ((ServerListEntryNormal)guilistextended$iguilistentry).getServerData().serverName;
++                ServerData d = this.savedServerList.getServerData(i);
+ 
+-                if (s4 != null)
++                if (d.pingToServer == -2L)
+                 {
+-                    this.deletingServer = true;
+-                    String s = I18n.format("selectServer.deleteQuestion", new Object[0]);
+-                    String s1 = "\'" + s4 + "\' " + I18n.format("selectServer.deleteWarning", new Object[0]);
+-                    String s2 = I18n.format("selectServer.deleteButton", new Object[0]);
+-                    String s3 = I18n.format("gui.cancel", new Object[0]);
+-                    GuiYesNo guiyesno = new GuiYesNo(this, s, s1, s2, s3, this.serverListSelector.func_148193_k());
+-                    this.mc.displayGuiScreen(guiyesno);
++                    this.pinged.remove(d);
+                 }
+             }
+-            else if (button.id == 1)
++        }
++    }
++
++    private void beginClose()
++    {
++        if (this.closing)
++        {
++            return;
++        }
++
++        this.closing = true;
++        this.closeAt = System.currentTimeMillis();
++    }
++
++    protected void actionPerformed(GuiButton button) throws IOException
++    {
++        if (!button.enabled || this.closing)
++        {
++            return;
++        }
++
++        int sc = this.savedCount();
++
++        if (button.id == 2 && this.selected >= 0 && this.selected < sc)
++        {
++            String name = this.savedServerList.getServerData(this.selected).serverName;
++
++            if (name != null)
+             {
+-                this.connectToSelected();
++                this.deletingServer = true;
++                String s = I18n.format("selectServer.deleteQuestion", new Object[0]);
++                String s1 = "\'" + name + "\' " + I18n.format("selectServer.deleteWarning", new Object[0]);
++                String s2 = I18n.format("selectServer.deleteButton", new Object[0]);
++                String s3 = I18n.format("gui.cancel", new Object[0]);
++                this.mc.displayGuiScreen(new GuiYesNo(this, s, s1, s2, s3, this.selected));
+             }
+-            else if (button.id == 4)
+-            {
+-                this.directConnect = true;
+-                this.mc.displayGuiScreen(new GuiScreenServerList(this, this.selectedServer = new ServerData(I18n.format("selectServer.defaultName", new Object[0]), "", false)));
+-            }
+-            else if (button.id == 3)
+-            {
+-                this.addingServer = true;
+-                this.mc.displayGuiScreen(new GuiScreenAddServer(this, this.selectedServer = new ServerData(I18n.format("selectServer.defaultName", new Object[0]), "", false)));
+-            }
+-            else if (button.id == 7 && guilistextended$iguilistentry instanceof ServerListEntryNormal)
+-            {
+-                this.editingServer = true;
+-                ServerData serverdata = ((ServerListEntryNormal)guilistextended$iguilistentry).getServerData();
+-                this.selectedServer = new ServerData(serverdata.serverName, serverdata.serverIP, false);
+-                this.selectedServer.copyFrom(serverdata);
+-                this.mc.displayGuiScreen(new GuiScreenAddServer(this, this.selectedServer));
+-            }
+-            else if (button.id == 0)
+-            {
+-                this.mc.displayGuiScreen(this.parentScreen);
+-            }
+-            else if (button.id == 8)
+-            {
+-                this.refreshServerList();
+-            }
+         }
++        else if (button.id == 1)
++        {
++            this.connectToSelected();
++        }
++        else if (button.id == 4)
++        {
++            this.directConnect = true;
++            this.mc.displayGuiScreen(new GuiScreenServerList(this, this.selectedServer = new ServerData(I18n.format("selectServer.defaultName", new Object[0]), "", false)));
++        }
++        else if (button.id == 3)
++        {
++            this.addingServer = true;
++            this.mc.displayGuiScreen(new GuiScreenAddServer(this, this.selectedServer = new ServerData(I18n.format("selectServer.defaultName", new Object[0]), "", false)));
++        }
++        else if (button.id == 7 && this.selected >= 0 && this.selected < sc)
++        {
++            this.editingServer = true;
++            ServerData data = this.savedServerList.getServerData(this.selected);
++            this.selectedServer = new ServerData(data.serverName, data.serverIP, false);
++            this.selectedServer.copyFrom(data);
++            this.mc.displayGuiScreen(new GuiScreenAddServer(this, this.selectedServer));
++        }
++        else if (button.id == 0)
++        {
++            this.beginClose();
++        }
++        else if (button.id == 8)
++        {
++            this.refreshServerList();
++        }
+     }
+ 
+     private void refreshServerList()
+     {
+-        this.mc.displayGuiScreen(new GuiMultiplayer(this.parentScreen));
++        GuiMultiplayer g = new GuiMultiplayer(this.parentScreen);
++        g.skipIntro = true;
++        this.mc.displayGuiScreen(g);
+     }
+ 
+     public void confirmClicked(boolean result, int id)
+     {
+-        GuiListExtended.IGuiListEntry guilistextended$iguilistentry = this.serverListSelector.func_148193_k() < 0 ? null : this.serverListSelector.getListEntry(this.serverListSelector.func_148193_k());
++        int sc = this.savedCount();
+ 
+         if (this.deletingServer)
+         {
+             this.deletingServer = false;
+ 
+-            if (result && guilistextended$iguilistentry instanceof ServerListEntryNormal)
++            if (result && this.selected >= 0 && this.selected < sc)
+             {
+-                this.savedServerList.removeServerData(this.serverListSelector.func_148193_k());
++                this.savedServerList.removeServerData(this.selected);
+                 this.savedServerList.saveServerList();
+-                this.serverListSelector.setSelectedSlotIndex(-1);
+-                this.serverListSelector.func_148195_a(this.savedServerList);
++                this.selected = -1;
+             }
+ 
+             this.mc.displayGuiScreen(this);
+@@ -213,10 +599,11 @@
+ 
+             if (result)
+             {
++                this.selectedServer.serverName = this.niceName(this.selectedServer);
+                 this.savedServerList.addServerData(this.selectedServer);
+                 this.savedServerList.saveServerList();
+-                this.serverListSelector.setSelectedSlotIndex(-1);
+-                this.serverListSelector.func_148195_a(this.savedServerList);
++                this.selected = this.savedServerList.countServers() - 1;
++                this.scrollTo(this.selected);
+             }
+ 
+             this.mc.displayGuiScreen(this);
+@@ -225,14 +612,15 @@
+         {
+             this.editingServer = false;
+ 
+-            if (result && guilistextended$iguilistentry instanceof ServerListEntryNormal)
++            if (result && this.selected >= 0 && this.selected < sc)
+             {
+-                ServerData serverdata = ((ServerListEntryNormal)guilistextended$iguilistentry).getServerData();
+-                serverdata.serverName = this.selectedServer.serverName;
+-                serverdata.serverIP = this.selectedServer.serverIP;
+-                serverdata.copyFrom(this.selectedServer);
++                ServerData data = this.savedServerList.getServerData(this.selected);
++                data.serverName = this.selectedServer.serverName;
++                data.serverIP = this.selectedServer.serverIP;
++                data.copyFrom(this.selectedServer);
+                 this.savedServerList.saveServerList();
+-                this.serverListSelector.func_148195_a(this.savedServerList);
++                this.pinged.remove(data);
++                this.icons.remove(data);
+             }
+ 
+             this.mc.displayGuiScreen(this);
+@@ -241,177 +629,166 @@
+ 
+     protected void keyTyped(char typedChar, int keyCode) throws IOException
+     {
+-        int i = this.serverListSelector.func_148193_k();
+-        GuiListExtended.IGuiListEntry guilistextended$iguilistentry = i < 0 ? null : this.serverListSelector.getListEntry(i);
++        if (this.closing)
++        {
++            return;
++        }
+ 
+-        if (keyCode == 63)
++        if (keyCode == Keyboard.KEY_ESCAPE)
+         {
++            this.beginClose();
++            return;
++        }
++
++        if (keyCode == Keyboard.KEY_F5)
++        {
+             this.refreshServerList();
++            return;
+         }
+-        else
++
++        if (keyCode == Keyboard.KEY_UP || keyCode == Keyboard.KEY_DOWN)
+         {
+-            if (i >= 0)
++            int dir = keyCode == Keyboard.KEY_UP ? -1 : 1;
++            int n = this.total();
++            int sc = this.savedCount();
++
++            if (isShiftKeyDown())
+             {
+-                if (keyCode == 200)
+-                {
+-                    if (isShiftKeyDown())
+-                    {
+-                        if (i > 0 && guilistextended$iguilistentry instanceof ServerListEntryNormal)
+-                        {
+-                            this.savedServerList.swapServers(i, i - 1);
+-                            this.selectServer(this.serverListSelector.func_148193_k() - 1);
+-                            this.serverListSelector.scrollBy(-this.serverListSelector.getSlotHeight());
+-                            this.serverListSelector.func_148195_a(this.savedServerList);
+-                        }
+-                    }
+-                    else if (i > 0)
+-                    {
+-                        this.selectServer(this.serverListSelector.func_148193_k() - 1);
+-                        this.serverListSelector.scrollBy(-this.serverListSelector.getSlotHeight());
++                int to = this.selected + dir;
+ 
+-                        if (this.serverListSelector.getListEntry(this.serverListSelector.func_148193_k()) instanceof ServerListEntryLanScan)
+-                        {
+-                            if (this.serverListSelector.func_148193_k() > 0)
+-                            {
+-                                this.selectServer(this.serverListSelector.getSize() - 1);
+-                                this.serverListSelector.scrollBy(-this.serverListSelector.getSlotHeight());
+-                            }
+-                            else
+-                            {
+-                                this.selectServer(-1);
+-                            }
+-                        }
+-                    }
+-                    else
+-                    {
+-                        this.selectServer(-1);
+-                    }
+-                }
+-                else if (keyCode == 208)
++                if (this.selected >= 0 && this.selected < sc && to >= 0 && to < sc)
+                 {
+-                    if (isShiftKeyDown())
+-                    {
+-                        if (i < this.savedServerList.countServers() - 1)
+-                        {
+-                            this.savedServerList.swapServers(i, i + 1);
+-                            this.selectServer(i + 1);
+-                            this.serverListSelector.scrollBy(this.serverListSelector.getSlotHeight());
+-                            this.serverListSelector.func_148195_a(this.savedServerList);
+-                        }
+-                    }
+-                    else if (i < this.serverListSelector.getSize())
+-                    {
+-                        this.selectServer(this.serverListSelector.func_148193_k() + 1);
+-                        this.serverListSelector.scrollBy(this.serverListSelector.getSlotHeight());
+-
+-                        if (this.serverListSelector.getListEntry(this.serverListSelector.func_148193_k()) instanceof ServerListEntryLanScan)
+-                        {
+-                            if (this.serverListSelector.func_148193_k() < this.serverListSelector.getSize() - 1)
+-                            {
+-                                this.selectServer(this.serverListSelector.getSize() + 1);
+-                                this.serverListSelector.scrollBy(this.serverListSelector.getSlotHeight());
+-                            }
+-                            else
+-                            {
+-                                this.selectServer(-1);
+-                            }
+-                        }
+-                    }
+-                    else
+-                    {
+-                        this.selectServer(-1);
+-                    }
++                    this.savedServerList.swapServers(this.selected, to);
++                    this.savedServerList.saveServerList();
++                    this.selected = to;
++                    this.scrollTo(to);
+                 }
+-                else if (keyCode != 28 && keyCode != 156)
+-                {
+-                    super.keyTyped(typedChar, keyCode);
+-                }
+-                else
+-                {
+-                    this.actionPerformed((GuiButton)this.buttonList.get(2));
+-                }
+             }
+-            else
++            else if (n > 0)
+             {
+-                super.keyTyped(typedChar, keyCode);
++                int to = this.selected < 0 ? (dir > 0 ? 0 : n - 1) : Math.max(0, Math.min(n - 1, this.selected + dir));
++                this.selectServer(to);
++                this.scrollTo(to);
+             }
++
++            return;
+         }
++
++        if (keyCode == Keyboard.KEY_RETURN || keyCode == Keyboard.KEY_NUMPADENTER)
++        {
++            this.connectToSelected();
++        }
+     }
+ 
+-    public void drawScreen(int mouseX, int mouseY, float partialTicks)
++    public void handleMouseInput() throws IOException
+     {
+-        this.hoveringText = null;
+-        this.drawDefaultBackground();
+-        this.serverListSelector.drawScreen(mouseX, mouseY, partialTicks);
+-        this.drawCenteredString(this.fontRendererObj, I18n.format("multiplayer.title", new Object[0]), this.width / 2, 20, 16777215);
+-        super.drawScreen(mouseX, mouseY, partialTicks);
++        super.handleMouseInput();
++        int w = Mouse.getEventDWheel();
+ 
+-        if (this.hoveringText != null)
++        if (w != 0 && !this.closing)
+         {
+-            this.drawHoveringText(Lists.newArrayList(Splitter.on("\n").split(this.hoveringText)), mouseX, mouseY);
++            this.scrollTarget -= Integer.signum(w) * ROW * 1.2F;
++            this.clampScroll();
+         }
+     }
+ 
+-    public void connectToSelected()
++    protected void mouseClicked(int mouseX, int mouseY, int mouseButton) throws IOException
+     {
+-        GuiListExtended.IGuiListEntry guilistextended$iguilistentry = this.serverListSelector.func_148193_k() < 0 ? null : this.serverListSelector.getListEntry(this.serverListSelector.func_148193_k());
++        if (this.closing)
++        {
++            return;
++        }
+ 
+-        if (guilistextended$iguilistentry instanceof ServerListEntryNormal)
++        super.mouseClicked(mouseX, mouseY, mouseButton);
++        this.dragIndex = -1;
++        this.dragging = false;
++
++        if (mouseButton != 0)
+         {
+-            this.connectToServer(((ServerListEntryNormal)guilistextended$iguilistentry).getServerData());
++            return;
+         }
+-        else if (guilistextended$iguilistentry instanceof ServerListEntryLanDetected)
++
++        int i = this.hitIndex(mouseX, mouseY);
++
++        if (i < 0)
+         {
+-            LanServerDetector.LanServer lanserverdetector$lanserver = ((ServerListEntryLanDetected)guilistextended$iguilistentry).getLanServer();
+-            this.connectToServer(new ServerData(lanserverdetector$lanserver.getServerMotd(), lanserverdetector$lanserver.getServerIpPort(), true));
++            return;
+         }
++
++        long now = System.currentTimeMillis();
++        boolean dbl = i == this.selected && now - this.lastClickTime < 300L;
++        this.selectServer(i);
++        this.lastClickTime = now;
++
++        if (dbl)
++        {
++            this.connectToSelected();
++            return;
++        }
++
++        if (i < this.savedCount())
++        {
++            this.dragIndex = i;
++            this.dragStartY = mouseY;
++        }
+     }
+ 
+-    private void connectToServer(ServerData server)
++    protected void mouseReleased(int mouseX, int mouseY, int state)
+     {
+-        this.mc.displayGuiScreen(new GuiConnecting(this, this.mc, server));
++        super.mouseReleased(mouseX, mouseY, state);
++        this.endDrag();
+     }
+ 
+-    public void selectServer(int index)
++    private void endDrag()
+     {
+-        this.serverListSelector.setSelectedSlotIndex(index);
+-        GuiListExtended.IGuiListEntry guilistextended$iguilistentry = index < 0 ? null : this.serverListSelector.getListEntry(index);
+-        this.btnSelectServer.enabled = false;
+-        this.btnEditServer.enabled = false;
+-        this.btnDeleteServer.enabled = false;
++        if (this.dragging && this.savedServerList != null)
++        {
++            this.savedServerList.saveServerList();
++        }
+ 
+-        if (guilistextended$iguilistentry != null && !(guilistextended$iguilistentry instanceof ServerListEntryLanScan))
++        this.dragIndex = -1;
++        this.dragging = false;
++    }
++
++    public void connectToSelected()
++    {
++        int sc = this.savedCount();
++
++        if (this.selected < 0 || this.selected >= this.total())
+         {
+-            this.btnSelectServer.enabled = true;
++            return;
++        }
+ 
+-            if (guilistextended$iguilistentry instanceof ServerListEntryNormal)
+-            {
+-                this.btnEditServer.enabled = true;
+-                this.btnDeleteServer.enabled = true;
+-            }
++        if (this.selected < sc)
++        {
++            this.connectToServer(this.savedServerList.getServerData(this.selected));
+         }
++        else
++        {
++            LanServerDetector.LanServer lan = this.lanServers.get(this.selected - sc);
++            this.connectToServer(new ServerData(lan.getServerMotd(), lan.getServerIpPort(), true));
++        }
+     }
+ 
+-    public OldServerPinger getOldServerPinger()
++    private void connectToServer(ServerData server)
+     {
+-        return this.oldServerPinger;
++        this.mc.displayGuiScreen(new GuiConnecting(this, this.mc, server));
+     }
+ 
+-    public void setHoveringText(String p_146793_1_)
++    public void selectServer(int index)
+     {
+-        this.hoveringText = p_146793_1_;
++        this.selected = index;
++        this.updateButtonStates();
+     }
+ 
+-    protected void mouseClicked(int mouseX, int mouseY, int mouseButton) throws IOException
++    public OldServerPinger getOldServerPinger()
+     {
+-        super.mouseClicked(mouseX, mouseY, mouseButton);
+-        this.serverListSelector.mouseClicked(mouseX, mouseY, mouseButton);
++        return this.oldServerPinger;
+     }
+ 
+-    protected void mouseReleased(int mouseX, int mouseY, int state)
++    public void setHoveringText(String text)
+     {
+-        super.mouseReleased(mouseX, mouseY, state);
+-        this.serverListSelector.mouseReleased(mouseX, mouseY, state);
++        this.hoveringText = text;
+     }
+ 
+     public ServerList getServerList()
+@@ -419,40 +796,315 @@
+         return this.savedServerList;
+     }
+ 
+-    public boolean func_175392_a(ServerListEntryNormal p_175392_1_, int p_175392_2_)
++    public boolean func_175392_a(ServerListEntryNormal entry, int index)
+     {
+-        return p_175392_2_ > 0;
++        return index > 0;
+     }
+ 
+-    public boolean func_175394_b(ServerListEntryNormal p_175394_1_, int p_175394_2_)
++    public boolean func_175394_b(ServerListEntryNormal entry, int index)
+     {
+-        return p_175394_2_ < this.savedServerList.countServers() - 1;
++        return index < this.savedServerList.countServers() - 1;
+     }
+ 
+-    public void func_175391_a(ServerListEntryNormal p_175391_1_, int p_175391_2_, boolean p_175391_3_)
++    public void func_175391_a(ServerListEntryNormal entry, int index, boolean toTop)
+     {
+-        int i = p_175391_3_ ? 0 : p_175391_2_ - 1;
+-        this.savedServerList.swapServers(p_175391_2_, i);
++        int i = toTop ? 0 : index - 1;
++        this.savedServerList.swapServers(index, i);
+ 
+-        if (this.serverListSelector.func_148193_k() == p_175391_2_)
++        if (this.selected == index)
+         {
+             this.selectServer(i);
+         }
+-
+-        this.serverListSelector.func_148195_a(this.savedServerList);
+     }
+ 
+-    public void func_175393_b(ServerListEntryNormal p_175393_1_, int p_175393_2_, boolean p_175393_3_)
++    public void func_175393_b(ServerListEntryNormal entry, int index, boolean toBottom)
+     {
+-        int i = p_175393_3_ ? this.savedServerList.countServers() - 1 : p_175393_2_ + 1;
+-        this.savedServerList.swapServers(p_175393_2_, i);
++        int i = toBottom ? this.savedServerList.countServers() - 1 : index + 1;
++        this.savedServerList.swapServers(index, i);
+ 
+-        if (this.serverListSelector.func_148193_k() == p_175393_2_)
++        if (this.selected == index)
+         {
+             this.selectServer(i);
+         }
++    }
+ 
+-        this.serverListSelector.func_148195_a(this.savedServerList);
++    private float introP(int idx)
++    {
++        if (this.closing)
++        {
++            return this.gt;
++        }
++
++        return ease(clamp((System.currentTimeMillis() - this.open - 60) / 260f));
+     }
+-}
+ 
++    private void drawBackdrop()
++    {
++        if (this.mc.theWorld != null)
++        {
++            this.drawGradientRect(0, 0, this.width, this.height, -1072689136, -804253680);
++        }
++        else
++        {
++            GlobalMenuBackground.get().render(this, this.width, this.height);
++        }
++    }
++
++    private void drawCard(int i, int x, int y, float p, float hv, boolean sel, boolean drag)
++    {
++        int saved = this.savedCount();
++        int textW = this.cw - 50 - 96;
++        String name;
++        String l1;
++        String l2 = "";
++        String rTop = "";
++        String rMid = "";
++        String rBot = "";
++        String tip = null;
++        ResourceLocation icon;
++
++        if (i < saved)
++        {
++            ServerData d = this.savedServerList.getServerData(i);
++            name = d.serverName == null ? "" : d.serverName;
++            String motd = d.serverMOTD == null ? "" : d.serverMOTD;
++            List<String> lines = this.fontRendererObj.listFormattedStringToWidth(motd, textW);
++            l1 = lines.size() > 0 ? lines.get(0) : "";
++            l2 = lines.size() > 1 ? lines.get(1) : "";
++            rTop = d.populationInfo == null ? "" : d.populationInfo;
++            long pg = d.pingToServer;
++
++            if (!this.pinged.contains(d) || pg == -2L)
++            {
++                rMid = "\u00A77Pinging...";
++            }
++            else if (pg < 0L)
++            {
++                rMid = "\u00A7cOffline";
++            }
++            else
++            {
++                rMid = (pg < 150L ? "\u00A7a" : pg < 300L ? "\u00A7e" : "\u00A7c") + pg + " ms";
++
++                if (d.version != 47 && d.gameVersion != null)
++                {
++                    rBot = "\u00A7c" + this.fontRendererObj.trimStringToWidth(d.gameVersion, 90);
++                }
++            }
++
++            icon = this.getIcon(d);
++            tip = d.playerList;
++        }
++        else
++        {
++            LanServerDetector.LanServer ls = this.lanServers.get(i - saved);
++            name = I18n.format("lanServer.title", new Object[0]);
++            l1 = ls.getServerMotd() == null ? "" : ls.getServerMotd();
++            l2 = ls.getServerIpPort() == null ? "" : ls.getServerIpPort();
++            rTop = "\u00A7bLAN";
++            icon = UNKNOWN;
++        }
++
++        int bg = client.Nelian.gui.MenuStyle.mix(client.Nelian.gui.MenuStyle.FILL, client.Nelian.gui.MenuStyle.FILL_HOVER, hv);
++
++        if (sel || drag)
++        {
++            bg = drag ? 0x40FFFFFF : client.Nelian.gui.MenuStyle.mix(0x30FFFFFF, 0x3AFFFFFF, hv);
++        }
++
++        client.Nelian.gui.GuiStyle.rect(x, y, this.cw, CARD_H, 6.0F, client.Nelian.gui.MenuStyle.alpha(bg, p));
++
++        GlStateManager.enableBlend();
++        GlStateManager.color(1.0F, 1.0F, 1.0F, p);
++        this.mc.getTextureManager().bindTexture(icon);
++        drawModalRectWithCustomSizedTexture(x + 10, y + 6, 0.0F, 0.0F, 32, 32, 32.0F, 32.0F);
++        GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
++
++        if (p > 0.15F)
++        {
++            this.fontRendererObj.drawString(this.fontRendererObj.trimStringToWidth(name, textW), x + 50, y + 7, al(titlecolor, p));
++            this.fontRendererObj.drawString(l1, x + 50, y + 19, al(desccolor, p));
++            this.fontRendererObj.drawString(l2, x + 50, y + 29, al(desccolor, p));
++
++            int white = al(0xFFFFFFFF, p);
++            this.fontRendererObj.drawString(rTop, x + this.cw - 10 - this.fontRendererObj.getStringWidth(rTop), y + 7, white);
++            this.fontRendererObj.drawString(rMid, x + this.cw - 10 - this.fontRendererObj.getStringWidth(rMid), y + 19, white);
++            this.fontRendererObj.drawString(rBot, x + this.cw - 10 - this.fontRendererObj.getStringWidth(rBot), y + 29, white);
++        }
++
++        if (tip != null && !tip.isEmpty() && this.gt > 0.98F && !this.dragging && this.curMouseY >= this.viewTop && this.curMouseY < this.viewBottom && this.curMouseX >= x + this.cw - 96 && this.curMouseX < x + this.cw && this.curMouseY >= y && this.curMouseY < y + CARD_H)
++        {
++            this.hoveringText = tip;
++        }
++    }
++
++    public void drawScreen(int mouseX, int mouseY, float partialTicks)
++    {
++        GlStateManager.clear(16640);
++
++        long now = System.currentTimeMillis();
++        float t = this.closing ? 1.0F - ease(clamp((now - this.closeAt) / (float)CLOSE_MS)) : ease(clamp((now - this.open) / (float)INTRO_MS));
++        this.gt = t;
++        this.curMouseX = mouseX;
++        this.curMouseY = mouseY;
++        this.hoveringText = null;
++
++        this.drawBackdrop();
++
++        this.clampScroll();
++        float diff = this.scrollTarget - this.scrollCur;
++        this.scrollCur = Math.abs(diff) < 0.05F ? this.scrollTarget : this.scrollCur + diff * 0.22F;
++
++        if (this.dragIndex >= 0)
++        {
++            if (!Mouse.isButtonDown(0))
++            {
++                this.endDrag();
++            }
++            else
++            {
++                if (!this.dragging && Math.abs(mouseY - this.dragStartY) >= 5)
++                {
++                    this.dragging = true;
++                }
++
++                if (this.dragging)
++                {
++                    if (mouseY < this.viewTop + 18)
++                    {
++                        this.scrollTarget -= 7.0F;
++                    }
++                    else if (mouseY > this.viewBottom - 18)
++                    {
++                        this.scrollTarget += 7.0F;
++                    }
++
++                    this.clampScroll();
++                    int last = this.savedCount() - 1;
++                    int target = Math.max(0, Math.min(last, this.slotAt(mouseY)));
++
++                    if (target != this.dragIndex && last >= 0)
++                    {
++                        this.savedServerList.moveServer(this.dragIndex, target);
++                        this.selected = target;
++                        this.dragIndex = target;
++                    }
++                }
++            }
++        }
++
++        int lx = this.listX;
++
++        client.Nelian.gui.MenuStyle.title(I18n.format("multiplayer.title", new Object[0]), this.width / 2.0F, 14.0F, t);
++        int n = this.savedCount();
++        String sub = n + (n == 1 ? " server" : " servers") + (this.lanServers.isEmpty() ? "  \u2022  Scanning LAN..." : "  \u2022  " + this.lanServers.size() + " LAN");
++        client.Nelian.gui.MenuStyle.caption(sub, this.width / 2.0F, 31.0F, t);
++
++        int total = this.total();
++
++        if (this.cardHover.length < total)
++        {
++            this.cardHover = Arrays.copyOf(this.cardHover, total + 8);
++        }
++
++        int hoverIdx = (this.dragIndex >= 0 || this.closing) ? -1 : this.hitIndex(mouseX, mouseY);
++        int f = new ScaledResolution(this.mc).getScaleFactor();
++
++        GL11.glEnable(GL11.GL_SCISSOR_TEST);
++        GL11.glScissor(Math.max(0, (lx - 8) * f), this.mc.displayHeight - this.viewBottom * f, (this.cw + 16) * f, (this.viewBottom - this.viewTop) * f);
++
++        for (int i = 0; i < total; i++)
++        {
++            this.cardHover[i] += ((i == hoverIdx ? 1.0F : 0.0F) - this.cardHover[i]) * 0.25F;
++            int y = Math.round(this.viewTop + i * ROW - this.scrollCur);
++
++            if (y + CARD_H < this.viewTop || y > this.viewBottom)
++            {
++                continue;
++            }
++
++            float p = this.closing ? t : ease(clamp((now - this.open - 60) / 260.0F));
++
++            if (p <= 0.01F)
++            {
++                continue;
++            }
++
++            int x = lx;
++            this.drawCard(i, x, y, p, this.cardHover[i], i == this.selected, this.dragging && i == this.dragIndex);
++        }
++
++        if (total == 0)
++        {
++            String a = "No servers yet";
++            String b = "Add one with the button below";
++            client.Nelian.gui.MenuStyle.caption(a, this.width / 2.0F, this.viewTop + 24, t);
++            client.Nelian.gui.MenuStyle.caption(b, this.width / 2.0F, this.viewTop + 38, t * 0.7F);
++        }
++
++        GL11.glDisable(GL11.GL_SCISSOR_TEST);
++
++        float max = this.maxScroll();
++
++        if (max > 0.0F)
++        {
++            int viewH = this.viewBottom - this.viewTop;
++            float content = total * ROW - (ROW - CARD_H);
++            int bh = Math.max(16, (int)(viewH * viewH / content));
++            int by = this.viewTop + (int)((viewH - bh) * (this.scrollCur / max));
++            client.Nelian.gui.MenuStyle.scrollbar(lx + this.cw + 5, this.viewTop, this.viewBottom, by, bh);
++        }
++
++        super.drawScreen(mouseX, mouseY, partialTicks);
++
++
++        if (this.hoveringText != null)
++        {
++            this.drawHoveringText(Lists.newArrayList(Splitter.on("\n").split(this.hoveringText)), mouseX, mouseY);
++        }
++
++        GlStateManager.enableDepth();
++    }
++    class MButton extends GuiButton
++    {
++        private final int idx;
++        private final boolean primary;
++        private float hov;
++
++        MButton(int id, int x, int y, int w, int h, String text, int idx, boolean primary)
++        {
++            super(id, x, y, w, h, text);
++            this.idx = idx;
++            this.primary = primary;
++        }
++
++        public boolean mousePressed(Minecraft mc, int mouseX, int mouseY)
++        {
++            return this.enabled && this.visible && !GuiMultiplayer.this.closing && GuiMultiplayer.this.introP(this.idx) > 0.9F && mouseX >= this.xPosition && mouseY >= this.yPosition && mouseX < this.xPosition + this.width && mouseY < this.yPosition + this.height;
++        }
++
++        public void drawButton(Minecraft mc, int mouseX, int mouseY)
++        {
++            if (!this.visible)
++            {
++                return;
++            }
++
++            float p = GuiMultiplayer.this.introP(this.idx);
++
++            if (p <= 0.02F)
++            {
++                return;
++            }
++
++            boolean h = this.enabled && !GuiMultiplayer.this.closing && p > 0.9F && mouseX >= this.xPosition && mouseY >= this.yPosition && mouseX < this.xPosition + this.width && mouseY < this.yPosition + this.height;
++            this.hov += ((h ? 1.0F : 0.0F) - this.hov) * 0.25F;
++            client.Nelian.gui.MenuStyle.Kind kind = this.primary ? client.Nelian.gui.MenuStyle.Kind.PRIMARY
++                    : (this.id == 2 ? client.Nelian.gui.MenuStyle.Kind.DANGER : client.Nelian.gui.MenuStyle.Kind.NEUTRAL);
++            GlStateManager.pushMatrix();
++            GlStateManager.enableBlend();
++            client.Nelian.gui.MenuStyle.button(this.xPosition, this.yPosition, this.width, this.height, this.displayString, kind, this.enabled, this.hov);
++            GlStateManager.popMatrix();
++        }
++    }
++}

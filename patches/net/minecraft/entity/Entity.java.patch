@@ -1,0 +1,27 @@
+--- a/net/minecraft/entity/Entity.java
++++ b/net/minecraft/entity/Entity.java
+@@ -49,6 +49,11 @@
+ 
+ public abstract class Entity implements ICommandSender
+ {
++    /** Nelian occlusion culling cache (client render thread only). */
++    public long nelianCullCheckedAt;
++    public boolean nelianCulled;
++    /** Nelian: HitboxRenderer frame id in which this entity was last actually drawn. */
++    public int nelianRenderedFrame = -1;
+     private static final AxisAlignedBB ZERO_AABB = new AxisAlignedBB(0.0D, 0.0D, 0.0D, 0.0D, 0.0D, 0.0D);
+     private static int nextEntityID;
+     private int entityId;
+@@ -1272,12 +1277,6 @@
+     public boolean isInRangeToRenderDist(double distance)
+     {
+         double d0 = this.getEntityBoundingBox().getAverageEdgeLength();
+-
+-        if (Double.isNaN(d0))
+-        {
+-            d0 = 1.0D;
+-        }
+-
+         d0 = d0 * 64.0D * this.renderDistanceWeight;
+         return distance < d0 * d0;
+     }

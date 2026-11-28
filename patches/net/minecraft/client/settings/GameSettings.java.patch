@@ -1,0 +1,103 @@
+--- a/net/minecraft/client/settings/GameSettings.java
++++ b/net/minecraft/client/settings/GameSettings.java
+@@ -5,6 +5,7 @@
+ import com.google.common.collect.Maps;
+ import com.google.common.collect.Sets;
+ import com.google.gson.Gson;
++import client.Nelian.Render.MotionBlur;
+ import java.io.BufferedReader;
+ import java.io.File;
+ import java.io.FileInputStream;
+@@ -81,6 +82,7 @@
+     private static final String[] STREAM_CHAT_FILTER_MODES = new String[] {"options.stream.chat.userFilter.all", "options.stream.chat.userFilter.subs", "options.stream.chat.userFilter.mods"};
+     private static final String[] STREAM_MIC_MODES = new String[] {"options.stream.mic_toggle.mute", "options.stream.mic_toggle.talk"};
+     private static final String[] CLOUDS_TYPES = new String[] {"options.off", "options.graphics.fast", "options.graphics.fancy"};
++    
+     public float mouseSensitivity = 0.5F;
+     public boolean invertMouse;
+     public int renderDistanceChunks = -1;
+@@ -260,19 +262,28 @@
+     private static final int[] OF_TREES_VALUES = new int[] {0, 1, 4, 2};
+     private static final int[] OF_DYNAMIC_LIGHTS = new int[] {3, 1, 2};
+     private static final String[] KEYS_DYNAMIC_LIGHTS = new String[] {"options.off", "options.graphics.fast", "options.graphics.fancy"};
++    public KeyBinding keyBindFreelook = new KeyBinding(
++    	    "Freelook Mod",
++    	    Keyboard.KEY_R,
++    	    "Nelian"
++    	);
++    /** Opens the Nelian mod menu (was a hard-coded Right Shift). */
++    public KeyBinding keyBindModMenu = new KeyBinding("Mod Menu", Keyboard.KEY_RSHIFT, "Nelian");
+     public KeyBinding ofKeyBindZoom;
+     private File optionsFileOF;
+ 
+     public GameSettings(Minecraft mcIn, File optionsFileIn)
+     {
+-        this.keyBindings = (KeyBinding[])((KeyBinding[])ArrayUtils.addAll(new KeyBinding[] {this.keyBindAttack, this.keyBindUseItem, this.keyBindForward, this.keyBindLeft, this.keyBindBack, this.keyBindRight, this.keyBindJump, this.keyBindSneak, this.keyBindSprint, this.keyBindDrop, this.keyBindInventory, this.keyBindChat, this.keyBindPlayerList, this.keyBindPickBlock, this.keyBindCommand, this.keyBindScreenshot, this.keyBindTogglePerspective, this.keyBindSmoothCamera, this.keyBindStreamStartStop, this.keyBindStreamPauseUnpause, this.keyBindStreamCommercials, this.keyBindStreamToggleMic, this.keyBindFullscreen, this.keyBindSpectatorOutlines}, this.keyBindsHotbar));
++        this.keyBindings = (KeyBinding[])((KeyBinding[])ArrayUtils.addAll(new KeyBinding[] {this.keyBindAttack, this.keyBindUseItem, this.keyBindForward, this.keyBindLeft, this.keyBindBack, this.keyBindRight, this.keyBindJump, this.keyBindSneak, this.keyBindSprint, this.keyBindDrop, this.keyBindInventory, this.keyBindChat, this.keyBindPlayerList, this.keyBindPickBlock, this.keyBindCommand, this.keyBindScreenshot, this.keyBindTogglePerspective, this.keyBindSmoothCamera, this.keyBindStreamStartStop, this.keyBindStreamPauseUnpause, this.keyBindStreamCommercials, this.keyBindStreamToggleMic, this.keyBindFullscreen, this.keyBindSpectatorOutlines, this.keyBindFreelook, this.keyBindModMenu}, this.keyBindsHotbar));
+         this.difficulty = EnumDifficulty.NORMAL;
+         this.lastServer = "";
+         this.fovSetting = 70.0F;
+         this.language = "en_US";
+         this.forceUnicodeFont = false;
+         this.mc = mcIn;
+-        this.optionsFile = new File(optionsFileIn, "options.txt");
++        File minecraftDir = client.Nelian.NelianPlatform.minecraftDir();
++        minecraftDir.mkdirs();
++        this.optionsFile = new File(minecraftDir, "options.txt");
+ 
+         if (mcIn.isJava64bit() && Runtime.getRuntime().maxMemory() >= 1000000000L)
+         {
+@@ -293,9 +304,10 @@
+         {
+             GameSettings.Options.RENDER_DISTANCE.setValueMax(16.0F);
+         }
+-
++        
+         this.renderDistanceChunks = mcIn.isJava64bit() ? 12 : 8;
+-        this.optionsFileOF = new File(optionsFileIn, "optionsof.txt");
++        this.optionsFile = new File(minecraftDir, "options.txt");
++        this.optionsFileOF = new File(minecraftDir, "optionsof.txt");
+         this.limitFramerate = (int)GameSettings.Options.FRAMERATE_LIMIT.getValueMax();
+         this.ofKeyBindZoom = new KeyBinding("of.key.zoom", 46, "key.categories.misc");
+         this.keyBindings = (KeyBinding[])((KeyBinding[])ArrayUtils.add(this.keyBindings, this.ofKeyBindZoom));
+@@ -307,7 +319,8 @@
+ 
+     public GameSettings()
+     {
+-        this.keyBindings = (KeyBinding[])((KeyBinding[])ArrayUtils.addAll(new KeyBinding[] {this.keyBindAttack, this.keyBindUseItem, this.keyBindForward, this.keyBindLeft, this.keyBindBack, this.keyBindRight, this.keyBindJump, this.keyBindSneak, this.keyBindSprint, this.keyBindDrop, this.keyBindInventory, this.keyBindChat, this.keyBindPlayerList, this.keyBindPickBlock, this.keyBindCommand, this.keyBindScreenshot, this.keyBindTogglePerspective, this.keyBindSmoothCamera, this.keyBindStreamStartStop, this.keyBindStreamPauseUnpause, this.keyBindStreamCommercials, this.keyBindStreamToggleMic, this.keyBindFullscreen, this.keyBindSpectatorOutlines}, this.keyBindsHotbar));
++        this.keyBindings = (KeyBinding[])((KeyBinding[])ArrayUtils.addAll(new KeyBinding[] {this.keyBindAttack, this.keyBindUseItem, this.keyBindForward, this.keyBindLeft, this.keyBindBack, this.keyBindRight, this.keyBindJump, this.keyBindSneak, this.keyBindSprint, this.keyBindDrop, this.keyBindInventory, this.keyBindChat, this.keyBindPlayerList, this.keyBindPickBlock, this.keyBindCommand, this.keyBindScreenshot, this.keyBindTogglePerspective, this.keyBindSmoothCamera, this.keyBindStreamStartStop, this.keyBindStreamPauseUnpause, this.keyBindStreamCommercials, this.keyBindStreamToggleMic, this.keyBindFullscreen, this.keyBindSpectatorOutlines,
++        this.keyBindFreelook, this.keyBindModMenu}, this.keyBindsHotbar));
+         this.difficulty = EnumDifficulty.NORMAL;
+         this.lastServer = "";
+         this.fovSetting = 70.0F;
+@@ -1921,6 +1934,7 @@
+                 return;
+             }
+ 
++            MotionBlur.reset();
+             this.ofFastRender = !this.ofFastRender;
+ 
+             if (this.ofFastRender)
+@@ -3091,7 +3105,7 @@
+         this.clouds = 2;
+         this.fovSetting = 70.0F;
+         this.gammaSetting = 0.0F;
+-        this.guiScale = 0;
++        this.guiScale = 2;
+         this.particleSetting = 0;
+         this.heldItemTooltips = true;
+         this.useVbo = false;
+@@ -3183,6 +3197,13 @@
+ 
+     private void updateWaterOpacity()
+     {
++        // Nelian: settings load while blocks are still being registered (see
++        // Minecraft.awaitBootstrap); startGame applies the water opacity once they are.
++        if (Minecraft.isBootstrapPending())
++        {
++            return;
++        }
++
+         if (Config.isIntegratedServerRunning())
+         {
+             Config.waterOpacityChanged = true;

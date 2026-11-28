@@ -1,0 +1,240 @@
+--- a/net/minecraft/client/gui/GuiLanguage.java
++++ b/net/minecraft/client/gui/GuiLanguage.java
+@@ -1,140 +1,144 @@
+ package net.minecraft.client.gui;
+ 
++import java.util.List;
++import java.util.Map;
++
+ import com.google.common.collect.Lists;
+ import com.google.common.collect.Maps;
+-import java.io.IOException;
+-import java.util.Map;
++import client.Nelian.Render.RenderUtil;
++import client.Nelian.gui.NelianSettingsScreen;
+ import net.minecraft.client.Minecraft;
+ import net.minecraft.client.resources.I18n;
+ import net.minecraft.client.resources.Language;
+ import net.minecraft.client.resources.LanguageManager;
+ import net.minecraft.client.settings.GameSettings;
+ 
+-public class GuiLanguage extends GuiScreen
++public class GuiLanguage extends NelianSettingsScreen
+ {
+-    protected GuiScreen parentScreen;
+-    private GuiLanguage.List list;
+-    private final GameSettings game_settings_3;
+     private final LanguageManager languageManager;
+-    private GuiOptionButton forceUnicodeFontBtn;
+-    private GuiOptionButton confirmSettingsBtn;
++    private final List<String> codes = Lists.newArrayList();
++    private final Map<String, Language> languageMap = Maps.newHashMap();
++    private String pendingCode;
++    private int pendingFrames;
++    private boolean languageLoading;
++    private String toastText;
+ 
+     public GuiLanguage(GuiScreen screen, GameSettings gameSettingsObj, LanguageManager manager)
+     {
+-        this.parentScreen = screen;
+-        this.game_settings_3 = gameSettingsObj;
++        super(screen, gameSettingsObj);
+         this.languageManager = manager;
+-    }
+ 
+-    public void initGui()
+-    {
+-        this.buttonList.add(this.forceUnicodeFontBtn = new GuiOptionButton(100, this.width / 2 - 155, this.height - 38, GameSettings.Options.FORCE_UNICODE_FONT, this.game_settings_3.getKeyBinding(GameSettings.Options.FORCE_UNICODE_FONT)));
+-        this.buttonList.add(this.confirmSettingsBtn = new GuiOptionButton(6, this.width / 2 - 155 + 160, this.height - 38, I18n.format("gui.done", new Object[0])));
+-        this.list = new GuiLanguage.List(this.mc);
+-        this.list.registerScrollButtons(7, 8);
++        for (Language language : manager.getLanguages())
++        {
++            this.languageMap.put(language.getLanguageCode(), language);
++            this.codes.add(language.getLanguageCode());
++        }
+     }
+ 
+-    public void handleMouseInput() throws IOException
++    protected void build()
+     {
+-        super.handleMouseInput();
+-        this.list.handleMouseInput();
+-    }
++        this.title = I18n.format("options.language", new Object[0]);
++        this.subtitle = this.toastText != null ? "Language changed to " + this.toastText : "Language files load in background";
+ 
+-    protected void actionPerformed(GuiButton button) throws IOException
+-    {
+-        if (button.enabled)
+-        {
+-            switch (button.id)
+-            {
+-                case 5:
+-                    break;
++        this.addSection("Font");
++        this.addOption(GameSettings.Options.FORCE_UNICODE_FONT);
+ 
+-                case 6:
+-                    this.mc.displayGuiScreen(this.parentScreen);
+-                    break;
++        this.addSection("Languages");
++        String current = this.languageManager.getCurrentLanguage().getLanguageCode();
+ 
+-                case 100:
+-                    if (button instanceof GuiOptionButton)
+-                    {
+-                        this.game_settings_3.setOptionValue(((GuiOptionButton)button).returnEnumOptions(), 1);
+-                        button.displayString = this.game_settings_3.getKeyBinding(GameSettings.Options.FORCE_UNICODE_FONT);
+-                        ScaledResolution scaledresolution = new ScaledResolution(this.mc);
+-                        int i = scaledresolution.getScaledWidth();
+-                        int j = scaledresolution.getScaledHeight();
+-                        this.setWorldAndResolution(this.mc, i, j);
+-                    }
++        for (int i = 0; i < this.codes.size(); i++)
++        {
++            String code = this.codes.get(i);
++            String name = this.languageMap.get(code).toString();
++            boolean selected = code.equals(current);
++            GuiButton b = this.addButton(1000 + i, selected ? name + ": Active" : name);
+ 
+-                    break;
+-
+-                default:
+-                    this.list.actionPerformed(button);
++            if (selected)
++            {
++                this.setFocus(b);
+             }
+         }
+     }
+ 
+-    public void drawScreen(int mouseX, int mouseY, float partialTicks)
++    protected void onButtonClicked(GuiButton button)
+     {
+-        this.list.drawScreen(mouseX, mouseY, partialTicks);
+-        this.drawCenteredString(this.fontRendererObj, I18n.format("options.language", new Object[0]), this.width / 2, 16, 16777215);
+-        this.drawCenteredString(this.fontRendererObj, "(" + I18n.format("options.languageWarning", new Object[0]) + ")", this.width / 2, this.height - 56, 8421504);
+-        super.drawScreen(mouseX, mouseY, partialTicks);
+-    }
++        if (button.id == GameSettings.Options.FORCE_UNICODE_FONT.returnEnumOrdinal())
++        {
++            ScaledResolution sr = new ScaledResolution(this.mc);
++            this.setWorldAndResolution(this.mc, sr.getScaledWidth(), sr.getScaledHeight());
++            return;
++        }
+ 
+-    class List extends GuiSlot
+-    {
+-        private final java.util.List<String> langCodeList = Lists.<String>newArrayList();
+-        private final Map<String, Language> languageMap = Maps.<String, Language>newHashMap();
+-
+-        public List(Minecraft mcIn)
++        if (button.id >= 1000)
+         {
+-            super(mcIn, GuiLanguage.this.width, GuiLanguage.this.height, 32, GuiLanguage.this.height - 65 + 4, 18);
++            int idx = button.id - 1000;
+ 
+-            for (Language language : GuiLanguage.this.languageManager.getLanguages())
++            if (idx < this.codes.size())
+             {
+-                this.languageMap.put(language.getLanguageCode(), language);
+-                this.langCodeList.add(language.getLanguageCode());
++                String code = this.codes.get(idx);
++
++                if (!code.equals(this.languageManager.getCurrentLanguage().getLanguageCode()))
++                {
++                    this.pendingCode = code;
++                    this.pendingFrames = 0;
++                }
+             }
+         }
++    }
+ 
+-        protected int getSize()
+-        {
+-            return this.langCodeList.size();
++    private void applyLanguage()
++    {
++        final String requestedCode = this.pendingCode;
++        final Language language = this.languageMap.get(requestedCode);
++        if (language == null) {
++            this.pendingCode = null;
++            this.pendingFrames = 0;
++            return;
+         }
+ 
+-        protected void elementClicked(int slotIndex, boolean isDoubleClick, int mouseX, int mouseY)
+-        {
+-            Language language = (Language)this.languageMap.get(this.langCodeList.get(slotIndex));
+-            GuiLanguage.this.languageManager.setCurrentLanguage(language);
+-            GuiLanguage.this.game_settings_3.language = language.getLanguageCode();
+-            this.mc.refreshResources();
+-            GuiLanguage.this.fontRendererObj.setUnicodeFlag(GuiLanguage.this.languageManager.isCurrentLocaleUnicode() || GuiLanguage.this.game_settings_3.forceUnicodeFont);
+-            GuiLanguage.this.fontRendererObj.setBidiFlag(GuiLanguage.this.languageManager.isCurrentLanguageBidirectional());
+-            GuiLanguage.this.confirmSettingsBtn.displayString = I18n.format("gui.done", new Object[0]);
+-            GuiLanguage.this.forceUnicodeFontBtn.displayString = GuiLanguage.this.game_settings_3.getKeyBinding(GameSettings.Options.FORCE_UNICODE_FONT);
+-            GuiLanguage.this.game_settings_3.saveOptions();
+-        }
++        this.languageLoading = true;
++        this.mc.refreshLanguageAsync(language, new Minecraft.LanguageReloadCallback() {
++            public void onComplete(boolean successful) {
++                if (requestedCode == null || !requestedCode.equals(GuiLanguage.this.pendingCode)) {
++                    return;
++                }
+ 
+-        protected boolean isSelected(int slotIndex)
+-        {
+-            return ((String)this.langCodeList.get(slotIndex)).equals(GuiLanguage.this.languageManager.getCurrentLanguage().getLanguageCode());
+-        }
++                GuiLanguage.this.toastText = successful ? language.toString() : "Language load failed";
++                GuiLanguage.this.pendingCode = null;
++                GuiLanguage.this.pendingFrames = 0;
++                GuiLanguage.this.languageLoading = false;
++                if (GuiLanguage.this.mc.currentScreen == GuiLanguage.this) {
++                    ScaledResolution sr = new ScaledResolution(GuiLanguage.this.mc);
++                    GuiLanguage.this.setWorldAndResolution(GuiLanguage.this.mc,
++                            sr.getScaledWidth(), sr.getScaledHeight());
++                }
++            }
++        });
++    }
+ 
+-        protected int getContentHeight()
+-        {
+-            return this.getSize() * 18;
+-        }
++    protected boolean isBusy()
++    {
++        return this.pendingCode != null;
++    }
+ 
+-        protected void drawBackground()
++    protected void afterDraw()
++    {
++        if (this.pendingCode != null && !this.languageLoading)
+         {
+-            GuiLanguage.this.drawDefaultBackground();
+-        }
++            this.pendingFrames++;
+ 
+-        protected void drawSlot(int entryID, int p_180791_2_, int p_180791_3_, int p_180791_4_, int mouseXIn, int mouseYIn)
+-        {
+-            GuiLanguage.this.fontRendererObj.setBidiFlag(true);
+-            GuiLanguage.this.drawCenteredString(GuiLanguage.this.fontRendererObj, ((Language)this.languageMap.get(this.langCodeList.get(entryID))).toString(), this.width / 2, p_180791_3_ + 1, 16777215);
+-            GuiLanguage.this.fontRendererObj.setBidiFlag(GuiLanguage.this.languageManager.getCurrentLanguage().isBidirectional());
++            if (this.pendingFrames >= 3)
++            {
++                this.applyLanguage();
++            }
+         }
+     }
++
++    public void drawScreen(int mouseX, int mouseY, float partialTicks)
++    {
++        this.fontRendererObj.setBidiFlag(true);
++        super.drawScreen(mouseX, mouseY, partialTicks);
++        this.fontRendererObj.setBidiFlag(this.languageManager.getCurrentLanguage().isBidirectional());
++    }
+ }
+ 

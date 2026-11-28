@@ -1,0 +1,754 @@
+--- a/net/minecraft/client/renderer/EntityRenderer.java
++++ b/client/Nelian/Render/venom/EntityRenderer.java
+@@ -1,8 +1,14 @@
+-package net.minecraft.client.renderer;
++package client.Nelian.Render.venom;
+ 
+ import com.google.common.base.Predicate;
+ import com.google.common.base.Predicates;
+ import com.google.gson.JsonSyntaxException;
++
++import client.Nelian.Nelianoptions;
++import client.Nelian.Render.FreeLookRenderer;
++import client.Nelian.Render.MotionBlur;
++import client.Nelian.gui.GuiMainMenu;
++
+ import java.io.IOException;
+ import java.nio.FloatBuffer;
+ import java.util.Calendar;
+@@ -16,12 +22,20 @@
+ import net.minecraft.block.state.IBlockState;
+ import net.minecraft.client.Minecraft;
+ import net.minecraft.client.entity.AbstractClientPlayer;
++import net.minecraft.client.entity.EntityPlayerSP;
+ import net.minecraft.client.gui.GuiChat;
+ import net.minecraft.client.gui.GuiDownloadTerrain;
+-import net.minecraft.client.gui.GuiMainMenu;
+ import net.minecraft.client.gui.MapItemRenderer;
+ import net.minecraft.client.gui.ScaledResolution;
+ import net.minecraft.client.particle.EffectRenderer;
++import net.minecraft.client.renderer.ActiveRenderInfo;
++import net.minecraft.client.renderer.GLAllocation;
++import net.minecraft.client.renderer.GlStateManager;
++import net.minecraft.client.renderer.ItemRenderer;
++import net.minecraft.client.renderer.OpenGlHelper;
++import net.minecraft.client.renderer.RenderHelper;
++import net.minecraft.client.renderer.Tessellator;
++import net.minecraft.client.renderer.WorldRenderer;
+ import net.minecraft.client.renderer.chunk.RenderChunk;
+ import net.minecraft.client.renderer.culling.ClippingHelper;
+ import net.minecraft.client.renderer.culling.ClippingHelperImpl;
+@@ -169,7 +183,14 @@
+     private float avgServerTickDiff = 0.0F;
+     private ShaderGroup[] fxaaShaders = new ShaderGroup[10];
+     private boolean loadVisibleChunks = false;
+-
++    private float sneakCameraOffset;
++    private float prevSneakCameraOffset;
++    private float betterZoomFactor = 1.0F;
++    private long lastZoomUpdateTime = System.nanoTime();
++    private float extraZoomLevel = 0.0F;
++    private static final float EXTRA_ZOOM_MIN = 0.0F;
++    private static final float EXTRA_ZOOM_MAX = 12.0F;
++    private static final float EXTRA_ZOOM_STEP = 1.0F;
+     public EntityRenderer(Minecraft mcIn, IResourceManager resourceManagerIn)
+     {
+         this.shaderIndex = shaderCount;
+@@ -543,11 +564,9 @@
+         {
+             Entity entity = this.mc.getRenderViewEntity();
+             float f = 70.0F;
+-
+             if (useFOVSetting)
+             {
+                 f = this.mc.gameSettings.fovSetting;
+-
+                 if (Config.isDynamicFov())
+                 {
+                     f *= this.fovModifierHandPrev + (this.fovModifierHand - this.fovModifierHandPrev) * partialTicks;
+@@ -555,7 +574,6 @@
+             }
+ 
+             boolean flag = false;
+-
+             if (this.mc.currentScreen == null)
+             {
+                 GameSettings gamesettings = this.mc.gameSettings;
+@@ -572,9 +590,15 @@
+                     this.mc.renderGlobal.displayListEntitiesDirty = true;
+                 }
+ 
+-                if (Config.zoomMode)
++                if (Nelianoptions.betterZoomEnabled && this.mc.currentScreen == null)
+                 {
+-                    f /= 4.0F;
++                    int wheel = org.lwjgl.input.Mouse.getDWheel();
++                    if (wheel != 0)
++                    {
++                        float delta = (wheel > 0 ? EXTRA_ZOOM_STEP : -EXTRA_ZOOM_STEP);
++                        this.extraZoomLevel += delta;
++                        this.extraZoomLevel = Math.max(EXTRA_ZOOM_MIN, Math.min(EXTRA_ZOOM_MAX, this.extraZoomLevel));
++                    }
+                 }
+             }
+             else if (Config.zoomMode)
+@@ -584,8 +608,32 @@
+                 this.mouseFilterXAxis = new MouseFilter();
+                 this.mouseFilterYAxis = new MouseFilter();
+                 this.mc.renderGlobal.displayListEntitiesDirty = true;
++                this.extraZoomLevel = 0.0F;
+             }
+ 
++            float targetZoomDivisor = Config.zoomMode ? (4.0F + this.extraZoomLevel) : 1.0F;
++
++            if (Nelianoptions.betterZoomEnabled)
++            {
++                long now = System.nanoTime();
++                float deltaSeconds = (now - this.lastZoomUpdateTime) / 1_000_000_000.0F;
++                this.lastZoomUpdateTime = now;
++
++                deltaSeconds = Math.min(deltaSeconds, 0.1F);
++
++                float zoomSpeed = 8.0F;
++
++                float lerpFactor = 1.0F - (float) Math.exp(-zoomSpeed * deltaSeconds);
++                this.betterZoomFactor += (targetZoomDivisor - this.betterZoomFactor) * lerpFactor;
++            }
++            else
++            {
++                this.betterZoomFactor = targetZoomDivisor;
++                this.lastZoomUpdateTime = System.nanoTime();
++            }
++
++            f /= this.betterZoomFactor;
++
+             if (entity instanceof EntityLivingBase && ((EntityLivingBase)entity).getHealth() <= 0.0F)
+             {
+                 float f1 = (float)((EntityLivingBase)entity).deathTime + partialTicks;
+@@ -593,13 +641,14 @@
+             }
+ 
+             Block block = ActiveRenderInfo.getBlockAtEntityViewpoint(this.mc.theWorld, entity, partialTicks);
+-
+             if (block.getMaterial() == Material.water)
+             {
+                 f = f * 60.0F / 70.0F;
+             }
+ 
+-            return Reflector.ForgeHooksClient_getFOVModifier.exists() ? Reflector.callFloat(Reflector.ForgeHooksClient_getFOVModifier, new Object[] {this, entity, block, Float.valueOf(partialTicks), Float.valueOf(f)}): f;
++            return Reflector.ForgeHooksClient_getFOVModifier.exists()
++                    ? Reflector.callFloat(Reflector.ForgeHooksClient_getFOVModifier, new Object[] {this, entity, block, Float.valueOf(partialTicks), Float.valueOf(f)})
++                    : f;
+         }
+     }
+ 
+@@ -649,7 +698,21 @@
+     private void orientCamera(float partialTicks)
+     {
+         Entity entity = this.mc.getRenderViewEntity();
+-        float f = entity.getEyeHeight();
++        float baseEyeHeight = entity.getEyeHeight() + (entity.isSneaking() ? 0.08F : 0.0F);
++        float f = baseEyeHeight;
++
++        if (entity instanceof EntityPlayerSP)
++        {
++            EntityPlayerSP player = (EntityPlayerSP)entity;
++            this.prevSneakCameraOffset = this.sneakCameraOffset;
++            float targetOffset = player.isSneaking() ? 0.12F : 0.0F;
++            this.sneakCameraOffset += (targetOffset - this.sneakCameraOffset) * 0.02F;
++            float spring = (float)Math.sin(this.sneakCameraOffset * 20.0F) * 0.002F;
++            
++            float animatedOffset = this.prevSneakCameraOffset + (this.sneakCameraOffset - this.prevSneakCameraOffset) * partialTicks;
++            f -= (animatedOffset + spring);
++        }
++
+         double d0 = entity.prevPosX + (entity.posX - entity.prevPosX) * (double)partialTicks;
+         double d1 = entity.prevPosY + (entity.posY - entity.prevPosY) * (double)partialTicks + (double)f;
+         double d2 = entity.prevPosZ + (entity.posZ - entity.prevPosZ) * (double)partialTicks;
+@@ -658,13 +721,11 @@
+         {
+             f = (float)((double)f + 1.0D);
+             GlStateManager.translate(0.0F, 0.3F, 0.0F);
+-
+             if (!this.mc.gameSettings.debugCamEnable)
+             {
+                 BlockPos blockpos = new BlockPos(entity);
+                 IBlockState iblockstate = this.mc.theWorld.getBlockState(blockpos);
+                 Block block = iblockstate.getBlock();
+-
+                 if (Reflector.ForgeHooksClient_orientBedCamera.exists())
+                 {
+                     Reflector.callVoid(Reflector.ForgeHooksClient_orientBedCamera, new Object[] {this.mc.theWorld, blockpos, iblockstate, entity});
+@@ -674,7 +735,6 @@
+                     int j = ((EnumFacing)iblockstate.getValue(BlockBed.FACING)).getHorizontalIndex();
+                     GlStateManager.rotate((float)(j * 90), 0.0F, 1.0F, 0.0F);
+                 }
+-
+                 GlStateManager.rotate(entity.prevRotationYaw + (entity.rotationYaw - entity.prevRotationYaw) * partialTicks + 180.0F, 0.0F, -1.0F, 0.0F);
+                 GlStateManager.rotate(entity.prevRotationPitch + (entity.rotationPitch - entity.prevRotationPitch) * partialTicks, -1.0F, 0.0F, 0.0F);
+             }
+@@ -682,21 +742,22 @@
+         else if (this.mc.gameSettings.thirdPersonView > 0)
+         {
+             double d3 = (double)(this.thirdPersonDistanceTemp + (this.thirdPersonDistance - this.thirdPersonDistanceTemp) * partialTicks);
+-
+             if (this.mc.gameSettings.debugCamEnable)
+             {
+                 GlStateManager.translate(0.0F, 0.0F, (float)(-d3));
+             }
+             else
+             {
+-                float f1 = entity.rotationYaw;
+-                float f2 = entity.rotationPitch;
+-
+-                if (this.mc.gameSettings.thirdPersonView == 2)
+-                {
+-                    f2 += 180.0F;
+-                }
+-
++            	float f1 = entity.rotationYaw;
++            	float f2 = entity.rotationPitch;
++            	if (FreeLookRenderer.isActive() && !(entity instanceof EntityAnimal))
++            	{
++            	    f1 = FreeLookRenderer.getCameraYaw();
++            	    f2 = FreeLookRenderer.getCameraPitch();
++            	}
++            	float viewYaw = f1;
++            	float viewPitch = f2;
++            	if (this.mc.gameSettings.thirdPersonView == 2) f2 += 180.0F;
+                 double d4 = (double)(-MathHelper.sin(f1 / 180.0F * (float)Math.PI) * MathHelper.cos(f2 / 180.0F * (float)Math.PI)) * d3;
+                 double d5 = (double)(MathHelper.cos(f1 / 180.0F * (float)Math.PI) * MathHelper.cos(f2 / 180.0F * (float)Math.PI)) * d3;
+                 double d6 = (double)(-MathHelper.sin(f2 / 180.0F * (float)Math.PI)) * d3;
+@@ -706,32 +767,20 @@
+                     float f3 = (float)((i & 1) * 2 - 1);
+                     float f4 = (float)((i >> 1 & 1) * 2 - 1);
+                     float f5 = (float)((i >> 2 & 1) * 2 - 1);
+-                    f3 = f3 * 0.1F;
+-                    f4 = f4 * 0.1F;
+-                    f5 = f5 * 0.1F;
++                    f3 *= 0.1F; f4 *= 0.1F; f5 *= 0.1F;
+                     MovingObjectPosition movingobjectposition = this.mc.theWorld.rayTraceBlocks(new Vec3(d0 + (double)f3, d1 + (double)f4, d2 + (double)f5), new Vec3(d0 - d4 + (double)f3 + (double)f5, d1 - d6 + (double)f4, d2 - d5 + (double)f5));
+-
+                     if (movingobjectposition != null)
+                     {
+                         double d7 = movingobjectposition.hitVec.distanceTo(new Vec3(d0, d1, d2));
+-
+-                        if (d7 < d3)
+-                        {
+-                            d3 = d7;
+-                        }
++                        if (d7 < d3) d3 = d7;
+                     }
+                 }
+-
+-                if (this.mc.gameSettings.thirdPersonView == 2)
+-                {
+-                    GlStateManager.rotate(180.0F, 0.0F, 1.0F, 0.0F);
+-                }
+-
+-                GlStateManager.rotate(entity.rotationPitch - f2, 1.0F, 0.0F, 0.0F);
+-                GlStateManager.rotate(entity.rotationYaw - f1, 0.0F, 1.0F, 0.0F);
++                if (this.mc.gameSettings.thirdPersonView == 2) GlStateManager.rotate(180.0F, 0.0F, 1.0F, 0.0F);
++                GlStateManager.rotate(viewPitch - f2, 1.0F, 0.0F, 0.0F);
++                GlStateManager.rotate(viewYaw - f1, 0.0F, 1.0F, 0.0F);
+                 GlStateManager.translate(0.0F, 0.0F, (float)(-d3));
+-                GlStateManager.rotate(f1 - entity.rotationYaw, 0.0F, 1.0F, 0.0F);
+-                GlStateManager.rotate(f2 - entity.rotationPitch, 1.0F, 0.0F, 0.0F);
++                GlStateManager.rotate(f1 - viewYaw, 0.0F, 1.0F, 0.0F);
++                GlStateManager.rotate(f2 - viewPitch, 1.0F, 0.0F, 0.0F);
+             }
+         }
+         else
+@@ -746,13 +795,11 @@
+                 float f6 = entity.prevRotationYaw + (entity.rotationYaw - entity.prevRotationYaw) * partialTicks + 180.0F;
+                 float f7 = entity.prevRotationPitch + (entity.rotationPitch - entity.prevRotationPitch) * partialTicks;
+                 float f8 = 0.0F;
+-
+                 if (entity instanceof EntityAnimal)
+                 {
+                     EntityAnimal entityanimal1 = (EntityAnimal)entity;
+                     f6 = entityanimal1.prevRotationYawHead + (entityanimal1.rotationYawHead - entityanimal1.prevRotationYawHead) * partialTicks + 180.0F;
+                 }
+-
+                 Block block1 = ActiveRenderInfo.getBlockAtEntityViewpoint(this.mc.theWorld, entity, partialTicks);
+                 Object object = Reflector.newInstance(Reflector.EntityViewRenderEvent_CameraSetup_Constructor, new Object[] {this, entity, block1, Float.valueOf(partialTicks), Float.valueOf(f6), Float.valueOf(f7), Float.valueOf(f8)});
+                 Reflector.postForgeBusEvent(object);
+@@ -766,8 +813,17 @@
+         }
+         else if (!this.mc.gameSettings.debugCamEnable)
+         {
+-            GlStateManager.rotate(entity.prevRotationPitch + (entity.rotationPitch - entity.prevRotationPitch) * partialTicks, 1.0F, 0.0F, 0.0F);
++            float renderPitch = entity.prevRotationPitch + (entity.rotationPitch - entity.prevRotationPitch) * partialTicks;
++            float renderYaw = entity.prevRotationYaw + (entity.rotationYaw - entity.prevRotationYaw) * partialTicks;
+ 
++            if (FreeLookRenderer.isActive() && !(entity instanceof EntityAnimal))
++            {
++                renderPitch = FreeLookRenderer.getCameraPitch();
++                renderYaw = FreeLookRenderer.getCameraYaw();
++            }
++
++            GlStateManager.rotate(renderPitch, 1.0F, 0.0F, 0.0F);
++
+             if (entity instanceof EntityAnimal)
+             {
+                 EntityAnimal entityanimal = (EntityAnimal)entity;
+@@ -775,17 +831,16 @@
+             }
+             else
+             {
+-                GlStateManager.rotate(entity.prevRotationYaw + (entity.rotationYaw - entity.prevRotationYaw) * partialTicks + 180.0F, 0.0F, 1.0F, 0.0F);
++                GlStateManager.rotate(renderYaw + 180.0F, 0.0F, 1.0F, 0.0F);
+             }
+         }
+ 
+         GlStateManager.translate(0.0F, -f, 0.0F);
+-        d0 = entity.prevPosX + (entity.posX - entity.prevPosX) * (double)partialTicks;
+-        d1 = entity.prevPosY + (entity.posY - entity.prevPosY) * (double)partialTicks + (double)f;
+-        d2 = entity.prevPosZ + (entity.posZ - entity.prevPosZ) * (double)partialTicks;
+         this.cloudFog = this.mc.renderGlobal.hasCloudFog(d0, d1, d2, partialTicks);
+     }
++ 
+ 
++
+     public void setupCameraTransform(float partialTicks, int pass)
+     {
+         this.farPlaneDistance = (float)(this.mc.gameSettings.renderDistanceChunks * 16);
+@@ -830,10 +885,12 @@
+         {
+             GlStateManager.translate((float)(pass * 2 - 1) * 0.1F, 0.0F, 0.0F);
+         }
++        if (!Nelianoptions.shakeDisableHurtCam)
++        {
++            this.hurtCameraEffect(partialTicks);
++        }
+ 
+-        this.hurtCameraEffect(partialTicks);
+-
+-        if (this.mc.gameSettings.viewBobbing)
++        if (this.mc.gameSettings.viewBobbing && !Nelianoptions.shakeMinimalizeBobbing)
+         {
+             this.setupViewBobbing(partialTicks);
+         }
+@@ -889,17 +946,18 @@
+         this.renderHand(partialTicks, xOffset, true, true, false);
+     }
+ 
+-    public void renderHand(float p_renderHand_1_, int p_renderHand_2_, boolean p_renderHand_3_, boolean p_renderHand_4_, boolean p_renderHand_5_)
++    public void renderHand(float partialTicks, int pass, boolean renderHand, boolean renderOverlay, boolean renderTranslucent)
+     {
+         if (!this.debugView)
+         {
+             GlStateManager.matrixMode(5889);
+             GlStateManager.loadIdentity();
++
+             float f = 0.07F;
+ 
+             if (this.mc.gameSettings.anaglyph)
+             {
+-                GlStateManager.translate((float)(-(p_renderHand_2_ * 2 - 1)) * f, 0.0F, 0.0F);
++                GlStateManager.translate((float)(-(pass * 2 - 1)) * f, 0.0F, 0.0F);
+             }
+ 
+             if (Config.isShaders())
+@@ -907,66 +965,77 @@
+                 Shaders.applyHandDepth();
+             }
+ 
+-            Project.gluPerspective(this.getFOVModifier(p_renderHand_1_, false), (float)this.mc.displayWidth / (float)this.mc.displayHeight, 0.05F, this.farPlaneDistance * 2.0F);
++            Project.gluPerspective(
++                    this.getFOVModifier(partialTicks, false),
++                    (float)this.mc.displayWidth / (float)this.mc.displayHeight,
++                    0.05F,
++                    this.farPlaneDistance * 2.0F
++            );
++
+             GlStateManager.matrixMode(5888);
+             GlStateManager.loadIdentity();
+ 
+             if (this.mc.gameSettings.anaglyph)
+             {
+-                GlStateManager.translate((float)(p_renderHand_2_ * 2 - 1) * 0.1F, 0.0F, 0.0F);
++                GlStateManager.translate((float)(pass * 2 - 1) * 0.1F, 0.0F, 0.0F);
+             }
+ 
+-            boolean flag = false;
+-
+-            if (p_renderHand_3_)
++            boolean sleeping = false;
++            if (renderHand)
+             {
+-                GlStateManager.pushMatrix();
+-                this.hurtCameraEffect(p_renderHand_1_);
++                sleeping = this.mc.getRenderViewEntity() instanceof EntityLivingBase
++                        && ((EntityLivingBase)this.mc.getRenderViewEntity()).isPlayerSleeping();
+ 
+-                if (this.mc.gameSettings.viewBobbing)
+-                {
+-                    this.setupViewBobbing(p_renderHand_1_);
+-                }
++                boolean flag = !ReflectorForge.renderFirstPersonHand(
++                        this.mc.renderGlobal,
++                        partialTicks,
++                        pass
++                );
+ 
+-                flag = this.mc.getRenderViewEntity() instanceof EntityLivingBase && ((EntityLivingBase)this.mc.getRenderViewEntity()).isPlayerSleeping();
+-                boolean flag1 = !ReflectorForge.renderFirstPersonHand(this.mc.renderGlobal, p_renderHand_1_, p_renderHand_2_);
+-
+-                if (flag1 && this.mc.gameSettings.thirdPersonView == 0 && !flag && !this.mc.gameSettings.hideGUI && !this.mc.playerController.isSpectator())
++                if (flag
++                        && this.mc.gameSettings.thirdPersonView == 0
++                        && !sleeping
++                        && !this.mc.gameSettings.hideGUI
++                        && !this.mc.playerController.isSpectator())
+                 {
+                     this.enableLightmap();
+ 
++                    GlStateManager.pushMatrix();
++                    if (this.mc.gameSettings.viewBobbing)
++                    {
++                        this.setupViewBobbing(partialTicks);
++                    }
++
+                     if (Config.isShaders())
+                     {
+-                        ShadersRender.renderItemFP(this.itemRenderer, p_renderHand_1_, p_renderHand_5_);
++                        ShadersRender.renderItemFP(
++                                this.itemRenderer,
++                                partialTicks,
++                                renderTranslucent
++                        );
+                     }
+                     else
+                     {
+-                        this.itemRenderer.renderItemInFirstPerson(p_renderHand_1_);
++                        this.itemRenderer.renderItemInFirstPerson(partialTicks);
+                     }
+ 
++                    GlStateManager.popMatrix();
++
+                     this.disableLightmap();
+                 }
+-
+-                GlStateManager.popMatrix();
+             }
+ 
+-            if (!p_renderHand_4_)
++            if (!renderOverlay)
+             {
+                 return;
+             }
+ 
+             this.disableLightmap();
+ 
+-            if (this.mc.gameSettings.thirdPersonView == 0 && !flag)
++            if (this.mc.gameSettings.thirdPersonView == 0 && !sleeping)
+             {
+-                this.itemRenderer.renderOverlays(p_renderHand_1_);
+-                this.hurtCameraEffect(p_renderHand_1_);
++                this.itemRenderer.renderOverlays(partialTicks);
+             }
+-
+-            if (this.mc.gameSettings.viewBobbing)
+-            {
+-                this.setupViewBobbing(p_renderHand_1_);
+-            }
+         }
+     }
+ 
+@@ -1016,6 +1085,17 @@
+ 
+     private void updateLightmap(float partialTicks)
+     {
++        if (client.Nelian.mods.Fullbright.enabled)
++        {
++            for (int i = 0; i < 256; ++i)
++            {
++                this.lightmapColors[i] = 0xFFFFFFFF;
++            }
++            this.lightmapTexture.updateDynamicTexture();
++            this.lightmapUpdateNeeded = false;
++            return;
++        }
++
+         if (this.lightmapUpdateNeeded)
+         {
+             this.mc.mcProfiler.startSection("lightTex");
+@@ -1210,8 +1290,16 @@
+                 i = -1;
+             }
+ 
+-            if (this.mc.gameSettings.smoothCamera)
++            if (FreeLookRenderer.isActive())
+             {
++                FreeLookRenderer.updateCamera(
++                    (float)this.mc.mouseHelper.deltaX,
++                    (float)this.mc.mouseHelper.deltaY,
++                    this.mc.gameSettings.invertMouse
++                );
++            }
++            else if (this.mc.gameSettings.smoothCamera)
++            {
+                 this.smoothCamYaw += f2;
+                 this.smoothCamPitch += f3;
+                 float f4 = partialTicks - this.smoothCamPartialTicks;
+@@ -1248,7 +1336,7 @@
+                 long k = System.nanoTime() - nanoTime;
+                 long l = Math.max((long)(1000000000 / j / 4) - k, 0L);
+                 this.renderWorld(partialTicks, System.nanoTime() + l);
+-
++                
+                 if (OpenGlHelper.shadersSupported)
+                 {
+                     this.mc.renderGlobal.renderEntityOutlineFramebuffer();
+@@ -1264,7 +1352,15 @@
+ 
+                     this.mc.getFramebuffer().bindFramebuffer(true);
+                 }
++              
++                if (Nelianoptions.motionBlurEnabled && this.mc.theWorld != null) {
++                    MotionBlur.render(Nelianoptions.motionBlurStrength / 100f, partialTicks);
++                } else {
++                    MotionBlur.reset();
++                }
+ 
++                client.Nelian.gui.CrosshairPreviewView.captureWorld();
++
+                 this.renderEndNanoTime = System.nanoTime();
+                 this.mc.mcProfiler.endStartSection("gui");
+ 
+@@ -1309,6 +1405,14 @@
+                     {
+                         Reflector.callVoid(Reflector.ForgeHooksClient_drawScreen, new Object[] {this.mc.currentScreen, Integer.valueOf(k1), Integer.valueOf(l1), Float.valueOf(partialTicks)});
+                     }
++                    else if (this.mc.currentScreen instanceof client.Nelian.gui.FittedScreen)
++                    {
++                        float fit = ((client.Nelian.gui.FittedScreen) this.mc.currentScreen).fit();
++                        GlStateManager.pushMatrix();
++                        GlStateManager.scale(fit, fit, 1.0F);
++                        this.mc.currentScreen.drawScreen(Math.round(k1 / fit), Math.round(l1 / fit), partialTicks);
++                        GlStateManager.popMatrix();
++                    }
+                     else
+                     {
+                         this.mc.currentScreen.drawScreen(k1, l1, partialTicks);
+@@ -1342,6 +1446,9 @@
+                     throw new ReportedException(crashreport);
+                 }
+             }
++
++            // Nelian: screenshot preview, above every screen
++            client.Nelian.mods.ScreenshotMod.render();
+         }
+ 
+         this.frameFinish();
+@@ -1353,6 +1460,7 @@
+         {
+             this.mc.gameSettings.showDebugProfilerChart = true;
+         }
++    
+     }
+ 
+     public void renderStreamIndicator(float partialTicks)
+@@ -1484,6 +1592,7 @@
+         {
+             GlStateManager.viewport(0, 0, this.mc.displayWidth, this.mc.displayHeight);
+         }
++  
+ 
+         this.updateFogColor(partialTicks);
+         GlStateManager.clear(16640);
+@@ -1506,12 +1615,22 @@
+         ClippingHelper clippinghelper = ClippingHelperImpl.getInstance();
+         this.mc.mcProfiler.endStartSection("culling");
+         clippinghelper.disabled = Config.isShaders() && !Shaders.isFrustumCulling();
++        // Reuse the helper computed above: new Frustum() would call getInstance() again and
++        // re-read both GL matrices (two more pipeline stalls per frame).
+         ICamera icamera = new Frustum(clippinghelper);
+         Entity entity = this.mc.getRenderViewEntity();
+         double d0 = entity.lastTickPosX + (entity.posX - entity.lastTickPosX) * (double)partialTicks;
+         double d1 = entity.lastTickPosY + (entity.posY - entity.lastTickPosY) * (double)partialTicks;
+         double d2 = entity.lastTickPosZ + (entity.posZ - entity.lastTickPosZ) * (double)partialTicks;
++        icamera.setPosition(d0, d1, d2);
+ 
++        if (icamera instanceof net.minecraft.client.renderer.culling.Frustum)
++        {
++            net.minecraft.util.Vec3 lookVec = entity.getLook(partialTicks);
++            ((net.minecraft.client.renderer.culling.Frustum)icamera).setLookVector(
++                    lookVec.xCoord, lookVec.yCoord, lookVec.zCoord);
++        }
++
+         if (flag)
+         {
+             ShadersRender.setFrustrumPosition(icamera, d0, d1, d2);
+@@ -1521,6 +1640,11 @@
+             icamera.setPosition(d0, d1, d2);
+         }
+ 
++        if (icamera instanceof Frustum)
++        {
++            net.minecraft.client.particle.EffectRenderer.nelianFrustum = (Frustum)icamera;
++        }
++
+         if ((Config.isSkyEnabled() || Config.isSunMoonEnabled() || Config.isStarsEnabled()) && !Shaders.isShadowPass)
+         {
+             this.setupFog(-1, partialTicks);
+@@ -1611,6 +1735,12 @@
+             ShadersRender.beginTerrainCutoutMipped();
+         }
+ 
++        
++        GlStateManager.enableDepth();
++        GlStateManager.depthMask(true);
++        GlStateManager.enableAlpha();
++        GlStateManager.alphaFunc(516, 0.1F);
++        GlStateManager.disableBlend();
+         this.mc.getTextureManager().getTexture(TextureMap.locationBlocksTexture).setBlurMipmap(false, this.mc.gameSettings.mipmapLevels > 0);
+         renderglobal.renderBlockLayer(EnumWorldBlockLayer.CUTOUT_MIPPED, (double)partialTicks, pass, entity);
+         this.mc.getTextureManager().getTexture(TextureMap.locationBlocksTexture).restoreLastBlurMipmap();
+@@ -1621,6 +1751,11 @@
+             ShadersRender.beginTerrainCutout();
+         }
+ 
++        GlStateManager.enableDepth();
++        GlStateManager.depthMask(true);
++        GlStateManager.enableAlpha();
++        GlStateManager.alphaFunc(516, 0.1F);
++        GlStateManager.disableBlend();
+         renderglobal.renderBlockLayer(EnumWorldBlockLayer.CUTOUT, (double)partialTicks, pass, entity);
+         this.mc.getTextureManager().getTexture(TextureMap.locationBlocksTexture).restoreLastBlurMipmap();
+ 
+@@ -1646,8 +1781,9 @@
+                 Reflector.callVoid(Reflector.ForgeHooksClient_setRenderPass, new Object[] {Integer.valueOf(0)});
+             }
+ 
++            // This call used to be duplicated, which drew every entity and block entity twice.
+             renderglobal.renderEntities(entity, icamera, partialTicks);
+-
++            client.Nelian.Render.HitboxRenderer.renderHitboxes(partialTicks);
+             if (Reflector.ForgeHooksClient_setRenderPass.exists())
+             {
+                 Reflector.callVoid(Reflector.ForgeHooksClient_setRenderPass, new Object[] {Integer.valueOf(-1)});
+@@ -1789,6 +1925,7 @@
+             this.mc.mcProfiler.endStartSection("entities");
+             Reflector.callVoid(Reflector.ForgeHooksClient_setRenderPass, new Object[] {Integer.valueOf(1)});
+             this.mc.renderGlobal.renderEntities(entity, icamera, partialTicks);
++            
+             GlStateManager.tryBlendFuncSeparate(770, 771, 1, 0);
+             Reflector.callVoid(Reflector.ForgeHooksClient_setRenderPass, new Object[] {Integer.valueOf(-1)});
+             RenderHelper.disableStandardItemLighting();
+@@ -1901,7 +2038,7 @@
+                 BlockPos blockpos2 = blockpos1.down();
+                 Block block = world.getBlockState(blockpos2).getBlock();
+ 
+-                if (blockpos1.getY() <= blockpos.getY() + i && blockpos1.getY() >= blockpos.getY() - i && biomegenbase.canRain() && biomegenbase.getFloatTemperature(blockpos1) >= 0.15F)
++                if (blockpos1.getY() <= blockpos.getY() + i && blockpos1.getY() >= blockpos.getY() - i && client.Nelian.mods.VisualMods.isRain(biomegenbase.canRain() && biomegenbase.getFloatTemperature(blockpos1) >= 0.15F))
+                 {
+                     double d3 = this.random.nextDouble();
+                     double d4 = this.random.nextDouble();
+@@ -2006,7 +2143,7 @@
+                     blockpos$mutableblockpos.set(l1, 0, k1);
+                     BiomeGenBase biomegenbase = world.getBiomeGenForCoords(blockpos$mutableblockpos);
+ 
+-                    if (biomegenbase.canRain() || biomegenbase.getEnableSnow())
++                    if (client.Nelian.mods.VisualMods.biomeHasWeather(biomegenbase.canRain() || biomegenbase.getEnableSnow()))
+                     {
+                         int j2 = world.getPrecipitationHeight(blockpos$mutableblockpos).getY();
+                         int k2 = j - i1;
+@@ -2035,7 +2172,7 @@
+                             blockpos$mutableblockpos.set(l1, k2, k1);
+                             float f1 = biomegenbase.getFloatTemperature(blockpos$mutableblockpos);
+ 
+-                            if (world.getWorldChunkManager().getTemperatureAtHeight(f1, j2) >= 0.15F)
++                            if (client.Nelian.mods.VisualMods.isRain(world.getWorldChunkManager().getTemperatureAtHeight(f1, j2) >= 0.15F))
+                             {
+                                 if (j1 != 0)
+                                 {
+@@ -2239,6 +2376,15 @@
+         this.fogColorRed *= f13;
+         this.fogColorGreen *= f13;
+         this.fogColorBlue *= f13;
++
++        float[] tintedFog = client.Nelian.mods.VisualMods.tintFog(this.fogColorRed, this.fogColorGreen, this.fogColorBlue);
++
++        if (tintedFog != null)
++        {
++            this.fogColorRed = tintedFog[0];
++            this.fogColorGreen = tintedFog[1];
++            this.fogColorBlue = tintedFog[2];
++        }
+         double d1 = (entity.lastTickPosY + (entity.posY - entity.lastTickPosY) * (double)partialTicks) * world.provider.getVoidFogYFactor();
+ 
+         if (entity instanceof EntityLivingBase && ((EntityLivingBase)entity).isPotionActive(Potion.blindness))
+@@ -2319,7 +2465,13 @@
+             this.fogColorGreen = Reflector.getFieldValueFloat(object, Reflector.EntityViewRenderEvent_FogColors_green, this.fogColorGreen);
+             this.fogColorBlue = Reflector.getFieldValueFloat(object, Reflector.EntityViewRenderEvent_FogColors_blue, this.fogColorBlue);
+         }
+-
++        if (client.Nelian.Render.SkyRenderer.isActive())
++        {
++            float[] fc = client.Nelian.Render.SkyRenderer.fogColor();
++            this.fogColorRed = fc[0];
++            this.fogColorGreen = fc[1];
++            this.fogColorBlue = fc[2];
++        }
+         Shaders.setClearColor(this.fogColorRed, this.fogColorGreen, this.fogColorBlue, 0.0F);
+     }
+ 
+@@ -2438,6 +2590,8 @@
+                 GlStateManager.setFogEnd(f3);
+             }
+ 
++            client.Nelian.mods.VisualMods.applyFog(f3);
++
+             if (Reflector.ForgeHooksClient_onFogRender.exists())
+             {
+                 Reflector.callVoid(Reflector.ForgeHooksClient_onFogRender, new Object[] {this, entity, block, Float.valueOf(partialTicks), Integer.valueOf(startCoords), Float.valueOf(f3)});
+@@ -2556,23 +2710,36 @@
+         }
+     }
+ 
+-    private void frameInit()
++    /**
++     * One-time OptiFine setup. OptiFine runs this on the first rendered frame, which with the
++     * Nelian splash is after the menu is already visible: its custom textures (sky, CTM, CIT,
++     * entity models, GUIs) then loaded synchronously on that frame and froze it. Minecraft
++     * now calls this before the startup reload with deferResourceLoad = true, so they load
++     * inside the splash.
++     */
++    public void initOptifine(boolean deferResourceLoad)
+     {
+-        GlErrors.frameStart();
+-
+-        if (!this.initialized)
++        if (this.initialized)
+         {
+-            ReflectorResolver.resolve();
+-            TextureUtils.registerResourceListener();
++            return;
++        }
+ 
+-            if (Config.getBitsOs() == 64 && Config.getBitsJre() == 32)
+-            {
+-                Config.setNotify64BitJava(true);
+-            }
++        ReflectorResolver.resolve();
++        TextureUtils.registerResourceListener(deferResourceLoad);
+ 
+-            this.initialized = true;
++        if (Config.getBitsOs() == 64 && Config.getBitsJre() == 32)
++        {
++            Config.setNotify64BitJava(true);
+         }
+ 
++        this.initialized = true;
++    }
++
++    private void frameInit()
++    {
++        GlErrors.frameStart();
++        this.initOptifine(false);
++
+         Config.checkDisplayMode();
+         World world = this.mc.theWorld;
+ 

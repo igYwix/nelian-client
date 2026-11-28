@@ -1,0 +1,12 @@
+--- a/net/minecraft/client/renderer/texture/SimpleTexture.java
++++ b/net/minecraft/client/renderer/texture/SimpleTexture.java
+@@ -34,7 +34,8 @@
+         {
+             IResource iresource = resourceManager.getResource(this.textureLocation);
+             inputstream = iresource.getInputStream();
+-            BufferedImage bufferedimage = TextureUtil.readBufferedImage(inputstream);
++            BufferedImage prefetched = client.Nelian.loading.ImagePrefetch.take(this.textureLocation);
++            BufferedImage bufferedimage = prefetched != null ? prefetched : TextureUtil.readBufferedImage(inputstream);
+             boolean flag = false;
+             boolean flag1 = false;
+ 

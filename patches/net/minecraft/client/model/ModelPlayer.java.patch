@@ -1,0 +1,42 @@
+--- a/net/minecraft/client/model/ModelPlayer.java
++++ b/net/minecraft/client/model/ModelPlayer.java
+@@ -1,8 +1,9 @@
+ package net.minecraft.client.model;
+ 
++import client.Nelian.Render.Capesimulation;
+ import net.minecraft.client.renderer.GlStateManager;
+ import net.minecraft.entity.Entity;
+-
++import net.minecraft.util.MathHelper;
+ public class ModelPlayer extends ModelBiped
+ {
+     public ModelRenderer bipedLeftArmwear;
+@@ -13,7 +14,6 @@
+     private ModelRenderer bipedCape;
+     private ModelRenderer bipedDeadmau5Head;
+     private boolean smallArms;
+-
+     public ModelPlayer(float p_i46304_1_, boolean p_i46304_2_)
+     {
+         super(p_i46304_1_, 0.0F, 64, 64);
+@@ -76,6 +76,7 @@
+             float f = 2.0F;
+             GlStateManager.scale(1.0F / f, 1.0F / f, 1.0F / f);
+             GlStateManager.translate(0.0F, 24.0F * scale, 0.0F);
++            GlStateManager.translate(0.0F, this.smoothSneakProgress * 0.2F, 0.0F);
+             this.bipedLeftLegwear.render(scale);
+             this.bipedRightLegwear.render(scale);
+             this.bipedLeftArmwear.render(scale);
+@@ -84,11 +85,7 @@
+         }
+         else
+         {
+-            if (entityIn.isSneaking())
+-            {
+-                GlStateManager.translate(0.0F, 0.2F, 0.0F);
+-            }
+-
++            GlStateManager.translate(0.0F, this.smoothSneakProgress * 0.2F, 0.0F);
+             this.bipedLeftLegwear.render(scale);
+             this.bipedRightLegwear.render(scale);
+             this.bipedLeftArmwear.render(scale);

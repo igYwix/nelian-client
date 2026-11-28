@@ -1,0 +1,99 @@
+--- a/net/minecraft/client/model/ModelBiped.java
++++ b/net/minecraft/client/model/ModelBiped.java
+@@ -17,7 +17,7 @@
+     public int heldItemRight;
+     public boolean isSneak;
+     public boolean aimedBow;
+-
++    protected float smoothSneakProgress;
+     public ModelBiped()
+     {
+         this(0.0F);
+@@ -28,6 +28,17 @@
+         this(modelSize, 0.0F, 64, 32);
+     }
+ 
++    
++    public void setSneakProgress(float progress)
++    {
++        this.smoothSneakProgress = progress;
++    }
++
++    public float getSneakProgress()
++    {
++        return this.smoothSneakProgress;
++    }
++    
+     public ModelBiped(float modelSize, float p_i1149_2_, int textureWidthIn, int textureHeightIn)
+     {
+         this.textureWidth = textureWidthIn;
+@@ -81,10 +92,7 @@
+         }
+         else
+         {
+-            if (entityIn.isSneaking())
+-            {
+-                GlStateManager.translate(0.0F, 0.2F, 0.0F);
+-            }
++            GlStateManager.translate(0.0F, this.smoothSneakProgress * 0.2F, 0.0F);
+ 
+             this.bipedHead.render(scale);
+             this.bipedBody.render(scale);
+@@ -142,7 +150,7 @@
+ 
+             case 3:
+                 this.bipedRightArm.rotateAngleX = this.bipedRightArm.rotateAngleX * 0.5F - ((float)Math.PI / 10F) * (float)this.heldItemRight;
+-                this.bipedRightArm.rotateAngleY = -0.5235988F;
++                this.bipedRightArm.rotateAngleY = client.Nelian.mods.VisualMods.thirdPersonBlock() ? 0.0F : -0.5235988F;
+         }
+ 
+         this.bipedLeftArm.rotateAngleY = 0.0F;
+@@ -169,27 +177,20 @@
+             this.bipedRightArm.rotateAngleZ += MathHelper.sin(this.swingProgress * (float)Math.PI) * -0.4F;
+         }
+ 
+-        if (this.isSneak)
+-        {
+-            this.bipedBody.rotateAngleX = 0.5F;
+-            this.bipedRightArm.rotateAngleX += 0.4F;
+-            this.bipedLeftArm.rotateAngleX += 0.4F;
+-            this.bipedRightLeg.rotationPointZ = 4.0F;
+-            this.bipedLeftLeg.rotationPointZ = 4.0F;
+-            this.bipedRightLeg.rotationPointY = 9.0F;
+-            this.bipedLeftLeg.rotationPointY = 9.0F;
+-            this.bipedHead.rotationPointY = 1.0F;
+-        }
+-        else
+-        {
+-            this.bipedBody.rotateAngleX = 0.0F;
+-            this.bipedRightLeg.rotationPointZ = 0.1F;
+-            this.bipedLeftLeg.rotationPointZ = 0.1F;
+-            this.bipedRightLeg.rotationPointY = 12.0F;
+-            this.bipedLeftLeg.rotationPointY = 12.0F;
+-            this.bipedHead.rotationPointY = 0.0F;
+-        }
++        float sneak = this.smoothSneakProgress;
+ 
++        this.bipedBody.rotateAngleX = 0.5F * sneak;
++        this.bipedRightArm.rotateAngleX += 0.4F * sneak;
++        this.bipedLeftArm.rotateAngleX += 0.4F * sneak;
++
++        this.bipedRightLeg.rotationPointZ = 0.1F + (4.0F - 0.1F) * sneak;
++        this.bipedLeftLeg.rotationPointZ = 0.1F + (4.0F - 0.1F) * sneak;
++
++        this.bipedRightLeg.rotationPointY = 12.0F + (9.0F - 12.0F) * sneak;
++        this.bipedLeftLeg.rotationPointY = 12.0F + (9.0F - 12.0F) * sneak;
++
++        this.bipedHead.rotationPointY = sneak;
++
+         this.bipedRightArm.rotateAngleZ += MathHelper.cos(ageInTicks * 0.09F) * 0.05F + 0.05F;
+         this.bipedLeftArm.rotateAngleZ -= MathHelper.cos(ageInTicks * 0.09F) * 0.05F + 0.05F;
+         this.bipedRightArm.rotateAngleX += MathHelper.sin(ageInTicks * 0.067F) * 0.05F;
+@@ -227,6 +228,7 @@
+             this.heldItemRight = modelbiped.heldItemRight;
+             this.isSneak = modelbiped.isSneak;
+             this.aimedBow = modelbiped.aimedBow;
++            this.smoothSneakProgress = modelbiped.smoothSneakProgress;
+         }
+     }
+ 

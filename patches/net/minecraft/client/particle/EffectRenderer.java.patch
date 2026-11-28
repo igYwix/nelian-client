@@ -1,0 +1,49 @@
+--- a/net/minecraft/client/particle/EffectRenderer.java
++++ b/net/minecraft/client/particle/EffectRenderer.java
+@@ -41,6 +41,10 @@
+     private TextureManager renderer;
+     private Random rand = new Random();
+     private Map<Integer, IParticleFactory> particleTypes = Maps.<Integer, IParticleFactory>newHashMap();
++    /** Nelian: this frame's view frustum, set by EntityRenderer.renderWorldPass. */
++    public static net.minecraft.client.renderer.culling.Frustum nelianFrustum;
++    /** Generous half-size of a particle; covers interpolation and the largest vanilla sprites. */
++    private static final double NELIAN_PARTICLE_RADIUS = 1.0D;
+ 
+     public EffectRenderer(World worldIn, TextureManager rendererIn)
+     {
+@@ -142,7 +146,9 @@
+                 int i = effect.getFXLayer();
+                 int j = effect.getAlpha() != 1.0F ? 0 : 1;
+ 
+-                if (this.fxLayers[i][j].size() >= 4000)
++                int cap = client.Nelian.mods.OptimizationMods.particleCap();
++
++                while (this.fxLayers[i][j].size() >= cap)
+                 {
+                     this.fxLayers[i][j].remove(0);
+                 }
+@@ -265,6 +271,11 @@
+         GlStateManager.alphaFunc(516, 0.003921569F);
+         Block block = ActiveRenderInfo.getBlockAtEntityViewpoint(this.worldObj, entityIn, partialTicks);
+         boolean flag = block.getMaterial() == Material.water;
++        // Nelian: vanilla and OptiFine build every particle's quad, even ones behind the camera.
++        net.minecraft.client.renderer.culling.Frustum cull =
++                client.Nelian.Nelianoptions.particleCullingEnabled && !net.optifine.shaders.Shaders.isShadowPass
++                ? nelianFrustum : null;
++        final double r = NELIAN_PARTICLE_RADIUS;
+ 
+         for (int i = 0; i < 3; ++i)
+         {
+@@ -304,6 +315,12 @@
+                     {
+                         final EntityFX entityfx = (EntityFX)this.fxLayers[i][j].get(k);
+ 
++                        if (cull != null && !cull.isBoxInFrustum(entityfx.posX - r, entityfx.posY - r, entityfx.posZ - r,
++                                entityfx.posX + r, entityfx.posY + r, entityfx.posZ + r))
++                        {
++                            continue;
++                        }
++
+                         try
+                         {
+                             if (flag || !(entityfx instanceof EntitySuspendFX))

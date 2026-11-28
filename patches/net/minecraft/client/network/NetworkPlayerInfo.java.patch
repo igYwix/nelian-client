@@ -1,0 +1,33 @@
+--- a/net/minecraft/client/network/NetworkPlayerInfo.java
++++ b/net/minecraft/client/network/NetworkPlayerInfo.java
+@@ -33,7 +33,7 @@
+     {
+         this.gameProfile = p_i46294_1_;
+     }
+-
++    
+     public NetworkPlayerInfo(S38PacketPlayerListItem.AddPlayerData p_i46295_1_)
+     {
+         this.gameProfile = p_i46295_1_.getProfile();
+@@ -74,11 +74,21 @@
+ 
+     public String getSkinType()
+     {
++        if (client.Nelian.mods.NickHider.hidesSkin(this.gameProfile))
++        {
++            return "default";
++        }
++
+         return this.skinType == null ? DefaultPlayerSkin.getSkinType(this.gameProfile.getId()) : this.skinType;
+     }
+ 
+     public ResourceLocation getLocationSkin()
+     {
++        if (client.Nelian.mods.NickHider.hidesSkin(this.gameProfile))
++        {
++            return DefaultPlayerSkin.getDefaultSkinLegacy();
++        }
++
+         if (this.locationSkin == null)
+         {
+             this.loadPlayerTextures();

@@ -1,0 +1,101 @@
+--- a/net/minecraft/client/gui/GuiScreen.java
++++ b/net/minecraft/client/gui/GuiScreen.java
+@@ -3,6 +3,10 @@
+ import com.google.common.base.Splitter;
+ import com.google.common.collect.Lists;
+ import com.google.common.collect.Sets;
++
++import client.Nelian.gui.BlurManager;
++import client.Nelian.gui.GlobalMenuBackground;
++
+ import java.awt.Toolkit;
+ import java.awt.datatransfer.ClipboardOwner;
+ import java.awt.datatransfer.DataFlavor;
+@@ -56,8 +60,8 @@
+     protected List<GuiButton> buttonList = Lists.<GuiButton>newArrayList();
+     protected List<GuiLabel> labelList = Lists.<GuiLabel>newArrayList();
+     public boolean allowUserInput;
+-    protected FontRenderer fontRendererObj;
+-    private GuiButton selectedButton;
++    public FontRenderer fontRendererObj;
++ 	public GuiButton selectedButton;
+     private int eventButton;
+     private long lastMouseEvent;
+     private int touchValue;
+@@ -338,6 +342,12 @@
+         {
+             ClickEvent clickevent = component.getChatStyle().getChatClickEvent();
+ 
++            // Nelian: Copy / Folder / Open buttons of the screenshot message, handled locally
++            if (client.Nelian.mods.ScreenshotMod.handleClick(clickevent))
++            {
++                return true;
++            }
++
+             if (isShiftKeyDown())
+             {
+                 if (component.getChatStyle().getInsertion() != null)
+@@ -454,7 +464,9 @@
+             }
+         }
+     }
+-
++    public void callMouseClicked(int mouseX, int mouseY, int mouseButton) throws IOException {
++        this.mouseClicked(mouseX, mouseY, mouseButton);
++    }
+     protected void mouseReleased(int mouseX, int mouseY, int state)
+     {
+         if (this.selectedButton != null && state == 0)
+@@ -499,6 +511,12 @@
+         {
+             while (Mouse.next())
+             {
++                // Nelian: clicks on the screenshot preview don't reach the screen underneath
++                if (client.Nelian.mods.ScreenshotMod.consumeMouseEvent())
++                {
++                    continue;
++                }
++
+                 this.handleMouseInput();
+             }
+         }
+@@ -566,24 +584,36 @@
+ 
+     public void drawDefaultBackground()
+     {
+-        this.drawWorldBackground(0);
++        if (this.mc.theWorld != null)
++        {
++            BlurManager.drawblur(0.0F);
++            this.drawGradientRect(0, 0, this.width, this.height, -1072689136, -804253680);
++        }
++        else
++        {
++            GlobalMenuBackground.get().render(this, this.width, this.height);
++            BlurManager.drawblur(0.0F);
++        }
+     }
+ 
+     public void drawWorldBackground(int tint)
+     {
+         if (this.mc.theWorld != null)
+         {
++            BlurManager.drawblur(0.0F);
+             this.drawGradientRect(0, 0, this.width, this.height, -1072689136, -804253680);
+         }
+         else
+         {
+-            this.drawBackground(tint);
++            GlobalMenuBackground.get().render(this, this.width, this.height);
++            BlurManager.drawblur(0.0F);
+         }
+     }
++    
+ 
+     public void drawBackground(int tint)
+     {
+-        GlStateManager.disableLighting();
++    	GlStateManager.disableLighting();
+         GlStateManager.disableFog();
+         Tessellator tessellator = Tessellator.getInstance();
+         WorldRenderer worldrenderer = tessellator.getWorldRenderer();

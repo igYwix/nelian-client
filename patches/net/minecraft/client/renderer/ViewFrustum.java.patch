@@ -1,0 +1,11 @@
+--- a/net/minecraft/client/renderer/ViewFrustum.java
++++ b/net/minecraft/client/renderer/ViewFrustum.java
+@@ -2,6 +2,8 @@
+ 
+ import java.util.HashMap;
+ import java.util.Map;
++
++import client.Nelian.Render.venom.RenderGlobal;
+ import net.minecraft.client.renderer.chunk.IRenderChunkFactory;
+ import net.minecraft.client.renderer.chunk.RenderChunk;
+ import net.minecraft.src.Config;

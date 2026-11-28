@@ -1,0 +1,394 @@
+--- a/net/optifine/shaders/gui/GuiShaderOptions.java
++++ b/net/optifine/shaders/gui/GuiShaderOptions.java
+@@ -1,5 +1,9 @@
+ package net.optifine.shaders.gui;
+ 
++import java.awt.Color;
++
++import client.Nelian.gui.GlobalMenuBackground;
++import net.minecraft.client.Minecraft;
+ import net.minecraft.client.gui.FontRenderer;
+ import net.minecraft.client.gui.GuiButton;
+ import net.minecraft.client.gui.GuiScreen;
+@@ -90,11 +94,11 @@
+ 
+                     if (Shaders.isShaderPackOptionSlider(shaderoption.getName()))
+                     {
+-                        guibuttonshaderoption = new GuiSliderShaderOption(i + i2, i3, j3, k3, j1, shaderoption, s);
++                        guibuttonshaderoption = new ModernShaderSlider(i + i2, i3, j3, k3, j1, shaderoption, s);
+                     }
+                     else
+                     {
+-                        guibuttonshaderoption = new GuiButtonShaderOption(i + i2, i3, j3, k3, j1, shaderoption, s);
++                        guibuttonshaderoption = new ModernShaderButton(i + i2, i3, j3, k3, j1, shaderoption, s);
+                     }
+ 
+                     guibuttonshaderoption.enabled = shaderoption.isEnabled();
+@@ -103,8 +107,13 @@
+             }
+         }
+ 
+-        this.buttonList.add(new GuiButton(201, this.width / 2 - i1 - 20, this.height / 6 + 168 + 11, i1, j1, I18n.format("controls.reset", new Object[0])));
+-        this.buttonList.add(new GuiButton(200, this.width / 2 + 20, this.height / 6 + 168 + 11, i1, j1, I18n.format("gui.done", new Object[0])));
++        // Reset butonu
++        ModernResetButton resetButton = new ModernResetButton(201, this.width / 2 - i1 - 20, this.height / 6 + 168 + 11, i1, j1, I18n.format("controls.reset", new Object[0]));
++        this.buttonList.add(resetButton);
++        
++        // Done butonu
++        ModernDoneButton doneButton = new ModernDoneButton(200, this.width / 2 + 20, this.height / 6 + 168 + 11, i1, j1, I18n.format("gui.done", new Object[0]));
++        this.buttonList.add(doneButton);
+     }
+ 
+     public static String getButtonText(ShaderOption so, int btnWidth)
+@@ -245,19 +254,346 @@
+ 
+     public void drawScreen(int x, int y, float f)
+     {
+-        this.drawDefaultBackground();
++        // ORİJİNAL ARKAPLAN SİSTEMİ - AYNEN KORUNDU
++        if (this.mc.theWorld != null)
++        {
++            this.drawGradientRect(0, 0, this.width, this.height, -1072689136, -804253680);
++        }
++        else
++        {
++            GlobalMenuBackground.get().render(this, this.width, this.height);
++        }
+ 
++        // Modern başlık çizimi (gradient efektli)
+         if (this.screenText != null)
+         {
+-            this.drawCenteredString(this.fontRendererObj, this.screenText, this.width / 2, 15, 16777215);
++            drawModernTitle(this.screenText);
+         }
+         else
+         {
+-            this.drawCenteredString(this.fontRendererObj, this.title, this.width / 2, 15, 16777215);
++            drawModernTitle(this.title);
+         }
+-
++        
++        // Dekoratif çizgi
++        drawDecorativeLine();
++        
++        // Buton hover durumlarını güncelle
++        for (Object obj : this.buttonList) {
++            if (obj instanceof ModernShaderButton) {
++                ModernShaderButton btn = (ModernShaderButton) obj;
++                boolean isHovered = x >= btn.xPosition && y >= btn.yPosition && 
++                                   x < btn.xPosition + btn.getButtonWidth() && 
++                                   y < btn.yPosition + btn.getButtonHeight();
++                btn.setHovered(isHovered);
++            } else if (obj instanceof ModernShaderSlider) {
++                ModernShaderSlider btn = (ModernShaderSlider) obj;
++                boolean isHovered = x >= btn.xPosition && y >= btn.yPosition && 
++                                   x < btn.xPosition + btn.getButtonWidth() && 
++                                   y < btn.yPosition + btn.getButtonHeight();
++                btn.setHovered(isHovered);
++            } else if (obj instanceof ModernResetButton) {
++                ModernResetButton btn = (ModernResetButton) obj;
++                boolean isHovered = x >= btn.xPosition && y >= btn.yPosition && 
++                                   x < btn.xPosition + btn.getButtonWidth() && 
++                                   y < btn.yPosition + btn.getButtonHeight();
++                btn.setHovered(isHovered);
++            } else if (obj instanceof ModernDoneButton) {
++                ModernDoneButton btn = (ModernDoneButton) obj;
++                boolean isHovered = x >= btn.xPosition && y >= btn.yPosition && 
++                                   x < btn.xPosition + btn.getButtonWidth() && 
++                                   y < btn.yPosition + btn.getButtonHeight();
++                btn.setHovered(isHovered);
++            }
++        }
++        
+         super.drawScreen(x, y, f);
++        
++        // Köşe süslemeleri
++        drawCornerDecorations();
++        
+         this.tooltipManager.drawTooltips(x, y, this.buttonList);
+     }
+-}
++    
++    private void drawModernTitle(String titleText) {
++        String title = titleText;
++        int titleWidth = this.fontRendererObj.getStringWidth(title);
++        int titleX = this.width / 2 - titleWidth / 2;
++        int titleY = 15;
++        
++        // Gölge
++        this.fontRendererObj.drawString(title, titleX + 2, titleY + 2, new Color(0, 0, 0, 100).getRGB());
++        
++        // Gradient metin
++        for (int i = 0; i < title.length(); i++) {
++            String letter = String.valueOf(title.charAt(i));
++            int xPos = titleX + this.fontRendererObj.getStringWidth(title.substring(0, i));
++            float progress = (float)i / title.length();
++            int r = (int)(255 * (0.6 + 0.4 * Math.sin(progress * Math.PI)));
++            int g = (int)(255 * (0.7 + 0.3 * Math.cos(progress * Math.PI * 0.5)));
++            int b = (int)(255 * (0.8 + 0.2 * Math.sin(progress * Math.PI * 0.3)));
++            int color = new Color(r, g, b).getRGB();
++            this.fontRendererObj.drawString(letter, xPos, titleY, color);
++        }
++    }
++    
++    private void drawDecorativeLine() {
++        int lineWidth = 150;
++        int lineY = 42;
++        int lineStartX = this.width / 2 - lineWidth / 2;
++        
++        for (int i = 0; i < lineWidth; i++) {
++            float progress = (float)i / lineWidth;
++            int alpha = (int)(150 * Math.sin(progress * Math.PI));
++            int color = new Color(255, 255, 255, alpha).getRGB();
++            drawRect(lineStartX + i, lineY, lineStartX + i + 1, lineY + 2, color);
++        }
++    }
++    
++    private void drawCornerDecorations() {
++        int cornerSize = 40;
++        int cornerThickness = 2;
++        
++        drawRect(0, 0, cornerSize, cornerThickness, new Color(255, 255, 255, 60).getRGB());
++        drawRect(0, 0, cornerThickness, cornerSize, new Color(255, 255, 255, 60).getRGB());
++        drawRect(this.width - cornerSize, 0, this.width, cornerThickness, new Color(255, 255, 255, 60).getRGB());
++        drawRect(this.width - cornerThickness, 0, this.width, cornerSize, new Color(255, 255, 255, 60).getRGB());
++        drawRect(0, this.height - cornerThickness, cornerSize, this.height, new Color(255, 255, 255, 60).getRGB());
++        drawRect(0, this.height - cornerSize, cornerThickness, this.height, new Color(255, 255, 255, 60).getRGB());
++        drawRect(this.width - cornerSize, this.height - cornerThickness, this.width, this.height, new Color(255, 255, 255, 60).getRGB());
++        drawRect(this.width - cornerThickness, this.height - cornerSize, this.width, this.height, new Color(255, 255, 255, 60).getRGB());
++    }
+ 
++    // Modern Shader Button Sınıfı
++    class ModernShaderButton extends GuiButtonShaderOption {
++        private boolean isHovered = false;
++        private float hoverProgress = 0;
++        
++        public ModernShaderButton(int buttonId, int x, int y, int widthIn, int heightIn, ShaderOption shaderOption, String buttonText) {
++            super(buttonId, x, y, widthIn, heightIn, shaderOption, buttonText);
++        }
++        
++        public int getButtonWidth() {
++            return this.width;
++        }
++        
++        public int getButtonHeight() {
++            return this.height;
++        }
++        
++        public void setHovered(boolean hovered) {
++            if (hovered != this.isHovered) {
++                this.isHovered = hovered;
++            }
++            
++            if (hovered && hoverProgress < 1.0f) {
++                hoverProgress += 0.1f;
++                if (hoverProgress > 1.0f) hoverProgress = 1.0f;
++            } else if (!hovered && hoverProgress > 0.0f) {
++                hoverProgress -= 0.1f;
++                if (hoverProgress < 0.0f) hoverProgress = 0.0f;
++            }
++        }
++        
++        @Override
++        public void drawButton(Minecraft mc, int mouseX, int mouseY) {
++            if (this.visible) {
++                Color bgColor = new Color(30, 30, 40, (int)(180 + 75 * hoverProgress));
++                Color borderColor = new Color(100, 100, 120);
++                Color textColor = this.enabled ? new Color(220, 220, 230) : new Color(120, 120, 130);
++                
++                drawRect(this.xPosition, this.yPosition, this.xPosition + this.width, this.yPosition + this.height, bgColor.getRGB());
++                drawHorizontalLine(this.xPosition, this.xPosition + this.width, this.yPosition, borderColor.getRGB());
++                drawHorizontalLine(this.xPosition, this.xPosition + this.width, this.yPosition + this.height - 1, borderColor.getRGB());
++                drawVerticalLine(this.xPosition, this.yPosition, this.yPosition + this.height, borderColor.getRGB());
++                drawVerticalLine(this.xPosition + this.width - 1, this.yPosition, this.yPosition + this.height, borderColor.getRGB());
++                
++                int textWidth = mc.fontRendererObj.getStringWidth(this.displayString);
++                int textX = this.xPosition + (this.width - textWidth) / 2;
++                int textY = this.yPosition + (this.height - 8) / 2;
++                
++                mc.fontRendererObj.drawString(this.displayString, textX + 1, textY + 1, new Color(0, 0, 0, 100).getRGB());
++                mc.fontRendererObj.drawString(this.displayString, textX, textY, textColor.getRGB());
++            }
++        }
++    }
++    
++    // Modern Shader Slider Sınıfı
++    class ModernShaderSlider extends GuiSliderShaderOption {
++        private boolean isHovered = false;
++        private float hoverProgress = 0;
++        
++        public ModernShaderSlider(int id, int x, int y, int widthIn, int heightIn, ShaderOption shaderOption, String text) {
++            super(id, x, y, widthIn, heightIn, shaderOption, text);
++        }
++        
++        public int getButtonWidth() {
++            return this.width;
++        }
++        
++        public int getButtonHeight() {
++            return this.height;
++        }
++        
++        public void setHovered(boolean hovered) {
++            if (hovered != this.isHovered) {
++                this.isHovered = hovered;
++            }
++            
++            if (hovered && hoverProgress < 1.0f) {
++                hoverProgress += 0.1f;
++                if (hoverProgress > 1.0f) hoverProgress = 1.0f;
++            } else if (!hovered && hoverProgress > 0.0f) {
++                hoverProgress -= 0.1f;
++                if (hoverProgress < 0.0f) hoverProgress = 0.0f;
++            }
++        }
++        
++        private float getSliderValue() {
++            try {
++                java.lang.reflect.Field field = GuiSliderShaderOption.class.getDeclaredField("sliderValue");
++                field.setAccessible(true);
++                return field.getFloat(this);
++            } catch (Exception e) {
++                return 0.5F;
++            }
++        }
++        
++        @Override
++        public void drawButton(Minecraft mc, int mouseX, int mouseY) {
++            if (this.visible) {
++                float sliderValue = getSliderValue();
++                
++                Color bgColor = new Color(30, 30, 40, (int)(180 + 75 * hoverProgress));
++                Color borderColor = new Color(100, 100, 120);
++                Color textColor = this.enabled ? new Color(220, 220, 230) : new Color(120, 120, 130);
++                Color sliderColor = new Color(50, 150, 200, (int)(200 + 55 * hoverProgress));
++                
++                drawRect(this.xPosition, this.yPosition, this.xPosition + this.width, this.yPosition + this.height, bgColor.getRGB());
++                drawHorizontalLine(this.xPosition, this.xPosition + this.width, this.yPosition, borderColor.getRGB());
++                drawHorizontalLine(this.xPosition, this.xPosition + this.width, this.yPosition + this.height - 1, borderColor.getRGB());
++                drawVerticalLine(this.xPosition, this.yPosition, this.yPosition + this.height, borderColor.getRGB());
++                drawVerticalLine(this.xPosition + this.width - 1, this.yPosition, this.yPosition + this.height, borderColor.getRGB());
++                
++                drawRect(this.xPosition + 4, this.yPosition + this.height - 4, this.xPosition + this.width - 4, this.yPosition + this.height - 2, new Color(80, 80, 90).getRGB());
++                
++                int sliderX = this.xPosition + 4 + (int)(sliderValue * (float)(this.width - 12));
++                drawRect(sliderX, this.yPosition + 2, sliderX + 4, this.yPosition + this.height - 2, sliderColor.getRGB());
++                
++                int textWidth = mc.fontRendererObj.getStringWidth(this.displayString);
++                int textX = this.xPosition + (this.width - textWidth) / 2;
++                int textY = this.yPosition + (this.height - 8) / 2;
++                
++                mc.fontRendererObj.drawString(this.displayString, textX + 1, textY + 1, new Color(0, 0, 0, 100).getRGB());
++                mc.fontRendererObj.drawString(this.displayString, textX, textY, textColor.getRGB());
++            }
++        }
++    }
++    
++    // Modern Reset Button Sınıfı
++    class ModernResetButton extends GuiButton {
++        private boolean isHovered = false;
++        private float hoverProgress = 0;
++        
++        public ModernResetButton(int buttonId, int x, int y, int widthIn, int heightIn, String buttonText) {
++            super(buttonId, x, y, widthIn, heightIn, buttonText);
++        }
++        
++        public int getButtonWidth() {
++            return this.width;
++        }
++        
++        public int getButtonHeight() {
++            return this.height;
++        }
++        
++        public void setHovered(boolean hovered) {
++            if (hovered != this.isHovered) {
++                this.isHovered = hovered;
++            }
++            
++            if (hovered && hoverProgress < 1.0f) {
++                hoverProgress += 0.1f;
++                if (hoverProgress > 1.0f) hoverProgress = 1.0f;
++            } else if (!hovered && hoverProgress > 0.0f) {
++                hoverProgress -= 0.1f;
++                if (hoverProgress < 0.0f) hoverProgress = 0.0f;
++            }
++        }
++        
++        @Override
++        public void drawButton(Minecraft mc, int mouseX, int mouseY) {
++            if (this.visible) {
++                Color bgColor = new Color(200, 60, 50, (int)(200 + 55 * hoverProgress));
++                Color borderColor = new Color(240, 80, 70);
++                Color textColor = Color.WHITE;
++                
++                drawRect(this.xPosition, this.yPosition, this.xPosition + this.width, this.yPosition + this.height, bgColor.getRGB());
++                drawHorizontalLine(this.xPosition, this.xPosition + this.width, this.yPosition, borderColor.getRGB());
++                drawHorizontalLine(this.xPosition, this.xPosition + this.width, this.yPosition + this.height - 1, borderColor.getRGB());
++                drawVerticalLine(this.xPosition, this.yPosition, this.yPosition + this.height, borderColor.getRGB());
++                drawVerticalLine(this.xPosition + this.width - 1, this.yPosition, this.yPosition + this.height, borderColor.getRGB());
++                
++                int textWidth = mc.fontRendererObj.getStringWidth(this.displayString);
++                int textX = this.xPosition + (this.width - textWidth) / 2;
++                int textY = this.yPosition + (this.height - 8) / 2;
++                
++                mc.fontRendererObj.drawString(this.displayString, textX + 1, textY + 1, new Color(0, 0, 0, 100).getRGB());
++                mc.fontRendererObj.drawString(this.displayString, textX, textY, textColor.getRGB());
++            }
++        }
++    }
++    
++    // Modern Done Button Sınıfı
++    class ModernDoneButton extends GuiButton {
++        private boolean isHovered = false;
++        private float hoverProgress = 0;
++        
++        public ModernDoneButton(int buttonId, int x, int y, int widthIn, int heightIn, String buttonText) {
++            super(buttonId, x, y, widthIn, heightIn, buttonText);
++        }
++        
++        public int getButtonWidth() {
++            return this.width;
++        }
++        
++        public int getButtonHeight() {
++            return this.height;
++        }
++        
++        public void setHovered(boolean hovered) {
++            if (hovered != this.isHovered) {
++                this.isHovered = hovered;
++            }
++            
++            if (hovered && hoverProgress < 1.0f) {
++                hoverProgress += 0.1f;
++                if (hoverProgress > 1.0f) hoverProgress = 1.0f;
++            } else if (!hovered && hoverProgress > 0.0f) {
++                hoverProgress -= 0.1f;
++                if (hoverProgress < 0.0f) hoverProgress = 0.0f;
++            }
++        }
++        
++        @Override
++        public void drawButton(Minecraft mc, int mouseX, int mouseY) {
++            if (this.visible) {
++                Color bgColor = new Color(50, 150, 200, (int)(200 + 55 * hoverProgress));
++                Color borderColor = new Color(80, 200, 255);
++                Color textColor = Color.WHITE;
++                
++                drawRect(this.xPosition, this.yPosition, this.xPosition + this.width, this.yPosition + this.height, bgColor.getRGB());
++                drawHorizontalLine(this.xPosition, this.xPosition + this.width, this.yPosition, borderColor.getRGB());
++                drawHorizontalLine(this.xPosition, this.xPosition + this.width, this.yPosition + this.height - 1, borderColor.getRGB());
++                drawVerticalLine(this.xPosition, this.yPosition, this.yPosition + this.height, borderColor.getRGB());
++                drawVerticalLine(this.xPosition + this.width - 1, this.yPosition, this.yPosition + this.height, borderColor.getRGB());
++                
++                int textWidth = mc.fontRendererObj.getStringWidth(this.displayString);
++                int textX = this.xPosition + (this.width - textWidth) / 2;
++                int textY = this.yPosition + (this.height - 8) / 2;
++                
++                mc.fontRendererObj.drawString(this.displayString, textX + 1, textY + 1, new Color(0, 0, 0, 100).getRGB());
++                mc.fontRendererObj.drawString(this.displayString, textX, textY, textColor.getRGB());
++            }
++        }
++    }
++}

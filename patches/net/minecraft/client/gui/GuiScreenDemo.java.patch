@@ -1,0 +1,41 @@
+--- a/net/minecraft/client/gui/GuiScreenDemo.java
++++ b/net/minecraft/client/gui/GuiScreenDemo.java
+@@ -2,6 +2,7 @@
+ 
+ import java.io.IOException;
+ import java.net.URI;
++
+ import net.minecraft.client.renderer.GlStateManager;
+ import net.minecraft.client.resources.I18n;
+ import net.minecraft.client.settings.GameSettings;
+@@ -9,6 +10,8 @@
+ import org.apache.logging.log4j.LogManager;
+ import org.apache.logging.log4j.Logger;
+ 
++import client.Nelian.gui.GlobalMenuBackground;
++
+ public class GuiScreenDemo extends GuiScreen
+ {
+     private static final Logger logger = LogManager.getLogger();
+@@ -55,12 +58,15 @@
+ 
+     public void drawDefaultBackground()
+     {
+-        super.drawDefaultBackground();
+-        GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
+-        this.mc.getTextureManager().bindTexture(field_146348_f);
+-        int i = (this.width - 248) / 2;
+-        int j = (this.height - 166) / 2;
+-        this.drawTexturedModalRect(i, j, 0, 0, 248, 166);
++    	GlStateManager.clear(16640);
++    	if (this.mc.theWorld != null)
++    	{
++    	    this.drawGradientRect(0, 0, this.width, this.height, -1072689136, -804253680);
++    	}
++    	else
++    	{
++    	    GlobalMenuBackground.get().render(this, this.width, this.height);
++    	}
+     }
+ 
+     public void drawScreen(int mouseX, int mouseY, float partialTicks)

@@ -1,0 +1,12 @@
+Cosmetic assets and adapted model code are from the Hyperium Client project:
+https://github.com/HyperiumClient/Hyperium/tree/master/src/main/java/cc/hyperium/cosmetics
+
+Copyright (C) 2018-present Hyperium. The adapted model code is distributed under
+the GNU Lesser General Public License, version 3 or later. See:
+https://www.gnu.org/licenses/lgpl-3.0.html
+
+The celeritas/ folder of the client-1.21 branch contains the Celeritas renderer (a fork of Embeddium, based on Sodium
+0.5.11 and earlier, and of Oculus/Iris 1.7), modified for Nelian Client 1.21. It is distributed under the
+GNU Lesser General Public License, version 3 (celeritas/COPYING.LESSER on that branch), not under the
+licence in LICENSE. Upstream: https://git.taumc.org/embeddedt/celeritas
+Nelian ships it as a separate, unobfuscated jar (celeritas.jar in the client-1.21-latest release) that can be replaced.

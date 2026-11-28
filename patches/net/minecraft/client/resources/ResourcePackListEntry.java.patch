@@ -1,0 +1,49 @@
+--- a/net/minecraft/client/resources/ResourcePackListEntry.java
++++ b/net/minecraft/client/resources/ResourcePackListEntry.java
+@@ -129,37 +129,37 @@
+         }
+     }
+ 
+-    protected abstract int func_183019_a();
++    public abstract int func_183019_a();
+ 
+-    protected abstract String func_148311_a();
++    public abstract String func_148311_a();
+ 
+-    protected abstract String func_148312_b();
++    public abstract String func_148312_b();
+ 
+-    protected abstract void func_148313_c();
++    public abstract void func_148313_c();
+ 
+-    protected boolean func_148310_d()
++    public boolean func_148310_d()
+     {
+         return true;
+     }
+ 
+-    protected boolean func_148309_e()
++    public boolean func_148309_e()
+     {
+         return !this.resourcePacksGUI.hasResourcePackEntry(this);
+     }
+ 
+-    protected boolean func_148308_f()
++    public boolean func_148308_f()
+     {
+         return this.resourcePacksGUI.hasResourcePackEntry(this);
+     }
+ 
+-    protected boolean func_148314_g()
++    public boolean func_148314_g()
+     {
+         List<ResourcePackListEntry> list = this.resourcePacksGUI.getListContaining(this);
+         int i = list.indexOf(this);
+         return i > 0 && ((ResourcePackListEntry)list.get(i - 1)).func_148310_d();
+     }
+ 
+-    protected boolean func_148307_h()
++    public boolean func_148307_h()
+     {
+         List<ResourcePackListEntry> list = this.resourcePacksGUI.getListContaining(this);
+         int i = list.indexOf(this);

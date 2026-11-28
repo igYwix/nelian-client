@@ -1,0 +1,18 @@
+--- a/net/minecraft/client/gui/GuiScreenWorking.java
++++ b/net/minecraft/client/gui/GuiScreenWorking.java
+@@ -1,5 +1,6 @@
+ package net.minecraft.client.gui;
+ 
++import client.Nelian.gui.GlobalMenuBackground;
+ import net.minecraft.util.IProgressUpdate;
+ import net.optifine.CustomLoadingScreen;
+ import net.optifine.CustomLoadingScreens;
+@@ -56,7 +57,7 @@
+             }
+             else
+             {
+-                this.drawDefaultBackground();
++            	GlobalMenuBackground.get().render(this, this.width, this.height);
+             }
+ 
+             if (this.progress > 0)

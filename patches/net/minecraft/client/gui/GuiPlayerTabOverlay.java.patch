@@ -1,0 +1,110 @@
+--- a/net/minecraft/client/gui/GuiPlayerTabOverlay.java
++++ b/net/minecraft/client/gui/GuiPlayerTabOverlay.java
+@@ -3,6 +3,10 @@
+ import com.google.common.collect.ComparisonChain;
+ import com.google.common.collect.Ordering;
+ import com.mojang.authlib.GameProfile;
++
++import client.Nelian.BadgeManager;
++import client.Nelian.Nelianoptions;
++
+ import java.util.Comparator;
+ import java.util.List;
+ import net.minecraft.client.Minecraft;
+@@ -18,6 +22,7 @@
+ import net.minecraft.util.EnumChatFormatting;
+ import net.minecraft.util.IChatComponent;
+ import net.minecraft.util.MathHelper;
++import net.minecraft.util.ResourceLocation;
+ import net.minecraft.world.WorldSettings;
+ 
+ public class GuiPlayerTabOverlay extends Gui
+@@ -29,7 +34,7 @@
+     private IChatComponent header;
+     private long lastTimeOpened;
+     private boolean isBeingRendered;
+-
++    public static final ResourceLocation BADGE_TEX = new ResourceLocation("textures/gui/logo.png");
+     public GuiPlayerTabOverlay(Minecraft mcIn, GuiIngame guiIngameIn)
+     {
+         this.mc = mcIn;
+@@ -55,13 +60,23 @@
+     {
+         NetHandlerPlayClient nethandlerplayclient = this.mc.thePlayer.sendQueue;
+         List<NetworkPlayerInfo> list = field_175252_a.<NetworkPlayerInfo>sortedCopy(nethandlerplayclient.getPlayerInfoMap());
++
++        if (Nelianoptions.tabHudEnabled)
++        {
++            client.Nelian.mods.TabListHud.renderInGame(this, width, scoreboardIn, scoreObjectiveIn, list, this.header, this.footer);
++            return;
++        }
+         int i = 0;
+         int j = 0;
+ 
+         for (NetworkPlayerInfo networkplayerinfo : list)
+         {
+-            int k = this.mc.fontRendererObj.getStringWidth(this.getPlayerName(networkplayerinfo));
+-            i = Math.max(i, k);
++        	int k = this.mc.fontRendererObj.getStringWidth(this.getPlayerName(networkplayerinfo));
++        	if (BadgeManager.hasBadge(networkplayerinfo.getGameProfile().getId()))
++        	{
++        	    k += 10; 
++        	}
++        	i = Math.max(i, k);
+ 
+             if (scoreObjectiveIn != null && scoreObjectiveIn.getRenderType() != IScoreObjectiveCriteria.EnumRenderType.HEARTS)
+             {
+@@ -160,6 +175,16 @@
+                 String s1 = this.getPlayerName(networkplayerinfo1);
+                 GameProfile gameprofile = networkplayerinfo1.getGameProfile();
+ 
++                int bo = 0;
++                if (BadgeManager.hasBadge(gameprofile.getId()))
++                {
++                    GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
++                    this.mc.getTextureManager().bindTexture(BADGE_TEX);
++                    Gui.drawModalRectWithCustomSizedTexture(j2, k2, 0.0F, 0.0F, 8, 8, 8.0F, 8.0F);
++                    bo = 10;
++                    j2 += bo;
++                }
++
+                 if (flag)
+                 {
+                     EntityPlayer entityplayer = this.mc.theWorld.getPlayerEntityByUUID(gameprofile.getId());
+@@ -191,7 +216,7 @@
+ 
+                 if (scoreObjectiveIn != null && networkplayerinfo1.getGameType() != WorldSettings.GameType.SPECTATOR)
+                 {
+-                    int k5 = j2 + i + 1;
++                    int k5 = j2 - bo + i + 1;
+                     int l5 = k5 + l;
+ 
+                     if (l5 - k5 > 5)
+@@ -200,13 +225,17 @@
+                     }
+                 }
+ 
+-                this.drawPing(i1, j2 - (flag ? 9 : 0), k2, networkplayerinfo1);
++                this.drawPing(i1, j2 - (flag ? 9 : 0) - bo, k2, networkplayerinfo1);
+             }
+         }
+ 
++        int tabTop = this.header != null && list1 != null ? 9 : k1 - 1;
++        int tabBottom = k1 + i4 * 9;
++
+         if (list2 != null)
+         {
+             k1 = k1 + i4 * 9 + 1;
++            tabBottom = k1 + list2.size() * this.mc.fontRendererObj.FONT_HEIGHT;
+             drawRect(width / 2 - l1 / 2 - 1, k1 - 1, width / 2 + l1 / 2 + 1, k1 + list2.size() * this.mc.fontRendererObj.FONT_HEIGHT, Integer.MIN_VALUE);
+ 
+             for (String s4 : list2)
+@@ -216,6 +245,8 @@
+                 k1 += this.mc.fontRendererObj.FONT_HEIGHT;
+             }
+         }
++
++        client.Nelian.gui.HudFade.tabBounds(width / 2 - l1 / 2 - 1, tabTop, width / 2 + l1 / 2 + 1, tabBottom);
+     }
+ 
+     protected void drawPing(int p_175245_1_, int p_175245_2_, int p_175245_3_, NetworkPlayerInfo networkPlayerInfoIn)

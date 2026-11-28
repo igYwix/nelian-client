@@ -1,0 +1,15 @@
+--- a/net/minecraft/realms/Realms.java
++++ b/net/minecraft/realms/Realms.java
+@@ -3,9 +3,11 @@
+ import com.google.common.util.concurrent.ListenableFuture;
+ import com.mojang.authlib.GameProfile;
+ import com.mojang.util.UUIDTypeAdapter;
++
++import client.Nelian.gui.GuiMainMenu;
++
+ import java.net.Proxy;
+ import net.minecraft.client.Minecraft;
+-import net.minecraft.client.gui.GuiMainMenu;
+ import net.minecraft.client.settings.GameSettings;
+ import net.minecraft.util.Session;
+ import net.minecraft.world.WorldSettings;

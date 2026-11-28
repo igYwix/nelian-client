@@ -1,0 +1,11 @@
+--- a/net/minecraft/client/renderer/entity/layers/LayerArmorBase.java
++++ b/net/minecraft/client/renderer/entity/layers/LayerArmorBase.java
+@@ -46,7 +46,7 @@
+ 
+     public boolean shouldCombineTextures()
+     {
+-        return false;
++        return client.Nelian.mods.VisualMods.redArmor();
+     }
+ 
+     private void renderLayer(EntityLivingBase entitylivingbaseIn, float p_177182_2_, float p_177182_3_, float partialTicks, float p_177182_5_, float p_177182_6_, float p_177182_7_, float scale, int armorSlot)

@@ -1,0 +1,19 @@
+--- a/net/minecraft/src/Config.java
++++ b/net/minecraft/src/Config.java
+@@ -32,7 +32,6 @@
+ import net.minecraft.client.renderer.GLAllocation;
+ import net.minecraft.client.renderer.GlStateManager;
+ import net.minecraft.client.renderer.OpenGlHelper;
+-import net.minecraft.client.renderer.RenderGlobal;
+ import net.minecraft.client.renderer.texture.DynamicTexture;
+ import net.minecraft.client.renderer.texture.TextureManager;
+ import net.minecraft.client.renderer.texture.TextureMap;
+@@ -76,6 +75,8 @@
+ import org.lwjgl.opengl.GLContext;
+ import org.lwjgl.opengl.PixelFormat;
+ 
++import client.Nelian.Render.venom.RenderGlobal;
++
+ public class Config
+ {
+     public static final String OF_NAME = "OptiFine";

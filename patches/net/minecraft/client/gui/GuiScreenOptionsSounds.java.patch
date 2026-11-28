@@ -1,0 +1,271 @@
+--- a/net/minecraft/client/gui/GuiScreenOptionsSounds.java
++++ b/net/minecraft/client/gui/GuiScreenOptionsSounds.java
+@@ -1,154 +1,190 @@
+ package net.minecraft.client.gui;
+ 
+ import java.io.IOException;
+-import net.minecraft.client.Minecraft;
++
++import client.Nelian.gui.NelianInterface;
++import client.Nelian.gui.NelianSettingsScreen;
+ import net.minecraft.client.audio.PositionedSoundRecord;
+ import net.minecraft.client.audio.SoundCategory;
+ import net.minecraft.client.audio.SoundHandler;
+-import net.minecraft.client.renderer.GlStateManager;
+ import net.minecraft.client.resources.I18n;
+ import net.minecraft.client.settings.GameSettings;
+ import net.minecraft.util.MathHelper;
+ import net.minecraft.util.ResourceLocation;
++import net.minecraft.client.Minecraft;
+ 
+-public class GuiScreenOptionsSounds extends GuiScreen
++public class GuiScreenOptionsSounds extends NelianSettingsScreen
+ {
+     private final GuiScreen field_146505_f;
+-    private final GameSettings game_settings_4;
+-    protected String field_146507_a = "Options";
+     private String field_146508_h;
+ 
+-    public GuiScreenOptionsSounds(GuiScreen p_i45025_1_, GameSettings p_i45025_2_)
++    public GuiScreenOptionsSounds(GuiScreen parent, GameSettings settings)
+     {
+-        this.field_146505_f = p_i45025_1_;
+-        this.game_settings_4 = p_i45025_2_;
++        super(parent, settings);
++        this.field_146505_f = parent;
+     }
+ 
+-    public void initGui()
++    @Override
++    protected void build()
+     {
+-        int i = 0;
+-        this.field_146507_a = I18n.format("options.sounds.title", new Object[0]);
++        this.title = I18n.format("options.sounds.title", new Object[0]);
++        this.subtitle = "Sounds";
+         this.field_146508_h = I18n.format("options.off", new Object[0]);
+-        this.buttonList.add(new GuiScreenOptionsSounds.Button(SoundCategory.MASTER.getCategoryId(), this.width / 2 - 155 + i % 2 * 160, this.height / 6 - 12 + 24 * (i >> 1), SoundCategory.MASTER, true));
+-        i = i + 2;
+ 
++        this.addSection("Master");
++        this.addButton(SoundCategory.MASTER.getCategoryId(), "").displayString = "";
++
++        this.allItems.remove(this.allItems.size() - 1);
++
++        SoundButton master = new SoundButton(SoundCategory.MASTER.getCategoryId(), 0, 0, SoundCategory.MASTER);
++        master.setPrimaryMode(true);
++        this.place(master);
++
++        this.addSection("Categories");
++
+         for (SoundCategory soundcategory : SoundCategory.values())
+         {
+             if (soundcategory != SoundCategory.MASTER)
+             {
+-                this.buttonList.add(new GuiScreenOptionsSounds.Button(soundcategory.getCategoryId(), this.width / 2 - 155 + i % 2 * 160, this.height / 6 - 12 + 24 * (i >> 1), soundcategory, false));
+-                ++i;
++                this.place(new SoundButton(soundcategory.getCategoryId(), 0, 0, soundcategory));
+             }
+         }
+-
+-        this.buttonList.add(new GuiButton(200, this.width / 2 - 100, this.height / 6 + 168, I18n.format("gui.done", new Object[0])));
+     }
+ 
+-    protected void actionPerformed(GuiButton button) throws IOException
++    @Override
++    protected void onButtonClicked(GuiButton button)
+     {
+-        if (button.enabled)
+-        {
+-            if (button.id == 200)
+-            {
+-                this.mc.gameSettings.saveOptions();
+-                this.mc.displayGuiScreen(this.field_146505_f);
+-            }
+-        }
+     }
+ 
+-    public void drawScreen(int mouseX, int mouseY, float partialTicks)
++    protected String getSoundVolume(SoundCategory category)
+     {
+-        this.drawDefaultBackground();
+-        this.drawCenteredString(this.fontRendererObj, this.field_146507_a, this.width / 2, 15, 16777215);
+-        super.drawScreen(mouseX, mouseY, partialTicks);
++        float f = this.settings.getSoundLevel(category);
++        return f == 0.0F ? this.field_146508_h : (int)(f * 100.0F) + "%";
+     }
+ 
+-    protected String getSoundVolume(SoundCategory p_146504_1_)
++    @Override
++    protected boolean searchEnabled()
+     {
+-        float f = this.game_settings_4.getSoundLevel(p_146504_1_);
+-        return f == 0.0F ? this.field_146508_h : (int)(f * 100.0F) + "%";
++        return false;
+     }
+ 
+-    class Button extends GuiButton
++    class SoundButton extends GuiButton
+     {
+-        private final SoundCategory field_146153_r;
+-        private final String field_146152_s;
+-        public float field_146156_o = 1.0F;
+-        public boolean field_146155_p;
++        private final SoundCategory category;
++        private final String label;
++        public float value = 1.0F;
++        public boolean pressedFlag;
++        private boolean isDragging = false;
++        private boolean primary = false;
++        private float hover = 0.0F;
+ 
+-        public Button(int p_i45024_2_, int p_i45024_3_, int p_i45024_4_, SoundCategory p_i45024_5_, boolean p_i45024_6_)
++        SoundButton(int id, int x, int y, SoundCategory category)
+         {
+-            super(p_i45024_2_, p_i45024_3_, p_i45024_4_, p_i45024_6_ ? 310 : 150, 20, "");
+-            this.field_146153_r = p_i45024_5_;
+-            this.field_146152_s = I18n.format("soundCategory." + p_i45024_5_.getCategoryName(), new Object[0]);
+-            this.displayString = this.field_146152_s + ": " + GuiScreenOptionsSounds.this.getSoundVolume(p_i45024_5_);
+-            this.field_146156_o = GuiScreenOptionsSounds.this.game_settings_4.getSoundLevel(p_i45024_5_);
++            super(id, x, y, bw, 20, "");
++            this.category = category;
++            this.label = I18n.format("soundCategory." + category.getCategoryName(), new Object[0]);
++            this.displayString = this.label + ": " + GuiScreenOptionsSounds.this.getSoundVolume(category);
++            this.value = GuiScreenOptionsSounds.this.settings.getSoundLevel(category);
+         }
+ 
++        public void setPrimaryMode(boolean primary)
++        {
++            this.primary = primary;
++        }
++
++        @Override
+         protected int getHoverState(boolean mouseOver)
+         {
+             return 0;
+         }
+ 
++        @Override
+         protected void mouseDragged(Minecraft mc, int mouseX, int mouseY)
+         {
+-            if (this.visible)
++            if (this.visible && this.isDragging)
+             {
+-                if (this.field_146155_p)
+-                {
+-                    this.field_146156_o = (float)(mouseX - (this.xPosition + 4)) / (float)(this.width - 8);
+-                    this.field_146156_o = MathHelper.clamp_float(this.field_146156_o, 0.0F, 1.0F);
+-                    mc.gameSettings.setSoundLevel(this.field_146153_r, this.field_146156_o);
+-                    mc.gameSettings.saveOptions();
+-                    this.displayString = this.field_146152_s + ": " + GuiScreenOptionsSounds.this.getSoundVolume(this.field_146153_r);
+-                }
+-
+-                GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
+-                this.drawTexturedModalRect(this.xPosition + (int)(this.field_146156_o * (float)(this.width - 8)), this.yPosition, 0, 66, 4, 20);
+-                this.drawTexturedModalRect(this.xPosition + (int)(this.field_146156_o * (float)(this.width - 8)) + 4, this.yPosition, 196, 66, 4, 20);
++                this.value = (float)(mouseX - (this.xPosition + 6)) / (float)(this.width - 12);
++                this.value = MathHelper.clamp_float(this.value, 0.0F, 1.0F);
++                mc.gameSettings.setSoundLevel(this.category, this.value);
++                mc.gameSettings.saveOptions();
++                this.displayString = this.label + ": " + GuiScreenOptionsSounds.this.getSoundVolume(this.category);
+             }
+         }
+ 
++        @Override
+         public boolean mousePressed(Minecraft mc, int mouseX, int mouseY)
+         {
+             if (super.mousePressed(mc, mouseX, mouseY))
+             {
+-                this.field_146156_o = (float)(mouseX - (this.xPosition + 4)) / (float)(this.width - 8);
+-                this.field_146156_o = MathHelper.clamp_float(this.field_146156_o, 0.0F, 1.0F);
+-                mc.gameSettings.setSoundLevel(this.field_146153_r, this.field_146156_o);
++                this.value = (float)(mouseX - (this.xPosition + 6)) / (float)(this.width - 12);
++                this.value = MathHelper.clamp_float(this.value, 0.0F, 1.0F);
++                mc.gameSettings.setSoundLevel(this.category, this.value);
+                 mc.gameSettings.saveOptions();
+-                this.displayString = this.field_146152_s + ": " + GuiScreenOptionsSounds.this.getSoundVolume(this.field_146153_r);
+-                this.field_146155_p = true;
++                this.displayString = this.label + ": " + GuiScreenOptionsSounds.this.getSoundVolume(this.category);
++                this.pressedFlag = true;
++                this.isDragging = true;
+                 return true;
+             }
+-            else
+-            {
+-                return false;
+-            }
++
++            return false;
+         }
+ 
++        @Override
+         public void playPressSound(SoundHandler soundHandlerIn)
+         {
+         }
+ 
++        @Override
+         public void mouseReleased(int mouseX, int mouseY)
+         {
+-            if (this.field_146155_p)
+-            {
+-                if (this.field_146153_r == SoundCategory.MASTER)
+-                {
+-                    float f = 1.0F;
+-                }
+-                else
+-                {
+-                    GuiScreenOptionsSounds.this.game_settings_4.getSoundLevel(this.field_146153_r);
+-                }
++            this.isDragging = false;
+ 
++            if (this.pressedFlag)
++            {
+                 GuiScreenOptionsSounds.this.mc.getSoundHandler().playSound(PositionedSoundRecord.create(new ResourceLocation("gui.button.press"), 1.0F));
+             }
+ 
+-            this.field_146155_p = false;
++            this.pressedFlag = false;
+         }
++
++        @Override
++        public void drawButton(Minecraft mc, int mouseX, int mouseY)
++        {
++            if (!this.visible)
++            {
++                return;
++            }
++
++            if (this.isDragging)
++            {
++                this.value = (float)(mouseX - (this.xPosition + 6)) / (float)(this.width - 12);
++                this.value = MathHelper.clamp_float(this.value, 0.0F, 1.0F);
++                mc.gameSettings.setSoundLevel(this.category, this.value);
++                mc.gameSettings.saveOptions();
++                this.displayString = this.label + ": " + GuiScreenOptionsSounds.this.getSoundVolume(this.category);
++            }
++
++            boolean over = this.enabled && mouseX >= this.xPosition && mouseY >= this.yPosition && mouseX < this.xPosition + this.width && mouseY < this.yPosition + this.height;
++            this.hover += ((over || this.isDragging ? 1.0F : 0.0F) - this.hover) * 0.25F;
++
++            client.Nelian.gui.GuiStyle.rect(this.xPosition, this.yPosition, this.width, this.height, client.Nelian.gui.MenuStyle.RADIUS,
++                    client.Nelian.gui.MenuStyle.buttonFill(this.primary ? client.Nelian.gui.MenuStyle.Kind.PRIMARY : client.Nelian.gui.MenuStyle.Kind.NEUTRAL, this.enabled, this.hover));
++            client.Nelian.gui.MenuStyle.sliderTrack(this.xPosition, this.yPosition, this.width, this.height, this.value, this.enabled);
++
++            int tc = client.Nelian.gui.MenuStyle.buttonText(this.enabled, this.hover);
++            String valueText = (int)(this.value * 100) + "%";
++            int valueW = mc.fontRendererObj.getStringWidth(valueText);
++            mc.fontRendererObj.drawString(this.label, this.xPosition + 8, this.yPosition + 4, tc);
++            mc.fontRendererObj.drawString(valueText, this.xPosition + this.width - 8 - valueW, this.yPosition + 4, this.enabled ? 0xFFB8B0F0 : 0xFF666666);
++        }
++
++        private int mixColor(int c1, int c2, float t)
++        {
++            int a = (int)((c1 >>> 24) + ((c2 >>> 24) - (c1 >>> 24)) * t);
++            int r = (int)(((c1 >> 16) & 255) + (((c2 >> 16) & 255) - ((c1 >> 16) & 255)) * t);
++            int g = (int)(((c1 >> 8) & 255) + (((c2 >> 8) & 255) - ((c1 >> 8) & 255)) * t);
++            int b = (int)((c1 & 255) + ((c2 & 255) - (c1 & 255)) * t);
++            return (a & 255) << 24 | (r & 255) << 16 | (g & 255) << 8 | (b & 255);
++        }
+     }
+ }
+-

@@ -1,0 +1,53 @@
+--- a/net/minecraft/world/World.java
++++ b/net/minecraft/world/World.java
+@@ -1342,14 +1342,17 @@
+             f5 = f5 * (1.0F - f12) + 1.0F * f12;
+         }
+ 
+-        return new Vec3((double)f3, (double)f4, (double)f5);
++        return client.Nelian.mods.VisualMods.tintSky(this, f3, f4, f5);
+     }
+ 
+     public float getCelestialAngle(float partialTicks)
+     {
+-        return this.provider.calculateCelestialAngle(this.worldInfo.getWorldTime(), partialTicks);
++        long t = this.worldInfo.getWorldTime();
++        if (this.isRemote) t = (long)client.Nelian.mods.TimeChanger.apply(t);
++        return this.provider.calculateCelestialAngle(t, partialTicks);
+     }
+ 
++
+     public int getMoonPhase()
+     {
+         return this.provider.getMoonPhase(this.worldInfo.getWorldTime());
+@@ -3126,9 +3129,11 @@
+ 
+     public long getWorldTime()
+     {
+-        return this.worldInfo.getWorldTime();
++        long t = this.worldInfo.getWorldTime();
++        return this.isRemote ? (long)client.Nelian.mods.TimeChanger.apply(t) : t;
+     }
+ 
++
+     public void setWorldTime(long time)
+     {
+         this.worldInfo.setWorldTime(time);
+@@ -3211,7 +3216,7 @@
+ 
+     public float getThunderStrength(float delta)
+     {
+-        return (this.prevThunderingStrength + (this.thunderingStrength - this.prevThunderingStrength) * delta) * this.getRainStrength(delta);
++        return client.Nelian.mods.VisualMods.thunderStrength(this, this.prevThunderingStrength + (this.thunderingStrength - this.prevThunderingStrength) * delta) * this.getRainStrength(delta);
+     }
+ 
+     public void setThunderStrength(float strength)
+@@ -3222,7 +3227,7 @@
+ 
+     public float getRainStrength(float delta)
+     {
+-        return this.prevRainingStrength + (this.rainingStrength - this.prevRainingStrength) * delta;
++        return client.Nelian.mods.VisualMods.rainStrength(this, this.prevRainingStrength + (this.rainingStrength - this.prevRainingStrength) * delta);
+     }
+ 
+     public void setRainStrength(float strength)

@@ -1,0 +1,14 @@
+--- a/net/optifine/reflect/ReflectorForge.java
++++ b/net/optifine/reflect/ReflectorForge.java
+@@ -5,9 +5,10 @@
+ import java.util.ArrayList;
+ import java.util.List;
+ import java.util.Map;
++
++import client.Nelian.Render.venom.RenderGlobal;
+ import net.minecraft.block.Block;
+ import net.minecraft.block.state.IBlockState;
+-import net.minecraft.client.renderer.RenderGlobal;
+ import net.minecraft.entity.EntityLiving;
+ import net.minecraft.item.ItemArmor;
+ import net.minecraft.item.ItemMap;

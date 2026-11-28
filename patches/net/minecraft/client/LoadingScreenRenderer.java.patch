@@ -1,0 +1,155 @@
+--- a/net/minecraft/client/LoadingScreenRenderer.java
++++ b/net/minecraft/client/LoadingScreenRenderer.java
+@@ -1,6 +1,9 @@
+ package net.minecraft.client;
+-
++import net.minecraft.util.ResourceLocation;
++import client.Nelian.Nelianoptions;
++import client.Nelian.gui.GlobalMenuBackground;
+ import net.minecraft.client.gui.Gui;
++import net.minecraft.client.gui.GuiScreen;
+ import net.minecraft.client.gui.ScaledResolution;
+ import net.minecraft.client.renderer.GlStateManager;
+ import net.minecraft.client.renderer.OpenGlHelper;
+@@ -10,12 +13,14 @@
+ import net.minecraft.client.shader.Framebuffer;
+ import net.minecraft.util.IProgressUpdate;
+ import net.minecraft.util.MinecraftError;
++import net.minecraft.util.ResourceLocation;
+ import net.optifine.CustomLoadingScreen;
+ import net.optifine.CustomLoadingScreens;
+ import net.optifine.reflect.Reflector;
+ 
+ public class LoadingScreenRenderer implements IProgressUpdate
+ {
++
+     private String message = "";
+     private Minecraft mc;
+     private String currentlyDisplayedText = "";
+@@ -23,7 +28,8 @@
+     private boolean loadingSuccess;
+     private ScaledResolution scaledResolution;
+     private Framebuffer framebuffer;
+-
++    public static final ResourceLocation CUSTOM_LOADING_ART =
++            new ResourceLocation("minecraft", "textures/gui/Loading_background.png");
+     public LoadingScreenRenderer(Minecraft mcIn)
+     {
+         this.mc = mcIn;
+@@ -157,22 +163,72 @@
+                     WorldRenderer worldrenderer = tessellator.getWorldRenderer();
+                     CustomLoadingScreen customloadingscreen = CustomLoadingScreens.getCustomLoadingScreen();
+ 
+-                    if (customloadingscreen != null)
++                    if (Nelianoptions.IsCustomLoadingArtEnabled)
+                     {
+-                        customloadingscreen.drawBackground(scaledresolution.getScaledWidth(), scaledresolution.getScaledHeight());
++                        this.mc.getTextureManager().bindTexture(CUSTOM_LOADING_ART);
++
++                        GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
++
++                        worldrenderer.begin(7, DefaultVertexFormats.POSITION_TEX);
++
++                        worldrenderer.pos(0.0D, (double)l, 0.0D)
++                                .tex(0.0D, 1.0D)
++                                .endVertex();
++
++                        worldrenderer.pos((double)k, (double)l, 0.0D)
++                                .tex(1.0D, 1.0D)
++                                .endVertex();
++
++                        worldrenderer.pos((double)k, 0.0D, 0.0D)
++                                .tex(1.0D, 0.0D)
++                                .endVertex();
++
++                        worldrenderer.pos(0.0D, 0.0D, 0.0D)
++                                .tex(0.0D, 0.0D)
++                                .endVertex();
++
++                        tessellator.draw();
++                        GlStateManager.disableTexture2D();
++                        GlStateManager.enableBlend();
++
++                        worldrenderer.begin(7, DefaultVertexFormats.POSITION_COLOR);
++
++                        worldrenderer.pos(0.0D, (double)l, 0.0D)
++                                .color(0, 0, 0, 80)
++                                .endVertex();
++
++                        worldrenderer.pos((double)k, (double)l, 0.0D)
++                                .color(0, 0, 0, 80)
++                                .endVertex();
++
++                        worldrenderer.pos((double)k, 0.0D, 0.0D)
++                                .color(0, 0, 0, 80)
++                                .endVertex();
++
++                        worldrenderer.pos(0.0D, 0.0D, 0.0D)
++                                .color(0, 0, 0, 80)
++                                .endVertex();
++
++                        tessellator.draw();
++
++                        GlStateManager.enableTexture2D();
++                        GlStateManager.disableBlend();
+                     }
++                    else if (customloadingscreen != null)
++                    {
++                        customloadingscreen.drawBackground(
++                                scaledresolution.getScaledWidth(),
++                                scaledresolution.getScaledHeight()
++                        );
++                        
++                    }
+                     else
+                     {
+-                        this.mc.getTextureManager().bindTexture(Gui.optionsBackground);
+-                        float f = 32.0F;
+-                        worldrenderer.begin(7, DefaultVertexFormats.POSITION_TEX_COLOR);
+-                        worldrenderer.pos(0.0D, (double)l, 0.0D).tex(0.0D, (double)((float)l / f)).color(64, 64, 64, 255).endVertex();
+-                        worldrenderer.pos((double)k, (double)l, 0.0D).tex((double)((float)k / f), (double)((float)l / f)).color(64, 64, 64, 255).endVertex();
+-                        worldrenderer.pos((double)k, 0.0D, 0.0D).tex((double)((float)k / f), 0.0D).color(64, 64, 64, 255).endVertex();
+-                        worldrenderer.pos(0.0D, 0.0D, 0.0D).tex(0.0D, 0.0D).color(64, 64, 64, 255).endVertex();
+-                        tessellator.draw();
++                        GlobalMenuBackground.get().RenderCustom(k, l);
+                     }
++    
+ 
++
+                     if (progress >= 0)
+                     {
+                         int l1 = 100;
+@@ -189,8 +245,33 @@
+                         worldrenderer.pos((double)j1, (double)(k1 + i1), 0.0D).color(128, 255, 128, 255).endVertex();
+                         worldrenderer.pos((double)(j1 + progress), (double)(k1 + i1), 0.0D).color(128, 255, 128, 255).endVertex();
+                         worldrenderer.pos((double)(j1 + progress), (double)k1, 0.0D).color(128, 255, 128, 255).endVertex();
++
++                        GlStateManager.disableTexture2D();
++                        GlStateManager.enableBlend();
++
++                        worldrenderer.begin(7, DefaultVertexFormats.POSITION_COLOR);
++
++                        worldrenderer.pos(0.0D, (double)l, 0.0D)
++                                .color(0, 0, 0, 80)
++                                .endVertex();
++
++                        worldrenderer.pos((double)k, (double)l, 0.0D)
++                                .color(0, 0, 0, 80)
++                                .endVertex();
++
++                        worldrenderer.pos((double)k, 0.0D, 0.0D)
++                                .color(0, 0, 0, 80)
++                                .endVertex();
++
++                        worldrenderer.pos(0.0D, 0.0D, 0.0D)
++                                .color(0, 0, 0, 80)
++                                .endVertex();
++
+                         tessellator.draw();
++
+                         GlStateManager.enableTexture2D();
++                        GlStateManager.disableBlend();
++
+                     }
+ 
+                     GlStateManager.enableBlend();

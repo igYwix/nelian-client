@@ -1,0 +1,31 @@
+--- a/net/optifine/gui/GuiMessage.java
++++ b/net/optifine/gui/GuiMessage.java
+@@ -1,8 +1,12 @@
+ package net.optifine.gui;
+ 
+ import com.google.common.collect.Lists;
++
++import client.Nelian.gui.GlobalMenuBackground;
++
+ import java.io.IOException;
+ import java.util.List;
++
+ import net.minecraft.client.gui.GuiButton;
+ import net.minecraft.client.gui.GuiOptionButton;
+ import net.minecraft.client.gui.GuiScreen;
+@@ -40,7 +44,14 @@
+ 
+     public void drawScreen(int mouseX, int mouseY, float partialTicks)
+     {
+-        this.drawDefaultBackground();
++    	if (this.mc.theWorld != null)
++        {
++            this.drawGradientRect(0, 0, this.width, this.height, -1072689136, -804253680);
++        }
++        else
++        {
++        	 GlobalMenuBackground.get().render(this, this.width, this.height);
++        }
+         this.drawCenteredString(this.fontRendererObj, this.messageLine1, this.width / 2, 70, 16777215);
+         int i = 90;
+ 

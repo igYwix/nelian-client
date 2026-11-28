@@ -1,0 +1,29 @@
+--- a/net/minecraft/client/resources/ResourcePackListEntryFound.java
++++ b/net/minecraft/client/resources/ResourcePackListEntryFound.java
+@@ -12,22 +12,22 @@
+         this.field_148319_c = p_i45053_2_;
+     }
+ 
+-    protected void func_148313_c()
++    public void func_148313_c()
+     {
+         this.field_148319_c.bindTexturePackIcon(this.mc.getTextureManager());
+     }
+ 
+-    protected int func_183019_a()
++    public int func_183019_a()
+     {
+         return this.field_148319_c.func_183027_f();
+     }
+ 
+-    protected String func_148311_a()
++    public String func_148311_a()
+     {
+         return this.field_148319_c.getTexturePackDescription();
+     }
+ 
+-    protected String func_148312_b()
++    public String func_148312_b()
+     {
+         return this.field_148319_c.getResourcePackName();
+     }

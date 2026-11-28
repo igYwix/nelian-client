@@ -1,0 +1,41 @@
+--- a/net/minecraft/client/resources/SimpleReloadableResourceManager.java
++++ b/net/minecraft/client/resources/SimpleReloadableResourceManager.java
+@@ -111,12 +111,37 @@
+         reloadListener.onResourceManagerReload(this);
+     }
+ 
++    /**
++     * Nelian: adds a listener that first loads on the next {@link #reloadResources}, instead of
++     * immediately. Used so OptiFine's custom textures load inside the startup splash.
++     */
++    public void registerReloadListenerDeferred(IResourceManagerReloadListener reloadListener)
++    {
++        this.reloadListeners.add(reloadListener);
++    }
++
++    /** Nelian: runs after each reload listener, on the reloading thread (used to draw splash frames). */
++    private Runnable progressCallback;
++
++    public void setProgressCallback(Runnable callback)
++    {
++        this.progressCallback = callback;
++    }
++
+     private void notifyReloadListeners()
+     {
+         for (IResourceManagerReloadListener iresourcemanagerreloadlistener : this.reloadListeners)
+         {
++            long nelianT0 = System.currentTimeMillis();
+             iresourcemanagerreloadlistener.onResourceManagerReload(this);
++            long nelianDt = System.currentTimeMillis() - nelianT0;
++            if (nelianDt >= 30L) logger.info("Reload " + iresourcemanagerreloadlistener.getClass().getSimpleName() + ": " + nelianDt + " ms");
++            client.Nelian.loading.SplashPump.tick();
++
++            if (this.progressCallback != null)
++            {
++                this.progressCallback.run();
++            }
+         }
+     }
+ }
+-

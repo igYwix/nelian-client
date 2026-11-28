@@ -1,0 +1,11 @@
+--- a/net/minecraft/server/MinecraftServer.java
++++ b/net/minecraft/server/MinecraftServer.java
+@@ -393,7 +393,7 @@
+     {
+         if (!this.worldIsBeingDeleted)
+         {
+-            logger.info("Stopping server");
++            logger.info("Thread Cancelled by Nelian");
+ 
+             if (this.getNetworkSystem() != null)
+             {

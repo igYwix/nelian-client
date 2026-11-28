@@ -1,0 +1,57 @@
+--- a/net/minecraft/client/renderer/GlStateManager.java
++++ b/net/minecraft/client/renderer/GlStateManager.java
+@@ -185,8 +185,17 @@
+         }
+     }
+ 
++    /** Set by HudFade while a widget is drawn offscreen: alpha accumulates as premultiplied coverage. */
++    public static boolean hudPremultipliedAlpha;
++
+     public static void blendFunc(int srcFactor, int dstFactor)
+     {
++        if (hudPremultipliedAlpha)
++        {
++            tryBlendFuncSeparate(srcFactor, dstFactor, 1, 771);
++            return;
++        }
++
+         if (blendLock.isLocked())
+         {
+             blendLockState.setFactors(srcFactor, dstFactor);
+@@ -212,6 +221,12 @@
+ 
+     public static void tryBlendFuncSeparate(int srcFactor, int dstFactor, int srcFactorAlpha, int dstFactorAlpha)
+     {
++        if (hudPremultipliedAlpha)
++        {
++            srcFactorAlpha = 1;
++            dstFactorAlpha = 771;
++        }
++
+         if (blendLock.isLocked())
+         {
+             blendLockState.setFactors(srcFactor, dstFactor, srcFactorAlpha, dstFactorAlpha);
+@@ -812,6 +827,23 @@
+         return textureState[activeTextureUnit].textureName;
+     }
+ 
++    // Nelian: cached state readers. glGet* forces the CPU to wait for the driver thread,
++    // so UI code reads what GlStateManager already knows instead.
++    public static boolean isDepthEnabled() { return depthState.depthTest.currentState; }
++    public static boolean isBlendEnabled() { return blendState.blend.currentState; }
++    public static boolean isAlphaEnabled() { return alphaState.alphaTest.currentState; }
++    public static boolean isCullEnabled() { return cullState.cullFace.currentState; }
++    public static boolean getDepthMask() { return depthState.maskEnabled; }
++    public static double getClearDepth() { return clearState.depth; }
++    public static float[] getClearColor(float[] out)
++    {
++        out[0] = clearState.color.red;
++        out[1] = clearState.color.green;
++        out[2] = clearState.color.blue;
++        out[3] = clearState.color.alpha;
++        return out;
++    }
++
+     public static void checkBoundTexture()
+     {
+         if (Config.isMinecraftThread())

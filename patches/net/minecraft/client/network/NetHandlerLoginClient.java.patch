@@ -1,0 +1,51 @@
+--- a/net/minecraft/client/network/NetHandlerLoginClient.java
++++ b/net/minecraft/client/network/NetHandlerLoginClient.java
+@@ -8,6 +8,7 @@
+ import io.netty.util.concurrent.Future;
+ import io.netty.util.concurrent.GenericFutureListener;
+ import java.math.BigInteger;
++import java.net.InetSocketAddress;
+ import java.security.PublicKey;
+ import javax.crypto.SecretKey;
+ import net.minecraft.client.Minecraft;
+@@ -26,6 +27,7 @@
+ import net.minecraft.util.IChatComponent;
+ import org.apache.logging.log4j.LogManager;
+ import org.apache.logging.log4j.Logger;
++import client.Nelian.Nelianinfo;
+ 
+ public class NetHandlerLoginClient implements INetHandlerLoginClient
+ {
+@@ -44,6 +46,17 @@
+ 
+     public void handleEncryptionRequest(S01PacketEncryptionRequest packetIn)
+     {
++        // Encryption requests identify online-mode servers. In test launches, let
++        // offline-mode servers proceed, but never send an authenticated join request.
++        if (Nelianinfo.blocksOnlineServers())
++        {
++            this.networkManager.closeChannel(new ChatComponentTranslation(
++                    "disconnect.genericReason",
++                    new Object[] {"Online-mode servers are disabled in this environment."}
++            ));
++            return;
++        }
++
+         final SecretKey secretkey = CryptManager.createNewSharedKey();
+         String s = packetIn.getServerId();
+         PublicKey publickey = packetIn.getPublicKey();
+@@ -106,7 +119,13 @@
+ 
+     public void onDisconnect(IChatComponent reason)
+     {
+-        this.mc.displayGuiScreen(new GuiDisconnected(this.previousGuiScreen, "connect.failed", reason));
++        java.net.SocketAddress remote = this.networkManager.getRemoteAddress();
++        if (remote instanceof InetSocketAddress) {
++            InetSocketAddress address = (InetSocketAddress)remote;
++            this.mc.displayGuiScreen(new GuiDisconnected(this.previousGuiScreen, "connect.failed", reason, address.getHostString(), address.getPort()));
++        } else {
++            this.mc.displayGuiScreen(new GuiDisconnected(this.previousGuiScreen, "connect.failed", reason));
++        }
+     }
+ 
+     public void handleDisconnect(S00PacketDisconnect packetIn)

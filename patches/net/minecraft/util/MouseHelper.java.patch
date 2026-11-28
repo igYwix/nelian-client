@@ -1,0 +1,52 @@
+--- a/net/minecraft/util/MouseHelper.java
++++ b/net/minecraft/util/MouseHelper.java
+@@ -11,6 +11,10 @@
+     public void grabMouseCursor()
+     {
+         Mouse.setGrabbed(true);
++        // Discard cursor movement accumulated while the game did not own the mouse.
++        Mouse.getDX();
++        Mouse.getDY();
++        WindowsRawMouseInput.discardPendingDeltas();
+         this.deltaX = 0;
+         this.deltaY = 0;
+     }
+@@ -19,12 +23,36 @@
+     {
+         Mouse.setCursorPosition(Display.getWidth() / 2, Display.getHeight() / 2);
+         Mouse.setGrabbed(false);
++        // The recenter operation can leave a stale delta for the next grab.
++        Mouse.getDX();
++        Mouse.getDY();
++        WindowsRawMouseInput.discardPendingDeltas();
++        this.deltaX = 0;
++        this.deltaY = 0;
+     }
+ 
+     public void mouseXYChange()
+     {
+-        this.deltaX = Mouse.getDX();
+-        this.deltaY = Mouse.getDY();
++        if (WindowsRawMouseInput.isInstalled())
++        {
++            if (WindowsRawMouseInput.hasReceivedRawInput())
++            {
++            	this.deltaX = WindowsRawMouseInput.consumeDeltaX();
++            	this.deltaY = -WindowsRawMouseInput.consumeDeltaY();
++                Mouse.getDX();
++                Mouse.getDY();
++            }
++            else
++            {
++                this.deltaX = Mouse.getDX();
++                this.deltaY = Mouse.getDY();
++            }
++        }
++        else
++        {
++            this.deltaX = Mouse.getDX();
++            this.deltaY = Mouse.getDY();
++        }
+     }
+ }
+ 

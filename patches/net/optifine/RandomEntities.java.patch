@@ -1,0 +1,12 @@
+--- a/net/optifine/RandomEntities.java
++++ b/net/optifine/RandomEntities.java
+@@ -11,7 +11,8 @@
+ import java.util.Properties;
+ import java.util.Set;
+ import java.util.UUID;
+-import net.minecraft.client.renderer.RenderGlobal;
++
++import client.Nelian.Render.venom.RenderGlobal;
+ import net.minecraft.client.renderer.tileentity.TileEntityRendererDispatcher;
+ import net.minecraft.entity.DataWatcher;
+ import net.minecraft.entity.Entity;

@@ -1,0 +1,25 @@
+--- a/net/minecraft/realms/RealmsConnect.java
++++ b/net/minecraft/realms/RealmsConnect.java
+@@ -1,5 +1,6 @@
+ package net.minecraft.realms;
+ 
++import client.Nelian.Nelianinfo;
+ import java.net.InetAddress;
+ import java.net.UnknownHostException;
+ import net.minecraft.client.Minecraft;
+@@ -26,6 +27,15 @@
+ 
+     public void connect(final String p_connect_1_, final int p_connect_2_)
+     {
++        if (Nelianinfo.blocksOnlineServers())
++        {
++            Realms.setConnectedToRealms(false);
++            Realms.setScreen(new DisconnectedRealmsScreen(this.onlineScreen, "connect.failed",
++                    new ChatComponentTranslation("disconnect.genericReason",
++                            new Object[] {"Online server access is disabled in the beta environment."})));
++            return;
++        }
++
+         Realms.setConnectedToRealms(true);
+         (new Thread("Realms-connect-task")
+         {

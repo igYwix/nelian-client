@@ -1,0 +1,15 @@
+--- a/net/minecraft/client/resources/LanguageManager.java
++++ b/net/minecraft/client/resources/LanguageManager.java
+@@ -88,6 +88,12 @@
+         this.currentLanguage = currentLanguageIn.getLanguageCode();
+     }
+ 
++    public void applyPreparedLocale(Locale preparedLocale)
++    {
++        currentLocale.copyFrom(preparedLocale);
++        StringTranslate.replaceWith(currentLocale.properties);
++    }
++
+     public Language getCurrentLanguage()
+     {
+         return this.languageMap.containsKey(this.currentLanguage) ? (Language)this.languageMap.get(this.currentLanguage) : (Language)this.languageMap.get("en_US");

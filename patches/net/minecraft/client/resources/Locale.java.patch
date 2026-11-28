@@ -1,0 +1,24 @@
+--- a/net/minecraft/client/resources/Locale.java
++++ b/net/minecraft/client/resources/Locale.java
+@@ -49,6 +49,21 @@
+         return this.unicode;
+     }
+ 
++    public synchronized void copyFrom(Locale other)
++    {
++        synchronized (other)
++        {
++            this.properties.clear();
++            this.properties.putAll(other.properties);
++            this.unicode = other.unicode;
++        }
++    }
++
++    public synchronized void mergeProperties(Map<String, String> additions)
++    {
++        this.properties.putAll(additions);
++    }
++
+     private void checkUnicode()
+     {
+         this.unicode = false;
