@@ -84,6 +84,7 @@ Nelian connects to these services, and only for the reasons listed:
 |---|---|
 | Microsoft / Mojang | Sign-in, game files, skins |
 | GitHub (this repository) | Launcher and client updates |
+| nelianclient.com | The changelog shown in the launcher (what's new in each update) |
 | Adoptium | Downloading the Java runtime |
 | Modrinth, Fabric, Forge, NeoForge | Only when you browse or install mods and instances |
 | mc-heads.net | Player heads in the account list and Discord status (receives your UUID) |
