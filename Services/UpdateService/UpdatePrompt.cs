@@ -1,4 +1,4 @@
-using System.Text.Json;
+﻿using System.Text.Json;
 using Nelian.Api.NelianAPI;
 using Nelian.Helper;
 using Nelian.Platform;
@@ -14,8 +14,9 @@ namespace Nelian.Services.UpdateService
     /// Launcher Update - version 8.1.21
     /// Nelian Client 4.7.10 update for Minecraft 1.8.9
     /// Nelian Client 4.7.7 update for Minecraft 1.21
-    /// Do you want to install now?
+    /// Install the selected updates now?
     /// </code>
+    /// Every line has a checkbox, all checked at first; only the checked updates are installed.
     /// Client versions come from the changelog (channels "client" and "client-1.21"); the launcher version
     /// from the server's manifest. A client that is not installed yet is not an update (Play downloads it).
     /// <c>NELIAN_UPDATE_PROMPT=1</c> shows the question without updates, for testing (installing does nothing then).
@@ -44,10 +45,12 @@ namespace Nelian.Services.UpdateService
             return new Found(Ok(launcher), Ok(c189), Ok(c121), test);
         }
 
-        /// <summary>Shows the question; true = install now.</summary>
-        public static async Task<bool> AskAsync(Found f)
+        /// <summary>Shows the question; the updates the user left checked, or null for "Later" (or nothing checked).</summary>
+        public static async Task<Found?> AskAsync(Found f)
         {
-            var lines = new List<string>();
+            var lines = new List<object>();
+            var log = new List<string>();
+            void Line(string k, string text) { lines.Add(new { k, text }); log.Add(text); }
             string? lv = null, v189 = null, v121 = null;
             try
             {
@@ -65,24 +68,35 @@ namespace Nelian.Services.UpdateService
             catch { }
 
             if (f.Launcher || f.Test)
-                lines.Add(string.IsNullOrWhiteSpace(lv) ? T("Update.LauncherNoVer") : LanguageManager.GetFormatted("Update.Launcher", lv));
+                Line("launcher", string.IsNullOrWhiteSpace(lv) ? T("Update.LauncherNoVer") : LanguageManager.GetFormatted("Update.Launcher", lv));
             if (f.Client189 || f.Test)
-                lines.Add(Client(v189, "1.8.9"));
+                Line("c189", Client(v189, "1.8.9"));
             if (f.Client121 || f.Test)
-                lines.Add(Client(v121, "1.21"));
+                Line("c121", Client(v121, "1.21"));
 
             long id = Interlocked.Increment(ref _seq);
-            var tcs = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            // null = later; otherwise the keys of the checked lines
+            var tcs = new TaskCompletionSource<HashSet<string>?>(TaskCreationOptions.RunContinuationsAsynchronously);
             void On(string type, JsonElement r)
             {
-                if (type == "qs" && r.TryGetProperty("a", out var a) && a.GetString() == "answer"
-                    && r.TryGetProperty("id", out var i) && i.TryGetInt64(out long n) && n == id)
-                    tcs.TrySetResult(r.TryGetProperty("v", out var v) && v.ValueKind == JsonValueKind.True);
+                if (type != "qs" || !r.TryGetProperty("a", out var a) || a.GetString() != "answer"
+                    || !r.TryGetProperty("id", out var i) || !i.TryGetInt64(out long n) || n != id)
+                    return;
+                if (!r.TryGetProperty("v", out var v) || v.ValueKind != JsonValueKind.True)
+                {
+                    tcs.TrySetResult(null);
+                    return;
+                }
+                var sel = new HashSet<string>();
+                if (r.TryGetProperty("sel", out var arr) && arr.ValueKind == JsonValueKind.Array)
+                    foreach (var e in arr.EnumerateArray())
+                        if (e.GetString() is string k) sel.Add(k);
+                tcs.TrySetResult(sel);
             }
 
             AppHost.ShellEvent += On;
             AppHost.Closed += Cancel;
-            void Cancel() => tcs.TrySetResult(false);
+            void Cancel() => tcs.TrySetResult(null);
             try
             {
                 AppHost.Post(new
@@ -96,9 +110,15 @@ namespace Nelian.Services.UpdateService
                     yes = T("Update.Install"),
                     no = T("Update.Later")
                 });
-                bool yes = await tcs.Task.ConfigureAwait(false);
-                Logger.LogInfo($"Update prompt: {string.Join(" | ", lines)} -> {(yes ? "install" : "later")}");
-                return yes;
+                var sel = await tcs.Task.ConfigureAwait(false);
+                // The test prompt (NELIAN_UPDATE_PROMPT=1) never installs anything.
+                var chosen = sel == null ? null : new Found(
+                    f.Launcher && sel.Contains("launcher"),
+                    f.Client189 && sel.Contains("c189"),
+                    f.Client121 && sel.Contains("c121"));
+                Logger.LogInfo($"Update prompt: {string.Join(" | ", log)} -> "
+                    + (sel == null ? "later" : sel.Count == 0 ? "nothing selected" : "install " + string.Join(", ", sel)));
+                return chosen is { Any: true } ? chosen : null;
             }
             finally
             {

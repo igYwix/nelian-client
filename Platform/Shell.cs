@@ -232,6 +232,15 @@ transition:opacity .4s cubic-bezier(.16,1,.3,1),transform .55s cubic-bezier(.16,
 .qal{margin-top:18px;display:flex;flex-direction:column;gap:6px}
 .qli{display:flex;align-items:center;gap:11px;padding:11px 13px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.06);font-size:12px;line-height:1.4}
 .qli svg{flex:none;width:16px;height:16px;fill:none;stroke:rgba(255,255,255,.7);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+button.qli{width:100%;text-align:left;color:inherit;font:inherit;cursor:pointer;transition:background-color .2s,border-color .2s,opacity .2s}
+button.qli:hover{background:rgba(255,255,255,.07)}
+button.qli:focus{outline:none}button.qli:focus-visible{border-color:rgba(255,255,255,.3)}
+.qli span{flex:1;min-width:0}
+.qli:not(.on){opacity:.55}
+.qcb{flex:none;width:18px;height:18px;border-radius:4px;border:1.5px solid rgba(255,255,255,.45);display:grid;place-items:center;transition:background-color .2s,border-color .2s}
+.qli .qcb svg{width:12px;height:12px;stroke:#000;stroke-width:3;opacity:0;transition:opacity .15s}
+.qli.on .qcb{background:#fff;border-color:#fff}.qli.on .qcb svg{opacity:1}
+.qb:disabled{opacity:.4;cursor:default}
 .qaq{margin-top:16px;color:rgba(255,255,255,.75);font-size:12.5px}
 .qab{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
 /* page tours */
@@ -490,18 +499,24 @@ return{open,close:()=>q=q.then(shut),color(c){R.style.setProperty("--qbar",c||"v
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const IC={
 dl:'<svg viewBox="0 0 24 24"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg>',
+ck:'<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
 plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>'
 };
 // ---------------------------------------------------------------- update question (splash)
 function askOpen(m){
 Sheet.open(c=>{
 c.innerHTML=`<div class="qa"><div class="qah"><img src="/app/splash-logo.png" alt=""><div><div class="qat">${esc(m.title)}</div><div class="qas">${esc(m.sub)}</div></div></div>
-<div class="qal">${(m.lines||[]).map(l=>`<div class="qli">${IC.dl}<span>${esc(l)}</span></div>`).join("")}</div>
+<div class="qal">${(m.lines||[]).map(l=>`<button type="button" class="qli on" data-k="${esc(l.k)}" aria-pressed="true">${IC.dl}<span>${esc(l.text)}</span><i class="qcb">${IC.ck}</i></button>`).join("")}</div>
 <div class="qaq">${esc(m.q)}</div><div class="qab"><button class="qb g" id="qan">${esc(m.no)}</button><button class="qb p" id="qay">${esc(m.yes)}</button></div></div>`;
-const done=v=>{c.querySelectorAll("button").forEach(b=>b.disabled=true);Sheet.close().then(()=>send({t:"qs",a:"answer",id:m.id,v}))};
-c.querySelector("#qay").onclick=()=>done(true);
+// every update starts checked; only the checked ones are installed
+const rows=[...c.querySelectorAll(".qli")],yes=c.querySelector("#qay");
+const sel=()=>rows.filter(r=>r.classList.contains("on")).map(r=>r.dataset.k);
+rows.forEach(r=>r.onclick=()=>{const on=r.classList.toggle("on");r.setAttribute("aria-pressed",on);yes.disabled=!sel().length});
+let sent=false;
+const done=v=>{if(sent||(v&&!sel().length))return;sent=true;const s=sel();c.querySelectorAll("button").forEach(b=>b.disabled=true);Sheet.close().then(()=>send({t:"qs",a:"answer",id:m.id,v,sel:s}))};
+yes.onclick=()=>done(true);
 c.querySelector("#qan").onclick=()=>done(false);
-c.onkeydown=e=>{if(e.key==="Enter")done(true);else if(e.key==="Escape")done(false)};
+c.onkeydown=e=>{if(e.key==="Enter"&&!e.target.closest(".qli"))done(true);else if(e.key==="Escape")done(false)};
 },(W,H)=>{
 const w=Math.min(460,W-48);
 const t=document.createElement("div");t.style.cssText="position:absolute;visibility:hidden;width:"+w+"px";t.innerHTML=$("qsc").innerHTML;$("qs").appendChild(t);

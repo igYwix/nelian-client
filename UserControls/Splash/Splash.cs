@@ -118,10 +118,11 @@ namespace Nelian
                 // launcher + both clients, asked once in the sheet that grows out of the splash logo
                 var found = await UpdatePrompt.CheckAsync().ConfigureAwait(false);
                 nu = found.Launcher;
-                if (found.Any && !_disposed && await UpdatePrompt.AskAsync(found).ConfigureAwait(false))
+                // only the updates left checked in the prompt are installed; unchecked ones wait (top bar icon)
+                if (found.Any && !_disposed && await UpdatePrompt.AskAsync(found).ConfigureAwait(false) is { } chosen)
                 {
                     tp = 0;
-                    if (!await UpdatePrompt.InstallAsync(found, UpdateStatus).ConfigureAwait(false))
+                    if (!await UpdatePrompt.InstallAsync(chosen, UpdateStatus).ConfigureAwait(false))
                         return;
                 }
 

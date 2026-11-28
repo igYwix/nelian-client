@@ -481,7 +481,7 @@ namespace Nelian.Services.UI.LanguageService
             ("Update.LauncherNoVer", "Launcher güncellemesi", "Launcher Update"),
             ("Update.Client", "Nelian Client {0}, Minecraft {1} güncellemesi", "Nelian Client {0} update for Minecraft {1}"),
             ("Update.ClientNoVer", "Nelian Client, Minecraft {0} güncellemesi", "Nelian Client update for Minecraft {0}"),
-            ("Update.Question", "Şimdi yüklemek ister misin?", "Do you want to install now?"),
+            ("Update.Question", "Seçili güncellemeler şimdi yüklensin mi?", "Install the selected updates now?"),
             ("Update.Install", "Şimdi yükle", "Install now"),
             ("Update.Later", "Sonra", "Later"),
             ("Update.Downloading", "{0} indiriliyor...", "Downloading {0}..."),
