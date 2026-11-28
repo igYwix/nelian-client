@@ -1,0 +1,38 @@
+--- a/net/minecraft/client/renderer/feature/NameTagFeatureRenderer.java
++++ b/net/minecraft/client/renderer/feature/NameTagFeatureRenderer.java
+@@ -22,6 +22,7 @@
+ public class NameTagFeatureRenderer {
+     public void render(SubmitNodeCollection p_423188_, MultiBufferSource.BufferSource p_424217_, Font p_425377_) {
+         NameTagFeatureRenderer.Storage nametagfeaturerenderer$storage = p_423188_.getNameTagSubmits();
++        nametagfeaturerenderer$storage.nelianTags.render(p_424217_, p_425377_); // Nelian Nametags
+         nametagfeaturerenderer$storage.nameTagSubmitsSeethrough.sort(Comparator.comparing(SubmitNodeStorage.NameTagSubmit::distanceToCameraSq).reversed());
+ 
+         for (SubmitNodeStorage.NameTagSubmit submitnodestorage$nametagsubmit : nametagfeaturerenderer$storage.nameTagSubmitsSeethrough) {
+@@ -59,6 +60,7 @@
+     public static class Storage {
+         final List<SubmitNodeStorage.NameTagSubmit> nameTagSubmitsSeethrough = new ArrayList<>();
+         final List<SubmitNodeStorage.NameTagSubmit> nameTagSubmitsNormal = new ArrayList<>();
++        public final client.Nelian.Render.NametagRenderer.Tags nelianTags = new client.Nelian.Render.NametagRenderer.Tags();
+ 
+         public void add(
+             PoseStack p_427595_,
+@@ -70,7 +72,9 @@
+             double p_427806_,
+             CameraRenderState p_428843_
+         ) {
+-            if (p_424386_ != null) {
++            if (p_424386_ != null && (client.Nelian.Render.NametagRenderer.active() || client.Nelian.Render.NametagRenderer.forceStyle)) {
++                this.nelianTags.add(p_427595_, p_424386_, p_429503_, p_424960_, p_429043_, p_424634_, p_427806_, p_428843_);
++            } else if (p_424386_ != null) {
+                 Minecraft minecraft = Minecraft.getInstance();
+                 p_427595_.pushPose();
+                 p_427595_.translate(p_424386_.x, p_424386_.y + 0.5, p_424386_.z);
+@@ -94,6 +98,7 @@
+         public void clear() {
+             this.nameTagSubmitsNormal.clear();
+             this.nameTagSubmitsSeethrough.clear();
++            this.nelianTags.clear();
+         }
+     }
+ }
+\ No newline at end of file

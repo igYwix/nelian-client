@@ -1,0 +1,300 @@
+--- a/net/minecraft/client/renderer/block/model/BakedQuad.java
++++ b/net/minecraft/client/renderer/block/model/BakedQuad.java
+@@ -1,28 +1,125 @@
+ package net.minecraft.client.renderer.block.model;
+ 
++import java.util.Objects;
++import net.minecraft.client.model.geom.builders.UVPair;
+ import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+ import net.minecraft.core.Direction;
+ import net.minecraftforge.api.distmarker.Dist;
+ import net.minecraftforge.api.distmarker.OnlyIn;
++import org.embeddedt.embeddium.impl.model.quad.BakedQuadView;
++import org.embeddedt.embeddium.impl.model.quad.properties.ModelQuadFacing;
++import org.embeddedt.embeddium.impl.model.quad.properties.ModelQuadFlags;
++import org.embeddedt.embeddium.impl.modern.util.ModernQuadFacing;
++import org.embeddedt.embeddium.impl.render.chunk.sprite.SpriteTransparencyLevel;
++import org.embeddedt.embeddium.impl.util.ModelQuadUtil;
+ import org.joml.Vector3fc;
+ 
++/**
++ * Celeritas: vanilla's record turned into a final class with the same constructor, accessors, equals,
++ * hashCode and toString, so it can implement {@link BakedQuadView} with the cached flags and face normal
++ * that Celeritas's BakedQuadMixin added (a record cannot have extra instance fields).
++ */
+ @OnlyIn(Dist.CLIENT)
+-public record BakedQuad(
+-    Vector3fc position0,
+-    Vector3fc position1,
+-    Vector3fc position2,
+-    Vector3fc position3,
+-    long packedUV0,
+-    long packedUV1,
+-    long packedUV2,
+-    long packedUV3,
+-    int tintIndex,
+-    Direction direction,
+-    TextureAtlasSprite sprite,
+-    boolean shade,
+-    int lightEmission
+-) {
++public final class BakedQuad implements BakedQuadView {
+     public static final int VERTEX_COUNT = 4;
++    private final Vector3fc position0;
++    private final Vector3fc position1;
++    private final Vector3fc position2;
++    private final Vector3fc position3;
++    private final long packedUV0;
++    private final long packedUV1;
++    private final long packedUV2;
++    private final long packedUV3;
++    private final int tintIndex;
++    private final Direction direction;
++    private final TextureAtlasSprite sprite;
++    private final boolean shade;
++    private final int lightEmission;
++    private int celeritas$flags;
++    private int celeritas$normal;
++    private ModelQuadFacing celeritas$normalFace;
++
++    public BakedQuad(
++        Vector3fc position0,
++        Vector3fc position1,
++        Vector3fc position2,
++        Vector3fc position3,
++        long packedUV0,
++        long packedUV1,
++        long packedUV2,
++        long packedUV3,
++        int tintIndex,
++        Direction direction,
++        TextureAtlasSprite sprite,
++        boolean shade,
++        int lightEmission
++    ) {
++        this.position0 = position0;
++        this.position1 = position1;
++        this.position2 = position2;
++        this.position3 = position3;
++        this.packedUV0 = packedUV0;
++        this.packedUV1 = packedUV1;
++        this.packedUV2 = packedUV2;
++        this.packedUV3 = packedUV3;
++        this.tintIndex = tintIndex;
++        this.direction = direction;
++        this.sprite = sprite;
++        this.shade = shade;
++        this.lightEmission = lightEmission;
++    }
++
++    public Vector3fc position0() {
++        return this.position0;
++    }
++
++    public Vector3fc position1() {
++        return this.position1;
++    }
++
++    public Vector3fc position2() {
++        return this.position2;
++    }
++
++    public Vector3fc position3() {
++        return this.position3;
++    }
++
++    public long packedUV0() {
++        return this.packedUV0;
++    }
++
++    public long packedUV1() {
++        return this.packedUV1;
++    }
++
++    public long packedUV2() {
++        return this.packedUV2;
++    }
++
++    public long packedUV3() {
++        return this.packedUV3;
++    }
++
++    public int tintIndex() {
++        return this.tintIndex;
++    }
++
++    public Direction direction() {
++        return this.direction;
++    }
++
++    public TextureAtlasSprite sprite() {
++        return this.sprite;
++    }
++
++    public boolean shade() {
++        return this.shade;
++    }
++
++    public int lightEmission() {
++        return this.lightEmission;
++    }
+ 
+     public boolean isTinted() {
+         return this.tintIndex != -1;
+@@ -47,4 +144,154 @@
+             default -> throw new IndexOutOfBoundsException(p_455420_);
+         };
+     }
+-}
+\ No newline at end of file
++
++    @Override
++    public boolean equals(Object o) {
++        if (this == o) {
++            return true;
++        } else if (!(o instanceof BakedQuad other)) {
++            return false;
++        } else {
++            return this.packedUV0 == other.packedUV0
++                && this.packedUV1 == other.packedUV1
++                && this.packedUV2 == other.packedUV2
++                && this.packedUV3 == other.packedUV3
++                && this.tintIndex == other.tintIndex
++                && this.shade == other.shade
++                && this.lightEmission == other.lightEmission
++                && Objects.equals(this.position0, other.position0)
++                && Objects.equals(this.position1, other.position1)
++                && Objects.equals(this.position2, other.position2)
++                && Objects.equals(this.position3, other.position3)
++                && this.direction == other.direction
++                && Objects.equals(this.sprite, other.sprite);
++        }
++    }
++
++    @Override
++    public int hashCode() {
++        return Objects.hash(
++            this.position0, this.position1, this.position2, this.position3,
++            this.packedUV0, this.packedUV1, this.packedUV2, this.packedUV3,
++            this.tintIndex, this.direction, this.sprite, this.shade, this.lightEmission
++        );
++    }
++
++    @Override
++    public String toString() {
++        return "BakedQuad[position0=" + this.position0 + ", position1=" + this.position1 + ", position2=" + this.position2
++            + ", position3=" + this.position3 + ", packedUV0=" + this.packedUV0 + ", packedUV1=" + this.packedUV1
++            + ", packedUV2=" + this.packedUV2 + ", packedUV3=" + this.packedUV3 + ", tintIndex=" + this.tintIndex
++            + ", direction=" + this.direction + ", sprite=" + this.sprite + ", shade=" + this.shade
++            + ", lightEmission=" + this.lightEmission + "]";
++    }
++
++    // ------------------------------------------------------------------ Celeritas (was BakedQuadMixin)
++
++    @Override
++    public float getX(int idx) {
++        return this.position(idx).x();
++    }
++
++    @Override
++    public float getY(int idx) {
++        return this.position(idx).y();
++    }
++
++    @Override
++    public float getZ(int idx) {
++        return this.position(idx).z();
++    }
++
++    @Override
++    public int getColor(int idx) {
++        return -1; // 1.21.11 quads carry no vertex colour
++    }
++
++    @Override
++    public Object celeritas$getSprite() {
++        return this.sprite;
++    }
++
++    @Override
++    public float getTexU(int idx) {
++        return UVPair.unpackU(this.packedUV(idx));
++    }
++
++    @Override
++    public float getTexV(int idx) {
++        return UVPair.unpackV(this.packedUV(idx));
++    }
++
++    @Override
++    public int getLight(int idx) {
++        return 0;
++    }
++
++    @Override
++    public int getVanillaLightEmission() {
++        return this.lightEmission;
++    }
++
++    @Override
++    public int getForgeNormal(int idx) {
++        return 0;
++    }
++
++    @Override
++    public int getFlags() {
++        int f = this.celeritas$flags;
++        if ((f & ModelQuadFlags.IS_POPULATED) == 0) {
++            this.celeritas$flags = f = ModelQuadFlags.getQuadFlags(this, this.getLightFace(), f);
++        }
++        return f;
++    }
++
++    @Override
++    public void addFlags(int flags) {
++        this.celeritas$flags |= flags;
++    }
++
++    @Override
++    public SpriteTransparencyLevel getTransparencyLevel() {
++        return null; // unknown: 1.21.11 quads do not record their layer
++    }
++
++    @Override
++    public int getColorIndex() {
++        return this.tintIndex;
++    }
++
++    @Override
++    public ModelQuadFacing getNormalFace() {
++        ModelQuadFacing face = this.celeritas$normalFace;
++        if (face == null) {
++            this.celeritas$normalFace = face = ModelQuadUtil.findNormalFace(this.getComputedFaceNormal());
++        }
++        return face;
++    }
++
++    @Override
++    public int getComputedFaceNormal() {
++        int n = this.celeritas$normal;
++        if (n == 0) {
++            this.celeritas$normal = n = ModelQuadUtil.calculateNormal(this);
++        }
++        return n;
++    }
++
++    @Override
++    public ModelQuadFacing getLightFace() {
++        return ModernQuadFacing.fromDirection(this.direction);
++    }
++
++    @Override
++    public boolean hasShade() {
++        return this.shade;
++    }
++
++    @Override
++    public int getVerticesCount() {
++        return VERTEX_COUNT;
++    }
++}

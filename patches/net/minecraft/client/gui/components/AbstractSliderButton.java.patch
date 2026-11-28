@@ -1,0 +1,22 @@
+--- a/net/minecraft/client/gui/components/AbstractSliderButton.java
++++ b/net/minecraft/client/gui/components/AbstractSliderButton.java
+@@ -68,18 +68,7 @@
+ 
+     @Override
+     public void renderWidget(GuiGraphics p_283427_, int p_281447_, int p_282852_, float p_282409_) {
+-        p_283427_.blitSprite(
+-            RenderPipelines.GUI_TEXTURED, this.getSprite(), this.getX(), this.getY(), this.getWidth(), this.getHeight(), ARGB.white(this.alpha)
+-        );
+-        p_283427_.blitSprite(
+-            RenderPipelines.GUI_TEXTURED,
+-            this.getHandleSprite(),
+-            this.getX() + (int)(this.value * (this.width - 8)),
+-            this.getY(),
+-            8,
+-            this.getHeight(),
+-            ARGB.white(this.alpha)
+-        );
++        client.Nelian.gui.MenuStyle.slider(p_283427_, this, this.value, this.isHovered() || this.isFocused(), this.alpha);
+         this.renderScrollingStringOverContents(p_283427_.textRendererForWidget(this, GuiGraphics.HoveredTextEffects.NONE), this.getMessage(), 2);
+         if (this.isHovered()) {
+             p_283427_.requestCursor(this.dragging ? CursorTypes.RESIZE_EW : CursorTypes.POINTING_HAND);

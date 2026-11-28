@@ -1,0 +1,37 @@
+--- a/net/minecraft/client/gui/components/AbstractSelectionList.java
++++ b/net/minecraft/client/gui/components/AbstractSelectionList.java
+@@ -219,6 +219,7 @@
+     }
+ 
+     protected void renderListSeparators(GuiGraphics p_331270_) {
++        if (client.Nelian.gui.MenuStyle.FLAT_LISTS) return;
+         Identifier identifier = this.minecraft.level == null ? Screen.HEADER_SEPARATOR : Screen.INWORLD_HEADER_SEPARATOR;
+         Identifier identifier1 = this.minecraft.level == null ? Screen.FOOTER_SEPARATOR : Screen.INWORLD_FOOTER_SEPARATOR;
+         p_331270_.blit(RenderPipelines.GUI_TEXTURED, identifier, this.getX(), this.getY() - 2, 0.0F, 0.0F, this.getWidth(), 2, 32, 2);
+@@ -226,6 +227,7 @@
+     }
+ 
+     protected void renderListBackground(GuiGraphics p_333412_) {
++        if (client.Nelian.gui.MenuStyle.FLAT_LISTS) return;
+         Identifier identifier = this.minecraft.level == null ? MENU_LIST_BACKGROUND : INWORLD_MENU_LIST_BACKGROUND;
+         p_333412_.blit(
+             RenderPipelines.GUI_TEXTURED,
+@@ -362,6 +364,7 @@
+     }
+ 
+     protected void renderItem(GuiGraphics p_282205_, int p_238966_, int p_238967_, float p_238968_, E p_423748_) {
++        client.Nelian.gui.MenuStyle.rowCard(p_282205_, this, p_423748_, Objects.equals(this.hovered, p_423748_)); // Nelian: 1.8.9 server/world rows
+         if (this.entriesCanBeSelected() && this.getSelected() == p_423748_) {
+             int i = this.isFocused() ? -1 : -8355712;
+             this.renderSelection(p_282205_, p_423748_, i);
+@@ -375,6 +378,10 @@
+         int j = p_427454_.getY();
+         int k = i + p_427454_.getWidth();
+         int l = j + p_427454_.getHeight();
++        if (client.Nelian.gui.MenuStyle.FLAT_LISTS) {
++            client.Nelian.gui.MenuStyle.selection(p_283589_, i, j, k - i, l - j);
++            return;
++        }
+         p_283589_.fill(i, j, k, l, p_240142_);
+         p_283589_.fill(i + 1, j + 1, k - 1, l - 1, -16777216);
+     }

@@ -1,0 +1,30 @@
+--- a/net/minecraft/client/renderer/ScreenEffectRenderer.java
++++ b/net/minecraft/client/renderer/ScreenEffectRenderer.java
+@@ -157,6 +157,7 @@
+     }
+ 
+     private static void renderWater(Minecraft p_110726_, PoseStack p_110727_, MultiBufferSource p_376402_) {
++        if (client.Nelian.mods.VisualMods.hideWater()) return;
+         BlockPos blockpos = BlockPos.containing(p_110726_.player.getX(), p_110726_.player.getEyeY(), p_110726_.player.getZ());
+         float f = LightTexture.getBrightness(p_110726_.player.level().dimensionType(), p_110726_.player.level().getMaxLocalRawBrightness(blockpos));
+         int i = ARGB.colorFromFloat(0.1F, f, f, f);
+@@ -191,13 +192,14 @@
+             float f7 = -0.5F;
+             float f8 = 0.5F;
+             float f9 = -0.5F;
+-            p_110730_.translate(-(i * 2 - 1) * 0.24F, -0.3F, 0.0F);
++            p_110730_.translate(-(i * 2 - 1) * 0.24F, -0.3F + client.Nelian.mods.VisualMods.fireOffset(), 0.0F);
+             p_110730_.mulPose(Axis.YP.rotationDegrees((i * 2 - 1) * 10.0F));
+             Matrix4f matrix4f = p_110730_.last().pose();
+-            vertexconsumer.addVertex(matrix4f, -0.5F, -0.5F, -0.5F).setUv(f1, f3).setColor(1.0F, 1.0F, 1.0F, 0.9F);
+-            vertexconsumer.addVertex(matrix4f, 0.5F, -0.5F, -0.5F).setUv(f, f3).setColor(1.0F, 1.0F, 1.0F, 0.9F);
+-            vertexconsumer.addVertex(matrix4f, 0.5F, 0.5F, -0.5F).setUv(f, f2).setColor(1.0F, 1.0F, 1.0F, 0.9F);
+-            vertexconsumer.addVertex(matrix4f, -0.5F, 0.5F, -0.5F).setUv(f1, f2).setColor(1.0F, 1.0F, 1.0F, 0.9F);
++            float nelianAlpha = client.Nelian.mods.VisualMods.fireAlpha();
++            vertexconsumer.addVertex(matrix4f, -0.5F, -0.5F, -0.5F).setUv(f1, f3).setColor(1.0F, 1.0F, 1.0F, nelianAlpha);
++            vertexconsumer.addVertex(matrix4f, 0.5F, -0.5F, -0.5F).setUv(f, f3).setColor(1.0F, 1.0F, 1.0F, nelianAlpha);
++            vertexconsumer.addVertex(matrix4f, 0.5F, 0.5F, -0.5F).setUv(f, f2).setColor(1.0F, 1.0F, 1.0F, nelianAlpha);
++            vertexconsumer.addVertex(matrix4f, -0.5F, 0.5F, -0.5F).setUv(f1, f2).setColor(1.0F, 1.0F, 1.0F, nelianAlpha);
+             p_110730_.popPose();
+         }
+     }

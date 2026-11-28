@@ -1,0 +1,12 @@
+--- a/net/minecraft/client/particle/ParticleGroup.java
++++ b/net/minecraft/client/particle/ParticleGroup.java
+@@ -55,6 +55,9 @@
+     }
+ 
+     public void add(Particle p_425439_) {
++        // Nelian Particle Limit: drop the oldest particles above the cap (vanilla evicts at 16384)
++        int cap = client.Nelian.mods.OptimizationMods.particleCap();
++        while (this.particles.size() >= cap) this.particles.poll();
+         this.particles.add((P)p_425439_);
+     }
+ 

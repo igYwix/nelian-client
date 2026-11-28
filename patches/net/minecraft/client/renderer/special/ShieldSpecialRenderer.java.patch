@@ -1,0 +1,40 @@
+--- a/net/minecraft/client/renderer/special/ShieldSpecialRenderer.java
++++ b/net/minecraft/client/renderer/special/ShieldSpecialRenderer.java
+@@ -34,7 +34,7 @@
+     }
+ 
+     public @Nullable DataComponentMap extractArgument(ItemStack p_376303_) {
+-        return p_376303_.immutableComponents();
++        return client.Nelian.mods.ShieldStatus.argument(p_376303_); // Nelian Shield Status: components + overlay colour
+     }
+ 
+     public void submit(
+@@ -55,6 +55,28 @@
+         p_426812_.pushPose();
+         p_426812_.scale(1.0F, -1.0F, -1.0F);
+         Material material = flag ? ModelBakery.SHIELD_BASE : ModelBakery.NO_PATTERN_SHIELD;
++        int nelianShield = client.Nelian.mods.ShieldStatus.color(p_422937_, p_430896_); // Nelian Shield Status
++        if (nelianShield != 0) {
++            // the whole shield from a greyscale copy of its texture times the status colour (Walksy's Shield Status look);
++            // banner patterns still go on top, the glint is drawn separately
++            p_429185_.submitModel(
++                this.model, Unit.INSTANCE, p_426812_,
++                net.minecraft.client.renderer.rendertype.RenderTypes.entityTranslucent(client.Nelian.mods.ShieldStatus.greyTexture(material.texture())),
++                p_428957_, p_428422_, nelianShield, null, p_431879_, null
++            );
++            if (flag) {
++                BannerRenderer.submitPatterns(
++                    this.materials, p_426812_, p_429185_, p_428957_, p_428422_, this.model, Unit.INSTANCE, material, false,
++                    Objects.requireNonNullElse(dyecolor, DyeColor.WHITE), bannerpatternlayers, p_429283_, null, p_431879_
++                );
++            } else if (p_429283_) {
++                p_429185_.submitModel(
++                    this.model, Unit.INSTANCE, p_426812_, net.minecraft.client.renderer.rendertype.RenderTypes.entityGlint(), p_428957_, p_428422_, -1, null, 0, null
++                );
++            }
++            p_426812_.popPose();
++            return;
++        }
+         p_429185_.submitModelPart(
+             this.model.handle(),
+             p_426812_,

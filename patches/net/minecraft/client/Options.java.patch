@@ -1,0 +1,23 @@
+--- a/net/minecraft/client/Options.java
++++ b/net/minecraft/client/Options.java
+@@ -646,6 +646,9 @@
+         this.keyDebugFpsCharts,
+         this.keyDebugNetworkCharts
+     };
++    /** Nelian: same keys as the 1.8.9 client (Freelook R, Zoom C like OptiFine). */
++    public final KeyMapping keyNelianFreelook = new KeyMapping("Freelook Mod", 82, client.Nelian.NelianKeys.CATEGORY);
++    public final KeyMapping keyNelianZoom = new KeyMapping("Zoom", 67, client.Nelian.NelianKeys.CATEGORY);
+     public final KeyMapping[] keyMappings = Stream.of(
+             new KeyMapping[]{
+                 this.keyAttack,
+@@ -678,7 +681,9 @@
+                 this.keyAdvancements,
+                 this.keyQuickActions,
+                 this.keyDebugOverlay,
+-                this.keyDebugModifier
++                this.keyDebugModifier,
++                this.keyNelianFreelook,
++                this.keyNelianZoom
+             },
+             this.keyHotbarSlots,
+             this.debugKeys

@@ -1,0 +1,11 @@
+--- a/net/minecraft/client/multiplayer/LevelLoadTracker.java
++++ b/net/minecraft/client/multiplayer/LevelLoadTracker.java
+@@ -129,7 +129,7 @@
+                 LevelLoadTracker.LOGGER.warn("Timed out while waiting for the client to load chunks, letting the player into the world anyway");
+                 return true;
+             } else {
+-                BlockPos blockpos = this.player.blockPosition();
++                BlockPos blockpos = BlockPos.containing(this.player.getX(), this.player.getEyeY(), this.player.getZ()); // Celeritas
+                 return !this.level.isOutsideBuildHeight(blockpos.getY()) && !this.player.isSpectator() && this.player.isAlive()
+                     ? this.levelRenderer.isSectionCompiledAndVisible(blockpos)
+                     : true;

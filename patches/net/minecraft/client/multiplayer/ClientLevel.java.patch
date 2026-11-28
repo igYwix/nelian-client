@@ -1,0 +1,62 @@
+--- a/net/minecraft/client/multiplayer/ClientLevel.java
++++ b/net/minecraft/client/multiplayer/ClientLevel.java
+@@ -119,7 +119,7 @@
+ import org.slf4j.Logger;
+ 
+ @OnlyIn(Dist.CLIENT)
+-public class ClientLevel extends Level implements CacheSlot.Cleaner<ClientLevel> {
++public class ClientLevel extends Level implements CacheSlot.Cleaner<ClientLevel>, org.embeddedt.embeddium.impl.world.BiomeSeedProvider, org.embeddedt.embeddium.impl.render.chunk.map.ChunkTrackerHolder {
+     private static final Logger LOGGER = LogUtils.getLogger();
+     public static final Component DEFAULT_QUIT_MESSAGE = Component.translatable("multiplayer.status.quitting");
+     private static final double FLUID_PARTICLE_SPAWN_OFFSET = 0.05;
+@@ -225,6 +225,7 @@
+         int p_367884_
+     ) {
+         super(p_367904_, p_361945_, p_360996_.registryAccess(), p_364481_, true, p_363871_, p_366080_, 1000000);
++        this.celeritas$biomeSeed = p_366080_; // Celeritas
+         this.connection = p_360996_;
+         this.chunkSource = new ClientChunkCache(this, p_369930_);
+         this.tickRateManager = new TickRateManager();
+@@ -376,11 +377,13 @@
+         p_104666_.clearAllBlockEntities();
+         this.chunkSource.getLightEngine().setLightEnabled(p_104666_.getPos(), false);
+         this.entityStorage.stopTicking(p_104666_.getPos());
++        org.embeddedt.embeddium.impl.nelian.CeleritasHooks.chunkUnloaded(this.celeritas$tracker, p_104666_);
+     }
+ 
+     public void onChunkLoaded(ChunkPos p_171650_) {
+         this.tintCaches.forEach((p_194154_, p_194155_) -> p_194155_.invalidateForChunk(p_171650_.x, p_171650_.z));
+         this.entityStorage.startTicking(p_171650_);
++        org.embeddedt.embeddium.impl.nelian.CeleritasHooks.chunkLoaded(this.celeritas$tracker, p_171650_);
+     }
+ 
+     public void onSectionBecomingNonEmpty(long p_365041_) {
+@@ -1126,6 +1129,7 @@
+ 
+         @Override
+         public long getDayTime() {
++            if (client.Nelian.mods.TimeChanger.isActive()) return (long)client.Nelian.mods.TimeChanger.apply(this.dayTime);
+             return this.dayTime;
+         }
+ 
+@@ -1238,4 +1242,18 @@
+         public void onSectionChange(Entity p_233660_) {
+         }
+     }
+-}
+\ No newline at end of file
++
++    // Celeritas (were ClientWorldMixin and terrain/ClientLevelMixin)
++    private long celeritas$biomeSeed;
++    private final org.embeddedt.embeddium.impl.render.chunk.map.ChunkTracker celeritas$tracker = new org.embeddedt.embeddium.impl.render.chunk.map.ChunkTracker();
++
++    @Override
++    public long sodium$getBiomeSeed() {
++        return this.celeritas$biomeSeed;
++    }
++
++    @Override
++    public org.embeddedt.embeddium.impl.render.chunk.map.ChunkTracker sodium$getTracker() {
++        return this.celeritas$tracker;
++    }
++}

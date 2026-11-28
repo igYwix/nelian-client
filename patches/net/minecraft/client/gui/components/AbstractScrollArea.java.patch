@@ -1,0 +1,15 @@
+--- a/net/minecraft/client/gui/components/AbstractScrollArea.java
++++ b/net/minecraft/client/gui/components/AbstractScrollArea.java
+@@ -103,8 +103,12 @@
+             int i = this.scrollBarX();
+             int j = this.scrollerHeight();
+             int k = this.scrollBarY();
++            if (client.Nelian.gui.MenuStyle.FLAT_LISTS) {
++                client.Nelian.gui.MenuStyle.scrollbar(p_376117_, i + 2, this.getY(), this.getY() + this.getHeight(), k, j);
++            } else {
+             p_376117_.blitSprite(RenderPipelines.GUI_TEXTURED, SCROLLER_BACKGROUND_SPRITE, i, this.getY(), 6, this.getHeight());
+             p_376117_.blitSprite(RenderPipelines.GUI_TEXTURED, SCROLLER_SPRITE, i, k, 6, j);
++            }
+             if (this.isOverScrollbar(p_425858_, p_425542_)) {
+                 p_376117_.requestCursor(this.scrolling ? CursorTypes.RESIZE_NS : CursorTypes.POINTING_HAND);
+             }

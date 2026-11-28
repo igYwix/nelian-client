@@ -1,0 +1,26 @@
+--- a/net/minecraft/client/gui/GuiGraphics.java
++++ b/net/minecraft/client/gui/GuiGraphics.java
+@@ -1275,6 +1275,11 @@
+             );
+     }
+ 
++    /** Nelian: submit any picture-in-picture state (cosmetics page icons); its scissor is the current one. */
++    public void nelianSubmitPictureInPicture(java.util.function.Function<net.minecraft.client.gui.navigation.@Nullable ScreenRectangle, ? extends net.minecraft.client.gui.render.state.pip.PictureInPictureRenderState> state) {
++        this.guiRenderState.submitPicturesInPictureState(state.apply(this.scissorStack.peek()));
++    }
++
+     public void submitSkinRenderState(
+         PlayerModel p_459567_,
+         Identifier p_450855_,
+@@ -1421,9 +1426,9 @@
+                 p_460092_.pose(),
+                 i,
+                 p_455491_,
+-                ARGB.white(p_460092_.opacity()),
++                client.Nelian.mods.BetterChat.lightText() ? ARGB.color(p_460092_.opacity(), 0x222222) : ARGB.white(p_460092_.opacity()), // Nelian Better Chat light theme
+                 0,
+-                true,
++                !client.Nelian.mods.BetterChat.lightText(),
+                 flag,
+                 p_460092_.scissor()
+             );

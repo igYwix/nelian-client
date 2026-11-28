@@ -1,0 +1,147 @@
+package client.Nelian.mods;
+
+import client.Nelian.Nelianoptions;
+import client.Nelian.hud.HudGlass;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.numbers.NumberFormat;
+import net.minecraft.network.chat.numbers.StyledFormat;
+import net.minecraft.world.scores.DisplaySlot;
+import net.minecraft.world.scores.Objective;
+import net.minecraft.world.scores.PlayerScoreEntry;
+import net.minecraft.world.scores.PlayerTeam;
+import net.minecraft.world.scores.Scoreboard;
+
+/**
+ * Scoreboard HUD (mod 24), port of the 1.8.9 class: the sidebar moved, scaled and restyled
+ * (title, numbers and their colour, background, rounded corners, opacity, text shadow). Drawn
+ * instead of vanilla's sidebar from {@code Gui.displayScoreboardSidebar}.
+ */
+public final class ScoreboardHud {
+    private static final int PAD = 3;
+
+    private ScoreboardHud() { }
+
+    public static final class Layout {
+        public Component title;
+        public final List<Component> names = new ArrayList<>();
+        public final List<String> scores = new ArrayList<>();
+        public int width, height, titleH;
+    }
+
+    public static Objective getObjective() {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null || mc.player == null) return null;
+        Scoreboard sb = mc.level.getScoreboard();
+        Objective obj = null;
+        PlayerTeam team = sb.getPlayersTeam(mc.player.getScoreboardName());
+        if (team != null) {
+            DisplaySlot slot = DisplaySlot.teamColorToSlot(team.getColor());
+            if (slot != null) obj = sb.getDisplayObjective(slot);
+        }
+        return obj != null ? obj : sb.getDisplayObjective(DisplaySlot.SIDEBAR);
+    }
+
+    public static Layout buildLayout(Objective obj, boolean allowPreview) {
+        Font fr = Minecraft.getInstance().font;
+        Layout l = new Layout();
+        if (obj == null) {
+            if (!allowPreview) return null;
+            l.title = Component.literal("§e§lSCOREBOARD");
+            String[] n = {"§7Kills", "§7Coins", "§7Rank", "§bplay.example.com"};
+            String[] s = {"12", "340", "3", "0"};
+            for (int i = 0; i < n.length; i++) {
+                l.names.add(Component.literal(n[i]));
+                l.scores.add(s[i]);
+            }
+        } else {
+            Scoreboard sb = obj.getScoreboard();
+            NumberFormat format = obj.numberFormatOrDefault(StyledFormat.SIDEBAR_DEFAULT);
+            List<PlayerScoreEntry> list = new ArrayList<>();
+            for (PlayerScoreEntry e : sb.listPlayerScores(obj)) if (!e.isHidden()) list.add(e);
+            list.sort(Comparator.comparingInt(PlayerScoreEntry::value).reversed()
+                    .thenComparing(PlayerScoreEntry::owner, String.CASE_INSENSITIVE_ORDER));
+            if (list.size() > 15) list = new ArrayList<>(list.subList(0, 15));
+            l.title = obj.getDisplayName();
+            for (PlayerScoreEntry e : list) {
+                PlayerTeam t = sb.getPlayersTeam(e.owner());
+                l.names.add(PlayerTeam.formatNameForTeam(t, e.ownerName()));
+                l.scores.add(e.formatValue(format).getString());
+            }
+        }
+        boolean showTitle = Nelianoptions.scoreboardHudShowTitle;
+        int max = showTitle ? fr.width(l.title) : 0;
+        for (int i = 0; i < l.names.size(); i++) {
+            int w = fr.width(l.names.get(i));
+            if (Nelianoptions.scoreboardHudNumbers && !l.scores.get(i).isEmpty()) w += 8 + fr.width(l.scores.get(i));
+            max = Math.max(max, w);
+        }
+        l.width = max + PAD * 2;
+        l.titleH = showTitle ? 9 + PAD * 2 : 0;
+        l.height = l.titleH + l.names.size() * 9 + PAD * 2;
+        return l;
+    }
+
+    private static Layout editorLayout() {
+        return buildLayout(getObjective(), true);
+    }
+
+    public static int baseWidth() { return editorLayout().width; }
+    public static int baseHeight() { return editorLayout().height; }
+
+    public static int getX() {
+        if (Nelianoptions.scoreboardHudX >= 0) return Nelianoptions.scoreboardHudX;
+        return Minecraft.getInstance().getWindow().getGuiScaledWidth() - Math.round(baseWidth() * Nelianoptions.scoreboardHudScale) - 5;
+    }
+
+    public static int getY() {
+        if (Nelianoptions.scoreboardHudY >= 0) return Nelianoptions.scoreboardHudY;
+        return Minecraft.getInstance().getWindow().getGuiScaledHeight() / 2 - Math.round(baseHeight() * Nelianoptions.scoreboardHudScale) / 2;
+    }
+
+    /** From {@code Gui.displayScoreboardSidebar}. Returns true when the mod drew the sidebar. */
+    public static boolean renderInGame(GuiGraphics g, Objective objective) {
+        if (!Nelianoptions.scoreboardHudEnabled) return false;
+        Layout l = buildLayout(objective, false);
+        if (l != null) draw(g, l, getX(), getY(), Nelianoptions.scoreboardHudScale);
+        return true;
+    }
+
+    /** HUD editor preview (sample content when there is no sidebar). */
+    public static void renderEditor(GuiGraphics g) {
+        draw(g, editorLayout(), getX(), getY(), Nelianoptions.scoreboardHudScale);
+    }
+
+    public static void draw(GuiGraphics g, Layout l, int x, int y, float scale) {
+        Font fr = Minecraft.getInstance().font;
+        boolean shadow = Nelianoptions.scoreboardHudShadow;
+        g.pose().pushMatrix();
+        g.pose().translate(x, y);
+        g.pose().scale(scale, scale);
+        if (Nelianoptions.scoreboardHudBackground) {
+            int alpha = Math.round(Nelianoptions.scoreboardHudOpacity * 2.55F);
+            float r = Nelianoptions.scoreboardHudRounded ? Nelianoptions.scoreboardHudRadius : 0.0F;
+            int tint = HudGlass.glassEnabled() ? Math.round(alpha * 0.6F) << 24 | 0x101016 : alpha << 24;
+            HudGlass.surface(g, 0, 0, l.width, l.height, r, tint);
+            if (Nelianoptions.scoreboardHudShowTitle) g.fill(PAD, l.titleH - 1, l.width - PAD, l.titleH, 0x1AFFFFFF);
+        }
+        if (Nelianoptions.scoreboardHudShowTitle) {
+            g.drawString(fr, l.title, (l.width - fr.width(l.title)) / 2, PAD, 0xFFFFFFFF, shadow);
+        }
+        int numColor = 0xFF000000 | Nelianoptions.scoreboardHudNumberColor;
+        for (int i = 0; i < l.names.size(); i++) {
+            int ly = l.titleH + PAD + i * 9;
+            g.drawString(fr, l.names.get(i), PAD, ly, 0xFFFFFFFF, shadow);
+            if (Nelianoptions.scoreboardHudNumbers) {
+                String sc = l.scores.get(i);
+                g.drawString(fr, sc, l.width - PAD - fr.width(sc), ly, numColor, shadow);
+            }
+        }
+        g.pose().popMatrix();
+    }
+}

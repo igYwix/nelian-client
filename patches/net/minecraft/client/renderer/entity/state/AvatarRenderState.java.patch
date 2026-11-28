@@ -1,0 +1,14 @@
+--- a/net/minecraft/client/renderer/entity/state/AvatarRenderState.java
++++ b/net/minecraft/client/renderer/entity/state/AvatarRenderState.java
+@@ -33,6 +33,11 @@
+     public Parrot.@Nullable Variant parrotOnLeftShoulder;
+     public Parrot.@Nullable Variant parrotOnRightShoulder;
+     public int id;
++    /** Nelian: what this player wears (local profile or synced), null = nothing. */
++    public client.Nelian.cosmetics.@org.jspecify.annotations.Nullable CosmeticProfile nelianCosmetics;
++    /** Nelian Cape Physics: simulated cape grid in model space (rows x 6 x xyz), null = vanilla cape. */
++    public float @org.jspecify.annotations.Nullable [] nelianCape;
++    public int nelianCapeRows;
+     public boolean showExtraEars = false;
+     public final ItemStackRenderState heldOnHead = new ItemStackRenderState();
+ 

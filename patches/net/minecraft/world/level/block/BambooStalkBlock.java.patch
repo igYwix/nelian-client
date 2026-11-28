@@ -1,0 +1,18 @@
+--- a/net/minecraft/world/level/block/BambooStalkBlock.java
++++ b/net/minecraft/world/level/block/BambooStalkBlock.java
+@@ -226,4 +226,13 @@
+ 
+         return i;
+     }
+-}
+\ No newline at end of file
++
++    // Celeritas (was BambooBlockMixin): stacked bamboo hides the faces between segments
++    @Override
++    protected boolean skipRendering(BlockState p_state, BlockState p_adjacent, net.minecraft.core.Direction p_direction) {
++        if (p_adjacent.is(this) && p_direction.getAxis().isVertical()) {
++            return true;
++        }
++        return super.skipRendering(p_state, p_adjacent, p_direction);
++    }
++}

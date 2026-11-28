@@ -1,0 +1,10 @@
+--- a/net/minecraft/client/renderer/debug/EntityHitboxDebugRenderer.java
++++ b/net/minecraft/client/renderer/debug/EntityHitboxDebugRenderer.java
+@@ -31,6 +31,7 @@
+ 
+     @Override
+     public void emitGizmos(double p_457580_, double p_452210_, double p_460478_, DebugValueAccess p_453314_, Frustum p_460871_, float p_452842_) {
++        if (client.Nelian.Render.HitboxRenderer.emit(this.minecraft, p_460871_, p_452842_)) return;
+         if (this.minecraft.level != null) {
+             for (Entity entity : this.minecraft.level.entitiesForRendering()) {
+                 if (!entity.isInvisible()

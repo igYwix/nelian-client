@@ -1,0 +1,15 @@
+--- a/net/minecraft/client/renderer/entity/LivingEntityRenderer.java
++++ b/net/minecraft/client/renderer/entity/LivingEntityRenderer.java
+@@ -231,10 +231,11 @@
+             }
+         }
+ 
+-        return Minecraft.renderNames() && p_115333_ != minecraft.getCameraEntity() && flag && !p_115333_.isVehicle();
++        return Minecraft.renderNames() && (p_115333_ != minecraft.getCameraEntity() || client.Nelian.Render.NametagRenderer.showOwn(p_115333_)) && flag && !p_115333_.isVehicle();
+     }
+ 
+     public boolean isEntityUpsideDown(T p_194454_) {
++        if (client.Nelian.cosmetics.NelianCosmeticLayer.flipped(p_194454_)) return true; // Nelian cosmetics "Pose": upside down
+         Component component = p_194454_.getCustomName();
+         return component != null && isUpsideDownName(component.getString());
+     }

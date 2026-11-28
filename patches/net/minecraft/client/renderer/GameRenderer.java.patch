@@ -1,0 +1,59 @@
+--- a/net/minecraft/client/renderer/GameRenderer.java
++++ b/net/minecraft/client/renderer/GameRenderer.java
+@@ -170,7 +170,8 @@
+                 new GuiBookModelRenderer(multibuffersource$buffersource),
+                 new GuiBannerResultRenderer(multibuffersource$buffersource, atlasmanager),
+                 new GuiSignRenderer(multibuffersource$buffersource, atlasmanager),
+-                new GuiProfilerChartRenderer(multibuffersource$buffersource)
++                new GuiProfilerChartRenderer(multibuffersource$buffersource),
++                new client.Nelian.cosmetics.CosmeticPreview(multibuffersource$buffersource) // Nelian cosmetics page icons
+             )
+         );
+         this.screenEffectRenderer = new ScreenEffectRenderer(p_234219_, atlasmanager, multibuffersource$buffersource);
+@@ -377,11 +378,12 @@
+                 f *= Mth.lerp(f2, 1.0F, 0.85714287F);
+             }
+ 
+-            return f;
++            return client.Nelian.mods.Zoom.applyFov(f, p_109144_);
+         }
+     }
+ 
+     private void bobHurt(PoseStack p_109118_, float p_109119_) {
++        if (client.Nelian.mods.CameraMods.noHurtShake()) return;
+         if (this.minecraft.getCameraEntity() instanceof LivingEntity livingentity) {
+             float f2 = livingentity.hurtTime - p_109119_;
+             if (livingentity.isDeadOrDying()) {
+@@ -404,6 +406,7 @@
+     }
+ 
+     private void bobView(PoseStack p_109139_, float p_109140_) {
++        if (client.Nelian.mods.CameraMods.noViewBobbing()) return;
+         if (this.minecraft.getCameraEntity() instanceof AbstractClientPlayer abstractclientplayer) {
+             ClientAvatarState clientavatarstate = abstractclientplayer.avatarState();
+             float $$5 = clientavatarstate.getBackwardsInterpolatedWalkDistance(p_109140_);
+@@ -496,6 +499,8 @@
+             if (flag && p_109096_ && this.minecraft.level != null) {
+                 profilerfiller.push("world");
+                 this.renderLevel(p_343467_);
++                client.Nelian.mods.MotionBlur.apply();
++                client.Nelian.gui.CrosshairPreviewView.captureWorld();
+                 this.tryTakeScreenshotIfNeeded();
+                 this.minecraft.levelRenderer.doEntityOutline();
+                 if (this.postEffectId != null && this.effectActive) {
+@@ -562,6 +567,7 @@
+             if (flag) {
+                 try (Zone zone = profilerfiller.zone("toasts")) {
+                     this.minecraft.getToastManager().render(guigraphics);
++                    client.Nelian.mods.ScreenshotMod.render(guigraphics, i, j); // Nelian: screenshot preview
+                 }
+             }
+ 
+@@ -752,6 +758,7 @@
+             matrix4f.rotate(-f7, vector3f);
+         }
+ 
++        org.embeddedt.embeddium.impl.nelian.CeleritasHooks.captureProjection(matrix4f); // Celeritas
+         RenderSystem.setProjectionMatrix(this.levelProjectionMatrixBuffer.getBuffer(matrix4f), ProjectionType.PERSPECTIVE);
+         Quaternionf quaternionf = this.mainCamera.rotation().conjugate(new Quaternionf());
+         Matrix4f matrix4f1 = new Matrix4f().rotation(quaternionf);

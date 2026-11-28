@@ -1,0 +1,20 @@
+--- a/net/minecraft/client/renderer/RenderBuffers.java
++++ b/net/minecraft/client/renderer/RenderBuffers.java
+@@ -20,7 +20,7 @@
+     private final OutlineBufferSource outlineBufferSource;
+ 
+     public RenderBuffers(int p_312933_) {
+-        this.sectionBufferPool = SectionBufferBuilderPool.allocate(p_312933_);
++        this.sectionBufferPool = new org.embeddedt.embeddium.impl.modern.render.chunk.NonStoringBuilderPool(); // Celeritas
+         SequencedMap<RenderType, ByteBufferBuilder> sequencedmap = Util.make(new Object2ObjectLinkedOpenHashMap<>(), p_357875_ -> {
+             p_357875_.put(Sheets.solidBlockSheet(), this.fixedBufferPack.buffer(ChunkSectionLayer.SOLID));
+             p_357875_.put(Sheets.cutoutBlockSheet(), this.fixedBufferPack.buffer(ChunkSectionLayer.CUTOUT));
+@@ -36,6 +36,8 @@
+             put((Object2ObjectLinkedOpenHashMap<RenderType, ByteBufferBuilder>)p_357875_, RenderTypes.glint());
+             put((Object2ObjectLinkedOpenHashMap<RenderType, ByteBufferBuilder>)p_357875_, RenderTypes.glintTranslucent());
+             put((Object2ObjectLinkedOpenHashMap<RenderType, ByteBufferBuilder>)p_357875_, RenderTypes.entityGlint());
++            put((Object2ObjectLinkedOpenHashMap<RenderType, ByteBufferBuilder>)p_357875_, RenderTypes.nelianGlint(false));
++            put((Object2ObjectLinkedOpenHashMap<RenderType, ByteBufferBuilder>)p_357875_, RenderTypes.nelianGlint(true));
+             put((Object2ObjectLinkedOpenHashMap<RenderType, ByteBufferBuilder>)p_357875_, RenderTypes.waterMask());
+         });
+         this.bufferSource = MultiBufferSource.immediateWithBuffers(sequencedmap, new ByteBufferBuilder(786432));

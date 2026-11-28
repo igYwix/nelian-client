@@ -1,0 +1,10 @@
+--- a/net/minecraft/client/gui/components/AbstractButton.java
++++ b/net/minecraft/client/gui/components/AbstractButton.java
+@@ -42,6 +42,7 @@
+     }
+ 
+     protected final void renderDefaultSprite(GuiGraphics p_455641_) {
++        if (client.Nelian.gui.MenuStyle.buttonFace(p_455641_, this, this.overrideRenderHighlightedSprite != null ? this.overrideRenderHighlightedSprite.get() : this.isHoveredOrFocused(), this.alpha)) return;
+         p_455641_.blitSprite(
+             RenderPipelines.GUI_TEXTURED,
+             SPRITES.get(this.active, this.overrideRenderHighlightedSprite != null ? this.overrideRenderHighlightedSprite.get() : this.isHoveredOrFocused()),

@@ -1,0 +1,22 @@
+.gradle
+build/
+
+# Source code (Minecraft's src/main stays out; Nelian's own code is published)
+src/*
+!src/nelian/
+
+#Run files
+runclient
+
+# Ignore Gradle GUI config
+gradle-app.setting
+
+# Avoid ignoring Gradle wrapper jar file (.jar files are usually ignored)
+!gradle-wrapper.jar
+
+#IDE files
+.idea
+*.iml
+run/
+
+out/

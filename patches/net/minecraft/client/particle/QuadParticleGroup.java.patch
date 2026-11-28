@@ -1,0 +1,11 @@
+--- a/net/minecraft/client/particle/QuadParticleGroup.java
++++ b/net/minecraft/client/particle/QuadParticleGroup.java
+@@ -23,7 +23,7 @@
+     @Override
+     public ParticleGroupRenderState extractRenderState(Frustum p_426251_, Camera p_431723_, float p_428753_) {
+         for (SingleQuadParticle singlequadparticle : this.particles) {
+-            if (p_426251_.pointInFrustum(singlequadparticle.x, singlequadparticle.y, singlequadparticle.z)) {
++            if (org.embeddedt.embeddium.impl.nelian.CeleritasHooks.particleVisible(p_426251_, singlequadparticle.x, singlequadparticle.y, singlequadparticle.z)) { // Celeritas
+                 try {
+                     singlequadparticle.extract(this.particleTypeRenderState, p_431723_, p_428753_);
+                 } catch (Throwable throwable) {

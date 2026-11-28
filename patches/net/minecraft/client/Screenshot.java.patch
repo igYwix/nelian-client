@@ -1,0 +1,22 @@
+--- a/net/minecraft/client/Screenshot.java
++++ b/net/minecraft/client/Screenshot.java
+@@ -54,7 +54,18 @@
+                                     Component component = Component.literal(file2.getName())
+                                         .withStyle(ChatFormatting.UNDERLINE)
+                                         .withStyle(p_389149_ -> p_389149_.withClickEvent(new ClickEvent.OpenFile(file2.getAbsoluteFile())));
+-                                    p_92301_.accept(Component.translatable("screenshot.success", component));
++                                    Component nelianMessage = Component.translatable("screenshot.success", component);
++                                    if (p_92297_ == null) {
++                                        // Nelian: Screenshot mod (preview toast + chat buttons); not for panoramas
++                                        NativeImage nelianPreview = null;
++                                        try {
++                                            nelianPreview = client.Nelian.mods.ScreenshotMod.makePreview(p_447863_);
++                                        } catch (Throwable nelianError) {
++                                            LOGGER.warn("Couldn't make the screenshot preview", nelianError);
++                                        }
++                                        nelianMessage = client.Nelian.mods.ScreenshotMod.onSaved(nelianMessage, file2, nelianPreview);
++                                    }
++                                    p_92301_.accept(nelianMessage);
+                                 } catch (Throwable throwable1) {
+                                     if (p_447863_ != null) {
+                                         try {

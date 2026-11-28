@@ -1,0 +1,31 @@
+--- a/net/minecraft/client/GameNarrator.java
++++ b/net/minecraft/client/GameNarrator.java
+@@ -66,10 +66,12 @@
+     }
+ 
+     private void narrateMessage(String p_391325_, boolean p_392353_) {
++        if (client.Nelian.Nelianoptions.disableNarratorEnabled) return; // Nelian Disable Narrator
+         this.narrator.say(p_391325_, p_392353_, this.minecraft.options.getFinalSoundSourceVolume(SoundSource.VOICE));
+     }
+ 
+     private NarratorStatus getStatus() {
++        if (client.Nelian.Nelianoptions.disableNarratorEnabled) return NarratorStatus.OFF; // Nelian Disable Narrator
+         return this.minecraft.options.narrator().get();
+     }
+ 
+@@ -100,7 +102,15 @@
+     }
+ 
+     public boolean isActive() {
++        if (client.Nelian.Nelianoptions.disableNarratorEnabled) return false; // Nelian Disable Narrator: no screen narration, no Ctrl+B
+         return this.narrator.active();
++    }
++
++    /** Nelian Disable Narrator: stop whatever is being read right now. */
++    public void nelianSilence() {
++        if (this.narrator.active()) {
++            this.narrator.clear();
++        }
+     }
+ 
+     public void clear() {

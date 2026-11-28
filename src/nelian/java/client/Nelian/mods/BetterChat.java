@@ -1,0 +1,161 @@
+package client.Nelian.mods;
+
+import client.Nelian.Nelianoptions;
+import client.Nelian.Render.animation.Animation;
+import client.Nelian.Render.animation.Easing;
+import client.Nelian.gui.Draw;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.EditBox;
+
+/**
+ * Better Chat (mod 13), port of the 1.8.9 {@code GuiNewChat}/{@code GuiChat} changes: one rounded
+ * panel behind the visible lines (its height follows the lines, it fades with them when chat is
+ * closed), an open fade, own width/height, a rounded scrollbar and a matching input bar.
+ *
+ * 1.21's {@code ChatComponent.render} also does the click/hover hit-testing, so its layout is kept
+ * and only the drawing changes; the hooks there and in {@code ChatScreen} call this class.
+ * Not ported yet: smooth scrolling, centred input.
+ */
+public final class BetterChat {
+    private static final Animation OPEN = new Animation(Easing.LINEAR, 350L);
+    private static final Animation PANEL_HEIGHT = new Animation(Easing.EASE_OUT_EXPO, 220L);
+    private static final Animation INPUT_OPEN = new Animation(Easing.LINEAR, 350L);
+    public static final int INPUT_H = 18;
+
+    private BetterChat() { }
+
+    public static boolean on() {
+        return Nelianoptions.betterChatEnabled;
+    }
+
+    private static boolean drawingChat;
+
+    /** Set around {@code ChatComponent.render} (the drawing pass, not hit-testing). */
+    public static void drawingChat(boolean on) {
+        drawingChat = on;
+    }
+
+    /** Light theme: chat text without a colour of its own is dark and has no shadow (1.8.9). */
+    public static boolean lightText() {
+        return drawingChat && Nelianoptions.betterChatEnabled && Nelianoptions.betterChatLightTheme;
+    }
+
+    /** Called once per chat render: advances the open fade. */
+    public static float openProgress(boolean focused) {
+        OPEN.setDuration(Nelianoptions.betterChatFadeDuration);
+        OPEN.animateTo(focused ? 1.0F : 0.0F);
+        return Nelianoptions.betterChatAnimation ? (float) OPEN.getValue() : (focused ? 1.0F : 0.0F);
+    }
+
+    /** Line opacity multiplier: while open, lines fade in with the panel; closed lines keep vanilla's age fade. */
+    public static float lineAlpha(boolean focused) {
+        return focused ? (Nelianoptions.betterChatAnimation ? (float) OPEN.getValue() : 1.0F) : 1.0F;
+    }
+
+    private static int panelColor(float progress) {
+        int a = Math.round(Nelianoptions.betterChatBackgroundOpacity * progress);
+        return (a << 24) | (Nelianoptions.betterChatLightTheme ? 0xF5F7FA : 0x000000);
+    }
+
+    /**
+     * Panel behind the lines, in the chat's pose (after vanilla's scale and translate(4, 0)).
+     * {@code bottom} is the bottom of the newest line, {@code rows} the lines shown, {@code fade} the
+     * strongest line alpha (closed chat), {@code lineH} the line height.
+     */
+    public static void panel(GuiGraphics g, boolean focused, float open, int left, int right, int bottom, int rows, float fade, int lineH) {
+        float target = rows == 0 ? 0.0F : rows * lineH + 7.0F;
+        if (focused && rows > 0) PANEL_HEIGHT.setValue(target);
+        PANEL_HEIGHT.animateTo(target);
+        float h = (float) PANEL_HEIGHT.getValue();
+        if (g == null || h < 0.5F || rows == 0) return;
+        float progress = focused ? open : (Nelianoptions.chatBackgroundWhenClosed ? fade : 0.0F);
+        if (progress <= 0.01F || Nelianoptions.betterChatBackgroundOpacity <= 0) return;
+        float top = bottom + 4 - h;
+        float r = Math.min(Nelianoptions.betterChatCornerRadius, Math.min((right - left) / 2.0F, h / 2.0F));
+        Draw.roundRect(g, left, top, right - left, h, r, panelColor(progress));
+    }
+
+    /** Rounded scrollbar thumb on the panel's left edge (1.8.9 position), accent while scrolled up. */
+    public static void scrollbar(GuiGraphics g, int left, int bottom, int panelH, int shown, int total, int scrollPos, boolean scrolled, boolean newMessages) {
+        if (g == null || total <= shown || panelH <= 0) return;
+        float thumbH = Math.max(5.0F, panelH * Math.min(1.0F, shown / (float) total));
+        float travel = panelH - thumbH;
+        float progress = Math.max(0.0F, Math.min(1.0F, scrollPos / (float) Math.max(1, total - shown)));
+        float top = bottom + 4 - panelH + travel * (1.0F - progress);
+        int color = newMessages ? 0xCCE05050 : scrolled ? 0xCC6F5FD0 : 0xAAFFFFFF;
+        Draw.roundRect(g, left + 1, top, 2, thumbH, 1, color);
+    }
+
+    // ------------------------------------------------------------------ chat input (ChatScreen)
+
+    public static int inputWidth(int screenWidth) {
+        return Math.min(screenWidth - 10, Nelianoptions.betterChatWidth);
+    }
+
+    /** Places vanilla's unbordered input inside the 1.8.9 bar (x 5, height 18, 3 px from the bottom). */
+    public static void layoutInput(EditBox input, int screenWidth, int screenHeight) {
+        int w = inputWidth(screenWidth);
+        input.setX(5 + 4);
+        input.setY(screenHeight - 21 + (INPUT_H - 8) / 2);
+        input.setWidth(w - 8);
+        if (Nelianoptions.betterChatLightTheme) input.setTextColor(0xFF26272B);
+    }
+
+    public static void inputPanel(GuiGraphics g, int screenWidth, int screenHeight) {
+        INPUT_OPEN.setDuration(Nelianoptions.betterChatFadeDuration);
+        INPUT_OPEN.animateTo(1.0F);
+        float p = Nelianoptions.betterChatAnimation ? (float) INPUT_OPEN.getValue() : 1.0F;
+        if (Nelianoptions.betterChatBackgroundOpacity <= 0) return;
+        int w = inputWidth(screenWidth);
+        float r = Math.min(Nelianoptions.betterChatCornerRadius, INPUT_H / 2.0F);
+        Draw.roundRect(g, 5, screenHeight - 21, w, INPUT_H, r, panelColor(p));
+    }
+
+    /** ChatScreen closed: the next open fades in again. */
+    public static void inputClosed() {
+        INPUT_OPEN.setValue(0.0);
+        INPUT_OPEN.animateTo(0.0);
+    }
+
+    // ------------------------------------------------------------------ player heads
+
+    private static final java.util.Map<net.minecraft.client.GuiMessage.Line, String[]> HEAD_CANDIDATES = new java.util.WeakHashMap<>();
+
+    /** First line of a new message: remember the names it may start with (1.8.9 {@code extractNameCandidates}). */
+    public static void lineAdded(net.minecraft.client.GuiMessage.Line line, net.minecraft.network.chat.Component message) {
+        String text = net.minecraft.ChatFormatting.stripFormatting(message.getString());
+        if (text == null) return;
+        java.util.Set<String> result = new java.util.LinkedHashSet<>();
+        int colon = text.indexOf(':');
+        if (colon > 0) {
+            String[] before = text.substring(0, colon).trim().split("\\s+");
+            for (int i = 0; i < before.length && i < 8; i++) addName(result, before[i]);
+        }
+        String[] words = text.trim().split("\\s+");
+        for (int i = 0; i < words.length && i < 3; i++) addName(result, words[i]);
+        HEAD_CANDIDATES.put(line, result.toArray(new String[0]));
+    }
+
+    private static void addName(java.util.Set<String> set, String word) {
+        String name = word.replaceAll("[^A-Za-z0-9_]", "");
+        if (name.length() >= 3 && name.length() <= 16) set.add(name);
+    }
+
+    public static net.minecraft.client.multiplayer.PlayerInfo headFor(net.minecraft.client.GuiMessage.Line line) {
+        net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+        if (!Nelianoptions.betterChatPlayerHeads || mc.getConnection() == null) return null;
+        String[] names = HEAD_CANDIDATES.get(line);
+        if (names == null) return null;
+        for (String name : names) {
+            net.minecraft.client.multiplayer.PlayerInfo info = mc.getConnection().getPlayerInfo(name);
+            if (info != null) return info;
+        }
+        return null;
+    }
+
+    /** 8x8 face at the start of the line (drawing pass only). */
+    public static void drawHead(GuiGraphics g, net.minecraft.client.multiplayer.PlayerInfo info, int y, float alpha) {
+        if (g == null || alpha <= 0.02F) return;
+        net.minecraft.client.gui.components.PlayerFaceRenderer.draw(g, info.getSkin(), 0, y, 8, Draw.alpha(0xFFFFFFFF, alpha));
+    }
+}

@@ -1,0 +1,11 @@
+--- a/com/mojang/blaze3d/platform/FramerateLimitTracker.java
++++ b/com/mojang/blaze3d/platform/FramerateLimitTracker.java
+@@ -27,6 +27,8 @@
+     }
+ 
+     public int getFramerateLimit() {
++        int nelian = client.Nelian.mods.OptimizationMods.backgroundFps(this.minecraft, this.framerateLimit);
++        if (nelian > 0) return nelian;
+         return switch (this.getThrottleReason()) {
+             case NONE -> this.framerateLimit;
+             case WINDOW_ICONIFIED -> 10;

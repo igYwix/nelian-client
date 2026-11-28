@@ -1,0 +1,11 @@
+--- a/net/minecraft/client/renderer/WeatherEffectRenderer.java
++++ b/net/minecraft/client/renderer/WeatherEffectRenderer.java
+@@ -216,7 +216,7 @@
+             return Biome.Precipitation.NONE;
+         } else {
+             Biome biome = p_360760_.getBiome(p_361577_).value();
+-            return biome.getPrecipitationAt(p_361577_, p_360760_.getSeaLevel());
++            return client.Nelian.mods.Atmosphere.precipitation(biome.getPrecipitationAt(p_361577_, p_360760_.getSeaLevel()));
+         }
+     }
+ 

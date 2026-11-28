@@ -1,0 +1,10 @@
+--- a/net/minecraft/client/gui/screens/options/VideoSettingsScreen.java
++++ b/net/minecraft/client/gui/screens/options/VideoSettingsScreen.java
+@@ -136,6 +136,7 @@
+         this.list.addSmall(qualityOptions(this.options));
+         this.list.addHeader(PREFERENCES_HEADER);
+         this.list.addSmall(preferenceOptions(this.options));
++        client.Nelian.gui.NelianScreens.addRendererButton(this, this.list); // Nelian: Celeritas renderer settings
+     }
+ 
+     @Override

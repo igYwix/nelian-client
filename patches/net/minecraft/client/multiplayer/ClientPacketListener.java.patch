@@ -1,0 +1,26 @@
+--- a/net/minecraft/client/multiplayer/ClientPacketListener.java
++++ b/net/minecraft/client/multiplayer/ClientPacketListener.java
+@@ -930,6 +930,7 @@
+         this.level.getChunkSource().drop(p_105014_.pos());
+         this.debugSubscriber.dropChunk(p_105014_.pos());
+         this.queueLightRemoval(p_105014_);
++        org.embeddedt.embeddium.impl.nelian.CeleritasHooks.chunkForgotten(this.level, p_105014_.pos()); // Celeritas
+     }
+ 
+     private void queueLightRemoval(ClientboundForgetLevelChunkPacket p_194253_) {
+@@ -2069,6 +2070,7 @@
+     @Override
+     public void handleSoundEvent(ClientboundSoundPacket p_105114_) {
+         PacketUtils.ensureRunningOnSameThread(p_105114_, this, this.minecraft.packetProcessor());
++        client.Nelian.mods.ShieldStatus.sound(p_105114_.getSound(), p_105114_.getX(), p_105114_.getY(), p_105114_.getZ()); // Nelian Shield Status: other players' axe hits
+         this.minecraft
+             .level
+             .playSeededSound(
+@@ -2384,6 +2386,7 @@
+         Iterator<byte[]> iterator1 = p_194251_.getBlockUpdates().iterator();
+         this.readSectionList(p_194249_, p_194250_, levellightengine, LightLayer.BLOCK, bitset2, bitset3, iterator1, p_365523_);
+         levellightengine.setLightEnabled(new ChunkPos(p_194249_, p_194250_), true);
++        org.embeddedt.embeddium.impl.nelian.CeleritasHooks.lightDataReceived(this.level, p_194249_, p_194250_); // Celeritas
+     }
+ 
+     @Override

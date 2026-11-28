@@ -1,0 +1,159 @@
+--- a/net/minecraft/client/Minecraft.java
++++ b/net/minecraft/client/Minecraft.java
+@@ -279,7 +279,7 @@
+     public static final String UPDATE_DRIVERS_ADVICE = "Please make sure you have up-to-date drivers (see aka.ms/mcdriver for instructions).";
+     private final long canary = Double.doubleToLongBits(Math.PI);
+     private final Path resourcePackDirectory;
+-    private final CompletableFuture<@Nullable ProfileResult> profileFuture;
++    private CompletableFuture<@Nullable ProfileResult> profileFuture;
+     private final TextureManager textureManager;
+     private final ShaderManager shaderManager;
+     private final DataFixer fixerUpper;
+@@ -294,7 +294,7 @@
+     private final MapRenderer mapRenderer;
+     public final ParticleEngine particleEngine;
+     private final ParticleResources particleResources;
+-    private final User user;
++    private User user;
+     public final Font font;
+     public final Font fontFilterFishy;
+     public final GameRenderer gameRenderer;
+@@ -328,8 +328,9 @@
+     private final SplashManager splashManager;
+     private final GpuWarnlistManager gpuWarnlistManager;
+     private final PeriodicNotificationManager regionalCompliancies = new PeriodicNotificationManager(REGIONAL_COMPLIANCIES, Minecraft::countryEqualsISO3);
+-    private final UserApiService userApiService;
+-    private final CompletableFuture<UserProperties> userPropertiesFuture;
++    private UserApiService userApiService;
++    private CompletableFuture<UserProperties> userPropertiesFuture;
++    private YggdrasilAuthenticationService nelianAuthService;
+     private final SkinManager skinManager;
+     private final AtlasManager atlasManager;
+     private final ModelManager modelManager;
+@@ -338,10 +339,10 @@
+     private final WaypointStyleManager waypointStyles;
+     private final ToastManager toastManager;
+     private final Tutorial tutorial;
+-    private final PlayerSocialManager playerSocialManager;
++    private PlayerSocialManager playerSocialManager;
+     private final BlockEntityRenderDispatcher blockEntityRenderDispatcher;
+     private final ClientTelemetryManager telemetryManager;
+-    private final ProfileKeyPairManager profileKeyPairManager;
++    private ProfileKeyPairManager profileKeyPairManager;
+     private final RealmsDataFetcher realmsDataFetcher;
+     private final QuickPlayLog quickPlayLog;
+     private final Services services;
+@@ -417,6 +418,7 @@
+             ? YggdrasilAuthenticationService.createOffline(this.proxy)
+             : new YggdrasilAuthenticationService(this.proxy);
+         this.services = Services.create(yggdrasilauthenticationservice, this.gameDirectory);
++        this.nelianAuthService = yggdrasilauthenticationservice;
+         this.user = p_91084_.user.user;
+         this.profileFuture = this.offlineDeveloperMode
+             ? CompletableFuture.completedFuture(null)
+@@ -776,11 +778,7 @@
+     }
+ 
+     private String createTitle() {
+-        StringBuilder stringbuilder = new StringBuilder("Minecraft");
+-        if (checkModStatus().shouldReportAsModified()) {
+-            stringbuilder.append("*");
+-        }
+-
++        StringBuilder stringbuilder = new StringBuilder("Nelian Client");
+         stringbuilder.append(" ");
+         stringbuilder.append(SharedConstants.getCurrentVersion().name());
+         ClientPacketListener clientpacketlistener = this.getConnection();
+@@ -1124,6 +1122,7 @@
+             }
+         }
+ 
++        p_91153_ = client.Nelian.gui.NelianScreens.replace(p_91153_);
+         this.screen = p_91153_;
+         if (this.screen != null) {
+             this.screen.added();
+@@ -1153,6 +1152,7 @@
+     public void destroy() {
+         try {
+             LOGGER.info("Stopping!");
++            client.Nelian.NelianClient.shutdown();
+ 
+             try {
+                 this.narrator.destroy();
+@@ -1217,6 +1217,15 @@
+     }
+ 
+     private void runTick(boolean p_91384_) {
++        org.embeddedt.embeddium.impl.nelian.CeleritasHooks.preRender(); // Celeritas
++        try {
++            this.nelianRunTick(p_91384_);
++        } finally {
++            org.embeddedt.embeddium.impl.nelian.CeleritasHooks.postRender();
++        }
++    }
++
++    private void nelianRunTick(boolean p_91384_) {
+         this.window.setErrorSection("Pre render");
+         if (this.window.shouldClose()) {
+             this.stop();
+@@ -1399,6 +1408,7 @@
+     public void resizeDisplay() {
+         int i = this.window.calculateScale(this.options.guiScale().get(), this.isEnforceUnicode());
+         this.window.setGuiScale(i);
++        client.Nelian.Render.font.NelianFont.guiScaleChanged(i);
+         if (this.screen != null) {
+             this.screen.resize(this.window.getGuiScaledWidth(), this.window.getGuiScaledHeight());
+         }
+@@ -1616,6 +1626,7 @@
+                             AttackRange attackrange = itemstack.get(DataComponents.ATTACK_RANGE);
+                             if (attackrange == null || attackrange.isInRange(this.player, this.hitResult.getLocation())) {
+                                 this.gameMode.attack(this.player, ((EntityHitResult)this.hitResult).getEntity());
++                                client.Nelian.mods.VisualMods.onAttack(((EntityHitResult)this.hitResult).getEntity());
+                             }
+                             break;
+                         case BLOCK:
+@@ -1725,6 +1736,7 @@
+ 
+     public void tick() {
+         this.clientTickCount++;
++        client.Nelian.NelianClient.tick(this);
+         if (this.level != null && !this.pause) {
+             this.level.tickRateManager().tick();
+         }
+@@ -2438,6 +2450,36 @@
+ 
+     public User getUser() {
+         return this.user;
++    }
++
++    /**
++     * Nelian: switches the signed-in account while the game runs. Everything vanilla derives from the
++     * user at start-up (API service, chat signing keys, social manager, profile) is rebuilt, otherwise
++     * servers would reject chat signed with the previous account's keys.
++     */
++    public void nelianSetUser(User newUser) {
++        this.user = newUser;
++        String token = newUser.getAccessToken();
++        boolean offline = this.offlineDeveloperMode || token == null || token.isEmpty() || "0".equals(token);
++        this.userApiService = offline ? UserApiService.OFFLINE : this.nelianAuthService.createUserApiService(token);
++        final UserApiService api = this.userApiService;
++        this.userPropertiesFuture = CompletableFuture.supplyAsync(() -> {
++            try {
++                return api.fetchProperties();
++            } catch (AuthenticationException authenticationexception) {
++                LOGGER.error("Failed to fetch user properties", (Throwable)authenticationexception);
++                return UserApiService.OFFLINE_PROPERTIES;
++            }
++        }, Util.nonCriticalIoPool());
++        this.profileFuture = offline
++            ? CompletableFuture.completedFuture(null)
++            : CompletableFuture.supplyAsync(() -> this.services.sessionService().fetchProfile(newUser.getProfileId(), true), Util.nonCriticalIoPool());
++        this.playerSocialManager = new PlayerSocialManager(this, this.userApiService);
++        this.profileKeyPairManager = offline
++            ? ProfileKeyPairManager.EMPTY_KEY_MANAGER
++            : ProfileKeyPairManager.create(this.userApiService, newUser, this.gameDirectory.toPath());
++        this.reportingContext = ReportingContext.create(ReportEnvironment.local(), this.userApiService);
++        LOGGER.info("Setting user: {}", newUser.getName());
+     }
+ 
+     public GameProfile getGameProfile() {

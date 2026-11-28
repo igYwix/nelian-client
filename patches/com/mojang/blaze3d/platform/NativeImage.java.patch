@@ -1,0 +1,11 @@
+--- a/com/mojang/blaze3d/platform/NativeImage.java
++++ b/com/mojang/blaze3d/platform/NativeImage.java
+@@ -47,7 +47,7 @@
+     private final int width;
+     private final int height;
+     private final boolean useStbFree;
+-    private long pixels;
++    public long pixels; // Celeritas
+     private final long size;
+ 
+     public NativeImage(int p_84968_, int p_84969_, boolean p_84970_) {

@@ -1,0 +1,10 @@
+--- a/net/minecraft/client/renderer/entity/TntRenderer.java
++++ b/net/minecraft/client/renderer/entity/TntRenderer.java
+@@ -39,6 +39,7 @@
+ 
+         p_422760_.popPose();
+         super.submit(p_424445_, p_422760_, p_423241_, p_430379_);
++        client.Nelian.mods.TntTimer.submit(p_424445_, p_422760_, p_423241_, p_430379_);
+     }
+ 
+     public TntRenderState createRenderState() {

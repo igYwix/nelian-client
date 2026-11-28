@@ -1,0 +1,16 @@
+--- a/net/minecraft/client/renderer/state/QuadParticleRenderState.java
++++ b/net/minecraft/client/renderer/state/QuadParticleRenderState.java
+@@ -171,11 +171,8 @@
+         int p_428774_,
+         int p_431539_
+     ) {
+-        Quaternionf quaternionf = new Quaternionf(p_426314_, p_422606_, p_428492_, p_422649_);
+-        this.renderVertex(p_427139_, quaternionf, p_425011_, p_422470_, p_428435_, 1.0F, -1.0F, p_426421_, p_424479_, p_422524_, p_428774_, p_431539_);
+-        this.renderVertex(p_427139_, quaternionf, p_425011_, p_422470_, p_428435_, 1.0F, 1.0F, p_426421_, p_424479_, p_426528_, p_428774_, p_431539_);
+-        this.renderVertex(p_427139_, quaternionf, p_425011_, p_422470_, p_428435_, -1.0F, 1.0F, p_426421_, p_431060_, p_426528_, p_428774_, p_431539_);
+-        this.renderVertex(p_427139_, quaternionf, p_425011_, p_422470_, p_428435_, -1.0F, -1.0F, p_426421_, p_431060_, p_422524_, p_428774_, p_431539_);
++        org.embeddedt.embeddium.impl.nelian.CeleritasHooks.particleQuad(p_427139_, p_425011_, p_422470_, p_428435_, p_426314_, p_422606_, p_428492_, p_422649_, p_426421_,
++            p_431060_, p_424479_, p_426528_, p_422524_, p_428774_, p_431539_); // Celeritas
+     }
+ 
+     private void renderVertex(

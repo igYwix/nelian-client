@@ -1,0 +1,85 @@
+--- a/com/mojang/blaze3d/vertex/BufferBuilder.java
++++ b/com/mojang/blaze3d/vertex/BufferBuilder.java
+@@ -10,7 +10,7 @@
+ import org.lwjgl.system.MemoryUtil;
+ 
+ @OnlyIn(Dist.CLIENT)
+-public class BufferBuilder implements VertexConsumer {
++public class BufferBuilder implements VertexConsumer, org.embeddedt.embeddium.impl.render.vertex.FastVertexWriter {
+     private static final int MAX_VERTEX_COUNT = 16777215;
+     private static final long NOT_BUILDING = -1L;
+     private static final long UNKNOWN_ELEMENT = -1L;
+@@ -292,4 +292,71 @@
+             );
+         }
+     }
+-}
+\ No newline at end of file
++
++    // Celeritas (was BufferBuilderMixin): whole particle/text vertices at once, cheaper matrix transforms
++    @Override
++    public boolean celeritas$putParticleVertex(float x, float y, float z, float u, float v, int color, int light) {
++        if (this.format != DefaultVertexFormat.PARTICLE) {
++            return false;
++        }
++        long pointer = this.beginVertex();
++        org.lwjgl.system.MemoryUtil.memPutFloat(pointer, x);
++        org.lwjgl.system.MemoryUtil.memPutFloat(pointer + 4L, y);
++        org.lwjgl.system.MemoryUtil.memPutFloat(pointer + 8L, z);
++        org.lwjgl.system.MemoryUtil.memPutFloat(pointer + 12L, u);
++        org.lwjgl.system.MemoryUtil.memPutFloat(pointer + 16L, v);
++        putRgba(pointer + 20L, color);
++        putPackedUv(pointer + 24L, light);
++        return true;
++    }
++
++    @Override
++    public boolean celeritas$putTextVertex(org.joml.Matrix4fc pose, float x, float y, float z, int color, float u, float v, int light) {
++        if (this.format != DefaultVertexFormat.POSITION_COLOR_TEX_LIGHTMAP) {
++            return false;
++        }
++        int prop = pose.properties();
++        long pointer = this.beginVertex();
++        org.lwjgl.system.MemoryUtil.memPutFloat(pointer, celeritas$transformX(pose, prop, x, y, z));
++        org.lwjgl.system.MemoryUtil.memPutFloat(pointer + 4L, celeritas$transformY(pose, prop, x, y, z));
++        org.lwjgl.system.MemoryUtil.memPutFloat(pointer + 8L, celeritas$transformZ(pose, prop, x, y, z));
++        putRgba(pointer + 12L, color);
++        org.lwjgl.system.MemoryUtil.memPutFloat(pointer + 16L, u);
++        org.lwjgl.system.MemoryUtil.memPutFloat(pointer + 20L, v);
++        putPackedUv(pointer + 24L, light);
++        return true;
++    }
++
++    @Override
++    public VertexConsumer addVertex(org.joml.Matrix4fc pose, float x, float y, float z) {
++        int prop = pose.properties();
++        return this.addVertex(celeritas$transformX(pose, prop, x, y, z), celeritas$transformY(pose, prop, x, y, z), celeritas$transformZ(pose, prop, x, y, z));
++    }
++
++    private static float celeritas$transformX(org.joml.Matrix4fc mat, int prop, float x, float y, float z) {
++        if ((prop & org.joml.Matrix4fc.PROPERTY_IDENTITY) != 0) {
++            return x;
++        } else if ((prop & org.joml.Matrix4fc.PROPERTY_TRANSLATION) != 0) {
++            return x + mat.m30();
++        }
++        return mat.m00() * x + (mat.m10() * y + (mat.m20() * z + mat.m30()));
++    }
++
++    private static float celeritas$transformY(org.joml.Matrix4fc mat, int prop, float x, float y, float z) {
++        if ((prop & org.joml.Matrix4fc.PROPERTY_IDENTITY) != 0) {
++            return y;
++        } else if ((prop & org.joml.Matrix4fc.PROPERTY_TRANSLATION) != 0) {
++            return y + mat.m31();
++        }
++        return mat.m01() * x + (mat.m11() * y + (mat.m21() * z + mat.m31()));
++    }
++
++    private static float celeritas$transformZ(org.joml.Matrix4fc mat, int prop, float x, float y, float z) {
++        if ((prop & org.joml.Matrix4fc.PROPERTY_IDENTITY) != 0) {
++            return z;
++        } else if ((prop & org.joml.Matrix4fc.PROPERTY_TRANSLATION) != 0) {
++            return z + mat.m32();
++        }
++        return mat.m02() * x + (mat.m12() * y + (mat.m22() * z + mat.m32()));
++    }
++}

@@ -1,0 +1,11 @@
+--- a/com/mojang/blaze3d/vertex/ByteBufferBuilder.java
++++ b/com/mojang/blaze3d/vertex/ByteBufferBuilder.java
+@@ -62,7 +62,7 @@
+ 
+             long i = Math.min(this.capacity, 2097152L);
+             long j = Mth.clamp(this.capacity + i, p_408008_, this.maxCapacity);
+-            this.resize(j);
++            this.resize(Math.min(Math.max(j, this.capacity + (this.capacity >> 1)), this.maxCapacity)); // Celeritas (was ByteBufferBuilderMixin)
+         }
+     }
+ 

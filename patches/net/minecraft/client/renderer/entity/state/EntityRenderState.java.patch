@@ -1,0 +1,10 @@
+--- a/net/minecraft/client/renderer/entity/state/EntityRenderState.java
++++ b/net/minecraft/client/renderer/entity/state/EntityRenderState.java
+@@ -31,6 +31,7 @@
+     public int outlineColor = 0;
+     public @Nullable Vec3 passengerOffset;
+     public @Nullable Component nameTag;
++    public boolean nelianBadge; // Nelian Nametags: draw the Nelian badge in front of the name
+     public @Nullable Vec3 nameTagAttachment;
+     public @Nullable List<EntityRenderState.LeashState> leashStates;
+     public float shadowRadius;

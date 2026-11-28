@@ -1,0 +1,26 @@
+--- a/net/minecraft/client/renderer/fog/FogRenderer.java
++++ b/net/minecraft/client/renderer/fog/FogRenderer.java
+@@ -159,6 +159,9 @@
+         return fogEnabled = !fogEnabled;
+     }
+ 
++    public static FogData celeritasFogData = new FogData();
++    public static final Vector4f celeritasFogColor = new Vector4f(0.0F, 0.0F, 0.0F, 1.0F);
++
+     public Vector4f setupFog(Camera p_407701_, int p_407051_, DeltaTracker p_406871_, float p_409892_, ClientLevel p_407936_) {
+         float f = p_406871_.getGameTimeDeltaPartialTick(false);
+         Vector4f vector4f = this.computeFogColor(p_407701_, f, p_407936_, p_407051_, p_409892_);
+@@ -177,6 +180,13 @@
+         float f2 = Mth.clamp(f1 / 10.0F, 4.0F, 64.0F);
+         fogdata.renderDistanceStart = f1 - f2;
+         fogdata.renderDistanceEnd = f1;
++        client.Nelian.mods.Atmosphere.fog(fogdata, fogtype, f1);
++        client.Nelian.mods.Atmosphere.tintFog(vector4f, entity);
++        float[] nelianSkyFog = client.Nelian.Render.NelianSky.fogColor(); // Nelian: fog matches the custom sky's horizon
++        if (nelianSkyFog != null && fogtype == net.minecraft.world.level.material.FogType.ATMOSPHERIC) vector4f.set(nelianSkyFog[0], nelianSkyFog[1], nelianSkyFog[2], vector4f.w);
++
++        celeritasFogData = fogdata; // Celeritas: terrain shader fog (26.1 keeps these in the camera render state)
++        celeritasFogColor.set(vector4f);
+ 
+         try (GpuBuffer.MappedView gpubuffer$mappedview = RenderSystem.getDevice().createCommandEncoder().mapBuffer(this.regularBuffer.currentBuffer(), false, true)) {
+             this.updateBuffer(

@@ -1,0 +1,38 @@
+--- a/net/minecraft/client/gui/Font.java
++++ b/net/minecraft/client/gui/Font.java
+@@ -169,7 +169,7 @@
+         }
+ 
+         Font.PreparedTextBuilder font$preparedtextbuilder = new Font.PreparedTextBuilder(p_405856_, p_406377_, p_406829_, p_406561_, p_408402_, false);
+-        StringDecomposer.iterateFormatted(p_409763_, Style.EMPTY, font$preparedtextbuilder);
++        client.Nelian.mods.NickHider.iterateFormatted(p_409763_, font$preparedtextbuilder); // Nelian: Nick Hider
+         return font$preparedtextbuilder;
+     }
+ 
+@@ -177,20 +177,24 @@
+         FormattedCharSequence p_406646_, float p_410379_, float p_409318_, int p_410317_, boolean p_406084_, boolean p_454438_, int p_406668_
+     ) {
+         Font.PreparedTextBuilder font$preparedtextbuilder = new Font.PreparedTextBuilder(p_410379_, p_409318_, p_410317_, p_406668_, p_406084_, p_454438_);
+-        p_406646_.accept(font$preparedtextbuilder);
++        client.Nelian.mods.NickHider.wrap(p_406646_).accept(font$preparedtextbuilder); // Nelian: Nick Hider
+         return font$preparedtextbuilder;
+     }
+ 
+     public int width(String p_92896_) {
++        FormattedCharSequence nelianHidden = client.Nelian.mods.NickHider.forWidth(p_92896_); // Nelian: Nick Hider
++        if (nelianHidden != null) return Mth.ceil(this.splitter.stringWidth(nelianHidden));
+         return Mth.ceil(this.splitter.stringWidth(p_92896_));
+     }
+ 
+     public int width(FormattedText p_92853_) {
++        FormattedCharSequence nelianHidden = client.Nelian.mods.NickHider.forWidth(p_92853_); // Nelian: Nick Hider
++        if (nelianHidden != null) return Mth.ceil(this.splitter.stringWidth(nelianHidden));
+         return Mth.ceil(this.splitter.stringWidth(p_92853_));
+     }
+ 
+     public int width(FormattedCharSequence p_92725_) {
+-        return Mth.ceil(this.splitter.stringWidth(p_92725_));
++        return Mth.ceil(this.splitter.stringWidth(client.Nelian.mods.NickHider.wrap(p_92725_))); // Nelian: Nick Hider
+     }
+ 
+     public String plainSubstrByWidth(String p_92838_, int p_92839_, boolean p_92840_) {

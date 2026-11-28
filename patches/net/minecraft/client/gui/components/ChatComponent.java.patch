@@ -1,0 +1,129 @@
+--- a/net/minecraft/client/gui/components/ChatComponent.java
++++ b/net/minecraft/client/gui/components/ChatComponent.java
+@@ -92,6 +92,7 @@
+     }
+ 
+     public void render(GuiGraphics p_453098_, Font p_460468_, int p_459575_, int p_457862_, int p_453530_, boolean p_454503_, boolean p_459511_) {
++        client.Nelian.mods.BetterChat.drawingChat(true); // Nelian Better Chat light theme text
+         p_453098_.pose().pushMatrix();
+         this.render(
+             (ChatComponent.ChatGraphicsAccess)(p_454503_
+@@ -102,6 +103,7 @@
+             p_454503_
+         );
+         p_453098_.pose().popMatrix();
++        client.Nelian.mods.BetterChat.drawingChat(false);
+     }
+ 
+     public void captureClickableText(ActiveTextCollector p_459682_, int p_450155_, int p_458921_, boolean p_450711_) {
+@@ -132,6 +134,15 @@
+                     p_447966_.scale(f, f);
+                     p_447966_.translate(4.0F, 0.0F);
+                 });
++                // Nelian Better Chat: one rounded panel instead of a box per line
++                final boolean nelianChat = client.Nelian.mods.BetterChat.on();
++                final float nelianOpen = nelianChat ? client.Nelian.mods.BetterChat.openProgress(p_328818_) : 1.0F;
++                final float nelianLineAlpha = nelianChat ? client.Nelian.mods.BetterChat.lineAlpha(p_328818_) : 1.0F;
++                if (nelianChat) {
++                    final float[] nelianFade = new float[1];
++                    int nelianRows = this.forEachLine(chatcomponent$alphacalculator, (p_n1, p_n2, p_n3) -> nelianFade[0] = Math.max(nelianFade[0], p_n3));
++                    client.Nelian.mods.BetterChat.panel(p_454435_.nelianGraphics(), p_328818_, nelianOpen, -4, j + 4, k, nelianRows, nelianFade[0], j1);
++                } else
+                 this.forEachLine(chatcomponent$alphacalculator, (p_447962_, p_447963_, p_447964_) -> {
+                     int j4 = k - p_447963_ * j1;
+                     int k4 = j4 - j1;
+@@ -149,7 +160,14 @@
+                         int j4 = k - p_459782_ * j1;
+                         int k4 = j4 - j1;
+                         int l4 = j4 - k1;
+-                        boolean flag = p_454435_.handleMessage(l4, p_460027_ * f1, p_458643_.content());
++                        // Nelian Better Chat: player head in front of the first line of a message, text moved right
++                        net.minecraft.client.multiplayer.PlayerInfo nelianHead = nelianChat ? client.Nelian.mods.BetterChat.headFor(p_458643_) : null;
++                        if (nelianHead != null) {
++                            client.Nelian.mods.BetterChat.drawHead(p_454435_.nelianGraphics(), nelianHead, l4, p_460027_ * f1 * nelianLineAlpha);
++                            p_454435_.updatePose(p_m -> p_m.translate(11.0F, 0.0F));
++                        }
++                        boolean flag = p_454435_.handleMessage(l4, p_460027_ * f1 * nelianLineAlpha, p_458643_.content());
++                        if (nelianHead != null) p_454435_.updatePose(p_m -> p_m.translate(-11.0F, 0.0F));
+                         this.hoveredOverCurrentMessage |= flag;
+                         boolean flag1;
+                         if (p_458643_.endOfEntry()) {
+@@ -181,7 +199,9 @@
+                     int i4 = i2 * j1;
+                     int k2 = this.chatScrollbarPos * i4 / i - k;
+                     int l2 = i4 * i4 / l3;
+-                    if (l3 != i4) {
++                    if (nelianChat) {
++                        client.Nelian.mods.BetterChat.scrollbar(p_454435_.nelianGraphics(), -4, k, i2 * j1 + 7, i2, i, this.chatScrollbarPos, this.chatScrollbarPos > 0, this.newMessageSinceScroll);
++                    } else if (l3 != i4) {
+                         int i3 = k2 > 0 ? 170 : 96;
+                         int j3 = this.newMessageSinceScroll ? 13382451 : 3355562;
+                         int k3 = j + 4;
+@@ -215,6 +235,7 @@
+     }
+ 
+     public void addMessage(Component p_241484_, @Nullable MessageSignature p_241323_, @Nullable GuiMessageTag p_241297_) {
++        client.Nelian.NelianClient.onChat(p_241484_);
+         GuiMessage guimessage = new GuiMessage(this.minecraft.gui.getGuiTicks(), p_241484_, p_241323_, p_241297_);
+         this.logChatMessage(guimessage);
+         this.addMessageToDisplayQueue(guimessage);
+@@ -244,7 +265,9 @@
+             }
+ 
+             boolean flag1 = j == list.size() - 1;
+-            this.trimmedMessages.addFirst(new GuiMessage.Line(p_332173_.addedTime(), formattedcharsequence, p_332173_.tag(), flag1));
++            GuiMessage.Line nelianLine = new GuiMessage.Line(p_332173_.addedTime(), formattedcharsequence, p_332173_.tag(), flag1);
++            if (j == 0) client.Nelian.mods.BetterChat.lineAdded(nelianLine, p_332173_.content()); // Nelian Better Chat player heads
++            this.trimmedMessages.addFirst(nelianLine);
+         }
+ 
+         while (this.trimmedMessages.size() > 100) {
+@@ -351,10 +374,12 @@
+     }
+ 
+     private int getWidth() {
++        if (client.Nelian.mods.BetterChat.on()) return client.Nelian.Nelianoptions.betterChatWidth; // Nelian Better Chat
+         return getWidth(this.minecraft.options.chatWidth().get());
+     }
+ 
+     private int getHeight() {
++        if (client.Nelian.mods.BetterChat.on()) return client.Nelian.Nelianoptions.betterChatHeight; // Nelian Better Chat
+         return getHeight(this.isChatFocused() ? this.minecraft.options.chatHeightFocused().get() : this.minecraft.options.chatHeightUnfocused().get());
+     }
+ 
+@@ -457,6 +482,11 @@
+     public interface ChatGraphicsAccess {
+         void updatePose(Consumer<Matrix3x2f> p_455782_);
+ 
++        /** Nelian Better Chat: the GuiGraphics when this pass draws (null for click hit-testing). */
++        default @Nullable GuiGraphics nelianGraphics() {
++            return null;
++        }
++
+         void fill(int p_452381_, int p_458815_, int p_451503_, int p_460623_, int p_454261_);
+ 
+         boolean handleMessage(int p_453219_, float p_456455_, FormattedCharSequence p_453883_);
+@@ -539,6 +569,11 @@
+ 
+     @OnlyIn(Dist.CLIENT)
+     static class DrawingBackgroundGraphicsAccess implements ChatComponent.ChatGraphicsAccess {
++        @Override
++        public GuiGraphics nelianGraphics() {
++            return this.graphics;
++        }
++
+         private final GuiGraphics graphics;
+         private final ActiveTextCollector textRenderer;
+         private ActiveTextCollector.Parameters parameters;
+@@ -579,6 +614,11 @@
+ 
+     @OnlyIn(Dist.CLIENT)
+     static class DrawingFocusedGraphicsAccess implements ChatComponent.ChatGraphicsAccess, Consumer<Style> {
++        @Override
++        public GuiGraphics nelianGraphics() {
++            return this.graphics;
++        }
++
+         private final GuiGraphics graphics;
+         private final Font font;
+         private final ActiveTextCollector textRenderer;

@@ -1,0 +1,16 @@
+--- a/net/minecraft/client/player/AbstractClientPlayer.java
++++ b/net/minecraft/client/player/AbstractClientPlayer.java
+@@ -123,11 +123,12 @@
+             float f2 = (float)this.getAttributeValue(Attributes.MOVEMENT_SPEED) / f1;
+             f *= (f2 + 1.0F) / 2.0F;
+         }
++        f = client.Nelian.mods.VisualMods.fovMovement(f, this.getAbilities().flying);
+ 
+         if (this.isUsingItem()) {
+             if (this.getUseItem().is(Items.BOW)) {
+                 float f3 = Math.min(this.getTicksUsingItem() / 20.0F, 1.0F);
+-                f *= 1.0F - Mth.square(f3) * 0.15F;
++                f *= client.Nelian.mods.VisualMods.fovBow(1.0F - Mth.square(f3) * 0.15F);
+             } else if (p_361176_ && this.isScoping()) {
+                 return 0.1F;
+             }

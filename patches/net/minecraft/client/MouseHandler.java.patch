@@ -1,0 +1,32 @@
+--- a/net/minecraft/client/MouseHandler.java
++++ b/net/minecraft/client/MouseHandler.java
+@@ -72,6 +72,7 @@
+ 
+             boolean flag = p_423948_ == 1;
+             MouseButtonInfo mousebuttoninfo = this.simulateRightClick(p_424132_, flag);
++            client.Nelian.NelianClient.onMouseButton(mousebuttoninfo.button(), flag);
+             if (flag) {
+                 if (this.minecraft.options.touchscreen().get() && this.clickDepth++ > 0) {
+                     return;
+@@ -95,6 +96,10 @@
+                 } else {
+                     double d0 = this.getScaledXPos(window);
+                     double d1 = this.getScaledYPos(window);
++                    // Nelian: clicks on the screenshot preview don't reach the screen underneath
++                    if (client.Nelian.mods.ScreenshotMod.consumeClick(d0, d1, mousebuttoninfo.button(), flag)) {
++                        return;
++                    }
+                     Screen screen = this.minecraft.screen;
+                     MouseButtonEvent mousebuttonevent = new MouseButtonEvent(d0, d1, mousebuttoninfo);
+                     if (flag) {
+@@ -386,7 +391,9 @@
+         }
+ 
+         this.minecraft.getTutorial().onMouse(d0, d1);
+-        if (this.minecraft.player != null) {
++        if (this.minecraft.player != null && client.Nelian.mods.Freelook.turn(this.minecraft.options.invertMouseX().get() ? -d0 : d0, this.minecraft.options.invertMouseY().get() ? -d1 : d1)) {
++            // Nelian Freelook moves the camera only
++        } else if (this.minecraft.player != null) {
+             this.minecraft
+                 .player
+                 .turn(this.minecraft.options.invertMouseX().get() ? -d0 : d0, this.minecraft.options.invertMouseY().get() ? -d1 : d1);

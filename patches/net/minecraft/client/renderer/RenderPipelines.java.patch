@@ -1,0 +1,23 @@
+--- a/net/minecraft/client/renderer/RenderPipelines.java
++++ b/net/minecraft/client/renderer/RenderPipelines.java
+@@ -400,6 +400,20 @@
+             .withVertexFormat(DefaultVertexFormat.POSITION_TEX, VertexFormat.Mode.QUADS)
+             .build()
+     );
++    // Nelian Shiny Pots: GLINT with a vertex colour
++    public static final RenderPipeline NELIAN_GLINT = register(
++        RenderPipeline.builder(MATRICES_PROJECTION_SNIPPET, FOG_SNIPPET, GLOBALS_SNIPPET)
++            .withLocation("pipeline/nelian_glint")
++            .withVertexShader("core/nelian_glint")
++            .withFragmentShader("core/nelian_glint")
++            .withSampler("Sampler0")
++            .withDepthWrite(false)
++            .withCull(false)
++            .withDepthTestFunction(DepthTestFunction.EQUAL_DEPTH_TEST)
++            .withBlend(BlendFunction.GLINT)
++            .withVertexFormat(DefaultVertexFormat.POSITION_TEX_COLOR, VertexFormat.Mode.QUADS)
++            .build()
++    );
+     public static final RenderPipeline CRUMBLING = register(
+         RenderPipeline.builder(MATRICES_PROJECTION_SNIPPET)
+             .withLocation("pipeline/crumbling")

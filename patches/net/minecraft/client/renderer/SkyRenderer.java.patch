@@ -1,0 +1,11 @@
+--- a/net/minecraft/client/renderer/SkyRenderer.java
++++ b/net/minecraft/client/renderer/SkyRenderer.java
+@@ -296,7 +296,7 @@
+                 p_430005_.starBrightness = environmentattributeprobe.getValue(EnvironmentAttributes.STAR_BRIGHTNESS, p_423235_);
+                 p_430005_.sunriseAndSunsetColor = p_451861_.attributeProbe().getValue(EnvironmentAttributes.SUNRISE_SUNSET_COLOR, p_423235_);
+                 p_430005_.moonPhase = environmentattributeprobe.getValue(EnvironmentAttributes.MOON_PHASE, p_423235_);
+-                p_430005_.skyColor = environmentattributeprobe.getValue(EnvironmentAttributes.SKY_COLOR, p_423235_);
++                p_430005_.skyColor = client.Nelian.mods.Atmosphere.tintSky(environmentattributeprobe.getValue(EnvironmentAttributes.SKY_COLOR, p_423235_));
+                 p_430005_.shouldRenderDarkDisc = this.shouldRenderDarkDisc(p_423235_, p_431488_);
+             }
+         }

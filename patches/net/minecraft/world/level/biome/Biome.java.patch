@@ -1,0 +1,22 @@
+--- a/net/minecraft/world/level/biome/Biome.java
++++ b/net/minecraft/world/level/biome/Biome.java
+@@ -214,7 +214,8 @@
+     }
+ 
+     public int getFoliageColor() {
+-        return this.specialEffects.foliageColorOverride().orElseGet(this::getFoliageColorFromTexture);
++        var override = this.specialEffects.foliageColorOverride(); // Celeritas (was BiomeMixin)
++        return override.isPresent() ? override.get() : this.getFoliageColorFromTexture();
+     }
+ 
+     private int getFoliageColorFromTexture() {
+@@ -224,7 +225,8 @@
+     }
+ 
+     public int getDryFoliageColor() {
+-        return this.specialEffects.dryFoliageColorOverride().orElseGet(this::getDryFoliageColorFromTexture);
++        var override = this.specialEffects.dryFoliageColorOverride(); // Celeritas
++        return override.isPresent() ? override.get() : this.getDryFoliageColorFromTexture();
+     }
+ 
+     private int getDryFoliageColorFromTexture() {

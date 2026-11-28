@@ -1,0 +1,37 @@
+--- a/net/minecraft/client/gui/screens/Screen.java
++++ b/net/minecraft/client/gui/screens/Screen.java
+@@ -247,6 +247,10 @@
+     }
+ 
+     protected static void defaultHandleGameClickEvent(ClickEvent p_408337_, Minecraft p_407842_, @Nullable Screen p_407429_) {
++        // Nelian: Copy / Folder / Open buttons of the screenshot message, handled locally
++        if (client.Nelian.mods.ScreenshotMod.handleClick(p_408337_)) {
++            return;
++        }
+         LocalPlayer localplayer = Objects.requireNonNull(p_407842_.player, "Player not available");
+         switch (p_408337_) {
+             case ClickEvent.RunCommand(String s):
+@@ -377,12 +381,15 @@
+         if (this.isInGameUi()) {
+             this.renderTransparentBackground(p_283688_);
+         } else {
++            if (client.Nelian.gui.MenuBackground.loadingArt(this, p_283688_)) { // Nelian Custom Loading Art
++            } else {
+             if (this.minecraft.level == null) {
+                 this.renderPanorama(p_283688_, p_297268_);
+             }
+ 
+             this.renderBlurredBackground(p_283688_);
+             this.renderMenuBackground(p_283688_);
++            }
+         }
+ 
+         this.minecraft.gui.renderDeferredSubtitles();
+@@ -404,6 +411,7 @@
+     }
+ 
+     protected void renderMenuBackground(GuiGraphics p_334761_, int p_328355_, int p_328091_, int p_332954_, int p_331811_) {
++        if (client.Nelian.gui.MenuBackground.drawFor(p_334761_, this.minecraft.level != null, p_328355_, p_328091_, p_332954_, p_331811_)) return;
+         renderMenuBackgroundTexture(p_334761_, this.minecraft.level == null ? MENU_BACKGROUND : INWORLD_MENU_BACKGROUND, p_328355_, p_328091_, 0.0F, 0.0F, p_332954_, p_331811_);
+     }
+ 

@@ -1,0 +1,19 @@
+--- a/net/minecraft/client/main/Main.java
++++ b/net/minecraft/client/main/Main.java
+@@ -89,6 +89,8 @@
+         OptionSpec<Integer> optionspec25 = optionparser.accepts("fullscreenHeight").withRequiredArg().ofType(Integer.class);
+         OptionSpec<String> optionspec26 = optionparser.accepts("assetIndex").withRequiredArg();
+         OptionSpec<String> optionspec27 = optionparser.accepts("versionType").withRequiredArg().defaultsTo("release");
++        OptionSpec<Void> nelianIntegration = optionparser.accepts("Integration");
++        OptionSpec<Void> nelianBetaEnv = optionparser.accepts("betaenv");
+         OptionSpec<String> optionspec28 = optionparser.nonOptions();
+         OptionSet optionset = optionparser.parse(p_129642_);
+         File file1 = parseArgument(optionset, optionspec8);
+@@ -175,6 +177,7 @@
+                 new GameConfig.GameData(flag1, s, s5, flag2, flag3, flag4, flag5, optionset.has(optionspec16)),
+                 new GameConfig.QuickPlayData(s9, gameconfig$quickplayvariant)
+             );
++            client.Nelian.NelianClient.boot(file1, optionset.has(nelianIntegration), optionset.has(nelianBetaEnv), user.getName());
+             Util.startTimerHackThread();
+             completablefuture.join();
+         } catch (Throwable throwable1) {

@@ -1,0 +1,10 @@
+--- a/net/minecraft/client/gui/components/AbstractWidget.java
++++ b/net/minecraft/client/gui/components/AbstractWidget.java
+@@ -89,6 +89,7 @@
+     protected abstract void renderWidget(GuiGraphics p_282139_, int p_268034_, int p_268009_, float p_268085_);
+ 
+     protected void renderScrollingStringOverContents(ActiveTextCollector p_457911_, Component p_455843_, int p_452191_) {
++        if (client.Nelian.gui.MenuStyle.splitLabel(p_457911_, this, p_455843_)) return;
+         int i = this.getX() + p_452191_;
+         int j = this.getX() + this.getWidth() - p_452191_;
+         int k = this.getY();

@@ -1,0 +1,54 @@
+--- a/net/minecraft/client/gui/components/PlayerTabOverlay.java
++++ b/net/minecraft/client/gui/components/PlayerTabOverlay.java
+@@ -97,6 +97,7 @@
+     }
+ 
+     public void render(GuiGraphics p_281484_, int p_283602_, Scoreboard p_282338_, @Nullable Objective p_282369_) {
++        if (client.Nelian.mods.TabListHud.renderInGame(this, p_281484_, p_283602_, p_282338_, p_282369_, this.getPlayerInfos(), this.header, this.footer)) return;
+         List<PlayerInfo> list = this.getPlayerInfos();
+         List<PlayerTabOverlay.ScoreDisplayEntry> list1 = new ArrayList<>(list.size());
+         int i = this.minecraft.font.width(" ");
+@@ -105,7 +106,7 @@
+ 
+         for (PlayerInfo playerinfo : list) {
+             Component component = this.getNameForDisplay(playerinfo);
+-            j = Math.max(j, this.minecraft.font.width(component));
++            j = Math.max(j, this.minecraft.font.width(component) + (client.Nelian.BadgeManager.hasBadge(playerinfo.getProfile().id()) ? 10 : 0)); // Nelian badge
+             int l = 0;
+             Component component1 = null;
+             int i1 = 0;
+@@ -199,17 +200,23 @@
+                 PlayerInfo playerinfo1 = list.get(k4);
+                 PlayerTabOverlay.ScoreDisplayEntry playertaboverlay$scoredisplayentry = list1.get(k4);
+                 GameProfile gameprofile = playerinfo1.getProfile();
++                // Nelian badge first, then the head and name move right (1.8.9 order)
++                int nelianBadge = client.Nelian.BadgeManager.hasBadge(gameprofile.id()) ? 10 : 0;
++                if (nelianBadge > 0) {
++                    p_281484_.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, client.Nelian.Render.NametagRenderer.BADGE_TEX, l1, i2, 0.0F, 0.0F, 8, 8, 8, 8);
++                }
+                 if (flag1) {
+                     Player player = this.minecraft.level.getPlayerByUUID(gameprofile.id());
+                     boolean flag = player != null && AvatarRenderer.isPlayerUpsideDown(player);
+-                    PlayerFaceRenderer.draw(p_281484_, playerinfo1.getSkin().body().texturePath(), l1, i2, 8, playerinfo1.showHat(), flag, -1);
++                    PlayerFaceRenderer.draw(p_281484_, playerinfo1.getSkin().body().texturePath(), l1 + nelianBadge, i2, 8, playerinfo1.showHat(), flag, -1);
+                     l1 += 9;
+                 }
+ 
++                int nelianNameX = l1 + nelianBadge;
+                 p_281484_.drawString(
+                     this.minecraft.font,
+                     playertaboverlay$scoredisplayentry.name,
+-                    l1,
++                    nelianNameX,
+                     i2,
+                     playerinfo1.getGameMode() == GameType.SPECTATOR ? -1862270977 : -1
+                 );
+@@ -235,6 +242,8 @@
+                 l3 += 9;
+             }
+         }
++        // Nelian HudFade: HUD widgets under this box fade out
++        client.Nelian.hud.HudFade.tabBounds(p_283602_ / 2 - i4 / 2 - 1, 9, p_283602_ / 2 + i4 / 2 + 1, list3 != null ? l3 : l3 + k2 * 9);
+     }
+ 
+     protected void renderPingIcon(GuiGraphics p_283286_, int p_281809_, int p_282801_, int p_282223_, PlayerInfo p_282986_) {

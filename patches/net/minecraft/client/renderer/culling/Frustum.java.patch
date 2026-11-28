@@ -1,0 +1,26 @@
+--- a/net/minecraft/client/renderer/culling/Frustum.java
++++ b/net/minecraft/client/renderer/culling/Frustum.java
+@@ -9,7 +9,7 @@
+ import org.joml.Vector4f;
+ 
+ @OnlyIn(Dist.CLIENT)
+-public class Frustum {
++public class Frustum implements org.embeddedt.embeddium.impl.render.viewport.ViewportProvider {
+     public static final int OFFSET_STEP = 4;
+     private final FrustumIntersection intersection = new FrustumIntersection();
+     private final Matrix4f matrix = new Matrix4f();
+@@ -139,4 +139,12 @@
+     public double getCamZ() {
+         return this.camZ;
+     }
+-}
+\ No newline at end of file
++
++    // Celeritas (was FrustumMixin)
++    @Override
++    public org.embeddedt.embeddium.impl.render.viewport.Viewport sodium$createViewport() {
++        return new org.embeddedt.embeddium.impl.render.viewport.Viewport(
++            new org.embeddedt.embeddium.impl.render.viewport.frustum.SimpleFrustum(this.intersection),
++            new org.joml.Vector3d(this.camX, this.camY, this.camZ));
++    }
++}

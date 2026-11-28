@@ -1,0 +1,12 @@
+--- a/net/minecraft/client/gui/components/EditBox.java
++++ b/net/minecraft/client/gui/components/EditBox.java
+@@ -409,8 +409,7 @@
+     public void renderWidget(GuiGraphics p_283252_, int p_281594_, int p_282100_, float p_283101_) {
+         if (this.isVisible()) {
+             if (this.isBordered()) {
+-                Identifier identifier = SPRITES.get(this.isActive(), this.isFocused());
+-                p_283252_.blitSprite(RenderPipelines.GUI_TEXTURED, identifier, this.getX(), this.getY(), this.getWidth(), this.getHeight());
++                client.Nelian.gui.MenuStyle.field(p_283252_, this, this.isFocused());
+             }
+ 
+             int i1 = this.isEditable ? this.textColor : this.textColorUneditable;

@@ -1,0 +1,326 @@
+buildscript {
+    repositories {
+        mavenLocal()
+        maven { url = 'https://maven.minecraftforge.net' }
+        mavenCentral()
+        gradlePluginPortal()
+    }
+    dependencies {
+        classpath 'net.minecraftforge.gradle:ForgeGradle:6+'
+        classpath "gradle.plugin.org.jetbrains.gradle.plugin.idea-ext:gradle-idea-ext:1.1.3"
+    }
+}
+
+import net.minecraftforge.gradle.common.util.Utils
+import net.minecraftforge.gradle.common.util.VersionJson
+import org.jetbrains.gradle.ext.*
+
+apply plugin: 'eclipse'
+apply plugin: 'net.minecraftforge.gradle.patcher'
+apply plugin: "org.jetbrains.gradle.plugin.idea-ext"
+
+println(' Java: ' + System.getProperty('java.version') +
+        ' JVM: ' + System.getProperty('java.vm.version') + '(' + System.getProperty('java.vendor') + ')' +
+        ' Arch: ' + System.getProperty('os.arch'))
+
+// Nelian: -Pjdk=25 builds and runs with a newer JDK when no JDK 21 is installed; the classes stay Java 21.
+java.toolchain.languageVersion = JavaLanguageVersion.of((project.findProperty('jdk') ?: '21') as int)
+tasks.withType(JavaCompile).configureEach { options.release = 21; options.forkOptions.memoryMaximumSize = '4g' }
+
+configurations {
+    shade
+    compile.extendsFrom shade
+}
+
+group = 'me.yourname'
+version = '1.0.0'
+
+ext {
+    minecraft_version = '1.21.11'
+    mcp_version = '20251209.095502'
+    mappings_channel = 'official'
+    mappings_version = '1.21.11'
+    spi_version = '7.0.0'
+}
+
+repositories {
+    mavenCentral()
+}
+
+// Nelian's own code lives outside the decompiled Minecraft sources so a new `setup` never touches it.
+sourceSets {
+    main {
+        java.srcDir 'src/nelian/java'
+        resources.srcDir 'src/nelian/resources'
+        // Celeritas (LGPL-3.0, Embeddium/Sodium 0.5.11- renderer), kept apart from Nelian's code; see celeritas/README.md.
+        // It is packaged into its own, unobfuscated jar.
+        java.srcDir 'celeritas/common/java'
+        java.srcDir 'celeritas/common/lwjgl'
+        java.srcDir 'celeritas/java'
+        resources.srcDir 'celeritas/common/resources'
+        resources.srcDir 'celeritas/resources'
+    }
+}
+
+dependencies {
+    implementation 'net.minecraftforge:forgespi:' + spi_version
+    // Celeritas
+    compileOnly 'org.projectlombok:lombok:1.18.36'
+    annotationProcessor 'org.projectlombok:lombok:1.18.36'
+    implementation 'org.ow2.asm:asm:9.7.1'
+    implementation 'org.ow2.asm:asm-tree:9.7.1'
+    implementation 'org.ow2.asm:asm-util:9.7.1'
+//    Use the shade to add the lib to the jar
+//    or use compile if you want to load the lib from the version.json
+//    from a maven repo
+//    shade 'package-here'
+//    compile 'package-here'
+}
+
+project(':mcp') {
+    apply plugin: 'net.minecraftforge.gradle.mcp'
+    mcp {
+        config = minecraft_version + '-' + mcp_version
+        pipeline = 'joined'
+    }
+}
+
+evaluationDependsOn(':mcp')
+
+patcher {
+    parent = project(':mcp')
+    patchedSrc = file('src/main/java')
+    mappings channel: mappings_channel, version: mappings_version
+    mcVersion = minecraft_version
+}
+
+jar {
+    configurations.shade.each { dep ->
+        from(project.zipTree(dep)) {
+            exclude 'META-INF', 'META-INF/**'
+        }
+    }
+}
+
+var assetsFolder = file('run/assets')
+
+tasks.register('runclient', JavaExec) {
+    group = "MCP"
+    description = "Runs the client"
+    javaLauncher = javaToolchains.launcherFor(java.toolchain)
+    dependsOn ':downloadAssets'
+    classpath sourceSets.main.runtimeClasspath
+    if (System.getProperty("os.name").toLowerCase().contains("mac")) {
+        jvmArgs '-XstartOnFirstThread'
+    }
+
+    var runFolder = file('run')
+
+    workingDir runFolder
+    args '--gameDir', '.'
+    args '--version', minecraft_version
+    args '--assetsDir', runFolder.relativePath(assetsFolder)
+    args '--accessToken', '0'
+    // Nelian: skip the launcher check, and keep test runs away from the real %APPDATA%\.minecraft files.
+    args '--betaenv'
+    // ./gradlew runclient -Pworld="New World" joins that singleplayer world right away (testing)
+    if (project.hasProperty('world')) args '--quickPlaySingleplayer', project.property('world')
+    environment 'APPDATA', file('run/appdata').absolutePath
+    environment 'XDG_CONFIG_HOME', file('run/appdata').absolutePath
+    main 'net.minecraft.client.main.Main'
+
+    doFirst {
+        var versionJson = Utils.loadJson(downloadAssets.getMeta().get().getAsFile(), VersionJson.class)
+        args '--assetIndex', versionJson.assetIndex.id
+    }
+}
+
+
+tasks.register('setup') {
+    group = "MCP"
+    description = "Setups the dev workspace"
+    dependsOn ':extractMapped', ':downloadAssets'
+    doLast {
+        mkdir assetsFolder
+        copy {
+            from downloadAssets.output.path
+            into assetsFolder
+        }
+    }
+}
+
+tasks.register('copyAssets') {
+    group = "MCP"
+    description = "Download and place the assets into the run folder"
+    dependsOn ':downloadAssets'
+    doLast {
+        mkdir 'run/assets'
+        copy {
+            from downloadAssets.output.path
+            into assetsFolder
+        }
+    }
+}
+
+tasks.register('runserver', JavaExec) {
+    mkdir 'runserver'
+    group = "MCP"
+    description = "Runs the server"
+    standardInput = System.in
+    classpath sourceSets.main.runtimeClasspath
+    main 'net.minecraft.server.Main'
+    workingDir 'runserver'
+}
+
+tasks.register('serverJar', Jar) {
+    group = "MCP"
+    description = "Builds a runnable server jar into build/server"
+    archiveFileName = 'server.jar'
+    destinationDirectory = file("$buildDir/server")
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+
+    def clientExtra = { sourceSets.main.runtimeClasspath.find { it.name == 'client-extra.jar' } }
+    def libraries = { sourceSets.main.runtimeClasspath.filter { it.isFile() && it.name.endsWith('.jar') && it.name != 'client-extra.jar' } }
+
+    from sourceSets.main.output
+    from({ zipTree(clientExtra()) }) {
+        exclude 'META-INF/**'
+    }
+
+    doFirst {
+        manifest.attributes(
+                'Main-Class': 'net.minecraft.server.Main',
+                'Class-Path': libraries().collect { 'libraries/' + it.name }.join(' ')
+        )
+    }
+    doLast {
+        copy {
+            from libraries()
+            into "$buildDir/server/libraries"
+        }
+    }
+}
+
+tasks.register('installClient', Jar) {
+    group = "MCP"
+    description = "Installs the client into the Minecraft launcher's versions folder"
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+
+    def os = System.getProperty('os.name').toLowerCase()
+    def home = System.getProperty('user.home')
+    def mcDir = file(project.findProperty('mcDir') ?: (os.contains('win') ? System.getenv('APPDATA') + '/.minecraft'
+            : os.contains('mac') ? home + '/Library/Application Support/minecraft' : home + '/.minecraft'))
+    def versionName = project.findProperty('versionName') ?: minecraft_version + '-mcp'
+    def versionDir = new File(mcDir, 'versions/' + versionName)
+
+    archiveFileName = versionName + '.jar'
+    destinationDirectory = versionDir
+
+    from sourceSets.main.output
+    from({ zipTree(sourceSets.main.runtimeClasspath.find { it.name == 'client-extra.jar' }) }) {
+        exclude 'META-INF/**'
+    }
+
+    doLast {
+        def json = new groovy.json.JsonSlurper().parse(project(':mcp').file('build/mcp/downloadJson/version.json'))
+        json.remove('downloads')
+        json.id = versionName
+        new File(versionDir, versionName + '.json').text = groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(json))
+        println "Installed $versionName into $versionDir"
+    }
+}
+
+// Nelian: the 1.21 client jar for the launcher (same content as installClient's jar: classes + client-extra
+// assets/data), written to build/nelian/Nelian-1.21.jar. The launcher runs it as a version that inherits
+// vanilla 1.21.11 (libraries, natives, assets). Obfuscate it afterwards (tools/build-client-1.21.sh).
+// Celeritas (LGPL-3.0) goes into its own, unobfuscated jar (see celeritas/README.md): its packages and every file
+// of its resource folders. Both jars are on the game's classpath.
+def celeritasClasses = ['org/embeddedt/**', 'org/taumc/**', 'grondag/**']
+Set<String> celeritasResourceSet = null
+def celeritasResources = {
+    if (celeritasResourceSet == null) {
+        celeritasResourceSet = ['celeritas/resources', 'celeritas/common/resources'].collectMany { dir ->
+            fileTree(dir).files.collect { file(dir).toPath().relativize(it.toPath()).toString().replace(File.separator, '/') }
+        } as Set
+    }
+    celeritasResourceSet
+}
+
+tasks.register('nelianJar', Jar) {
+    group = "Nelian"
+    description = "Builds the Nelian 1.21 client jar into build/nelian"
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    archiveFileName = 'Nelian-1.21.jar'
+    destinationDirectory = file("$buildDir/nelian")
+    from(sourceSets.main.output) {
+        exclude celeritasClasses
+        exclude { e -> celeritasResources().contains(e.relativePath.pathString) }
+    }
+    from({ zipTree(sourceSets.main.runtimeClasspath.find { it.name == 'client-extra.jar' }) }) {
+        exclude 'META-INF/**'
+    }
+    manifest.attributes('Main-Class': 'net.minecraft.client.main.Main')
+}
+
+// Celeritas renderer jar, never obfuscated: its classes and resources, the ASM library it uses (vanilla 1.21.11
+// has none; BSD licence) and the LGPL texts. Written to build/nelian/celeritas.jar.
+tasks.register('celeritasJar', Jar) {
+    group = "Nelian"
+    description = "Builds the Celeritas renderer jar into build/nelian"
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    archiveFileName = 'celeritas.jar'
+    destinationDirectory = file("$buildDir/nelian")
+    from(sourceSets.main.output) {
+        include celeritasClasses
+        include { e -> e.isDirectory() || celeritasResources().contains(e.relativePath.pathString) }
+        includeEmptyDirs = false
+    }
+    from({ configurations.runtimeClasspath.filter { it.name.startsWith('asm') }.collect { zipTree(it) } }) {
+        exclude 'module-info.class', 'META-INF/**'
+    }
+    from(file('celeritas')) {
+        include 'COPYING', 'COPYING.LESSER', 'README.md'
+        into 'META-INF/celeritas'
+    }
+}
+
+// Nelian: library jars for ProGuard (one path per line), see tools/build-client-1.21.sh
+tasks.register('nelianLibraries') {
+    group = "Nelian"
+    doLast {
+        def libs = sourceSets.main.compileClasspath.filter { it.isFile() && it.name.endsWith('.jar') && it.name != 'client-extra.jar' }
+        file("$buildDir/nelian").mkdirs()
+        file("$buildDir/nelian/libraries.txt").text = libs.collect { it.absolutePath }.join(System.lineSeparator())
+    }
+}
+
+// Nelian: runs a built client jar (default: the obfuscated one from tools/build-client-1.21.sh) with the
+// same libraries as runclient, to smoke-test it: ./gradlew runNelianJar [-PnelianJar=path] [-Pworld=...]
+tasks.register('runNelianJar', JavaExec) {
+    group = "Nelian"
+    dependsOn ':downloadAssets'
+    def jarPath = project.findProperty('nelianJar') ?: 'C:/Users/fixzy/Desktop/Development/Nelian Source Files/1.21/output_obfuscated/Nelian.jar'
+    def celeritasPath = project.findProperty('celeritasJar') ?: 'C:/Users/fixzy/Desktop/Development/Nelian Source Files/1.21/output/celeritas.jar'
+    classpath = files(jarPath, celeritasPath) + sourceSets.main.runtimeClasspath.filter { it.isFile() && it.name.endsWith('.jar') && it.name != 'client-extra.jar' && !it.name.startsWith('asm') }
+    javaLauncher = javaToolchains.launcherFor(java.toolchain)
+    var runFolder = file('run')
+    workingDir runFolder
+    args '--gameDir', '.', '--version', minecraft_version, '--assetsDir', runFolder.relativePath(assetsFolder), '--accessToken', '0', '--betaenv'
+    if (project.hasProperty('world')) args '--quickPlaySingleplayer', project.property('world')
+    environment 'APPDATA', file('run/appdata').absolutePath
+    mainClass = 'net.minecraft.client.main.Main'
+    doFirst {
+        var versionJson = Utils.loadJson(downloadAssets.getMeta().get().getAsFile(), VersionJson.class)
+        args '--assetIndex', versionJson.assetIndex.id
+    }
+}
+
+idea.project.settings {
+    runConfigurations {
+        "Minecraft"(Application) {
+            mainClass = 'mcp.client.Start'
+            workingDirectory = "$projectDir/run"
+            moduleName = idea.module.name + '.main'
+        }
+    }
+}

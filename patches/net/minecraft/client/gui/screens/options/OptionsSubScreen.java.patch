@@ -1,0 +1,23 @@
+--- a/net/minecraft/client/gui/screens/options/OptionsSubScreen.java
++++ b/net/minecraft/client/gui/screens/options/OptionsSubScreen.java
+@@ -40,7 +40,19 @@
+     }
+ 
+     protected void addTitle() {
+-        this.layout.addTitleHeader(this.title, this.font);
++        // Nelian: title with a search field under it, like the 1.8.9 settings screens.
++        net.minecraft.client.gui.layouts.LinearLayout header = this.layout.addToHeader(net.minecraft.client.gui.layouts.LinearLayout.vertical().spacing(6));
++        header.defaultCellSetting().alignHorizontallyCenter();
++        header.addChild(new net.minecraft.client.gui.components.StringWidget(this.title, this.font));
++        net.minecraft.client.gui.components.EditBox search = header.addChild(
++            new net.minecraft.client.gui.components.EditBox(this.font, 170, 18, net.minecraft.network.chat.Component.literal("Search"))
++        );
++        search.setHint(net.minecraft.network.chat.Component.literal("Search").withColor(0xFF8A8796));
++        search.setMaxLength(32);
++        search.setResponder(q -> {
++            if (this.list != null) this.list.nelianFilter(q);
++        });
++        this.layout.setHeaderHeight(58);
+     }
+ 
+     protected void addContents() {

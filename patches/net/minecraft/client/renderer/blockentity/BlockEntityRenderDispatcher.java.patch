@@ -1,0 +1,13 @@
+--- a/net/minecraft/client/renderer/blockentity/BlockEntityRenderDispatcher.java
++++ b/net/minecraft/client/renderer/blockentity/BlockEntityRenderDispatcher.java
+@@ -84,6 +84,10 @@
+             return null;
+         } else if (!blockentityrenderer.shouldRender(p_425295_, this.cameraPos)) {
+             return null;
++        } else if (!client.Nelian.mods.OptimizationMods.blockEntityVisible(p_425295_, this.cameraPos)) {
++            return null;
++        } else if (!client.Nelian.Render.OcclusionCuller.isVisible(p_425295_)) { // Nelian Entity Culling
++            return null;
+         } else {
+             Vec3 vec3 = this.cameraPos;
+             S s = blockentityrenderer.createRenderState();

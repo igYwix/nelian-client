@@ -1,0 +1,12 @@
+--- a/net/minecraft/world/level/block/entity/BlockEntity.java
++++ b/net/minecraft/world/level/block/entity/BlockEntity.java
+@@ -43,6 +43,9 @@
+     protected @Nullable Level level;
+     protected final BlockPos worldPosition;
+     protected boolean remove;
++    /** Nelian Entity Culling: last occlusion test (render thread only). */
++    public long nelianCullCheckedAt;
++    public boolean nelianCulled;
+     private BlockState blockState;
+     private DataComponentMap components = DataComponentMap.EMPTY;
+ 

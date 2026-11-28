@@ -1,0 +1,11 @@
+--- a/net/minecraft/client/renderer/SectionBufferBuilderPool.java
++++ b/net/minecraft/client/renderer/SectionBufferBuilderPool.java
+@@ -16,7 +16,7 @@
+     private final Queue<SectionBufferBuilderPack> freeBuffers;
+     private volatile int freeBufferCount;
+ 
+-    private SectionBufferBuilderPool(List<SectionBufferBuilderPack> p_312374_) {
++    public SectionBufferBuilderPool(List<SectionBufferBuilderPack> p_312374_) {
+         this.freeBuffers = Queues.newArrayDeque(p_312374_);
+         this.freeBufferCount = this.freeBuffers.size();
+     }

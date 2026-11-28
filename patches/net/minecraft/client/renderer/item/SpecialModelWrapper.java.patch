@@ -1,0 +1,12 @@
+--- a/net/minecraft/client/renderer/item/SpecialModelWrapper.java
++++ b/net/minecraft/client/renderer/item/SpecialModelWrapper.java
+@@ -58,7 +58,9 @@
+             p_376096_.appendModelIdentityElement(itemstackrenderstate$foiltype);
+         }
+ 
++        client.Nelian.mods.ShieldStatus.owner(p_428988_); // Nelian Shield Status: who holds the item
+         T t = this.specialRenderer.extractArgument(p_376294_);
++        client.Nelian.mods.ShieldStatus.owner(null);
+         itemstackrenderstate$layerrenderstate.setExtents(this.extents);
+         itemstackrenderstate$layerrenderstate.setupSpecialModel(this.specialRenderer, t);
+         if (t != null) {

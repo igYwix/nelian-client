@@ -1,0 +1,109 @@
+package client.Nelian.gui;
+
+import net.minecraft.network.chat.Component;
+
+import client.Nelian.Nelianinfo;
+import client.Nelian.hud.NelianHudEditor;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.TitleScreen;
+import org.jspecify.annotations.Nullable;
+
+/**
+ * Swaps vanilla screens for Nelian's own. Called from {@code Minecraft.setScreen} (one line), so
+ * every place the game opens a vanilla screen gets Nelian's version without patching each caller.
+ */
+public final class NelianScreens {
+    private static boolean devScreenShown;
+
+    private NelianScreens() { }
+
+    public static @Nullable Screen replace(@Nullable Screen screen) {
+        if (screen != null && screen.getClass() == TitleScreen.class) {
+            return new NelianMainMenu();
+        }
+        if (screen != null && screen.getClass() == net.minecraft.client.gui.screens.PauseScreen.class
+                && ((net.minecraft.client.gui.screens.PauseScreen) screen).showsPauseMenu()) {
+            return new NelianPauseScreen();
+        }
+        return screen;
+    }
+
+    /**
+     * Development only (--betaenv): {@code NELIAN_DEV_SCREEN=accounts|mods|hud|options|video|cps|keystrokes|crosshair} opens that screen
+     * instead of the first main menu, so screens can be checked without clicking through.
+     */
+    /** In a world with no screen open (testing with -Pworld): open the dev screen once. */
+    public static void tickDev(net.minecraft.client.Minecraft mc) {
+        if (!devScreenShown && mc.level != null && mc.screen == null && mc.player != null && mc.player.tickCount > 40) {
+            Screen dev = devScreen(null);
+            if (dev != null) mc.setScreen(dev);
+        }
+        // NELIAN_DEV_VIEW=front|back switches to third person once in the world (--betaenv only)
+        if (!devViewSet && mc.player != null && mc.player.tickCount > 40 && Nelianinfo.devLaunchAllowed() && System.getenv("NELIAN_DEV_VIEW") != null) {
+            devViewSet = true;
+            mc.options.setCameraType("back".equals(System.getenv("NELIAN_DEV_VIEW")) ? net.minecraft.client.CameraType.THIRD_PERSON_BACK : net.minecraft.client.CameraType.THIRD_PERSON_FRONT);
+        }
+        // NELIAN_DEV_TAB=1 holds the player list key (testing the HUD fade; --betaenv only)
+        if (mc.player != null && Nelianinfo.devLaunchAllowed() && System.getenv("NELIAN_DEV_TAB") != null) {
+            mc.options.keyPlayerList.setDown(mc.player.tickCount > 80);
+        }
+        // NELIAN_DEV_SHOT=<ticks> saves one screenshot (F2's code) after that many client ticks (--betaenv only)
+        String shot = Nelianinfo.devLaunchAllowed() ? System.getenv("NELIAN_DEV_SHOT") : null;
+        if (shot != null && !devShotTaken && ++devTicks > Integer.parseInt(shot.trim())) {
+            devShotTaken = true;
+            net.minecraft.client.Screenshot.grab(mc.gameDirectory, mc.getMainRenderTarget(), msg -> System.out.println("[NelianDev] " + msg.getString()));
+        }
+        // NELIAN_DEV_COMMANDS="give @p potion[...];summon tnt ~ ~ ~3" runs once in a singleplayer world (--betaenv only)
+        if (!devCommandsRun && mc.player != null && mc.player.tickCount > 40 && mc.getSingleplayerServer() != null
+                && Nelianinfo.devLaunchAllowed()) {
+            devCommandsRun = true;
+            String cmds = System.getenv("NELIAN_DEV_COMMANDS");
+            if (cmds != null) {
+                net.minecraft.server.MinecraftServer server = mc.getSingleplayerServer();
+                server.execute(() -> {
+                    for (String cmd : cmds.split(";")) {
+                        if (!cmd.isBlank()) server.getCommands().performPrefixedCommand(server.createCommandSourceStack(), cmd.trim());
+                    }
+                });
+            }
+        }
+    }
+
+    private static boolean devCommandsRun, devViewSet, devShotTaken;
+    private static int devTicks;
+
+    static @Nullable Screen devScreen(Screen parent) {
+        if (devScreenShown || !Nelianinfo.devLaunchAllowed()) return null;
+        devScreenShown = true;
+        String name = System.getenv("NELIAN_DEV_SCREEN");
+        if (name == null) return null;
+        switch (name) {
+            case "accounts": return new GuiAccounts(parent);
+            case "mods": return new NelianModMenu(parent);
+            case "hud": return new NelianHudEditor(parent);
+            case "cps": return new GuiCpsSettings(parent);
+            case "keystrokes": return new GuiKeystrokesSettings(parent);
+            case "crosshair": return new GuiCrosshairSettings(parent);
+            case "nametags": return new GuiNametagSettings(parent);
+            case "betterchat": return new GuiBetterChatSettings(parent);
+            case "timechanger": return new GuiTimeChangerSettings(parent);
+            case "chat": return new net.minecraft.client.gui.screens.ChatScreen("", false);
+            case "pause": return new NelianPauseScreen();
+            case "cosmetics": return new GuiCosmeticsSettings(parent);
+            case "multiplayer": return new net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen(parent);
+            case "worlds": return new net.minecraft.client.gui.screens.worldselection.SelectWorldScreen(parent);
+            case "disconnected": return new net.minecraft.client.gui.screens.DisconnectedScreen(parent, Component.literal("Connection Lost"), Component.literal("Timed out"));
+            case "options": return new net.minecraft.client.gui.screens.options.OptionsScreen(parent, net.minecraft.client.Minecraft.getInstance().options);
+            case "celeritas": return new GuiCeleritasSettings(parent);
+            case "video": return new net.minecraft.client.gui.screens.options.VideoSettingsScreen(parent, net.minecraft.client.Minecraft.getInstance(), net.minecraft.client.Minecraft.getInstance().options);
+            default: return null;
+        }
+    }
+
+    /** End of {@code VideoSettingsScreen.addOptions}: a "Renderer" header with the Celeritas settings button. */
+    public static void addRendererButton(Screen screen, net.minecraft.client.gui.components.OptionsList list) {
+        list.addHeader(net.minecraft.network.chat.Component.literal("Renderer"));
+        list.addSmall(net.minecraft.client.gui.components.Button.builder(net.minecraft.network.chat.Component.literal("Celeritas..."),
+                b -> net.minecraft.client.Minecraft.getInstance().setScreen(new GuiCeleritasSettings(screen))).build(), null);
+    }
+}

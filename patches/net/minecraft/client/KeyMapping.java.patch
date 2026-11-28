@@ -1,0 +1,10 @@
+--- a/net/minecraft/client/KeyMapping.java
++++ b/net/minecraft/client/KeyMapping.java
+@@ -227,6 +227,7 @@
+         }
+ 
+         public Component label() {
++            if ("nelian".equals(this.id.getNamespace())) return Component.literal("Nelian");
+             return Component.translatable(this.id.toLanguageKey("key.category"));
+         }
+     }

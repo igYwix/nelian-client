@@ -1,0 +1,13 @@
+--- a/net/minecraft/client/renderer/entity/ItemRenderer.java
++++ b/net/minecraft/client/renderer/entity/ItemRenderer.java
+@@ -49,6 +49,10 @@
+             }
+ 
+             vertexconsumer = getSpecialFoilBuffer(p_365365_, p_452875_, posestack$pose);
++        } else if (p_378770_ == ItemStackRenderState.FoilType.NELIAN_TINTED) {
++            vertexconsumer = VertexMultiConsumer.create(
++                client.Nelian.mods.ShinyPots.tint(p_365365_.getBuffer(RenderTypes.nelianGlint(useTransparentGlint(p_452875_))), p_378157_), p_365365_.getBuffer(p_452875_)
++            );
+         } else {
+             vertexconsumer = getFoilBuffer(p_365365_, p_452875_, true, p_378770_ != ItemStackRenderState.FoilType.NONE);
+         }

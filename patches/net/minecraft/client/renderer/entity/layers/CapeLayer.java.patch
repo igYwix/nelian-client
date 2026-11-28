@@ -1,0 +1,12 @@
+--- a/net/minecraft/client/renderer/entity/layers/CapeLayer.java
++++ b/net/minecraft/client/renderer/entity/layers/CapeLayer.java
+@@ -46,6 +46,9 @@
+             PlayerSkin playerskin = p_428454_.skin;
+             if (playerskin.cape() != null) {
+                 if (!this.hasLayer(p_428454_.chestEquipment, EquipmentClientInfo.LayerType.WINGS)) {
++                    // Nelian Cape Physics: cloth cape instead of the model when the state carries one
++                    if (client.Nelian.Render.CapePhysics.submit(p_431599_, p_430860_, p_427257_, p_428454_,
++                            this.hasLayer(p_428454_.chestEquipment, EquipmentClientInfo.LayerType.HUMANOID))) return;
+                     p_431599_.pushPose();
+                     if (this.hasLayer(p_428454_.chestEquipment, EquipmentClientInfo.LayerType.HUMANOID)) {
+                         p_431599_.translate(0.0F, -0.053125F, 0.06875F);

@@ -1,0 +1,25 @@
+--- a/net/minecraft/client/model/geom/ModelPart.java
++++ b/net/minecraft/client/model/geom/ModelPart.java
+@@ -163,9 +163,11 @@
+     }
+ 
+     public void translateAndRotate(PoseStack p_104300_) {
+-        p_104300_.translate(this.x / 16.0F, this.y / 16.0F, this.z / 16.0F);
++        if (this.x != 0.0F || this.y != 0.0F || this.z != 0.0F) { // Celeritas (was ModelPartMixin)
++            p_104300_.translate(this.x / 16.0F, this.y / 16.0F, this.z / 16.0F);
++        }
+         if (this.xRot != 0.0F || this.yRot != 0.0F || this.zRot != 0.0F) {
+-            p_104300_.mulPose(new Quaternionf().rotationZYX(this.zRot, this.yRot, this.xRot));
++            p_104300_.mulPose(CELERITAS_SCRATCH_ROTATION.rotationZYX(this.zRot, this.yRot, this.xRot));
+         }
+ 
+         if (this.xScale != 1.0F || this.yScale != 1.0F || this.zScale != 1.0F) {
+@@ -476,4 +478,6 @@
+     public interface Visitor {
+         void visit(PoseStack.Pose p_171342_, String p_171343_, int p_171344_, ModelPart.Cube p_171345_);
+     }
+-}
+\ No newline at end of file
++
++    private static final Quaternionf CELERITAS_SCRATCH_ROTATION = new Quaternionf(); // Celeritas
++}

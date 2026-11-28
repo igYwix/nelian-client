@@ -1,0 +1,11 @@
+--- a/net/minecraft/client/renderer/LightTexture.java
++++ b/net/minecraft/client/renderer/LightTexture.java
+@@ -127,7 +127,7 @@
+                 }
+ 
+                 float f7 = this.blockLightRedFlicker + 1.5F;
+-                float f8 = this.minecraft.options.gamma().get().floatValue();
++                float f8 = client.Nelian.mods.Fullbright.gamma(this.minecraft.options.gamma().get().floatValue());
+                 CommandEncoder commandencoder = RenderSystem.getDevice().createCommandEncoder();
+ 
+                 try (GpuBuffer.MappedView gpubuffer$mappedview = commandencoder.mapBuffer(this.ubo.currentBuffer(), false, true)) {

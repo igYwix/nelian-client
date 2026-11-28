@@ -1,0 +1,14 @@
+--- a/net/minecraft/client/renderer/item/BlockModelWrapper.java
++++ b/net/minecraft/client/renderer/item/BlockModelWrapper.java
+@@ -105,6 +105,11 @@
+             itemstackrenderstate$layerrenderstate.setFoilType(itemstackrenderstate$foiltype);
+             p_377049_.setAnimated();
+             p_377049_.appendModelIdentityElement(itemstackrenderstate$foiltype);
++        } else if (client.Nelian.mods.ShinyPots.glints(p_378482_)) {
++            itemstackrenderstate$layerrenderstate.setFoilType(ItemStackRenderState.FoilType.NELIAN_TINTED);
++            p_377049_.setAnimated();
++            p_377049_.appendModelIdentityElement(ItemStackRenderState.FoilType.NELIAN_TINTED);
++            p_377049_.appendModelIdentityElement(client.Nelian.mods.ShinyPots.identity());
+         }
+ 
+         int k = this.tints.size();

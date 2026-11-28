@@ -1,0 +1,27 @@
+--- a/net/minecraft/client/gui/screens/ChatScreen.java
++++ b/net/minecraft/client/gui/screens/ChatScreen.java
+@@ -52,6 +52,7 @@
+         };
+         this.input.setMaxLength(256);
+         this.input.setBordered(false);
++        if (client.Nelian.mods.BetterChat.on()) client.Nelian.mods.BetterChat.layoutInput(this.input, this.width, this.height); // Nelian Better Chat
+         this.input.setValue(this.initial);
+         this.input.setResponder(this::onEdited);
+         this.input.addFormatter(this::formatChat);
+@@ -82,6 +83,7 @@
+ 
+     @Override
+     public void removed() {
++        client.Nelian.mods.BetterChat.inputClosed(); // Nelian Better Chat
+         this.minecraft.gui.getChat().resetChatScroll();
+         this.initial = this.input.getValue();
+         if (this.shouldDiscardDraft() || StringUtils.isBlank(this.initial)) {
+@@ -238,6 +240,8 @@
+ 
+     @Override
+     public void render(GuiGraphics p_282470_, int p_282674_, int p_282014_, float p_283132_) {
++        if (client.Nelian.mods.BetterChat.on()) client.Nelian.mods.BetterChat.inputPanel(p_282470_, this.width, this.height); // Nelian Better Chat
++        else
+         p_282470_.fill(2, this.height - 14, this.width - 2, this.height - 2, this.minecraft.options.getBackgroundColor(Integer.MIN_VALUE));
+         this.minecraft.gui.getChat().render(p_282470_, this.font, this.minecraft.gui.getGuiTicks(), p_282674_, p_282014_, true, this.insertionClickMode());
+         super.render(p_282470_, p_282674_, p_282014_, p_283132_);

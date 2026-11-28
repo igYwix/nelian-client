@@ -1,0 +1,37 @@
+--- a/net/minecraft/core/Direction.java
++++ b/net/minecraft/core/Direction.java
+@@ -315,20 +315,20 @@
+     }
+ 
+     public static Direction getApproximateNearest(float p_122373_, float p_122374_, float p_122375_) {
+-        Direction direction = NORTH;
+-        float f = Float.MIN_VALUE;
+-
+-        for (Direction direction1 : VALUES) {
+-            float f1 = p_122373_ * direction1.normal.getX()
+-                + p_122374_ * direction1.normal.getY()
+-                + p_122375_ * direction1.normal.getZ();
+-            if (f1 > f) {
+-                f = f1;
+-                direction = direction1;
+-            }
+-        }
+-
+-        return direction;
++        // Celeritas (was DirectionMixin): compare magnitudes instead of six dot products
++        float x = p_122373_, y = p_122374_, z = p_122375_;
++        if (x == 0 && y == 0 && z == 0) {
++            return NORTH;
++        }
++        float xM = Math.abs(x), yM = Math.abs(y), zM = Math.abs(z);
++        if (yM >= zM) {
++            if (yM >= xM) {
++                return y <= 0 ? DOWN : UP;
++            }
++        } else if (zM >= xM) {
++            return z <= 0 ? NORTH : SOUTH;
++        }
++        return x <= 0 ? WEST : EAST;
+     }
+ 
+     public static Direction getApproximateNearest(Vec3 p_361748_) {

@@ -1,0 +1,23 @@
+--- a/net/minecraft/client/renderer/entity/ItemEntityRenderer.java
++++ b/net/minecraft/client/renderer/entity/ItemEntityRenderer.java
+@@ -38,6 +38,7 @@
+     public void extractRenderState(ItemEntity p_365788_, ItemEntityRenderState p_361751_, float p_369533_) {
+         super.extractRenderState(p_365788_, p_361751_, p_369533_);
+         p_361751_.bobOffset = p_365788_.bobOffs;
++        p_361751_.nelianOnGround = p_365788_.onGround();
+         p_361751_.extractItemGroupRenderState(p_365788_, p_365788_.getItem(), this.itemModelResolver);
+     }
+ 
+@@ -46,10 +47,12 @@
+             p_430644_.pushPose();
+             AABB aabb = p_426384_.item.getModelBoundingBox();
+             float f = -((float)aabb.minY) + 0.0625F;
++            if (!client.Nelian.mods.ItemPhysics.transform(p_430644_, p_426384_, aabb)) {
+             float f1 = Mth.sin(p_426384_.ageInTicks / 10.0F + p_426384_.bobOffset) * 0.1F + 0.1F;
+             p_430644_.translate(0.0F, f1 + f, 0.0F);
+             float f2 = ItemEntity.getSpin(p_426384_.ageInTicks, p_426384_.bobOffset);
+             p_430644_.mulPose(Axis.YP.rotation(f2));
++            }
+             submitMultipleFromCount(p_430644_, p_429208_, p_426384_.lightCoords, p_426384_, this.random, aabb);
+             p_430644_.popPose();
+             super.submit(p_426384_, p_430644_, p_429208_, p_423141_);

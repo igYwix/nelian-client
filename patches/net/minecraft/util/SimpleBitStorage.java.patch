@@ -1,0 +1,42 @@
+--- a/net/minecraft/util/SimpleBitStorage.java
++++ b/net/minecraft/util/SimpleBitStorage.java
+@@ -4,7 +4,7 @@
+ import org.apache.commons.lang3.Validate;
+ import org.jspecify.annotations.Nullable;
+ 
+-public class SimpleBitStorage implements BitStorage {
++public class SimpleBitStorage implements BitStorage, org.embeddedt.embeddium.impl.world.PaletteStorageExtended {
+     private static final int[] MAGIC = new int[]{
+         -1,
+         -1,
+@@ -367,4 +367,28 @@
+             super(p_184746_);
+         }
+     }
+-}
+\ No newline at end of file
++
++    // Celeritas (was PackedIntegerArrayMixin)
++    @Override
++    public <T> void sodium$unpack(T[] out, net.minecraft.world.level.chunk.Palette<T> palette, T defaultValue) {
++        int idx = 0;
++        for (long word : this.data) {
++            long l = word;
++            for (int j = 0; j < this.valuesPerLong; ++j) {
++                var value = palette.valueFor((int) (l & this.mask));
++                if (value == null) {
++                    if (defaultValue != null) {
++                        value = defaultValue;
++                    } else {
++                        throw new NullPointerException("Palette does not contain entry for value in storage");
++                    }
++                }
++                out[idx] = value;
++                l >>= this.bits;
++                if (++idx >= this.size) {
++                    return;
++                }
++            }
++        }
++    }
++}

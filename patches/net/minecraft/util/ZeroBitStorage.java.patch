@@ -1,0 +1,28 @@
+--- a/net/minecraft/util/ZeroBitStorage.java
++++ b/net/minecraft/util/ZeroBitStorage.java
+@@ -4,7 +4,7 @@
+ import java.util.function.IntConsumer;
+ import org.apache.commons.lang3.Validate;
+ 
+-public class ZeroBitStorage implements BitStorage {
++public class ZeroBitStorage implements BitStorage, org.embeddedt.embeddium.impl.world.PaletteStorageExtended {
+     public static final long[] RAW = new long[0];
+     private final int size;
+ 
+@@ -62,4 +62,14 @@
+     public BitStorage copy() {
+         return this;
+     }
+-}
+\ No newline at end of file
++
++    // Celeritas (was EmptyPaletteStorageMixin)
++    @Override
++    public <T> void sodium$unpack(T[] out, net.minecraft.world.level.chunk.Palette<T> palette, T defaultValue) {
++        if (this.size != out.length) {
++            throw new IllegalArgumentException("Array has mismatched size");
++        }
++        var defaultEntry = java.util.Objects.requireNonNull(palette.valueFor(0), "Palette must have default entry");
++        java.util.Arrays.fill(out, defaultEntry);
++    }
++}

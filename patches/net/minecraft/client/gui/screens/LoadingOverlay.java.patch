@@ -1,0 +1,32 @@
+--- a/net/minecraft/client/gui/screens/LoadingOverlay.java
++++ b/net/minecraft/client/gui/screens/LoadingOverlay.java
+@@ -57,6 +57,7 @@
+ 
+     public static void registerTextures(TextureManager p_377842_) {
+         p_377842_.registerAndLoad(MOJANG_STUDIOS_LOGO_LOCATION, new LoadingOverlay.LogoTexture());
++        client.Nelian.gui.NelianSplash.registerTextures(p_377842_);
+     }
+ 
+     private static int replaceAlpha(int p_169325_, int p_169326_) {
+@@ -71,6 +72,11 @@
+         if (this.fadeIn && this.fadeInStart == -1L) {
+             this.fadeInStart = k;
+         }
++
++        if (client.Nelian.gui.NelianSplash.render(this, this.minecraft, p_281839_, this.fadeIn, this.fadeInStart, this.fadeOutStart)) {
++            this.minecraft.setOverlay(null);
++        }
++        if (true) return;
+ 
+         float f = this.fadeOutStart > -1L ? (float)(k - this.fadeOutStart) / 1000.0F : -1.0F;
+         float f1 = this.fadeInStart > -1L ? (float)(k - this.fadeInStart) / 500.0F : -1.0F;
+@@ -143,7 +149,8 @@
+     }
+ 
+     private boolean isReadyToFadeOut() {
+-        return !this.fadeIn || this.fadeInStart > -1L && Util.getMillis() - this.fadeInStart >= 1000L;
++        return client.Nelian.gui.NelianSplash.minShown(this)
++            && (!this.fadeIn || this.fadeInStart > -1L && Util.getMillis() - this.fadeInStart >= 1000L);
+     }
+ 
+     private void drawProgressBar(GuiGraphics p_283125_, int p_96184_, int p_96185_, int p_96186_, int p_96187_, float p_96188_) {

@@ -1,0 +1,13 @@
+--- a/net/minecraft/client/renderer/item/ItemStackRenderState.java
++++ b/net/minecraft/client/renderer/item/ItemStackRenderState.java
+@@ -136,7 +136,9 @@
+     public static enum FoilType {
+         NONE,
+         STANDARD,
+-        SPECIAL;
++        SPECIAL,
++        /** Nelian Shiny Pots: glint tinted with tint layer 0 (the potion colour). */
++        NELIAN_TINTED;
+     }
+ 
+     @OnlyIn(Dist.CLIENT)

@@ -1,0 +1,12 @@
+--- a/net/minecraft/world/entity/Entity.java
++++ b/net/minecraft/world/entity/Entity.java
+@@ -155,6 +155,9 @@
+ 
+ public abstract class Entity implements SyncedDataHolder, DebugValueSource, Nameable, ItemOwner, SlotProvider, EntityAccess, ScoreHolder, DataComponentGetter {
+     private static final Logger LOGGER = LogUtils.getLogger();
++    /** Nelian Entity Culling: last occlusion test (render thread only). */
++    public long nelianCullCheckedAt;
++    public boolean nelianCulled;
+     public static final String TAG_ID = "id";
+     public static final String TAG_UUID = "UUID";
+     public static final String TAG_PASSENGERS = "Passengers";

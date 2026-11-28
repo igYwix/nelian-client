@@ -1,0 +1,18 @@
+--- a/net/minecraft/client/gui/font/glyphs/BakedSheetGlyph.java
++++ b/net/minecraft/client/gui/font/glyphs/BakedSheetGlyph.java
+@@ -124,10 +124,11 @@
+         float f4 = p_431682_ ? this.shearTop() : 0.0F;
+         float f5 = p_431682_ ? this.shearBottom() : 0.0F;
+         float f6 = extraThickness(p_427243_);
+-        p_423922_.addVertex(p_425883_, f + f4 - f6, f2 - f6, p_431364_).setColor(p_428502_).setUv(this.u0, this.v0).setLight(p_423261_);
+-        p_423922_.addVertex(p_425883_, f + f5 - f6, f3 + f6, p_431364_).setColor(p_428502_).setUv(this.u0, this.v1).setLight(p_423261_);
+-        p_423922_.addVertex(p_425883_, f1 + f5 + f6, f3 + f6, p_431364_).setColor(p_428502_).setUv(this.u1, this.v1).setLight(p_423261_);
+-        p_423922_.addVertex(p_425883_, f1 + f4 + f6, f2 - f6, p_431364_).setColor(p_428502_).setUv(this.u1, this.v0).setLight(p_423261_);
++        // Celeritas (was BakedSheetGlyphMixin)
++        org.embeddedt.embeddium.impl.nelian.CeleritasHooks.textVertex(p_423922_, p_425883_, f + f4 - f6, f2 - f6, p_431364_, p_428502_, this.u0, this.v0, p_423261_);
++        org.embeddedt.embeddium.impl.nelian.CeleritasHooks.textVertex(p_423922_, p_425883_, f + f5 - f6, f3 + f6, p_431364_, p_428502_, this.u0, this.v1, p_423261_);
++        org.embeddedt.embeddium.impl.nelian.CeleritasHooks.textVertex(p_423922_, p_425883_, f1 + f5 + f6, f3 + f6, p_431364_, p_428502_, this.u1, this.v1, p_423261_);
++        org.embeddedt.embeddium.impl.nelian.CeleritasHooks.textVertex(p_423922_, p_425883_, f1 + f4 + f6, f2 - f6, p_431364_, p_428502_, this.u1, this.v0, p_423261_);
+     }
+ 
+     private static float extraThickness(boolean p_423433_) {

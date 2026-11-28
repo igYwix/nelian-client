@@ -1,0 +1,30 @@
+--- a/net/minecraft/client/gui/components/OptionsList.java
++++ b/net/minecraft/client/gui/components/OptionsList.java
+@@ -52,6 +52,27 @@
+         this.addEntry(OptionsList.Entry.small(p_460380_, p_453945_, p_458893_, this.screen));
+     }
+ 
++    private java.util.List<OptionsList.AbstractEntry> nelianAll;
++
++    /** Nelian: the search field above the list. Empty query restores the original rows. */
++    public void nelianFilter(String query) {
++        if (this.nelianAll == null) this.nelianAll = new java.util.ArrayList<>(this.children());
++        String q = query == null ? "" : query.trim().toLowerCase(java.util.Locale.ROOT);
++        this.clearEntries();
++        if (q.isEmpty()) {
++            for (OptionsList.AbstractEntry e : this.nelianAll) this.addEntry(e);
++        } else {
++            java.util.List<AbstractWidget> hits = new java.util.ArrayList<>();
++            for (OptionsList.AbstractEntry e : this.nelianAll) {
++                for (GuiEventListener l : e.children()) {
++                    if (l instanceof AbstractWidget w && w.getMessage().getString().toLowerCase(java.util.Locale.ROOT).contains(q)) hits.add(w);
++                }
++            }
++            this.addSmall(hits);
++        }
++        this.setScrollAmount(0.0);
++    }
++
+     public void addHeader(Component p_453184_) {
+         int i = 9;
+         int j = this.children().isEmpty() ? 0 : i * 2;

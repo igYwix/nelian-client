@@ -1,0 +1,56 @@
+--- a/net/minecraft/world/level/chunk/PalettedContainer.java
++++ b/net/minecraft/world/level/chunk/PalettedContainer.java
+@@ -24,7 +24,7 @@
+ import net.minecraft.util.ZeroBitStorage;
+ import org.jspecify.annotations.Nullable;
+ 
+-public class PalettedContainer<T> implements PaletteResize<T>, PalettedContainerRO<T> {
++public class PalettedContainer<T> implements PaletteResize<T>, PalettedContainerRO<T>, org.embeddedt.embeddium.impl.world.ReadableContainerExtended<T> {
+     private static final int MIN_PALETTE_BITS = 0;
+     private volatile PalettedContainer.Data<T> data;
+     private final Strategy<T> strategy;
+@@ -341,4 +341,42 @@
+             return new PalettedContainer.Data<>(this.configuration, this.storage.copy(), this.palette.copy());
+         }
+     }
+-}
+\ No newline at end of file
++
++    // Celeritas (was PalettedContainerMixin): fast bulk reads for chunk meshing
++    @Override
++    public void sodium$unpack(T[] values) {
++        var indexer = java.util.Objects.requireNonNull(this.strategy);
++        if (values.length != indexer.entryCount()) {
++            throw new IllegalArgumentException("Array is wrong size");
++        }
++        var data = java.util.Objects.requireNonNull(this.data, "PalettedContainer must have data");
++        var storage = (org.embeddedt.embeddium.impl.world.PaletteStorageExtended) data.storage();
++        storage.sodium$unpack(values, data.palette(), null);
++    }
++
++    @Override
++    public void sodium$unpack(T[] values, int minX, int minY, int minZ, int maxX, int maxY, int maxZ) {
++        var indexer = java.util.Objects.requireNonNull(this.strategy);
++        if (values.length != indexer.entryCount()) {
++            throw new IllegalArgumentException("Array is wrong size");
++        }
++        var data = java.util.Objects.requireNonNull(this.data, "PalettedContainer must have data");
++        var storage = data.storage();
++        var palette = data.palette();
++        for (int y = minY; y <= maxY; y++) {
++            for (int z = minZ; z <= maxZ; z++) {
++                for (int x = minX; x <= maxX; x++) {
++                    int localBlockIndex = indexer.getIndex(x, y, z);
++                    int paletteIndex = storage.get(localBlockIndex);
++                    var paletteValue = palette.valueFor(paletteIndex);
++                    values[localBlockIndex] = java.util.Objects.requireNonNull(paletteValue, "Palette does not contain entry for value in storage");
++                }
++            }
++        }
++    }
++
++    @Override
++    public PalettedContainer<T> sodium$copy() {
++        return this.copy();
++    }
++}

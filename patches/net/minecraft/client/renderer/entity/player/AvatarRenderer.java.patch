@@ -1,0 +1,50 @@
+--- a/net/minecraft/client/renderer/entity/player/AvatarRenderer.java
++++ b/net/minecraft/client/renderer/entity/player/AvatarRenderer.java
+@@ -70,6 +70,7 @@
+         this.addLayer(new ParrotOnShoulderLayer(this, p_426442_.getModelSet()));
+         this.addLayer(new SpinAttackEffectLayer(this, p_426442_.getModelSet()));
+         this.addLayer(new BeeStingerLayer<>(this, p_426442_));
++        this.addLayer(new client.Nelian.cosmetics.NelianCosmeticLayer(this)); // Nelian cosmetics
+     }
+ 
+     protected boolean shouldRenderLayers(AvatarRenderState p_431592_) {
+@@ -163,9 +164,11 @@
+         }
+ 
+         if (p_425306_.nameTag != null) {
++            client.Nelian.Render.NametagRenderer.nextBadge = p_425306_.nelianBadge;
+             p_428344_.submitNameTag(
+                 p_423892_, p_425306_.nameTagAttachment, i, p_425306_.nameTag, !p_425306_.isDiscrete, p_425306_.lightCoords, p_425306_.distanceToCameraSq, p_426061_
+             );
++            client.Nelian.Render.NametagRenderer.nextBadge = false;
+         }
+ 
+         p_423892_.popPose();
+@@ -181,6 +184,11 @@
+         p_426303_.leftArmPose = getArmPose(p_431243_, HumanoidArm.LEFT);
+         p_426303_.rightArmPose = getArmPose(p_431243_, HumanoidArm.RIGHT);
+         p_426303_.skin = p_431243_.getSkin();
++        // Nelian cosmetics: profile for the layer, and a name tag that clears the hat
++        p_426303_.nelianCosmetics = p_431243_ instanceof net.minecraft.client.player.AbstractClientPlayer nelianPlayer ? client.Nelian.cosmetics.CosmeticSync.profileFor(nelianPlayer) : null;
++        if (p_426303_.nelianCosmetics != null && p_426303_.nameTagAttachment != null) {
++            p_426303_.nameTagAttachment = p_426303_.nameTagAttachment.add(0.0, client.Nelian.cosmetics.NelianCosmeticLayer.nametagOffset(p_426303_.nelianCosmetics, !p_426303_.headEquipment.isEmpty()), 0.0);
++        }
+         p_426303_.arrowCount = p_431243_.getArrowCount();
+         p_426303_.stingerCount = p_431243_.getStingerCount();
+         p_426303_.isSpectator = p_431243_.isSpectator();
+@@ -193,6 +201,7 @@
+         p_426303_.showCape = p_431243_.isModelPartShown(PlayerModelPart.CAPE);
+         this.extractFlightData(p_431243_, p_426303_, p_430950_);
+         this.extractCapeState(p_431243_, p_426303_, p_430950_);
++        client.Nelian.Render.CapePhysics.extract(p_431243_, p_426303_, p_430950_); // Nelian Cape Physics
+         if (p_426303_.distanceToCameraSq < 100.0) {
+             p_426303_.scoreText = p_431243_.belowNameDisplay();
+         } else {
+@@ -293,6 +302,7 @@
+             }
+         } else {
+             super.setupRotations(p_431675_, p_424697_, p_430322_, p_430544_);
++            client.Nelian.cosmetics.NelianCosmeticLayer.spin(p_431675_, p_424697_, p_430544_); // Nelian cosmetics "Pose"
+         }
+     }
+ 

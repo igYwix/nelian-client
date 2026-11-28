@@ -1,0 +1,30 @@
+--- a/com/mojang/blaze3d/opengl/GlCommandEncoder.java
++++ b/com/mojang/blaze3d/opengl/GlCommandEncoder.java
+@@ -38,7 +38,7 @@
+ import org.slf4j.Logger;
+ 
+ @OnlyIn(Dist.CLIENT)
+-public class GlCommandEncoder implements CommandEncoder {
++public class GlCommandEncoder implements CommandEncoder, org.embeddedt.embeddium.impl.blaze3d.CeleritasCommandEncoder {
+     private static final Logger LOGGER = LogUtils.getLogger();
+     private final GlDevice device;
+     private final int readFbo;
+@@ -1015,6 +1015,18 @@
+         return true;
+     }
+ 
++    // Celeritas (was GlCommandEncoderMixin)
++    @Override
++    public void celeritas$configureForPipeline(RenderPipeline renderPipeline) {
++        this.applyPipelineState(renderPipeline);
++    }
++
++    @Override
++    public void celeritas$invalidateAppliedState() {
++        this.lastPipeline = null;
++        this.lastProgram = null;
++    }
++
+     private void applyPipelineState(RenderPipeline p_394271_) {
+         if (this.lastPipeline != p_394271_) {
+             this.lastPipeline = p_394271_;

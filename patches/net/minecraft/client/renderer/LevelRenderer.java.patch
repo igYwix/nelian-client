@@ -1,0 +1,373 @@
+--- a/net/minecraft/client/renderer/LevelRenderer.java
++++ b/net/minecraft/client/renderer/LevelRenderer.java
+@@ -119,7 +119,7 @@
+ import org.jspecify.annotations.Nullable;
+ 
+ @OnlyIn(Dist.CLIENT)
+-public class LevelRenderer implements ResourceManagerReloadListener, AutoCloseable {
++public class LevelRenderer implements ResourceManagerReloadListener, AutoCloseable, org.embeddedt.embeddium.impl.world.WorldRendererExtended {
+     private static final Identifier TRANSPARENCY_POST_CHAIN_ID = Identifier.withDefaultNamespace("transparency");
+     private static final Identifier ENTITY_OUTLINE_POST_CHAIN_ID = Identifier.withDefaultNamespace("entity_outline");
+     public static final int SECTION_SIZE = 16;
+@@ -163,6 +163,12 @@
+     private @Nullable BlockPos lastTranslucentSortBlockPos;
+     private int translucencyResortIterationIndex;
+     private final LevelRenderState levelRenderState;
++    private final org.embeddedt.embeddium.impl.render.CeleritasWorldRenderer celeritas$renderer; // Celeritas (was LevelRendererMixin)
++
++    @Override
++    public org.embeddedt.embeddium.impl.render.CeleritasWorldRenderer sodium$getWorldRenderer() {
++        return this.celeritas$renderer;
++    }
+     private final SubmitNodeStorage submitNodeStorage;
+     private final FeatureRenderDispatcher featureRenderDispatcher;
+     private @Nullable GpuSampler chunkLayerSampler;
+@@ -183,6 +189,7 @@
+         this.renderBuffers = p_430941_;
+         this.submitNodeStorage = p_427160_.getSubmitNodeStorage();
+         this.levelRenderState = p_429507_;
++        this.celeritas$renderer = new org.embeddedt.embeddium.impl.render.CeleritasWorldRenderer(p_422329_); // Celeritas
+         this.featureRenderDispatcher = p_427160_;
+     }
+ 
+@@ -246,6 +253,7 @@
+     }
+ 
+     public void setLevel(@Nullable ClientLevel p_109702_) {
++        org.embeddedt.embeddium.impl.nelian.CeleritasHooks.setLevel(this.celeritas$renderer, p_109702_); // Celeritas
+         this.lastCameraSectionX = Integer.MIN_VALUE;
+         this.lastCameraSectionY = Integer.MIN_VALUE;
+         this.lastCameraSectionZ = Integer.MIN_VALUE;
+@@ -296,12 +304,13 @@
+             }
+ 
+             this.sectionRenderDispatcher.clearCompileQueue();
+-            this.viewArea = new ViewArea(this.sectionRenderDispatcher, this.level, this.minecraft.options.getEffectiveRenderDistance(), this);
++            this.viewArea = new ViewArea(this.sectionRenderDispatcher, this.level, 0, this); // Celeritas: vanilla sections unused
+             this.sectionOcclusionGraph.waitAndReset(this.viewArea);
+             this.clearVisibleSections();
+             Camera camera = this.minecraft.gameRenderer.getMainCamera();
+             this.viewArea.repositionCamera(SectionPos.of(camera.position()));
+         }
++        org.embeddedt.embeddium.impl.nelian.CeleritasHooks.reload(this.celeritas$renderer); // Celeritas
+     }
+ 
+     public void resize(int p_109488_, int p_109489_) {
+@@ -312,21 +321,7 @@
+     }
+ 
+     public @Nullable String getSectionStatistics() {
+-        if (this.viewArea == null) {
+-            return null;
+-        } else {
+-            int i = this.viewArea.sections.length;
+-            int j = this.countRenderedSections();
+-            return String.format(
+-                Locale.ROOT,
+-                "C: %d/%d %sD: %d, %s",
+-                j,
+-                i,
+-                this.minecraft.smartCull ? "(s) " : "",
+-                this.lastViewDistance,
+-                this.sectionRenderDispatcher == null ? "null" : this.sectionRenderDispatcher.getStats()
+-            );
+-        }
++        return this.celeritas$renderer.getChunksDebugString(); // Celeritas
+     }
+ 
+     public @Nullable SectionRenderDispatcher getSectionRenderDispatcher() {
+@@ -342,15 +337,7 @@
+     }
+ 
+     public int countRenderedSections() {
+-        int i = 0;
+-
+-        for (SectionRenderDispatcher.RenderSection sectionrenderdispatcher$rendersection : this.visibleSections) {
+-            if (sectionrenderdispatcher$rendersection.getSectionMesh().hasRenderableLayers()) {
+-                i++;
+-            }
+-        }
+-
+-        return i;
++        return this.celeritas$renderer.getVisibleChunkCount(); // Celeritas
+     }
+ 
+     public void resetSampler() {
+@@ -368,55 +355,7 @@
+     }
+ 
+     private void cullTerrain(Camera p_428507_, Frustum p_426703_, boolean p_430453_) {
+-        Vec3 vec3 = p_428507_.position();
+-        if (this.minecraft.options.getEffectiveRenderDistance() != this.lastViewDistance) {
+-            this.allChanged();
+-        }
+-
+-        ProfilerFiller profilerfiller = Profiler.get();
+-        profilerfiller.push("repositionCamera");
+-        int i = SectionPos.posToSectionCoord(vec3.x());
+-        int j = SectionPos.posToSectionCoord(vec3.y());
+-        int k = SectionPos.posToSectionCoord(vec3.z());
+-        if (this.lastCameraSectionX != i || this.lastCameraSectionY != j || this.lastCameraSectionZ != k) {
+-            this.lastCameraSectionX = i;
+-            this.lastCameraSectionY = j;
+-            this.lastCameraSectionZ = k;
+-            this.viewArea.repositionCamera(SectionPos.of(vec3));
+-            this.worldBorderRenderer.invalidate();
+-        }
+-
+-        this.sectionRenderDispatcher.setCameraPosition(vec3);
+-        double d0 = Math.floor(vec3.x / 8.0);
+-        double d1 = Math.floor(vec3.y / 8.0);
+-        double d2 = Math.floor(vec3.z / 8.0);
+-        if (d0 != this.prevCamX || d1 != this.prevCamY || d2 != this.prevCamZ) {
+-            this.sectionOcclusionGraph.invalidate();
+-        }
+-
+-        this.prevCamX = d0;
+-        this.prevCamY = d1;
+-        this.prevCamZ = d2;
+-        profilerfiller.pop();
+-        if (this.capturedFrustum == null) {
+-            boolean flag = this.minecraft.smartCull;
+-            if (p_430453_ && this.level.getBlockState(p_428507_.blockPosition()).isSolidRender()) {
+-                flag = false;
+-            }
+-
+-            profilerfiller.push("updateSOG");
+-            this.sectionOcclusionGraph.update(flag, p_428507_, p_426703_, this.visibleSections, this.level.getChunkSource().getLoadedEmptySections());
+-            profilerfiller.pop();
+-            double d3 = Math.floor(p_428507_.xRot() / 2.0F);
+-            double d4 = Math.floor(p_428507_.yRot() / 2.0F);
+-            if (this.sectionOcclusionGraph.consumeFrustumUpdate() || d3 != this.prevCamRotX || d4 != this.prevCamRotY) {
+-                profilerfiller.push("applyFrustum");
+-                this.applyFrustum(offsetFrustum(p_426703_));
+-                profilerfiller.pop();
+-                this.prevCamRotX = d3;
+-                this.prevCamRotY = d4;
+-            }
+-        }
++        org.embeddedt.embeddium.impl.nelian.CeleritasHooks.cullTerrain(this.celeritas$renderer, this.sectionOcclusionGraph.consumeFrustumUpdate(), p_428507_, p_426703_, p_430453_); // Celeritas
+     }
+ 
+     public static Frustum offsetFrustum(Frustum p_298803_) {
+@@ -466,6 +405,7 @@
+         boolean p_407316_
+     ) {
+         float f = p_342180_.getGameTimeDeltaPartialTick(false);
++        client.Nelian.Render.OcclusionCuller.beginFrame(p_109604_); // Nelian Entity Culling
+         this.levelRenderState.gameTime = this.level.getGameTime();
+         this.blockEntityRenderDispatcher.prepare(p_109604_);
+         this.entityRenderDispatcher.prepare(p_109604_, this.minecraft.crosshairPickEntity);
+@@ -614,6 +554,7 @@
+         framepass.executes(
+             () -> {
+                 RenderSystem.setShaderFog(p_407574_);
++                org.embeddedt.embeddium.impl.gl.compat.FogHelper.INSTANCE.captureSkyTexture(); // Celeritas
+                 Vec3 vec3 = p_425668_.cameraRenderState.pos;
+                 double d0 = vec3.x();
+                 double d1 = vec3.y();
+@@ -626,7 +567,7 @@
+                 }
+ 
+                 ChunkSectionsToRender chunksectionstorender = this.prepareChunkRenders(p_361439_, d0, d1, d2);
+-                chunksectionstorender.renderGroup(ChunkSectionLayerGroup.OPAQUE, this.chunkLayerSampler);
++                org.embeddedt.embeddium.impl.nelian.CeleritasHooks.renderGroup(this.celeritas$renderer, ChunkSectionLayerGroup.OPAQUE, this.chunkLayerSampler, d0, d1, d2); // Celeritas
+                 this.minecraft.gameRenderer.getLighting().setupFor(Lighting.Entry.LEVEL);
+                 if (resourcehandle2 != null) {
+                     resourcehandle2.get().copyDepthFrom(this.minecraft.getMainRenderTarget());
+@@ -687,9 +628,9 @@
+                 }
+ 
+                 p_369478_.push("translucent");
+-                chunksectionstorender.renderGroup(ChunkSectionLayerGroup.TRANSLUCENT, this.chunkLayerSampler);
++                org.embeddedt.embeddium.impl.nelian.CeleritasHooks.renderGroup(this.celeritas$renderer, ChunkSectionLayerGroup.TRANSLUCENT, this.chunkLayerSampler, d0, d1, d2); // Celeritas
+                 p_369478_.popPush("string");
+-                chunksectionstorender.renderGroup(ChunkSectionLayerGroup.TRIPWIRE, this.chunkLayerSampler);
++                org.embeddedt.embeddium.impl.nelian.CeleritasHooks.renderGroup(this.celeritas$renderer, ChunkSectionLayerGroup.TRIPWIRE, this.chunkLayerSampler, d0, d1, d2); // Celeritas
+                 if (p_362593_) {
+                     this.renderBlockOutline(multibuffersource$buffersource, posestack, true, p_425668_);
+                 }
+@@ -884,6 +825,11 @@
+                     p_428920_.blockEntityRenderStates.add(blockentityrenderstate1);
+                 }
+             }
++        }
++
++        // Celeritas
++        if (org.embeddedt.embeddium.impl.nelian.CeleritasHooks.extractBlockEntities(this.celeritas$renderer, p_427254_, p_426770_, p_428920_, this.destructionProgress) && this.shouldShowEntityOutlines()) {
++            p_428920_.haveGlowingEntities = true;
+         }
+     }
+ 
+@@ -969,6 +915,10 @@
+         if (blockoutlinerenderstate != null) {
+             if (blockoutlinerenderstate.isTranslucent() == p_368189_) {
+                 Vec3 vec3 = p_422597_.cameraRenderState.pos;
++                if (client.Nelian.mods.BlockOverlay.render(p_367206_, p_365062_, vec3, blockoutlinerenderstate.pos(), blockoutlinerenderstate.shape())) {
++                    p_367206_.endLastBatch();
++                    return;
++                }
+                 if (blockoutlinerenderstate.highContrast()) {
+                     VertexConsumer vertexconsumer = p_367206_.getBuffer(RenderTypes.secondaryBlockOutline());
+                     this.renderHitOutline(p_365062_, vertexconsumer, vec3.x, vec3.y, vec3.z, blockoutlinerenderstate, -16777216, 7.0F);
+@@ -1028,77 +978,7 @@
+     }
+ 
+     private ChunkSectionsToRender prepareChunkRenders(Matrix4fc p_407733_, double p_409433_, double p_409487_, double p_408168_) {
+-        ObjectListIterator<SectionRenderDispatcher.RenderSection> objectlistiterator = this.visibleSections.listIterator(0);
+-        EnumMap<ChunkSectionLayer, List<RenderPass.Draw<GpuBufferSlice[]>>> enummap = new EnumMap<>(ChunkSectionLayer.class);
+-        int i = 0;
+-
+-        for (ChunkSectionLayer chunksectionlayer : ChunkSectionLayer.values()) {
+-            enummap.put(chunksectionlayer, new ArrayList<>());
+-        }
+-
+-        List<DynamicUniforms.ChunkSectionInfo> list = new ArrayList<>();
+-        GpuTextureView gputextureview = this.minecraft.getTextureManager().getTexture(TextureAtlas.LOCATION_BLOCKS).getTextureView();
+-        int i1 = gputextureview.getWidth(0);
+-        int j1 = gputextureview.getHeight(0);
+-
+-        while (objectlistiterator.hasNext()) {
+-            SectionRenderDispatcher.RenderSection sectionrenderdispatcher$rendersection = objectlistiterator.next();
+-            SectionMesh sectionmesh = sectionrenderdispatcher$rendersection.getSectionMesh();
+-            BlockPos blockpos = sectionrenderdispatcher$rendersection.getRenderOrigin();
+-            long j = Util.getMillis();
+-            int k = -1;
+-
+-            for (ChunkSectionLayer chunksectionlayer1 : ChunkSectionLayer.values()) {
+-                SectionBuffers sectionbuffers = sectionmesh.getBuffers(chunksectionlayer1);
+-                if (sectionbuffers != null) {
+-                    if (k == -1) {
+-                        k = list.size();
+-                        list.add(
+-                            new DynamicUniforms.ChunkSectionInfo(
+-                                new Matrix4f(p_407733_),
+-                                blockpos.getX(),
+-                                blockpos.getY(),
+-                                blockpos.getZ(),
+-                                sectionrenderdispatcher$rendersection.getVisibility(j),
+-                                i1,
+-                                j1
+-                            )
+-                        );
+-                    }
+-
+-                    GpuBuffer gpubuffer;
+-                    VertexFormat.IndexType vertexformat$indextype;
+-                    if (sectionbuffers.getIndexBuffer() == null) {
+-                        if (sectionbuffers.getIndexCount() > i) {
+-                            i = sectionbuffers.getIndexCount();
+-                        }
+-
+-                        gpubuffer = null;
+-                        vertexformat$indextype = null;
+-                    } else {
+-                        gpubuffer = sectionbuffers.getIndexBuffer();
+-                        vertexformat$indextype = sectionbuffers.getIndexType();
+-                    }
+-
+-                    int l = k;
+-                    enummap.get(chunksectionlayer1)
+-                        .add(
+-                            new RenderPass.Draw<>(
+-                                0,
+-                                sectionbuffers.getVertexBuffer(),
+-                                gpubuffer,
+-                                vertexformat$indextype,
+-                                0,
+-                                sectionbuffers.getIndexCount(),
+-                                (p_404906_, p_404907_) -> p_404907_.upload("ChunkSection", p_404906_[l])
+-                            )
+-                        );
+-                }
+-            }
+-        }
+-
+-        GpuBufferSlice[] agpubufferslice = RenderSystem.getDynamicUniforms().writeChunkSections(list.toArray(new DynamicUniforms.ChunkSectionInfo[0]));
+-        return new ChunkSectionsToRender(gputextureview, enummap, i, agpubufferslice);
++        return org.embeddedt.embeddium.impl.nelian.CeleritasHooks.prepareChunkRenders(this.celeritas$renderer, p_407733_); // Celeritas
+     }
+ 
+     public void endFrame() {
+@@ -1167,7 +1047,7 @@
+                                     PoseStack posestack1 = new PoseStack();
+                                     skyrenderer.renderEndFlash(posestack1, skyrenderstate.endFlashIntensity, skyrenderstate.endFlashXAngle, skyrenderstate.endFlashYAngle);
+                                 }
+-                            } else {
++                            } else if (!client.Nelian.Render.NelianSky.renderWorld()) { // Nelian Time Changer "Advanced" skies
+                                 PoseStack posestack = new PoseStack();
+                                 skyrenderer.renderSkyDisc(skyrenderstate.skyColor);
+                                 skyrenderer.renderSunriseAndSunset(posestack, skyrenderstate.sunAngle, skyrenderstate.sunriseAndSunsetColor);
+@@ -1329,23 +1209,11 @@
+     }
+ 
+     private void setBlockDirty(BlockPos p_109733_, boolean p_109734_) {
+-        for (int i = p_109733_.getZ() - 1; i <= p_109733_.getZ() + 1; i++) {
+-            for (int j = p_109733_.getX() - 1; j <= p_109733_.getX() + 1; j++) {
+-                for (int k = p_109733_.getY() - 1; k <= p_109733_.getY() + 1; k++) {
+-                    this.setSectionDirty(SectionPos.blockToSectionCoord(j), SectionPos.blockToSectionCoord(k), SectionPos.blockToSectionCoord(i), p_109734_);
+-                }
+-            }
+-        }
++        this.celeritas$renderer.scheduleRebuildForBlockArea(p_109733_.getX() - 1, p_109733_.getY() - 1, p_109733_.getZ() - 1, p_109733_.getX() + 1, p_109733_.getY() + 1, p_109733_.getZ() + 1, p_109734_); // Celeritas
+     }
+ 
+     public void setBlocksDirty(int p_109495_, int p_109496_, int p_109497_, int p_109498_, int p_109499_, int p_109500_) {
+-        for (int i = p_109497_ - 1; i <= p_109500_ + 1; i++) {
+-            for (int j = p_109495_ - 1; j <= p_109498_ + 1; j++) {
+-                for (int k = p_109496_ - 1; k <= p_109499_ + 1; k++) {
+-                    this.setSectionDirty(SectionPos.blockToSectionCoord(j), SectionPos.blockToSectionCoord(k), SectionPos.blockToSectionCoord(i));
+-                }
+-            }
+-        }
++        this.celeritas$renderer.scheduleRebuildForBlockArea(p_109495_, p_109496_, p_109497_, p_109498_, p_109499_, p_109500_, false); // Celeritas
+     }
+ 
+     public void setBlockDirty(BlockPos p_109722_, BlockState p_109723_, BlockState p_109724_) {
+@@ -1357,7 +1225,7 @@
+     }
+ 
+     public void setSectionDirtyWithNeighbors(int p_109491_, int p_109492_, int p_109493_) {
+-        this.setSectionRangeDirty(p_109491_ - 1, p_109492_ - 1, p_109493_ - 1, p_109491_ + 1, p_109492_ + 1, p_109493_ + 1);
++        this.celeritas$renderer.scheduleRebuildForChunks(p_109491_ - 1, p_109492_ - 1, p_109493_ - 1, p_109491_ + 1, p_109492_ + 1, p_109493_ + 1, false); // Celeritas
+     }
+ 
+     public void setSectionRangeDirty(int p_368495_, int p_365381_, int p_365979_, int p_367380_, int p_368841_, int p_363880_) {
+@@ -1375,7 +1243,7 @@
+     }
+ 
+     private void setSectionDirty(int p_109502_, int p_109503_, int p_109504_, boolean p_109505_) {
+-        this.viewArea.setDirty(p_109502_, p_109503_, p_109504_, p_109505_);
++        this.celeritas$renderer.scheduleRebuildForChunk(p_109502_, p_109503_, p_109504_, p_109505_); // Celeritas
+     }
+ 
+     public void onSectionBecomingNonEmpty(long p_366966_) {
+@@ -1413,7 +1281,7 @@
+     }
+ 
+     public boolean hasRenderedAllSections() {
+-        return this.sectionRenderDispatcher.isQueueEmpty();
++        return this.celeritas$renderer.isTerrainRenderComplete(); // Celeritas
+     }
+ 
+     public void onChunkReadyToRender(ChunkPos p_376082_) {
+@@ -1423,6 +1291,7 @@
+     public void needsUpdate() {
+         this.sectionOcclusionGraph.invalidate();
+         this.cloudRenderer.markForRebuild();
++        this.celeritas$renderer.scheduleTerrainUpdate(); // Celeritas
+     }
+ 
+     public static int getLightColor(BlockAndTintGetter p_109542_, BlockPos p_109543_) {
+@@ -1446,10 +1315,7 @@
+     }
+ 
+     public boolean isSectionCompiledAndVisible(BlockPos p_452552_) {
+-        SectionRenderDispatcher.RenderSection sectionrenderdispatcher$rendersection = this.viewArea.getRenderSectionAt(p_452552_);
+-        return sectionrenderdispatcher$rendersection != null && sectionrenderdispatcher$rendersection.sectionMesh.get() != CompiledSectionMesh.UNCOMPILED
+-            ? sectionrenderdispatcher$rendersection.getVisibility(Util.getMillis()) >= 0.3F
+-            : false;
++        return org.embeddedt.embeddium.impl.nelian.CeleritasHooks.isSectionCompiledAndVisible(this.celeritas$renderer, p_452552_); // Celeritas
+     }
+ 
+     public @Nullable RenderTarget entityOutlineTarget() {

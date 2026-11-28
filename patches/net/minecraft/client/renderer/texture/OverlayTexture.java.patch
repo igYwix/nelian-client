@@ -1,0 +1,22 @@
+--- a/net/minecraft/client/renderer/texture/OverlayTexture.java
++++ b/net/minecraft/client/renderer/texture/OverlayTexture.java
+@@ -32,6 +32,19 @@
+         this.texture.upload();
+     }
+ 
++    private int nelianHitColor = -1291911168;
++
++    /** Nelian Hit Color: repaints the damage half of the overlay texture (vanilla 0xB3FF0000). */
++    public void nelianSetHitColor(int argb) {
++        if (argb == this.nelianHitColor) return;
++        this.nelianHitColor = argb;
++        NativeImage nativeimage = this.texture.getPixels();
++        for (int i = 0; i < 8; i++) {
++            for (int j = 0; j < 16; j++) nativeimage.setPixel(j, i, argb);
++        }
++        this.texture.upload();
++    }
++
+     @Override
+     public void close() {
+         this.texture.close();

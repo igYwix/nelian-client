@@ -1,0 +1,39 @@
+--- a/net/minecraft/client/renderer/entity/EntityRenderer.java
++++ b/net/minecraft/client/renderer/entity/EntityRenderer.java
+@@ -78,14 +78,14 @@
+                 );
+             }
+ 
+-            if (p_114492_.isVisible(aabb)) {
++            if (org.embeddedt.embeddium.impl.nelian.CeleritasHooks.entityVisible(p_114492_, aabb, p_114491_)) { // Celeritas
+                 return true;
+             } else {
+                 if (p_114491_ instanceof Leashable leashable) {
+                     Entity entity = leashable.getLeashHolder();
+                     if (entity != null) {
+                         AABB aabb1 = this.entityRenderDispatcher.getRenderer(entity).getBoundingBoxForCulling(entity);
+-                        return p_114492_.isVisible(aabb1) || p_114492_.isVisible(aabb.minmax(aabb1));
++                        return org.embeddedt.embeddium.impl.nelian.CeleritasHooks.entityVisible(p_114492_, aabb1, p_114491_) || org.embeddedt.embeddium.impl.nelian.CeleritasHooks.entityVisible(p_114492_, aabb.minmax(aabb1), p_114491_); // Celeritas
+                     }
+                 }
+ 
+@@ -126,9 +126,11 @@
+ 
+     protected void submitNameTag(S p_429896_, PoseStack p_428845_, SubmitNodeCollector p_426439_, CameraRenderState p_428408_) {
+         if (p_429896_.nameTag != null) {
++            client.Nelian.Render.NametagRenderer.nextBadge = p_429896_.nelianBadge;
+             p_426439_.submitNameTag(
+                 p_428845_, p_429896_.nameTagAttachment, 0, p_429896_.nameTag, !p_429896_.isDiscrete, p_429896_.lightCoords, p_429896_.distanceToCameraSq, p_428408_
+             );
++            client.Nelian.Render.NametagRenderer.nextBadge = false;
+         }
+     }
+ 
+@@ -180,6 +182,7 @@
+             boolean flag1 = p_367427_.distanceToCameraSq < 4096.0 && this.shouldShowName(p_367571_, p_367427_.distanceToCameraSq);
+             if (flag1) {
+                 p_367427_.nameTag = this.getNameTag(p_367571_);
++                p_367427_.nelianBadge = client.Nelian.Render.NametagRenderer.hasBadge(p_367571_);
+                 p_367427_.nameTagAttachment = p_367571_.getAttachments().getNullable(EntityAttachment.NAME_TAG, 0, p_367571_.getYRot(p_363243_));
+             } else {
+                 p_367427_.nameTag = null;

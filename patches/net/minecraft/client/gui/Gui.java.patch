@@ -1,0 +1,67 @@
+--- a/net/minecraft/client/gui/Gui.java
++++ b/net/minecraft/client/gui/Gui.java
+@@ -221,6 +221,7 @@
+                 this.renderChat(p_282884_, p_342095_);
+                 this.renderTabList(p_282884_, p_342095_);
+                 this.renderSubtitleOverlay(p_282884_, this.minecraft.screen == null || this.minecraft.screen.isInGameUi());
++                client.Nelian.hud.NelianHud.render(p_282884_, p_342095_);
+             } else if (this.minecraft.screen != null && this.minecraft.screen.isInGameUi()) {
+                 this.renderSubtitleOverlay(p_282884_, true);
+             }
+@@ -268,7 +269,8 @@
+                 for (EquipmentSlot equipmentslot : EquipmentSlot.values()) {
+                     ItemStack itemstack = localplayer.getItemBySlot(equipmentslot);
+                     Equippable equippable = itemstack.get(DataComponents.EQUIPPABLE);
+-                    if (equippable != null && equippable.slot() == equipmentslot && equippable.cameraOverlay().isPresent()) {
++                    if (equippable != null && equippable.slot() == equipmentslot && equippable.cameraOverlay().isPresent()
++                        && !(client.Nelian.mods.VisualMods.hidePumpkin() && itemstack.is(net.minecraft.world.item.Items.CARVED_PUMPKIN))) {
+                         this.renderTextureOverlay(p_333627_, equippable.cameraOverlay().get().withPath(p_357667_ -> "textures/" + p_357667_ + ".png"), 1.0F);
+                     }
+                 }
+@@ -428,6 +430,7 @@
+                 if (!this.minecraft.debugEntries.isCurrentlyEnabled(DebugScreenEntries.THREE_DIMENSIONAL_CROSSHAIR)) {
+                     p_282828_.nextStratum();
+                     int i = 15;
++                    if (!client.Nelian.mods.CrosshairRenderer.render(p_282828_))
+                     p_282828_.blitSprite(RenderPipelines.CROSSHAIR, CROSSHAIR_SPRITE, (p_282828_.guiWidth() - 15) / 2, (p_282828_.guiHeight() - 15) / 2, 15, 15);
+                     if (this.minecraft.options.attackIndicator().get() == AttackIndicatorStatus.CROSSHAIR) {
+                         float f = this.minecraft.player.getAttackStrengthScale(0.0F);
+@@ -520,8 +523,14 @@
+     }
+ 
+     private void renderHotbarAndDecorations(GuiGraphics p_333625_, DeltaTracker p_344796_) {
++        // Nelian Custom Hotbar: the hotbar is replaced and everything around it moves/scales with it
++        boolean nelianHotbar = client.Nelian.mods.CustomHotbar.active();
++        p_333625_.pose().pushMatrix();
++        if (nelianHotbar) client.Nelian.mods.CustomHotbar.beginAttached(p_333625_);
+         if (this.minecraft.gameMode.getPlayerMode() == GameType.SPECTATOR) {
+             this.spectatorGui.renderHotbar(p_333625_);
++        } else if (nelianHotbar) {
++            client.Nelian.mods.CustomHotbar.renderAttached(p_333625_, p_344796_.getGameTimeDeltaPartialTick(false));
+         } else {
+             this.renderItemHotbar(p_333625_, p_344796_);
+         }
+@@ -547,6 +556,7 @@
+         } else if (this.minecraft.player.isSpectator()) {
+             this.spectatorGui.renderAction(p_333625_);
+         }
++        p_333625_.pose().popMatrix();
+     }
+ 
+     private void renderItemHotbar(GuiGraphics p_332738_, DeltaTracker p_342619_) {
+@@ -652,6 +662,7 @@
+     }
+ 
+     private void displayScoreboardSidebar(GuiGraphics p_282008_, Objective p_283455_) {
++        if (client.Nelian.mods.ScoreboardHud.renderInGame(p_282008_, p_283455_)) return;
+         Scoreboard scoreboard = p_283455_.getScoreboard();
+         NumberFormat numberformat = p_283455_.numberFormatOrDefault(StyledFormat.SIDEBAR_DEFAULT);
+ 
+@@ -1170,6 +1181,7 @@
+     }
+ 
+     public void setNowPlaying(Component p_93056_) {
++        client.Nelian.hud.NelianHud.recordPlaying(p_93056_.getString());
+         Component component = Component.translatable("record.nowPlaying", p_93056_);
+         this.setOverlayMessage(component, true);
+         this.minecraft.getNarrator().saySystemNow(component);

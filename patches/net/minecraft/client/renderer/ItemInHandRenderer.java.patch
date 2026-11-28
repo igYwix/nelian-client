@@ -1,0 +1,43 @@
+--- a/net/minecraft/client/renderer/ItemInHandRenderer.java
++++ b/net/minecraft/client/renderer/ItemInHandRenderer.java
+@@ -154,6 +154,7 @@
+         p_109362_.mulPose(Axis.ZP.rotationDegrees(f * -41.0F));
+         p_109362_.translate(f * 0.3F, -1.1F, 0.45F);
+         Identifier identifier = this.minecraft.player.getSkin().body().texturePath();
++        client.Nelian.mods.BetterHand.armScale(p_109362_); // Nelian Better First Person
+         if (p_109365_ == HumanoidArm.RIGHT) {
+             avatarrenderer.renderRightHand(p_109362_, p_427410_, p_109364_, identifier, this.minecraft.player.isModelPartShown(PlayerModelPart.RIGHT_SLEEVE));
+         } else {
+@@ -254,6 +255,7 @@
+         p_109347_.translate(f * 5.6F, 0.0F, 0.0F);
+         AvatarRenderer<AbstractClientPlayer> avatarrenderer = this.entityRenderDispatcher.getPlayerRenderer(abstractclientplayer);
+         Identifier identifier = abstractclientplayer.getSkin().body().texturePath();
++        client.Nelian.mods.BetterHand.armScale(p_109347_); // Nelian Better First Person
+         if (flag) {
+             avatarrenderer.renderRightHand(p_109347_, p_428322_, p_109349_, identifier, abstractclientplayer.isModelPartShown(PlayerModelPart.RIGHT_SLEEVE));
+         } else {
+@@ -391,6 +393,7 @@
+             boolean flag = p_109375_ == InteractionHand.MAIN_HAND;
+             HumanoidArm humanoidarm = flag ? p_109372_.getMainArm() : p_109372_.getMainArm().getOpposite();
+             p_109379_.pushPose();
++            client.Nelian.mods.BetterHand.offset(p_109379_); // Nelian Better First Person
+             if (p_109377_.isEmpty()) {
+                 if (flag && !p_109372_.isInvisible()) {
+                     this.renderPlayerArm(p_109379_, p_425151_, p_109381_, p_109378_, p_109376_, humanoidarm);
+@@ -435,6 +438,7 @@
+                     }
+                 }
+ 
++                client.Nelian.mods.BetterHand.itemScale(p_109379_); // Nelian Better First Person
+                 this.renderItem(
+                     p_109372_,
+                     p_109377_,
+@@ -544,6 +548,8 @@
+                     }
+                 }
+ 
++                client.Nelian.mods.BetterHand.itemScale(p_109379_); // Nelian Better First Person
++                client.Nelian.mods.VisualMods.lowerShield(p_109379_, p_109377_); // Nelian Overlay Tweaks: Lower Shield
+                 this.renderItem(
+                     p_109372_,
+                     p_109377_,

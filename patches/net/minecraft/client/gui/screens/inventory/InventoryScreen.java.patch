@@ -1,0 +1,10 @@
+--- a/net/minecraft/client/gui/screens/inventory/InventoryScreen.java
++++ b/net/minecraft/client/gui/screens/inventory/InventoryScreen.java
+@@ -146,6 +146,7 @@
+         entityrenderstate.lightCoords = 15728880;
+         entityrenderstate.shadowPieces.clear();
+         entityrenderstate.outlineColor = 0;
++        entityrenderstate.nameTag = null; // Nelian: no label on the inventory preview (own nametag option)
+         return entityrenderstate;
+     }
+ 

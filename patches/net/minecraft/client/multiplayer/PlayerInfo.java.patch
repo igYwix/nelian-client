@@ -1,0 +1,11 @@
+--- a/net/minecraft/client/multiplayer/PlayerInfo.java
++++ b/net/minecraft/client/multiplayer/PlayerInfo.java
+@@ -84,6 +84,8 @@
+     }
+ 
+     public PlayerSkin getSkin() {
++        PlayerSkin nelianSteve = client.Nelian.mods.NickHider.skinFor(this.profile); // Nelian: Nick Hider
++        if (nelianSteve != null) return nelianSteve;
+         if (this.skinLookup == null) {
+             this.skinLookup = createSkinLookup(this.profile);
+         }

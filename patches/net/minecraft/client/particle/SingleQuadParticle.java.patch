@@ -1,0 +1,20 @@
+--- a/net/minecraft/client/particle/SingleQuadParticle.java
++++ b/net/minecraft/client/particle/SingleQuadParticle.java
+@@ -52,7 +52,7 @@
+     }
+ 
+     public void extract(QuadParticleRenderState p_425034_, Camera p_422318_, float p_428246_) {
+-        Quaternionf quaternionf = new Quaternionf();
++        Quaternionf quaternionf = CELERITAS_SCRATCH_ROTATION.identity(); // Celeritas
+         this.getFacingCameraMode().setRotation(quaternionf, p_422318_, p_428246_);
+         if (this.roll != 0.0F) {
+             quaternionf.rotateZ(Mth.lerp(p_428246_, this.oRoll, this.roll));
+@@ -180,4 +180,6 @@
+         public static final SingleQuadParticle.Layer OPAQUE = new SingleQuadParticle.Layer(false, TextureAtlas.LOCATION_PARTICLES, RenderPipelines.OPAQUE_PARTICLE);
+         public static final SingleQuadParticle.Layer TRANSLUCENT = new SingleQuadParticle.Layer(true, TextureAtlas.LOCATION_PARTICLES, RenderPipelines.TRANSLUCENT_PARTICLE);
+     }
+-}
+\ No newline at end of file
++
++    private static final Quaternionf CELERITAS_SCRATCH_ROTATION = new Quaternionf(); // Celeritas (was SingleQuadParticleMixin)
++}

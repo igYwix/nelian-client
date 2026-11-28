@@ -1,0 +1,23 @@
+--- a/net/minecraft/world/level/Level.java
++++ b/net/minecraft/world/level/Level.java
+@@ -873,7 +873,9 @@
+     public abstract TickRateManager tickRateManager();
+ 
+     public float getThunderLevel(float p_46662_) {
+-        return Mth.lerp(p_46662_, this.oThunderLevel, this.thunderLevel) * this.getRainLevel(p_46662_);
++        float thunder = Mth.lerp(p_46662_, this.oThunderLevel, this.thunderLevel);
++        if (this.isClientSide()) thunder = client.Nelian.mods.Atmosphere.thunderLevel(thunder);
++        return thunder * this.getRainLevel(p_46662_);
+     }
+ 
+     public void setThunderLevel(float p_46708_) {
+@@ -883,7 +885,8 @@
+     }
+ 
+     public float getRainLevel(float p_46723_) {
+-        return Mth.lerp(p_46723_, this.oRainLevel, this.rainLevel);
++        float rain = Mth.lerp(p_46723_, this.oRainLevel, this.rainLevel);
++        return this.isClientSide() ? client.Nelian.mods.Atmosphere.rainLevel(rain) : rain;
+     }
+ 
+     public void setRainLevel(float p_46735_) {

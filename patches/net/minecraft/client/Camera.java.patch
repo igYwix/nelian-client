@@ -1,0 +1,12 @@
+--- a/net/minecraft/client/Camera.java
++++ b/net/minecraft/client/Camera.java
+@@ -66,7 +66,8 @@
+             this.setRotation(p_90577_.getViewYRot(p_90580_), p_90577_.getViewXRot(p_90580_));
+             this.setPosition(newminecartbehavior.getCartLerpPosition(p_90580_).add(vec3));
+         } else {
+-            this.setRotation(p_90577_.getViewYRot(p_90580_), p_90577_.getViewXRot(p_90580_));
++            if (client.Nelian.mods.Freelook.isActive()) this.setRotation(client.Nelian.mods.Freelook.yaw(), client.Nelian.mods.Freelook.pitch());
++            else this.setRotation(p_90577_.getViewYRot(p_90580_), p_90577_.getViewXRot(p_90580_));
+             this.setPosition(
+                 Mth.lerp(p_90580_, p_90577_.xo, p_90577_.getX()),
+                 Mth.lerp(p_90580_, p_90577_.yo, p_90577_.getY()) + Mth.lerp(p_90580_, this.eyeHeightOld, this.eyeHeight),

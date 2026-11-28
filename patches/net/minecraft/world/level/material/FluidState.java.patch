@@ -1,0 +1,32 @@
+--- a/net/minecraft/world/level/material/FluidState.java
++++ b/net/minecraft/world/level/material/FluidState.java
+@@ -63,17 +63,23 @@
+     }
+ 
+     public boolean shouldRenderBackwardUpFace(BlockGetter p_76172_, BlockPos p_76173_) {
++        // Celeritas (was FluidStateMixin)
++        int x = p_76173_.getX(), y = p_76173_.getY(), z = p_76173_.getZ();
++        BlockPos.MutableBlockPos cursor = p_76173_ instanceof BlockPos.MutableBlockPos mutable ? mutable : new BlockPos.MutableBlockPos();
++        boolean result = false;
++        search:
+         for (int i = -1; i <= 1; i++) {
+             for (int j = -1; j <= 1; j++) {
+-                BlockPos blockpos = p_76173_.offset(i, 0, j);
+-                FluidState fluidstate = p_76172_.getFluidState(blockpos);
+-                if (!fluidstate.getType().isSame(this.getType()) && !p_76172_.getBlockState(blockpos).isSolidRender()) {
+-                    return true;
++                cursor.set(x + i, y, z + j);
++                FluidState fluidstate = p_76172_.getFluidState(cursor);
++                if (!fluidstate.getType().isSame(this.getType()) && !p_76172_.getBlockState(cursor).isSolidRender()) {
++                    result = true;
++                    break search;
+                 }
+             }
+         }
+-
+-        return false;
++        cursor.set(x, y, z);
++        return result;
+     }
+ 
+     public void tick(ServerLevel p_366366_, BlockPos p_76165_, BlockState p_361746_) {

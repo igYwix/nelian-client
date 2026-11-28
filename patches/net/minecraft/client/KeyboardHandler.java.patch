@@ -1,0 +1,10 @@
+--- a/net/minecraft/client/KeyboardHandler.java
++++ b/net/minecraft/client/KeyboardHandler.java
+@@ -421,6 +421,7 @@
+         Window window = this.minecraft.getWindow();
+         if (p_90894_ == window.handle()) {
+             this.minecraft.getFramerateLimitTracker().onInputReceived();
++            if (client.Nelian.NelianClient.onKey(p_423534_.key(), p_90895_)) return;
+             Options options = this.minecraft.options;
+             boolean flag = options.keyDebugModifier.key.getValue() == options.keyDebugOverlay.key.getValue();
+             boolean flag1 = options.keyDebugModifier.isDown();

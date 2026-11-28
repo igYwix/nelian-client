@@ -1,0 +1,41 @@
+--- a/net/minecraft/client/gui/font/FontManager.java
++++ b/net/minecraft/client/gui/font/FontManager.java
+@@ -218,6 +218,7 @@
+                     .put(p_447989_, this.createFontSet(p_447989_, Lists.reverse((List<GlyphProvider.Conditional>)p_447990_), set))
+             );
+         this.providersToClose.addAll(p_284939_.allProviders);
++        client.Nelian.Render.font.NelianFont.reloaded(this.textureManager, p_284939_.fontSets().get(Minecraft.DEFAULT_FONT), set, this::nelianInvalidate);
+         p_285407_.pop();
+         if (!this.fontSets.containsKey(Minecraft.DEFAULT_FONT)) {
+             throw new IllegalStateException("Default font failed to load");
+@@ -233,6 +234,12 @@
+         for (FontSet fontset : this.fontSets.values()) {
+             fontset.reload(set);
+         }
++        client.Nelian.Render.font.NelianFont.optionsChanged(set);
++    }
++
++    private void nelianInvalidate() {
++        this.anyGlyphs.invalidate();
++        this.nonFishyGlyphs.invalidate();
+     }
+ 
+     private static List<Pair<FontManager.BuilderId, GlyphProviderDefinition.Conditional>> loadResourceStack(List<Resource> p_284976_, Identifier p_452509_) {
+@@ -277,6 +284,7 @@
+ 
+     @Override
+     public void close() {
++        client.Nelian.Render.font.NelianFont.close();
+         this.anyGlyphs.close();
+         this.nonFishyGlyphs.close();
+         this.fontSets.values().forEach(FontSet::close);
+@@ -342,7 +350,8 @@
+ 
+         private GlyphSource getGlyphSource(FontDescription p_427754_) {
+             return switch (p_427754_) {
+-                case FontDescription.Resource fontdescription$resource -> FontManager.this.getFontSetRaw(fontdescription$resource.id())
++                case FontDescription.Resource fontdescription$resource -> client.Nelian.Render.font.NelianFont
++                    .remap(fontdescription$resource.id(), FontManager.this.getFontSetRaw(fontdescription$resource.id()))
+                     .source(this.nonFishyOnly);
+                 case FontDescription.AtlasSprite fontdescription$atlassprite -> FontManager.this.getSpriteFont(fontdescription$atlassprite);
+                 case FontDescription.PlayerSprite fontdescription$playersprite -> FontManager.this.playerProvider.sourceForPlayer(fontdescription$playersprite);

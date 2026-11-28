@@ -1,0 +1,10 @@
+--- a/net/minecraft/client/renderer/entity/state/ItemEntityRenderState.java
++++ b/net/minecraft/client/renderer/entity/state/ItemEntityRenderState.java
+@@ -6,4 +6,6 @@
+ @OnlyIn(Dist.CLIENT)
+ public class ItemEntityRenderState extends ItemClusterRenderState {
+     public float bobOffset;
++    /** Nelian Item Physics: lying on the ground (no tumbling). */
++    public boolean nelianOnGround;
+ }
+\ No newline at end of file
