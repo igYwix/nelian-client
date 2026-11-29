@@ -131,7 +131,7 @@ namespace Nelian
 
                 // the client runtime of the selected version is downloaded when Play is pressed (MainBackend)
                 UpdateStatus(LanguageManager.Get("Splash.InstallingJava"));
-                await JavaUtil.ac().ConfigureAwait(false);
+                await JavaUtil.ac(initial: true).ConfigureAwait(false);
                 await setup.ConfigureAwait(false);
 
                 try

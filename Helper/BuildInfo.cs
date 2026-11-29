@@ -11,7 +11,7 @@ namespace Nelian.Helper
         private static string beta = "Beta ";
         public static string Code = "Optimization u say?" + " " + getversion();
         public static bool isbeta = false;
-        private static string launcherversion = "8.1.26";
+        private static string launcherversion = "8.1.27";
 
         public static string getversion()
         {

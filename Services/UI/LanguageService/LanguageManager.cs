@@ -159,6 +159,7 @@ namespace Nelian.Services.UI.LanguageService
             ("Splash.Unavaible", "Nelian Ağına bağlanılamıyor, istemci indirmesi duraklatıldı.","Nelian Repository is not available at the moment, skipping installation of Client."),
             ("Splash.LoadingUI", "Uygulama elementleri yükleniyor...", "Loading UI Elements..."),
             ("Splash.InstallingJava", "Java indiriliyor...", "Installing Java..."),
+            ("Main.JavaMissing", "Java indirilemedi. İnternet bağlantınızı kontrol edip tekrar deneyin.", "Could not download Java. Check your internet connection and try again."),
             ("Splash.InstallingUpdates", "Güncellemeler yükleniyor...", "Installing updates..."),
             ("Splash.PleaseWait", "Lütfen bekleyin...", "Please wait..."),
             ("Splash.AllSet", "Her şey hazır!", "All set!"),

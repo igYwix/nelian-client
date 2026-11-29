@@ -1321,6 +1321,19 @@ namespace Nelian.Services.UI.Backend
                 DiscordPresence.Preparing(DiscordPresence.NelianGame());
                 await CheckJavaPerformance();
 
+                // Nelian 1.8.9 runs on the JDK 21 the launcher keeps in its own java folder; install it here if missing.
+                if (JavaUtil.GetJavawPath() == null)
+                {
+                    Lock();
+                    Status(T("Splash.InstallingJava"));
+                    if (!await JavaUtil.ac(initial: true) || JavaUtil.GetJavawPath() == null)
+                    {
+                        Status(T("Main.JavaMissing"), true);
+                        Fail(T("Main.JavaMissing"));
+                        return;
+                    }
+                }
+
                 Lock();
 
                 Status(T("Main.VerifyingAssets"));

@@ -158,7 +158,11 @@ namespace Nelian.Services.Java
                 Task.Run(() => e(dst));
                 return true;
             }
-            catch { return false; }
+            catch (Exception ex)
+            {
+                Nelian.Services.LogService.Logger.LogError($"Java install failed: {ex.Message}");
+                return false;
+            }
         }
 
         private static bool IsValidZip(string path)
