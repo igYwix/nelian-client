@@ -46,11 +46,19 @@ namespace Nelian.Services.UI.Backend
 
         public static Process? _runningGameProcess { get; set; }
 
+        /// <summary>True while the game process is alive. A Process that was never started (Start failed)
+        /// throws from HasExited, so this never throws.</summary>
+        private static bool GameRunning()
+        {
+            try { return _runningGameProcess != null && !_runningGameProcess.HasExited; }
+            catch { return false; }
+        }
+
         public static void ForceKillGame()
         {
             try
             {
-                if (_runningGameProcess != null && !_runningGameProcess.HasExited)
+                if (GameRunning())
                 {
                     try { _runningGameProcess.Kill(entireProcessTree: true); } catch { }
                     try { _runningGameProcess.WaitForExit(3000); } catch { }
@@ -620,7 +628,7 @@ namespace Nelian.Services.UI.Backend
             if (_busy || _javaTcs != null)
                 return;
 
-            if (server != null && _runningGameProcess != null && !_runningGameProcess.HasExited)
+            if (server != null && GameRunning())
                 return;
 
             SettingsHelper.ServerOverride = server;
@@ -982,7 +990,7 @@ namespace Nelian.Services.UI.Backend
         {
             _busy = false;
             SetMainLaunching(false);
-            if (_runningGameProcess == null || _runningGameProcess.HasExited)
+            if (!GameRunning())
                 DiscordPresence.Launcher();
         }
 
@@ -990,6 +998,7 @@ namespace Nelian.Services.UI.Backend
 
         private void Fail(string message)
         {
+            Logger.LogError($"Launch failed: {message}");
             Cleanup();
             Unlock();
             MessageBox.Show(message, T("Main.ErrorTitle"), MessageBoxButtons.OK, MessageBoxIcon.Error);
@@ -1215,7 +1224,31 @@ namespace Nelian.Services.UI.Backend
         {
             _killed = false;
 
-            p.Start();
+            string exe = p.StartInfo.FileName;
+            if (!OperatingSystem.IsWindows() && File.Exists(exe))
+            {
+                // Archives extracted without their file modes leave java without the execute bit.
+                try
+                {
+                    var mode = File.GetUnixFileMode(exe);
+                    const UnixFileMode x = UnixFileMode.UserExecute | UnixFileMode.GroupExecute | UnixFileMode.OtherExecute;
+                    if ((mode & UnixFileMode.UserExecute) == 0)
+                        File.SetUnixFileMode(exe, mode | x);
+                }
+                catch (Exception ex) { Logger.LogError($"Could not make {exe} executable: {ex.Message}"); }
+            }
+
+            try
+            {
+                p.Start();
+            }
+            catch (Exception ex)
+            {
+                // Never started: don't leave a dead Process behind as the "running game".
+                if (_runningGameProcess == p)
+                    _runningGameProcess = null;
+                throw new InvalidOperationException($"Could not start Java ({exe}): {ex.Message}", ex);
+            }
             p.BeginOutputReadLine();
             p.BeginErrorReadLine();
 
@@ -1604,7 +1637,7 @@ namespace Nelian.Services.UI.Backend
             if (_exiting)
                 return;
 
-            bool running = _runningGameProcess != null && !_runningGameProcess.HasExited;
+            bool running = GameRunning();
 
             if (running && !_confirmed)
             {
@@ -1622,7 +1655,7 @@ namespace Nelian.Services.UI.Backend
         {
             try
             {
-                if (_runningGameProcess == null || _runningGameProcess.HasExited)
+                if (!GameRunning())
                     return;
 
                 try
