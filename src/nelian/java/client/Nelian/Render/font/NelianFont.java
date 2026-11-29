@@ -37,13 +37,18 @@ import org.lwjgl.util.freetype.FreeType;
  *
  * Face: {@code assets/minecraft/nelian/fonts/regular.ttf} from the resource packs, otherwise the
  * system UI font (Segoe UI / Helvetica Neue / Noto Sans / DejaVu Sans ...). Size: cap height 6.6
- * GUI pixels with the baseline at y + 7 (1.8.9 metrics). Glyphs are rasterized at the GUI scale, so
- * they map 1:1 to screen pixels (the font atlas is sampled NEAREST); a GUI scale change rebuilds.
+ * GUI pixels with the baseline at y + 7 (1.8.9 metrics). Glyphs are rasterized at twice the GUI scale
+ * and their atlas pages are sampled LINEAR, so 1:1 text is a box-filtered supersample and scaled text
+ * (menu title, nametags in the world) stays smooth instead of turning blocky; a GUI scale change
+ * rebuilds. Bitmap fallback glyphs keep their own NEAREST pages.
  */
 public final class NelianFont {
     private static final Identifier ID = Identifier.fromNamespaceAndPath("nelian", "smooth");
     private static final Identifier RESOURCE = Identifier.withDefaultNamespace("nelian/fonts/regular.ttf");
     private static final float CAP_HEIGHT = 6.6F;
+    private static final int MAX_OVERSAMPLE = 8;
+    private static final Set<com.mojang.blaze3d.textures.GpuTextureView> SMOOTH_VIEWS =
+            java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
 
     private static @Nullable TextureManager textures;
     private static List<GlyphProvider.Conditional> fallback = List.of();
@@ -105,12 +110,34 @@ public final class NelianFont {
         invalidate = null;
     }
 
+    // ------------------------------------------------------------------ smooth sampling
+
+    /** {@code GlyphStitcher}/{@code FontTexture}: a TrueType glyph of the Nelian font set goes to a LINEAR page. */
+    public static boolean wantsSmooth(@Nullable GlyphStitcher stitcher, com.mojang.blaze3d.font.GlyphBitmap bitmap) {
+        if (stitcher == null || !stitcher.nelianSmooth) return false;
+        Class<?> c = bitmap.getClass().getEnclosingClass();
+        return c != null && c.getEnclosingClass() == TrueTypeGlyphProvider.class;
+    }
+
+    public static void smoothView(com.mojang.blaze3d.textures.GpuTextureView view) {
+        synchronized (SMOOTH_VIEWS) {
+            SMOOTH_VIEWS.add(view);
+        }
+    }
+
+    /** {@code GlyphRenderState.textureSetup}: GUI text sampler filter for this atlas page. */
+    public static com.mojang.blaze3d.textures.FilterMode filter(com.mojang.blaze3d.textures.GpuTextureView view) {
+        synchronized (SMOOTH_VIEWS) {
+            return SMOOTH_VIEWS.contains(view) ? com.mojang.blaze3d.textures.FilterMode.LINEAR : com.mojang.blaze3d.textures.FilterMode.NEAREST;
+        }
+    }
+
     // ------------------------------------------------------------------ building
 
     private static void build() {
         if (textures == null || !RenderSystem.isOnRenderThread()) return;
         int scale = Math.max(1, Minecraft.getInstance().getWindow().getGuiScale());
-        GlyphProvider ttf = loadFace(scale);
+        GlyphProvider ttf = loadFace(Math.min(MAX_OVERSAMPLE, scale * 2));
         free();
         if (ttf == null) {
             failed = true;
@@ -120,7 +147,9 @@ public final class NelianFont {
         List<GlyphProvider.Conditional> providers = new ArrayList<>();
         providers.add(new GlyphProvider.Conditional(ttf, FontOption.Filter.ALWAYS_PASS));
         providers.addAll(fallback);
-        FontSet fontSet = new FontSet(new GlyphStitcher(textures, ID));
+        GlyphStitcher stitcher = new GlyphStitcher(textures, ID);
+        stitcher.nelianSmooth = true;
+        FontSet fontSet = new FontSet(stitcher);
         fontSet.reload(providers, options);
         set = fontSet;
         provider = ttf;

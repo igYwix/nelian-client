@@ -1,0 +1,11 @@
+--- a/net/minecraft/client/gui/screens/multiplayer/JoinMultiplayerScreen.java
++++ b/net/minecraft/client/gui/screens/multiplayer/JoinMultiplayerScreen.java
+@@ -64,7 +64,7 @@
+         }
+ 
+         this.serverSelectionList = this.layout
+-            .addToContents(new ServerSelectionList(this, this.minecraft, this.width, this.layout.getContentHeight(), this.layout.getHeaderHeight(), 36));
++            .addToContents(new ServerSelectionList(this, this.minecraft, this.width, this.layout.getContentHeight(), this.layout.getHeaderHeight(), client.Nelian.gui.MenuStyle.cardRowHeight(36)));
+         this.serverSelectionList.updateOnlineServers(this.servers);
+         LinearLayout linearlayout = this.layout.addToFooter(LinearLayout.vertical().spacing(4));
+         linearlayout.defaultCellSetting().alignHorizontallyCenter();

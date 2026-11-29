@@ -29,8 +29,6 @@ public final class CapePhysics {
     private static final double MAX_DISTANCE_SQ = 25.0D * 25.0D;
     private static final double HIGH_DETAIL_SQ = 14.0D * 14.0D;
     private static final double MID_DETAIL_SQ = 22.0D * 22.0D;
-    private static final float SNEAK_Y = 0.24F;
-    private static final float SNEAK_TILT = -25.0F;
     private static final long FORGET_MS = 10_000L;
 
     private static final class Entry {
@@ -101,12 +99,14 @@ public final class CapePhysics {
 
         pose.pushPose();
         if (chestArmor) pose.translate(0.0F, -0.053125F, 0.06875F);
+        // Same transform as the crouching body (HumanoidModel: body.y += 3.2, body.xRot = 0.5), like the
+        // vanilla cape, which is a child of the body; otherwise the tilted body pokes through the cloth.
+        if (state.isCrouching) {
+            pose.translate(0.0F, 3.2F / 16.0F, 0.0F);
+            pose.mulPose(Axis.XP.rotation(0.5F));
+        }
         pose.translate(0.0F, 0.0F, 0.125F);
         pose.mulPose(Axis.YP.rotationDegrees(180.0F));
-        if (state.isCrouching) {
-            pose.translate(0.0F, SNEAK_Y, 0.0F);
-            pose.mulPose(Axis.XP.rotationDegrees(SNEAK_TILT));
-        }
         collector.submitCustomGeometry(pose, RenderTypes.entityCutoutNoCull(state.skin.cape().texturePath()),
                 (p, vc) -> mesh(p, vc, light, g, nb, orows, oc));
         pose.popPose();

@@ -9,7 +9,7 @@ public class Capesimulation {
     public static final int cols = 6;
     public static final float width = 10.0F / 16.0F;
     public static final float height = 1.0F;
-    public static final float backlimit = -0.065F;
+    public static final float backlimit = -0.075F; // inner face (thickness 0.055) stays clear of the 0.25px jacket layer
 
     private static final double gravity = 0.030D;
     private static final double damping = 0.94D;

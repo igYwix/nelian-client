@@ -1,0 +1,11 @@
+--- a/net/minecraft/client/gui/render/state/GlyphRenderState.java
++++ b/net/minecraft/client/gui/render/state/GlyphRenderState.java
+@@ -27,7 +27,7 @@
+ 
+     @Override
+     public TextureSetup textureSetup() {
+-        return TextureSetup.singleTextureWithLightmap(this.renderable.textureView(), RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST));
++        return TextureSetup.singleTextureWithLightmap(this.renderable.textureView(), RenderSystem.getSamplerCache().getClampToEdge(client.Nelian.Render.font.NelianFont.filter(this.renderable.textureView())));
+     }
+ 
+     @Override

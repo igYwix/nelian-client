@@ -9,8 +9,8 @@ public class Nelianinfo {
     private static boolean integrationArgumentPresent;
     private static boolean betaEnvironmentArgumentPresent;
     public static final String crtRENDER = "Venom v3";
-    private static final String BLD = "21006";
-    private static final String VER = "4.7.7";
+    private static final String BLD = "21008";
+    private static final String VER = "4.7.9";
     public static final String VERSION = "Nelian v" + VER;
     public static final String BUILD = "Nelian Build " + BLD;
     public static final String ALL = "Nelian v" + VER + ", Build" + BLD;

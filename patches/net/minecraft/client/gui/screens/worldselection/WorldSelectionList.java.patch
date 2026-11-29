@@ -1,0 +1,11 @@
+--- a/net/minecraft/client/gui/screens/worldselection/WorldSelectionList.java
++++ b/net/minecraft/client/gui/screens/worldselection/WorldSelectionList.java
+@@ -112,7 +112,7 @@
+         @Nullable Consumer<WorldSelectionList.WorldListEntry> p_430990_,
+         WorldSelectionList.EntryType p_424584_
+     ) {
+-        super(p_239541_, p_239542_, p_239543_, 0, 36);
++        super(p_239541_, p_239542_, p_239543_, 0, client.Nelian.gui.MenuStyle.cardRowHeight(36));
+         this.screen = p_422996_;
+         this.loadingHeader = new WorldSelectionList.LoadingHeader(p_239541_);
+         this.filter = p_239547_;

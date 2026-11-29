@@ -19,7 +19,18 @@
                      Screen screen = this.minecraft.screen;
                      MouseButtonEvent mousebuttonevent = new MouseButtonEvent(d0, d1, mousebuttoninfo);
                      if (flag) {
-@@ -386,7 +391,9 @@
+@@ -216,6 +221,10 @@
+                     }
+ 
+                     int i = vector2i.y == 0 ? -vector2i.x : vector2i.y;
++                    if (client.Nelian.mods.Zoom.onScroll(i)) {
++                        return;
++                    }
++
+                     if (this.minecraft.player.isSpectator()) {
+                         if (this.minecraft.gui.getSpectatorGui().isMenuActive()) {
+                             this.minecraft.gui.getSpectatorGui().onMouseScrolled(-i);
+@@ -386,7 +395,9 @@
          }
  
          this.minecraft.getTutorial().onMouse(d0, d1);

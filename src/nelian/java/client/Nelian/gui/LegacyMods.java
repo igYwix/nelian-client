@@ -85,7 +85,7 @@ public final class LegacyMods {
                 () -> Nelianoptions.IsCustomLoadingArtEnabled,
                 v -> Nelianoptions.IsCustomLoadingArtEnabled = v);
 
-        reg(10, "Better Zoom", "Hold C to zoom, with a smooth animation.", ModCategory.CAMERA,
+        reg(10, "Better Zoom", "Hold C to zoom, with a smooth animation. Scroll to zoom further.", ModCategory.CAMERA,
                 () -> Nelianoptions.betterZoomEnabled,
                 v -> Nelianoptions.betterZoomEnabled = v);
 

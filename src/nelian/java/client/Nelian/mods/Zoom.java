@@ -6,11 +6,16 @@ import net.minecraft.client.Minecraft;
 
 /**
  * Better Zoom (mod id 10): hold the Zoom key (C, Controls > Nelian) to zoom, like OptiFine. With the mod on the zoom eases in and out;
- * with it off it snaps. Smooth camera is switched on while zooming, as OptiFine does.
+ * with it off it snaps. Smooth camera is switched on while zooming, as OptiFine does. With the mod on, the mouse wheel zooms
+ * further while the key is held (4x up to 16x, like the 1.8.9 client) instead of changing the hotbar slot.
  */
 public final class Zoom {
     private static final float FACTOR = 4.0F;
     private static final long DURATION_MS = 160L;
+    private static final float EXTRA_MAX = 12.0F;
+    private static final float EXTRA_STEP = 1.0F;
+
+    private static float extra;
 
     private static boolean zooming;
     private static boolean smoothBefore;
@@ -23,6 +28,7 @@ public final class Zoom {
         boolean down = mc.screen == null && mc.level != null && mc.options.keyNelianZoom.isDown();
         if (down == zooming) return;
         from = current();
+        extra = 0.0F;
         to = down ? FACTOR : 1.0F;
         changedAt = System.currentTimeMillis();
         zooming = down;
@@ -32,6 +38,19 @@ public final class Zoom {
         } else {
             mc.options.smoothCamera = smoothBefore;
         }
+    }
+
+    /** {@code MouseHandler.onScroll} in game (no screen). True = the wheel step was used for zoom, so the hotbar keeps its slot. */
+    public static boolean onScroll(int direction) {
+        if (!zooming || !Nelianoptions.betterZoomEnabled || direction == 0) return false;
+        float next = Math.max(0.0F, Math.min(EXTRA_MAX, extra + (direction > 0 ? EXTRA_STEP : -EXTRA_STEP)));
+        if (next != extra) {
+            from = current();
+            extra = next;
+            to = FACTOR + extra;
+            changedAt = System.currentTimeMillis();
+        }
+        return true;
     }
 
     private static float current() {

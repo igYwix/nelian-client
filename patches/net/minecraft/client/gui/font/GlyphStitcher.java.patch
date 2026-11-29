@@ -1,0 +1,18 @@
+--- a/net/minecraft/client/gui/font/GlyphStitcher.java
++++ b/net/minecraft/client/gui/font/GlyphStitcher.java
+@@ -16,6 +16,7 @@
+     private final TextureManager textureManager;
+     private final Identifier texturePrefix;
+     private final List<FontTexture> textures = new ArrayList<>();
++    public boolean nelianSmooth; // Nelian: set by NelianFont for its own font set
+ 
+     public GlyphStitcher(TextureManager p_422485_, Identifier p_457908_) {
+         this.textureManager = p_422485_;
+@@ -49,6 +50,7 @@
+         boolean flag = p_429310_.isColored();
+         GlyphRenderTypes glyphrendertypes = flag ? GlyphRenderTypes.createForColorTexture(identifier) : GlyphRenderTypes.createForIntensityTexture(identifier);
+         FontTexture fonttexture1 = new FontTexture(identifier::toString, glyphrendertypes, flag);
++        fonttexture1.nelianSmooth(this, client.Nelian.Render.font.NelianFont.wantsSmooth(this, p_429310_));
+         this.textures.add(fonttexture1);
+         this.textureManager.register(identifier, fonttexture1);
+         return fonttexture1.add(p_431180_, p_429310_);

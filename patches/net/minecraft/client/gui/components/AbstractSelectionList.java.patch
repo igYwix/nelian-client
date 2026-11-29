@@ -29,7 +29,7 @@
          int k = i + p_427454_.getWidth();
          int l = j + p_427454_.getHeight();
 +        if (client.Nelian.gui.MenuStyle.FLAT_LISTS) {
-+            client.Nelian.gui.MenuStyle.selection(p_283589_, i, j, k - i, l - j);
++            client.Nelian.gui.MenuStyle.selection(p_283589_, i, j, k - i, client.Nelian.gui.MenuStyle.cardHeight(p_427454_));
 +            return;
 +        }
          p_283589_.fill(i, j, k, l, p_240142_);

@@ -1,0 +1,33 @@
+--- a/net/minecraft/client/gui/font/FontTexture.java
++++ b/net/minecraft/client/gui/font/FontTexture.java
+@@ -22,6 +22,7 @@
+     private static final int SIZE = 256;
+     private final GlyphRenderTypes renderTypes;
+     private final boolean colored;
++    private boolean nelianSmooth;
+     private final FontTexture.Node root;
+ 
+     public FontTexture(Supplier<String> p_394627_, GlyphRenderTypes p_285000_, boolean p_285085_) {
+@@ -34,8 +35,21 @@
+         this.renderTypes = p_285000_;
+     }
+ 
++    // Nelian: Nelian Font's TrueType glyphs are rasterized above screen resolution and sampled LINEAR
++    // (smooth when scaled: title, nametags); its bitmap fallback glyphs stay NEAREST in their own pages.
++    @Nullable GlyphStitcher nelianStitcher;
++
++    public void nelianSmooth(GlyphStitcher stitcher, boolean smooth) {
++        this.nelianStitcher = stitcher;
++        this.nelianSmooth = smooth;
++        if (smooth) {
++            this.sampler = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR);
++            client.Nelian.Render.font.NelianFont.smoothView(this.textureView);
++        }
++    }
++
+     public @Nullable BakedSheetGlyph add(GlyphInfo p_431409_, GlyphBitmap p_422613_) {
+-        if (p_422613_.isColored() != this.colored) {
++        if (p_422613_.isColored() != this.colored || client.Nelian.Render.font.NelianFont.wantsSmooth(this.nelianStitcher, p_422613_) != this.nelianSmooth) {
+             return null;
+         } else {
+             FontTexture.Node fonttexture$node = this.root.insert(p_422613_);

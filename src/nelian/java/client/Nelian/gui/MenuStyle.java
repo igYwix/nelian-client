@@ -126,12 +126,27 @@ public final class MenuStyle {
      * (LAN scanning, loading, "no worlds") get none.
      */
     public static void rowCard(GuiGraphics g, Object list, net.minecraft.client.gui.layouts.LayoutElement entry, boolean hovered) {
-        if (!FLAT_LISTS) return;
-        boolean row = entry instanceof net.minecraft.client.gui.screens.multiplayer.ServerSelectionList.OnlineServerEntry
+        if (!FLAT_LISTS || !isCardRow(entry)) return;
+        Draw.roundRect(g, entry.getX(), entry.getY(), entry.getWidth(), cardHeight(entry), RADIUS, hovered ? 0x1CFFFFFF : 0x10FFFFFF);
+    }
+
+    /** Empty space under each server/world card, so the cards don't touch. */
+    public static final int ROW_GAP = 4;
+
+    /** Row height for the server and world lists: the vanilla height plus {@link #ROW_GAP}. */
+    public static int cardRowHeight(int vanilla) {
+        return FLAT_LISTS ? vanilla + ROW_GAP : vanilla;
+    }
+
+    private static boolean isCardRow(Object entry) {
+        return entry instanceof net.minecraft.client.gui.screens.multiplayer.ServerSelectionList.OnlineServerEntry
                 || entry instanceof net.minecraft.client.gui.screens.multiplayer.ServerSelectionList.NetworkServerEntry
                 || entry instanceof net.minecraft.client.gui.screens.worldselection.WorldSelectionList.WorldListEntry;
-        if (!row) return;
-        Draw.roundRect(g, entry.getX(), entry.getY(), entry.getWidth(), entry.getHeight(), RADIUS, hovered ? 0x1CFFFFFF : 0x10FFFFFF);
+    }
+
+    /** Drawn height of a row's card and selection; the gap at the bottom stays empty. */
+    public static int cardHeight(net.minecraft.client.gui.layouts.LayoutElement entry) {
+        return FLAT_LISTS && isCardRow(entry) ? entry.getHeight() - ROW_GAP : entry.getHeight();
     }
 
     public static void selection(GuiGraphics g, int x, int y, int w, int h) {
