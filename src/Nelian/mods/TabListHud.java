@@ -224,8 +224,13 @@ public class TabListHud extends Gui {
                 tx += l.headW;
             }
 
-            String nm = fr.trimStringToWidth(r.spectator ? "\u00A7o" + r.name : r.name,
-                    l.nameW - (r.badge ? 10 : 0));
+            // getStringWidth rounds, trimStringToWidth doesn't: trimming a name that fits could drop its
+            // last letter. Trim only when it really doesn't fit, and trim what is drawn (Nick Hider applied).
+            String nm = r.spectator ? "\u00A7o" + r.name : r.name;
+            int room = l.nameW - (r.badge ? 10 : 0);
+            if (fr.getStringWidth(nm) > room) {
+                nm = fr.trimStringToWidth(NickHider.apply(nm), room);
+            }
             fr.drawString(nm, tx, ry + textOff, r.spectator ? 0x90FFFFFF : 0xFFFFFFFF, shadow);
 
             if (l.scoreW > 0 && r.score != null) {

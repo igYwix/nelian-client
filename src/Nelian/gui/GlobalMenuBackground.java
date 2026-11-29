@@ -158,6 +158,8 @@ public class GlobalMenuBackground {
     /** Returns the framebuffer holding the blurred panorama, or null when FBOs are unavailable. */
     private Framebuffer renderBlurredPanorama(Minecraft mc) {
         if (fboFailed || !OpenGlHelper.isFramebufferEnabled() || mc.getFramebuffer() == null) return null;
+        // With an OptiFine shader pack the blurred copy comes out as one flat grey: draw sharp.
+        if (shadersOn()) return null;
         int w = Math.max(16, mc.displayWidth / DOWNSCALE);
         int h = Math.max(16, mc.displayHeight / DOWNSCALE);
         // The splash draws into its own framebuffer: remember whatever is bound (and its
@@ -206,6 +208,14 @@ public class GlobalMenuBackground {
         }
     }
 
+    static boolean shadersOn() {
+        try {
+            return net.minecraft.src.Config.isShaders();
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
     private static final int GL_FRAMEBUFFER_BINDING = 0x8CA6;
     private static final java.nio.IntBuffer VIEWPORT = org.lwjgl.BufferUtils.createIntBuffer(16);
 
@@ -240,7 +250,7 @@ public class GlobalMenuBackground {
             mc.getTextureManager().bindTexture(FACES[k]);
             // Faces are far larger than the small blur buffer: sample a mip level instead of
             // skipping texels, otherwise the downscale aliases into blocky "QR code" squares.
-            boolean mips = ensureMipmaps(k);
+            boolean mips = !shadersOn() && ensureMipmaps(k);
             GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, mips ? GL11.GL_LINEAR_MIPMAP_LINEAR : GL11.GL_LINEAR);
             GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_LINEAR);
             GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, GL12.GL_CLAMP_TO_EDGE);

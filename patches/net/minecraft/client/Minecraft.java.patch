@@ -110,7 +110,7 @@
  import net.minecraft.world.EnumDifficulty;
  import net.minecraft.world.WorldProviderEnd;
  import net.minecraft.world.WorldProviderHell;
-@@ -185,2918 +220,3019 @@
+@@ -185,2918 +220,3020 @@
  import org.lwjgl.opengl.PixelFormat;
  import org.lwjgl.util.glu.GLU;
  
@@ -3223,6 +3223,7 @@
 -                        }
 +		BadgeManager.update();
 +		client.Nelian.cosmetics.CosmeticSync.update();
++		client.Nelian.LauncherStatus.tick(this);
 +		// evaluated every tick: it also forgets a just-bound key once it has been released
 +		boolean bindingKey = GuiNelianOverlay.isCapturingKey();
 +		if (Minecraft.getMinecraft().theWorld != null && GameSettings.isKeyDown(this.gameSettings.keyBindModMenu)

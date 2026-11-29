@@ -197,6 +197,8 @@ public final class LiquidGlass
     {
         backdropReady = false;
         if (!isSupported() || !OpenGlHelper.isFramebufferEnabled()) return;
+        // Over the menu panorama an OptiFine shader pack turns the blurred copy into flat grey; glass then draws without it.
+        if (net.minecraft.src.Config.isShaders() && Minecraft.getMinecraft().theWorld == null) return;
         Minecraft mc = Minecraft.getMinecraft();
         Framebuffer main = mc.getFramebuffer();
         if (main == null) return;
