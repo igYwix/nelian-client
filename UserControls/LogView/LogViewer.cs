@@ -101,6 +101,8 @@ namespace Nelian
 
             w.RegisterWindowCreatedHandler((s, e) =>
             {
+                // PhotinoWindow.WindowHandle throws PlatformNotSupportedException outside Windows.
+                if (!Os.IsWindows) return;
                 AppWindow.Native.StyleTitleBar(w.WindowHandle, Color.FromArgb(22, 25, 34));
                 AppWindow.Native.SetIcon(w.WindowHandle, AppHost.IconFile);
             });
@@ -207,7 +209,7 @@ namespace Nelian
                         lock (Sync) Buffer.Clear();
                         _ready = true;
                         // Photino sets its own (host exe) icon after WindowCreated; set ours again, like the main window.
-                        if (_window != null)
+                        if (Os.IsWindows && _window != null)
                             AppWindow.Native.SetIcon(_window.WindowHandle, AppHost.IconFile);
                         if (!_placed && _window != null)
                         {

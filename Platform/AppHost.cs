@@ -1,4 +1,4 @@
-﻿using System.Collections.Concurrent;
+using System.Collections.Concurrent;
 using System.ComponentModel;
 using System.Text.Json;
 using Nelian.Helper;
@@ -118,9 +118,12 @@ namespace Nelian.Platform
                 if (location != null && !IsOnScreen(w))
                     w.Center();
                 Ui.Attach(w);
-                AppWindow.Native.StyleTitleBar(w.WindowHandle, Color.FromArgb(22, 13, 38));
-                WindowsChrome.Apply(w.WindowHandle);
-                AppWindow.Native.SetIcon(w.WindowHandle, IconFile);
+                if (OperatingSystem.IsWindows())
+                {
+                    AppWindow.Native.StyleTitleBar(w.WindowHandle, Color.FromArgb(22, 13, 38));
+                    WindowsChrome.Apply(w.WindowHandle);
+                    AppWindow.Native.SetIcon(w.WindowHandle, IconFile);
+                }
             });
             w.RegisterWebMessageReceivedHandler((s, msg) => OnShellMessage(msg));
             w.RegisterWindowClosingHandler((s, e) => OnClosing());
@@ -187,7 +190,7 @@ namespace Nelian.Platform
                         }
                         foreach (string q in queued)
                             NativeWindow?.SendWebMessage(q);
-                        if (NativeWindow != null)
+                        if (OperatingSystem.IsWindows() && NativeWindow != null)
                             AppWindow.Native.SetIcon(NativeWindow.WindowHandle, IconFile);
                         NativeWindow?.SendWebMessage(JsonSerializer.Serialize(new { t = "chrome", custom = WindowsChrome.Active, max = NativeWindow.Maximized }, Json));
                         Ready?.Invoke();
@@ -303,7 +306,7 @@ namespace Nelian.Platform
         {
             PostShell(new { t = "theme", bg = $"{bg.R},{bg.G},{bg.B}", bar = $"{bar.R},{bar.G},{bar.B}" });
             var w = NativeWindow;
-            if (w != null)
+            if (OperatingSystem.IsWindows() && w != null)
                 Ui.Post(() => AppWindow.Native.StyleTitleBar(w.WindowHandle, bar));
         }
 
