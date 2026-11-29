@@ -70,10 +70,6 @@ The ticket belongs to that exact game process. When the client starts, it sends 
 
 It's not unbreakable, and it isn't meant to be. Its job is to stop the client from being started casually outside the launcher.
 
-## NelianGuard
-
-NelianGuard, the Windows-only anti-cheat and integrity check, is no longer loaded by the client in this version. It depended on a Windows DLL, and the client now runs on macOS and Linux as well.
-
 ## Skin Manager
 
 Nelian includes a dedicated skin management system that communicates with Minecraft's skin services when needed.
