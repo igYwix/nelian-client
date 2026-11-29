@@ -54,6 +54,27 @@ namespace Nelian.Services.UI.Backend
             catch { return false; }
         }
 
+        public static bool IsGameRunning => GameRunning();
+
+        /// <summary>Folder of the Modrinth instance the running game was started from (null for Nelian/vanilla).</summary>
+        private static string? _runningInstancePath;
+
+        /// <summary>Raised on the UI thread when the game window appears (true) or the game exits (false).</summary>
+        public static event Action<bool>? GameStateChanged;
+
+        public static bool IsInstanceRunning(Instance? instance)
+        {
+            string? path = _runningInstancePath;
+            if (instance == null || path == null || string.IsNullOrEmpty(instance.Path) || !GameRunning())
+                return false;
+            try
+            {
+                return string.Equals(Path.GetFullPath(instance.Path).TrimEnd(Path.DirectorySeparatorChar, '/'),
+                                     Path.GetFullPath(path).TrimEnd(Path.DirectorySeparatorChar, '/'), StringComparison.OrdinalIgnoreCase);
+            }
+            catch { return false; }
+        }
+
         public static void ForceKillGame()
         {
             try
@@ -496,6 +517,11 @@ namespace Nelian.Services.UI.Backend
 
             SendJs("window.nelian?.setGame(" + (running ? "true" : "false") + ");");
             SendJs("window.wpPause&&wpPause(" + (running ? "true" : "false") + ");");
+
+            if (!running)
+                _runningInstancePath = null;
+            try { GameStateChanged?.Invoke(running); }
+            catch (Exception ex) { Logger.LogError($"GameStateChanged error: {ex.Message}"); }
         }
 
         private void KillGame()
@@ -587,6 +613,9 @@ namespace Nelian.Services.UI.Backend
 
             if (Str(r, "theme") is string th)
                 s.Theme = SettingsHelper.NormalizeTheme(th);
+
+            if (Str(r, "dock") is string dk)
+                s.Dock = SettingsHelper.NormalizeDock(dk);
 
             if (!SettingsHelper.Save(s))
             {
@@ -684,6 +713,7 @@ namespace Nelian.Services.UI.Backend
             var p = await LocalVersions.InstallAndBuildAsync(new MinecraftPath(instance.Path), id, option, files, bytes);
 
             _runningGameProcess = p;
+            _runningInstancePath = instance.Path;
             _error = "Unknown error";
             _killed = false;
 
@@ -854,6 +884,13 @@ namespace Nelian.Services.UI.Backend
                 foreach (string k in _keys)
                     strings[k] = T(k);
 
+                // same suggestion as quick setup, from this machine's RAM
+                if (_keys.Contains("Main.MemoryRecommend"))
+                {
+                    int rec = QuickSetup.MemoryAdvice().RecMb;
+                    strings["Main.MemoryRecommend"] = string.Format(T("Main.MemoryRecommend"), rec, (rec / 1024.0).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture));
+                }
+
                 SendJs("window.nelian?.applyLanguage(" + JsonSerializer.Serialize(new { strings }) + ");");
             }
             catch (Exception ex)
@@ -891,7 +928,8 @@ namespace Nelian.Services.UI.Backend
                     uiTransparency = s.UiTransparencyLevel,
                     uiSkin3d = s.UiSkin3D,
                     accent = s.Accent,
-                    theme = s.Theme
+                    theme = s.Theme,
+                    dock = s.Dock
                 };
 
                 SendJs("window.nelian?.setSettings(" + JsonSerializer.Serialize(data) + ");");
@@ -1142,12 +1180,16 @@ namespace Nelian.Services.UI.Backend
             };
         }
 
+        // runs for every line the game prints
+        private static readonly System.Text.RegularExpressions.Regex Log4jTag =
+            new(@"</?log4j:[^>]+>", System.Text.RegularExpressions.RegexOptions.Compiled);
+
         private static string? Clean(string? data)
         {
             if (string.IsNullOrWhiteSpace(data))
                 return null;
 
-            string line = System.Text.RegularExpressions.Regex.Replace(data.Trim(), @"</?log4j:[^>]+>", "");
+            string line = Log4jTag.Replace(data.Trim(), "");
             line = line.Replace("<![CDATA[", "").Replace("]]>", "").Trim();
 
             if (line.Length == 0)

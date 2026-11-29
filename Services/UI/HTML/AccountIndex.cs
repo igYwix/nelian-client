@@ -49,7 +49,7 @@
 .cd.out{animation:cout .35s cubic-bezier(.4,0,.2,1) forwards}
 @keyframes cout{to{opacity:0;transform:scale(.92) translateX(35px)}}
 .row{display:flex;align-items:center;gap:12px}
-.hv{position:relative;width:43px;height:43px;flex:none;overflow:hidden;border-radius:50%;background:linear-gradient(135deg,#8a2be2,#56209a);border:1px solid rgba(255,255,255,.1)}
+.hv{position:relative;width:43px;height:43px;flex:none;overflow:hidden;border-radius:50%;background:linear-gradient(135deg,var(--pu),var(--pd));border:1px solid rgba(255,255,255,.1)}
 .hv img{width:100%;height:100%;display:block;object-fit:cover;image-rendering:pixelated;transition:transform .4s var(--e)}
 .cd:hover .hv img{transform:scale(1.1)}
 .hv b{position:absolute;inset:0;display:none;align-items:center;justify-content:center;font-size:15px}
@@ -59,7 +59,7 @@
 .acts{display:flex;gap:7px;margin-top:13px}
 .bn{height:30px;display:flex;align-items:center;justify-content:center;border-radius:15px;font-size:10px;font-weight:600;transition:transform .2s,background .2s,border-color .2s,color .2s}
 .bn:active{transform:scale(.94)}
-.li{flex:1;color:#fff;background:linear-gradient(135deg,rgba(138,43,226,.85),rgba(118,35,192,.72));border:1px solid rgba(190,130,255,.2);box-shadow:0 4px 16px rgba(138,43,226,.12)}
+.li{flex:1;color:#fff;background:linear-gradient(135deg,rgba(var(--pr),.85),rgba(var(--pdr),.72));border:1px solid rgba(var(--plr),.2);box-shadow:0 4px 16px rgba(var(--pr),.12)}
 .li:hover{background:linear-gradient(135deg,rgba(151,64,230,.95),rgba(128,43,202,.82));transform:translateY(-1px)}
 .rm{width:30px;color:#888;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.065)}
 .rm:hover{color:#ef8585;background:rgba(220,70,70,.1);border-color:rgba(220,70,70,.18)}
@@ -75,7 +75,7 @@
 .mt{font-size:15px;font-weight:600}
 .mx{margin-top:5px;color:#858585;font-size:11px;line-height:1.5}
 .mi{width:100%;height:42px;margin-top:18px;padding:0 16px;color:#fff;outline:none;border-radius:21px;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.08);font:inherit;font-size:12px;transition:border-color .2s,background .2s}
-.mi:focus{background:rgba(255,255,255,.075);border-color:rgba(138,43,226,.6)}
+.mi:focus{background:rgba(255,255,255,.075);border-color:rgba(var(--pr),.6)}
 .mi::placeholder{color:#686868}
 .mbt{display:flex;gap:8px;margin-top:12px}
 .mbt .bn{height:36px;border-radius:18px;font-size:11px}

@@ -1,4 +1,5 @@
-﻿using Nelian.Models;
+﻿using Nelian.Services.UI.LanguageService;
+using Nelian.Models;
 using System.Text;
 using System.Text.Json;
 using System.Net;
@@ -69,7 +70,7 @@ namespace Nelian.Api
             }
             catch (HttpRequestException ex)
             {
-                throw new Exception($"Modrinth araması başarısız: {ex.Message}", ex);
+                throw new Exception(LanguageManager.GetFormatted("Modrinth.SearchFailed", ex.Message), ex);
             }
         }
 
@@ -93,7 +94,7 @@ namespace Nelian.Api
 
                 if (response.StatusCode == HttpStatusCode.NotFound)
                 {
-                    throw new Exception($"Proje bulunamadı (ID: {projectId}). Proje silinmiş veya gizlenmiş olabilir.");
+                    throw new Exception(LanguageManager.GetFormatted("Modrinth.ProjectNotFound", projectId));
                 }
 
                 response.EnsureSuccessStatusCode();
@@ -114,11 +115,11 @@ namespace Nelian.Api
             }
             catch (JsonException ex)
             {
-                throw new Exception($"API yanıtı okunamadı: {ex.Message}. Lütfen daha sonra tekrar deneyin.");
+                throw new Exception(LanguageManager.GetFormatted("Modrinth.ApiReadFailedRetry", ex.Message));
             }
             catch (HttpRequestException ex)
             {
-                throw new Exception($"Ağ hatası: {ex.Message}");
+                throw new Exception(LanguageManager.GetFormatted("Modrinth.NetworkError", ex.Message));
             }
         }
 
@@ -131,7 +132,7 @@ namespace Nelian.Api
 
                 if (response.StatusCode == HttpStatusCode.NotFound)
                 {
-                    throw new Exception($"Sürüm bulunamadı (ID: {versionId})");
+                    throw new Exception(LanguageManager.GetFormatted("Modrinth.VersionNotFound", versionId));
                 }
 
                 response.EnsureSuccessStatusCode();
@@ -146,7 +147,7 @@ namespace Nelian.Api
             }
             catch (JsonException ex)
             {
-                throw new Exception($"API yanıtı okunamadı: {ex.Message}");
+                throw new Exception(LanguageManager.GetFormatted("Modrinth.ApiReadFailed", ex.Message));
             }
         }
     }

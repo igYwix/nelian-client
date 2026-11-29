@@ -243,6 +243,30 @@ button.qli:focus{outline:none}button.qli:focus-visible{border-color:rgba(255,255
 .qb:disabled{opacity:.4;cursor:default}
 .qaq{margin-top:16px;color:rgba(255,255,255,.75);font-size:12.5px}
 .qab{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
+/* update rows: checkbox row + arrow that opens that version's changelog in the same panel */
+.qa{height:100%;display:flex;flex-direction:column}
+.qa.nv .qam,.qa:not(.nv) .qan{display:none}
+.qan{flex:1;min-height:0;display:flex;flex-direction:column}
+.qlr{display:flex;gap:6px}
+.qlr .qli{flex:1;min-width:0;color:#fff;font:inherit;font-size:12px;text-align:left;cursor:pointer}
+.qnx{flex:none;width:40px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.06);display:grid;place-items:center;color:rgba(255,255,255,.6);cursor:pointer;transition:background-color .2s,color .2s}
+.qnx:hover{background:rgba(255,255,255,.08);color:#fff}
+.qnx svg,.qnb svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.qnh{display:flex;align-items:center;gap:12px}
+.qnb{flex:none;width:34px;height:34px;border-radius:50%;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.06);color:#ddd;display:grid;place-items:center;cursor:pointer;transition:background-color .2s}
+.qnb:hover{background:rgba(255,255,255,.12)}
+.qnh .qat{font-size:14px}
+.qnl{flex:1;min-height:0;overflow:auto;margin:16px -6px 0 0;padding-right:6px}
+.qnl::-webkit-scrollbar{width:6px}.qnl::-webkit-scrollbar-thumb{background:rgba(255,255,255,.15);border-radius:3px}
+.qns+.qns{margin-top:14px}
+.qnv+.qnv{margin-top:20px;padding-top:16px;border-top:1px solid rgba(255,255,255,.07)}
+.qnvh{margin-bottom:10px;font-size:13px;font-weight:650}
+.qnvh span{margin-left:8px;color:rgba(255,255,255,.4);font-size:11px;font-weight:500}
+.qns h4{margin-bottom:7px;color:rgba(255,255,255,.4);font-size:10px;font-weight:650;letter-spacing:1.1px;text-transform:uppercase}
+.qns ul{list-style:none;display:flex;flex-direction:column;gap:7px}
+.qns li{position:relative;padding-left:13px;color:rgba(255,255,255,.62);font-size:12px;line-height:1.55;user-select:text;-webkit-user-select:text}
+.qns li::before{content:"";position:absolute;left:0;top:.62em;width:4px;height:4px;border-radius:50%;background:rgba(255,255,255,.35)}
+.qns li b{color:#fff;font-weight:600}
 /* page tours */
 #tour{position:absolute;left:0;right:0;bottom:0;top:var(--tb);z-index:28;opacity:0;visibility:hidden;--ta:182,108,255;--qe:cubic-bezier(.32,.72,0,1);transition:opacity .35s,visibility 0s .35s}
 #tour.show{opacity:1;visibility:visible;transition:opacity .35s,visibility 0s}
@@ -347,7 +371,8 @@ try{v=f.el.contentWindow.eval(js)}catch(e){console.error(e);ret(id,"null",String
 let s;try{s=JSON.stringify(v===undefined?null:v)}catch(e){s="null"}
 ret(id,s===undefined?"null":s);
 }
-const BACK_TOP={modrinth_discover:24};
+// [left, top] of the shared back button where a page's own 42px gap is not at the default 36/32
+const BACK_POS={modrinth_discover:[36,24]};
 function fadeOut(f,k){
 clearTimeout(f.ft);
 f.el.classList.remove("on");f.el.setAttribute("inert","");f.el.classList.add("fade");
@@ -391,7 +416,7 @@ else if(k===prev&&prev!==m.p)fadeOut(f,k);
 else if(!f.el.classList.contains("fade"))setHidden(f,true);
 }
 Tour.shown(m.p);
-const bt=BACK_TOP[m.p];$("bk").style.top=(bt==null?32:bt)+"px";
+const bp=BACK_POS[m.p]||[36,32];$("bk").style.left=bp[0]+"px";$("bk").style.top=bp[1]+"px";
 const f=frames[m.p];
 if(f){try{f.el.contentWindow.focus()}catch(e){}}
 },
@@ -494,20 +519,50 @@ const i=logo();if(i)i.style.opacity="";
 R.classList.remove("on");C.innerHTML="";C.style.opacity="0";
 a.forEach(x=>x.cancel());
 }
-return{open,close:()=>q=q.then(shut),color(c){R.style.setProperty("--qbar",c||"var(--bar)")}}
+// re-measure after the content changed and grow/shrink the open panel to it
+function fit(){
+return q=q.then(async()=>{
+if(!isOpen)return;
+const a=tg;tg=to();
+C.style.width=tg.w+"px";C.style.height=tg.h+"px";
+const an=P.animate([box(a),box(tg)],{duration:ms(420),easing:E});
+Object.assign(P.style,box(tg));
+await an.finished.catch(()=>{})
+})
+}
+return{open,fit,close:()=>q=q.then(shut),color(c){R.style.setProperty("--qbar",c||"var(--bar)")}}
 })();
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const IC={
 dl:'<svg viewBox="0 0 24 24"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg>',
 ck:'<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+nx:'<svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>',
+bk:'<svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>',
 plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>'
 };
 // ---------------------------------------------------------------- update question (splash)
 function askOpen(m){
 Sheet.open(c=>{
-c.innerHTML=`<div class="qa"><div class="qah"><img src="/app/splash-logo.png" alt=""><div><div class="qat">${esc(m.title)}</div><div class="qas">${esc(m.sub)}</div></div></div>
-<div class="qal">${(m.lines||[]).map(l=>`<button type="button" class="qli on" data-k="${esc(l.k)}" aria-pressed="true">${IC.dl}<span>${esc(l.text)}</span><i class="qcb">${IC.ck}</i></button>`).join("")}</div>
-<div class="qaq">${esc(m.q)}</div><div class="qab"><button class="qb g" id="qan">${esc(m.no)}</button><button class="qb p" id="qay">${esc(m.yes)}</button></div></div>`;
+const lines=m.lines||[];
+c.innerHTML=`<div class="qa"><div class="qam"><div class="qah"><img src="/app/splash-logo.png" alt=""><div><div class="qat">${esc(m.title)}</div><div class="qas">${esc(m.sub)}</div></div></div>
+<div class="qal">${lines.map((l,i)=>`<div class="qlr"><button type="button" class="qli on" data-k="${esc(l.k)}" aria-pressed="true">${IC.dl}<span>${esc(l.text)}</span><i class="qcb">${IC.ck}</i></button>${l.notes&&l.notes.length?`<button type="button" class="qnx" data-i="${i}" title="${esc(m.notes)}" aria-label="${esc(m.notes)}">${IC.nx}</button>`:""}</div>`).join("")}</div>
+<div class="qaq">${esc(m.q)}</div><div class="qab"><button class="qb g" id="qan">${esc(m.no)}</button><button class="qb p" id="qay">${esc(m.yes)}</button></div></div>
+<div class="qan"><div class="qnh"><button type="button" class="qnb" id="qnb" title="${esc(m.back)}" aria-label="${esc(m.back)}">${IC.bk}</button><div><div class="qat" id="qnt"></div><div class="qas" id="qns"></div></div></div><div class="qnl" id="qnl"></div></div></div>`;
+const qa=c.querySelector(".qa");
+const notesOpen=i=>{
+const l=lines[i],ns=l&&l.notes;if(!ns||!ns.length)return;
+const one=ns.length===1;
+c.querySelector("#qnt").textContent=l.text;
+c.querySelector("#qns").textContent=[m.notes,one?ns[0].date:""].filter(Boolean).join(" · ");
+// several versions (a launcher that skipped some): each gets its own heading
+const secs=n=>(n.sections||[]).map(s=>`<div class="qns">${s.title?`<h4>${esc(s.title)}</h4>`:""}<ul>${(s.items||[]).map(x=>`<li>${x.title?`<b>${esc(x.title)}:</b> `:""}${esc(x.text)}</li>`).join("")}</ul></div>`).join("");
+c.querySelector("#qnl").innerHTML=one?secs(ns[0]):ns.map(n=>`<div class="qnv"><div class="qnvh">v${esc(n.version)}${n.date?`<span>${esc(n.date)}</span>`:""}</div>${secs(n)}</div>`).join("");
+c.querySelector("#qnl").scrollTop=0;
+qa.classList.add("nv");Sheet.fit().then(()=>{const b=c.querySelector("#qnb");if(b)b.focus()})
+};
+const notesClose=()=>{qa.classList.remove("nv");Sheet.fit().then(()=>{const b=c.querySelector("#qay");if(b)b.focus()})};
+c.querySelectorAll(".qnx").forEach(b=>b.onclick=()=>notesOpen(+b.dataset.i));
+c.querySelector("#qnb").onclick=notesClose;
 // every update starts checked; only the checked ones are installed
 const rows=[...c.querySelectorAll(".qli")],yes=c.querySelector("#qay");
 const sel=()=>rows.filter(r=>r.classList.contains("on")).map(r=>r.dataset.k);
@@ -516,9 +571,11 @@ let sent=false;
 const done=v=>{if(sent||(v&&!sel().length))return;sent=true;const s=sel();c.querySelectorAll("button").forEach(b=>b.disabled=true);Sheet.close().then(()=>send({t:"qs",a:"answer",id:m.id,v,sel:s}))};
 yes.onclick=()=>done(true);
 c.querySelector("#qan").onclick=()=>done(false);
-c.onkeydown=e=>{if(e.key==="Enter"&&!e.target.closest(".qli"))done(true);else if(e.key==="Escape")done(false)};
+c.onkeydown=e=>{
+if(qa.classList.contains("nv")){if(e.key==="Escape"||e.key==="Backspace"){e.preventDefault();notesClose()}return}
+if(e.key==="Enter"&&!e.target.closest(".qli,.qnx"))done(true);else if(e.key==="Escape")done(false)};
 },(W,H)=>{
-const w=Math.min(460,W-48);
+const nv=!!document.querySelector("#qsc .qa.nv"),w=Math.min(nv?560:460,W-48);
 const t=document.createElement("div");t.style.cssText="position:absolute;visibility:hidden;width:"+w+"px";t.innerHTML=$("qsc").innerHTML;$("qs").appendChild(t);
 const h=t.offsetHeight;t.remove();
 return{w,h:Math.min(h,H-48),r:22}
@@ -634,7 +691,11 @@ function doc(){const f=frames[host(on)];try{return f&&f.el.contentDocument}catch
 function find(s,dc){
 dc=dc||doc();if(!dc)return null;
 const p=s.split("@");let el=null;try{el=dc.querySelector(p[0]);if(el&&p[1])el=el.closest(p[1])}catch(e){}
-if(!el)return null;const r=el.getBoundingClientRect();return r.width>3&&r.height>3?el:null
+if(!el)return null;const r=el.getBoundingClientRect();if(r.width<=3||r.height<=3)return null;
+// skip elements another layer covers (e.g. the project page over the Discover search)
+const cx=r.left+r.width/2,cy=r.top+r.height/2,vw=dc.documentElement.clientWidth,vh=dc.documentElement.clientHeight;
+if(cx>=0&&cy>=0&&cx<vw&&cy<vh){const h=dc.elementFromPoint(cx,cy);if(h&&!el.contains(h)&&!h.contains(el))return null}
+return el
 }
 function blocked(){return $("prompt").classList.contains("show")||$("qs").classList.contains("on")||!$("splash").classList.contains("gone")}
 function maybe(k,force,delay){

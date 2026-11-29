@@ -84,9 +84,7 @@ namespace Nelian.Platform
             _running = true;
             AppHost.ShellEvent += OnEvent;
 
-            int total = TotalMemoryMb();
-            int max = Math.Clamp((total - 1024) / 512 * 512, 1024, 16384);
-            int rec = Math.Min(max, total <= 4096 ? 2048 : total <= 8192 ? 3072 : total <= 16384 ? 4096 : 6144);
+            var (total, max, rec) = MemoryAdvice();
             string lang = File.Exists(SettingsHelper.ConfigPath)
                 ? LanguageManager.CurrentLanguage
                 : CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "tr" ? "tr" : "en";
@@ -116,6 +114,16 @@ namespace Nelian.Platform
 
         private static Dictionary<string, string> Strings(string lang) =>
             Keys.ToDictionary(k => k, k => LanguageManager.GetIn(k, lang));
+
+        /// <summary>Total RAM, the most worth giving the game, and the suggested amount (MB).
+        /// Shared by quick setup and the Memory setting.</summary>
+        public static (int TotalMb, int MaxMb, int RecMb) MemoryAdvice()
+        {
+            int total = TotalMemoryMb();
+            int max = Math.Clamp((total - 1024) / 512 * 512, 1024, 16384);
+            int rec = Math.Min(max, total <= 4096 ? 2048 : total <= 8192 ? 3072 : total <= 16384 ? 4096 : 6144);
+            return (total, max, rec);
+        }
 
         private static int TotalMemoryMb()
         {

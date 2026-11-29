@@ -27,6 +27,10 @@ namespace Nelian.Services
         private static Mode _mode = Mode.Launcher;
         private static string _game = "";
         private static string _detail = "";
+        private static string _server = "";        // host shown on the large image ("" = Nelian logo)
+        private static int _gen;                   // bumps when the server changes; stale icon lookups are dropped
+        private static readonly Dictionary<string, string?> IconCache = new(StringComparer.OrdinalIgnoreCase);
+        private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(6) };
         private static bool _failLogged;
         private static string _lastLogged = "";
 
@@ -44,6 +48,7 @@ namespace Nelian.Services
                 _mode = Mode.Launcher;
                 _game = "";
                 _detail = "";
+                SetServer("");
             }
             Push();
         }
@@ -56,6 +61,7 @@ namespace Nelian.Services
                 _mode = Mode.Preparing;
                 _game = game;
                 _detail = "";
+                SetServer("");
             }
             Push();
         }
@@ -68,7 +74,32 @@ namespace Nelian.Services
             {
                 _mode = Mode.Playing;
                 _game = game;
-                _detail = detail ?? ServerLine();
+                string host = detail == null ? LaunchHost() : "";
+                _detail = detail ?? (host.Length > 0 ? "Playing on " + host : "In game");
+                SetServer(host, SettingsHelper.GetLaunchServer());
+            }
+            Push();
+        }
+
+        /// <summary>
+        /// What the running Nelian Client reports over the bridge: "menu", "singleplayer" or
+        /// "server" (with its address). Ignored unless a game is running.
+        /// </summary>
+        public static void GameStatus(string state, string? server)
+        {
+            lock (Gate)
+            {
+                if (_mode != Mode.Playing)
+                    return;
+                string host = HostOf(server);
+                switch (state)
+                {
+                    case "menu": _detail = "In the main menu"; host = ""; break;
+                    case "singleplayer": _detail = "Playing singleplayer"; host = ""; break;
+                    case "server" when host.Length > 0: _detail = "Playing on " + host; break;
+                    default: return;
+                }
+                SetServer(host, server);
             }
             Push();
         }
@@ -87,11 +118,70 @@ namespace Nelian.Services
 
         public static string NelianGame() => "Nelian Client " + SettingsHelper.GetNelianVersion();
 
-        private static string ServerLine()
+        private static string LaunchHost() => HostOf(SettingsHelper.GetLaunchServer());
+
+        private static string HostOf(string? raw)
         {
-            string raw = SettingsHelper.GetLaunchServer()?.Trim() ?? "";
-            string host = raw.Split(':', 2)[0].Trim();
-            return host.Length > 0 ? "Playing on " + host.ToLowerInvariant() : "In game";
+            string s = (raw ?? "").Trim().ToLowerInvariant();
+            string host = s.Split(':', 2)[0].Trim().TrimEnd('.');
+            // a plain host name or IPv4 only; nothing that could break the image URL
+            return host.Length is > 0 and <= 253 && host.All(c => char.IsAsciiLetterOrDigit(c) || c is '.' or '-') ? host : "";
+        }
+
+        /// <summary>Address for the icon lookup: host plus the port when it is not the default.</summary>
+        private static string Address(string raw, string host)
+        {
+            string s = (raw ?? "").Trim().ToLowerInvariant();
+            int c = s.IndexOf(':');
+            return c > 0 && int.TryParse(s.AsSpan(c + 1), out int port) && port is > 0 and < 65536 && port != 25565
+                ? host + ":" + port
+                : host;
+        }
+
+        /// <summary>Caller holds <see cref="Gate"/>. Starts the icon lookup for a new server.</summary>
+        private static void SetServer(string host, string? raw = null)
+        {
+            if (host == _server)
+                return;
+            _server = host;
+            int gen = ++_gen;
+            if (host.Length == 0 || IconCache.ContainsKey(host))
+                return;
+
+            string address = Address(raw ?? "", host);
+            _ = Task.Run(async () =>
+            {
+                string? url = await LookupIconAsync(address).ConfigureAwait(false);
+                lock (Gate)
+                {
+                    IconCache[host] = url;
+                    if (gen != _gen)
+                        return;
+                }
+                Push();
+            });
+        }
+
+        /// <summary>
+        /// Discord can only show images by URL, so the icon comes from mcsrvstat.us. Used only when
+        /// the server really has an icon (our own ping) and the URL answers with a PNG; otherwise null
+        /// and the Nelian logo stays.
+        /// </summary>
+        private static async Task<string?> LookupIconAsync(string address)
+        {
+            try
+            {
+                if (!await QuickJoin.HasIconAsync(address).ConfigureAwait(false))
+                    return null;
+                string url = "https://api.mcsrvstat.us/icon/" + address;
+                using var res = await Http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead).ConfigureAwait(false);
+                return res.IsSuccessStatusCode && res.Content.Headers.ContentType?.MediaType == "image/png" ? url : null;
+            }
+            catch (Exception ex)
+            {
+                Logger.LogInfo($"Discord RPC: no server icon for {address} ({ex.Message})");
+                return null;
+            }
         }
 
         private static void Push()
@@ -167,12 +257,20 @@ namespace Nelian.Services
                 LargeImageText = "Nelian Client",
                 LargeImageUrl = Website
             };
+            if (_mode == Mode.Playing && _server.Length > 0 && IconCache.TryGetValue(_server, out string? icon) && icon != null)
+            {
+                assets.LargeImageKey = icon;
+                assets.LargeImageText = Fit(_server);
+                assets.LargeImageUrl = null;
+            }
 
             if (!string.IsNullOrWhiteSpace(name))
             {
                 // the player's own head next to the Nelian logo
                 assets.SmallImageKey = "https://mc-heads.net/avatar/" + Uri.EscapeDataString(name) + "/128";
-                assets.SmallImageText = Fit(Role(name) + name);
+                // the role tag belongs to the real (Microsoft) account, not to anyone using the name offline
+                bool microsoft = !string.IsNullOrWhiteSpace(_session?.Xuid);
+                assets.SmallImageText = Fit((microsoft ? Role(name) : "") + name);
             }
             else
             {

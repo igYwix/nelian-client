@@ -1,4 +1,5 @@
-﻿using System.IO.Compression;
+﻿using Nelian.Services.UI.LanguageService;
+using System.IO.Compression;
 using System.Text.Json;
 
 namespace Nelian.Services.Modrinth
@@ -42,7 +43,7 @@ namespace Nelian.Services.Modrinth
             string full = Path.GetFullPath(Path.Combine(rootFull, relative));
 
             if (!full.StartsWith(rootFull + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
-                throw new InvalidDataException("Geçersiz dosya yolu: " + relative);
+                throw new InvalidDataException(LanguageManager.GetFormatted("Modrinth.InvalidPackPath", relative));
 
             return full;
         }
@@ -62,7 +63,7 @@ namespace Nelian.Services.Modrinth
 
                 if (entry == null)
                 {
-                    error = "modrinth.index.json bulunamadı";
+                    error = LanguageManager.Get("Modrinth.PackIndexMissing");
                     return false;
                 }
 
@@ -71,7 +72,7 @@ namespace Nelian.Services.Modrinth
 
                 if (index == null)
                 {
-                    error = "modrinth.index.json okunamadı";
+                    error = LanguageManager.Get("Modrinth.PackIndexUnreadable");
                     return false;
                 }
 
@@ -84,10 +85,10 @@ namespace Nelian.Services.Modrinth
             }
         }
 
-        public static async Task<bool> InstallAsync(string mrpackPath, Action<string, int, int>? onProgress = null)
+        public static async Task<bool> InstallAsync(string mrpackPath, Action<string, int, int>? onProgress = null, string? iconUrl = null)
         {
             if (!File.Exists(mrpackPath))
-                throw new FileNotFoundException("Dosya bulunamadı", mrpackPath);
+                throw new FileNotFoundException(LanguageManager.Get("Modrinth.PackFileMissing"), mrpackPath);
 
             Report(onProgress, "Paket okunuyor", 0);
 
@@ -127,7 +128,7 @@ namespace Nelian.Services.Modrinth
             while (existing.Any(i => i.Name == name))
                 name = $"{baseName} ({counter++})";
 
-            Report(onProgress, "Instance oluşturuluyor", 5);
+            Report(onProgress, LanguageManager.Get("Modrinth.CreatingInstance"), 5);
             var instance = InstanceManager.Create(name, mcVersion, loader, loaderVersion);
 
             try
@@ -143,6 +144,8 @@ namespace Nelian.Services.Modrinth
                 };
 
                 instance.VersionId = versionId;
+                if (await SaveIconAsync(iconUrl, instance.Path))
+                    instance.Icon = InstanceManager.IconFile;
                 InstanceManager.SaveInstance(instance);
 
                 Report(onProgress, "Loader kuruldu", 30);
@@ -150,13 +153,33 @@ namespace Nelian.Services.Modrinth
                 await DownloadFilesAsync(index, instance.Path, onProgress);
                 await Task.Run(() => CopyOverrides(mrpackPath, instance.Path, onProgress));
 
-                Report(onProgress, "Kurulum tamamlandı", 100);
+                Report(onProgress, LanguageManager.Get("Modrinth.InstallComplete"), 100);
                 return true;
             }
             catch
             {
                 try { InstanceManager.Delete(instance.Name); } catch { }
                 throw;
+            }
+        }
+
+        /// <summary>Saves the modpack's Modrinth icon next to the instance; failures are ignored.</summary>
+        private static async Task<bool> SaveIconAsync(string? url, string folder)
+        {
+            if (string.IsNullOrWhiteSpace(url) || !Uri.TryCreate(url, UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps)
+                return false;
+            try
+            {
+                using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+                byte[] data = await Http.GetByteArrayAsync(uri, cts.Token);
+                if (data.Length == 0 || data.Length > InstanceManager.MaxIconBytes)
+                    return false;
+                await File.WriteAllBytesAsync(Path.Combine(folder, InstanceManager.IconFile), data);
+                return true;
+            }
+            catch
+            {
+                return false;
             }
         }
 
@@ -238,7 +261,7 @@ namespace Nelian.Services.Modrinth
                         }
 
                         if (!ok)
-                            throw new IOException("İndirilemedi: " + file.Path);
+                            throw new IOException(LanguageManager.GetFormatted("Modrinth.FileDownloadFailed", file.Path));
 
                         Interlocked.Increment(ref completedCount);
                         ReportProgress(force: true);
@@ -296,7 +319,7 @@ namespace Nelian.Services.Modrinth
                 Directory.CreateDirectory(Path.GetDirectoryName(target)!);
                 entry.ExtractToFile(target, true);
 
-                Report(onProgress, $"Overrides kopyalanıyor {i + 1}/{entries.Count}", 90 + 9 * (i + 1) / entries.Count);
+                Report(onProgress, LanguageManager.GetFormatted("Modrinth.CopyingOverrides", i + 1, entries.Count), 90 + 9 * (i + 1) / entries.Count);
             }
         }
     }

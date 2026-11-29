@@ -33,9 +33,9 @@ namespace Nelian.Platform
             }),
             ["modrinth"] = new(new[]
             {
-                new Step(".pbtn", "Tour.Instances.Discover", 23),
-                new Step("#addb", "Tour.Instances.Add", 24),
-                new Step("#gr", "Tour.Instances.List", 18),
+                new Step("#dsc", "Tour.Instances.Discover", 12),
+                new Step("#addb", "Tour.Instances.Add", 12),
+                new Step("#gr", "Tour.Instances.List", 14),
             }),
             ["modrinth_discover"] = new(new[]
             {

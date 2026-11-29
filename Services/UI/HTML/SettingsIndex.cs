@@ -8,10 +8,10 @@
 .dr.open{opacity:1;visibility:visible;pointer-events:auto;transition:opacity .2s ease,visibility 0s}
 .sd{display:flex;flex-direction:column;min-height:0;padding:30px 14px 18px}
 .dh{display:flex;align-items:center;gap:12px;padding:0 6px;margin-bottom:22px}
-.bkb{width:36px;height:36px;flex:none;display:grid;place-items:center;border-radius:50%;color:#ddd;background:linear-gradient(135deg,rgba(255,255,255,.1),rgba(255,255,255,.04));border:1px solid rgba(255,255,255,.09);transition:transform .3s var(--e),filter .2s}
-.bkb:hover{transform:translateX(-2px);filter:brightness(1.25)}
-.bkb:active{transform:scale(.93)}
-.bkb svg{width:17px;height:17px}
+.bkb{width:42px;height:42px;flex:none;padding:0;display:grid;place-items:center;border-radius:50%;color:#ddd;cursor:pointer;background:linear-gradient(135deg,rgba(255,255,255,.12),rgba(255,255,255,.045));border:1px solid rgba(255,255,255,.1);box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 10px 30px rgba(0,0,0,.22);backdrop-filter:blur(calc(14px*var(--bk,1))) saturate(1.3);-webkit-backdrop-filter:blur(calc(14px*var(--bk,1))) saturate(1.3);transition:transform .55s cubic-bezier(.16,1,.3,1),filter .25s}
+.bkb:hover{transform:translateX(-3px);filter:brightness(1.25)}
+.bkb:active{transform:scale(.92)}
+.bkb svg{width:20px;height:20px;pointer-events:none}
 .dt{font-size:19px;font-weight:700;letter-spacing:-.5px}
 .ds{display:none}
 .tb{position:relative;display:flex;flex-direction:column;gap:3px}
@@ -157,7 +157,7 @@
 <div class="bd" id="bd"></div>
 <div class="dr" id="dr" role="dialog" aria-modal="true">
 <nav class="sd">
-<div class="dh"><button class="bkb" onclick="saveSettings()" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4M10 6l-6 6 6 6"/></svg></button><div class="dt" data-i18n="Main.SettingsTitle">Settings</div><div class="ds" data-i18n="Main.SettingsSubtitle">Customize Nelian to your needs</div></div>
+<div class="dh"><button class="bkb" onclick="saveSettings()" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button><div class="dt" data-i18n="Main.SettingsTitle">Settings</div><div class="ds" data-i18n="Main.SettingsSubtitle">Customize Nelian to your needs</div></div>
 <div class="tb" id="tb"><div class="ind" id="ind"></div>
 <button class="on" data-t="general" onclick="selectTab('general')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span data-i18n="Category.General">General</span></button>
 <button data-t="appearance" onclick="selectTab('appearance')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18c.9 0 1.5-.7 1.5-1.5 0-.4-.15-.75-.4-1.05-.25-.3-.4-.65-.4-1.05 0-.85.7-1.5 1.5-1.5H16a5 5 0 0 0 5-5c0-4.35-4-7.9-9-7.9z"/><circle cx="7.5" cy="11.5" r="1.1"/><circle cx="10.5" cy="7.5" r="1.1"/><circle cx="15.5" cy="8.5" r="1.1"/></svg><span data-i18n="Category.Appearance">Appearance</span></button>
@@ -208,6 +208,9 @@
 <div class="cd fx"><span class="ri"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="7" r="3.5"/><path d="M5 21c.8-4 3.6-6.5 7-6.5s6.2 2.5 7 6.5"/></svg></span>
 <div class="tx"><h4 data-i18n="Main.Skin3DTitle">3D Character</h4><p data-i18n="Main.Skin3DDesc">Shows your skin as a 3D character on the home page.</p></div>
 <div class="sct"><label class="sw"><input type="checkbox" id="sSkin3d"><i></i></label></div></div>
+<div class="cd"><span class="ri"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="15" width="18" height="6" rx="3"/><path d="M7 18h.01M11 18h2M17 18h.01"/><path d="M8 4h8M10 8h4"/></svg></span>
+<div class="tx"><h4 data-i18n="Main.DockTitle">Dock</h4><p data-i18n="Main.DockDesc">Labels of the buttons at the bottom of the home page.</p></div>
+<div class="sct"><div class="dd" id="sDock"></div></div></div>
 <div class="hn fxn" id="fxNote" data-i18n="Main.PerfOverrides">Performance Mode is on, so these are turned off. You can change them after turning it off in Advanced.</div>
 </div>
 <div class="sc" id="wpSc">Wallpaper</div>
@@ -307,6 +310,7 @@ $("sFullscreen").onchange=()=>{syncFields();quickSave()};
 ["sRpc","sLogger"].forEach(k=>$(k).onchange=quickSave);
 $("sPerf").onchange=()=>{perfSet($("sPerf").checked);fxSync();quickSave()};
 ddInit("sTheme",[["default","Main.ThemeDefault","Nelian (Default)"],["oled","Main.ThemeOled","OLED Black"],["graphite","Main.ThemeGraphite","Graphite"]],()=>{uiSet({theme:ddGet("sTheme")});quickSave()});
+ddInit("sDock",[["hover","Main.DockHover","On hover"],["open","Main.DockOpen","Always open"],["closed","Main.DockClosed","Always closed"]],()=>{uiSet({dock:ddGet("sDock")});quickSave()});
 const fxRead=()=>({blur:+$("sBlur").value,transp:+$("sTransp").value,skin3d:$("sSkin3d").checked});
 ["sBlur","sTransp"].forEach(k=>{
 $(k).oninput=()=>{rgDraw(k);uiSet(fxRead())};
@@ -334,10 +338,11 @@ ddSet("sVersionType",s.versionType);ddSet("sNelianVersion",s.nelianVersion||"1.8
 [["sServer",s.serverIp],["sMemory",s.memory],["sWidth",s.windowWidth],["sHeight",s.windowHeight]].forEach(([k,v])=>$(k).value=v??"");
 [["sFullscreen",s.fullscreen],["sRpc",s.discordRpc],["sLogger",s.openLogger],["sGpu",s.gpuAcceleration],["sPerf",s.performanceMode]].forEach(([k,v])=>$(k).checked=!!v);
 perfSet(!!s.performanceMode);
-uiSet({blur:s.uiBlur??100,transp:s.uiTransparency??100,skin3d:s.uiSkin3d!==false,accent:s.accent||"auto",theme:s.theme||"default"});
+uiSet({blur:s.uiBlur??100,transp:s.uiTransparency??100,skin3d:s.uiSkin3d!==false,accent:s.accent||"auto",theme:s.theme||"default",dock:s.dock||"hover"});
 $("sBlur").value=uiP.blur;$("sTransp").value=uiP.transp;$("sSkin3d").checked=!!uiP.skin3d;
 rgDraw("sBlur");rgDraw("sTransp");
 ddSet("sTheme",uiP.theme||"default");
+ddSet("sDock",uiP.dock||"hover");
 acRender();fxSync();
 renderVersions();syncFields()
 }
@@ -406,7 +411,7 @@ openLogger:$("sLogger").checked,
 gpuAcceleration:$("sGpu").checked,
 performanceMode:$("sPerf").checked,
 uiBlur:+$("sBlur").value,uiTransparency:+$("sTransp").value,uiSkin3d:$("sSkin3d").checked,
-accent:uiP.accent||"auto",theme:ddGet("sTheme")||"default"
+accent:uiP.accent||"auto",theme:ddGet("sTheme")||"default",dock:ddGet("sDock")||"hover"
 }
 }
 function moveInd(){

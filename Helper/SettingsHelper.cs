@@ -113,6 +113,9 @@
         public static bool IsPerformanceModeEnabled() => GetBool("PerformanceMode", false);
         public static string GetServerIp() => Get("ServerIP", "");
         public static string GetTheme() => NormalizeTheme(Get("Theme", "default"));
+        /// <summary>Home page dock labels: "hover" (default, shown on hover), "open" (always) or "closed" (icons only).</summary>
+        public static string GetDock() => NormalizeDock(Get("Dock", "hover"));
+        public static string NormalizeDock(string? v) => v == "open" || v == "closed" ? v : "hover";
         /// <summary>Backdrop blur strength in percent: 0 = off, 100 = default, up to 200.</summary>
         public static int GetUiBlurLevel() => Math.Clamp(GetInt("UiBlurLevel", GetBool("UiBlur", true) ? 100 : 0), 0, 200);
 
@@ -183,6 +186,7 @@
             public string NelianVersion { get; set; } = "1.8.9";
             public bool LiveAnimations { get; set; }
             public string Theme { get; set; } = "default";
+            public string Dock { get; set; } = "hover";
             public string Accent { get; set; } = "auto";
             public int UiBlurLevel { get; set; } = 100;
             public int UiTransparencyLevel { get; set; } = 100;
@@ -208,6 +212,7 @@
             NelianVersion = GetNelianVersion(),
             LiveAnimations = IsLiveAnimationsEnabled(),
             Theme = GetTheme(),
+            Dock = GetDock(),
             Accent = GetAccent(),
             UiBlurLevel = GetUiBlurLevel(),
             UiTransparencyLevel = GetUiTransparencyLevel(),
@@ -234,6 +239,7 @@
             dict["NelianVersion"] = s.NelianVersion == "1.21" ? "1.21" : "1.8.9";
             dict["LiveAnimations"] = s.LiveAnimations ? "true" : "false";
             dict["Theme"] = NormalizeTheme(s.Theme);
+            dict["Dock"] = NormalizeDock(s.Dock);
             dict["Accent"] = NormalizeAccent(s.Accent);
             dict.Remove("UiBlur");
             dict.Remove("UiTransparency");

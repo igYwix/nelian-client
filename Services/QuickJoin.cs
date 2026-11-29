@@ -186,6 +186,13 @@ namespace Nelian.Services
             public int MaxPlayers;
         }
 
+        /// <summary>True when the server answers a list ping with its own icon (Discord RPC).</summary>
+        public static async Task<bool> HasIconAsync(string ip)
+        {
+            try { return (await PingAsync(ip))?.Icon.Length > 0; }
+            catch { return false; }
+        }
+
         private static async Task<PingResult?> PingAsync(string ip)
         {
             string host = ip;

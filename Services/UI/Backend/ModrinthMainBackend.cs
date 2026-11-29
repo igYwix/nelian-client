@@ -31,6 +31,7 @@ namespace Nelian.Services.UI.Backend
         {
 
             SettingsHelper.SettingsChanged += OnSettingsChanged;
+            MainBackend.GameStateChanged += OnGameStateChanged;
 
             InitializeWebView();
         }
@@ -64,6 +65,14 @@ namespace Nelian.Services.UI.Backend
                 LoadInstances();
                 Js("window.wpSync&&wpSync();");
             }
+        }
+
+        // Only Play stays locked while a game runs (one game at a time); everything else is free.
+        private void OnGameStateChanged(bool running)
+        {
+            if (IsDisposed || !_ready)
+                return;
+            Js("window.mr?.setGame(" + (running ? "true" : "false") + ");");
         }
 
         private void OnSettingsChanged(object? sender, EventArgs e)
@@ -129,7 +138,7 @@ namespace Nelian.Services.UI.Backend
                         break;
 
                     case "delete":
-                        if (Find(name) is Instance delete)
+                        if (Find(name) is Instance delete && !MainBackend.IsInstanceRunning(delete))
                         {
                             InstanceManager.Delete(delete.Name);
                             LoadInstances();
@@ -154,7 +163,7 @@ namespace Nelian.Services.UI.Backend
                         break;
 
                     case "rename":
-                        if (Find(name) is Instance rn)
+                        if (Find(name) is Instance rn && !MainBackend.IsInstanceRunning(rn))
                             Rename(rn, GetStr(root, "newName"));
                         break;
 
@@ -183,8 +192,7 @@ namespace Nelian.Services.UI.Backend
 
         private static string GetOr(string key, string fallback)
         {
-            string value = LanguageManager.Get(key);
-            return string.IsNullOrEmpty(value) || value == key ? fallback : value;
+            return LanguageManager.Get(key, fallback);
         }
 
         private static string Q(string value) => JsonSerializer.Serialize(value);
@@ -389,11 +397,17 @@ namespace Nelian.Services.UI.Backend
                     {
                         name = i.Name,
                         sub = string.Format(Get("Modrinth.VersionFormat"), i.MinecraftVersion, label, i.LoaderVersion),
-                        color
+                        color,
+                        loader = (i.Loader ?? "").ToLowerInvariant(),
+                        label,
+                        mc = i.MinecraftVersion,
+                        lv = i.LoaderVersion,
+                        icon = InstanceManager.IconDataUri(i)
                     };
                 });
 
                 Js("window.mr?.setInstances(" + JsonSerializer.Serialize(data) + ");");
+                Js("window.mr?.setGame(" + (MainBackend.IsGameRunning ? "true" : "false") + ");");
             }
             catch (Exception ex)
             {
@@ -480,7 +494,7 @@ namespace Nelian.Services.UI.Backend
 
         private async Task PlayAsync(Instance instance)
         {
-            if (_busy)
+            if (_busy || MainBackend.IsGameRunning)
                 return;
 
             if (MainBackend._session == null)
@@ -493,7 +507,7 @@ namespace Nelian.Services.UI.Backend
 
             if (launch == null)
             {
-                SendError("Launch handler is not attached.");
+                SendError(LanguageManager.Get("Modrinth.LaunchUnavailable"));
                 return;
             }
 
@@ -512,6 +526,8 @@ namespace Nelian.Services.UI.Backend
 
                 HideProgress();
                 CardState(instance.Name, "run", Get("Modrinth.Running"));
+                SetBusy(false);
+                Js("window.mr?.setGame(true);");
 
                 bool crashed = false;
 
@@ -662,7 +678,7 @@ namespace Nelian.Services.UI.Backend
             {
                 newName = file;
                 Logger.LogError($"ToggleContent error: {ex.Message}");
-                SendError(string.Format(GetOr("Modrinth.ToggleError", "Dosya durumu değiştirilemedi: {0}"), ex.Message));
+                SendError(string.Format(GetOr("Modrinth.ToggleError", "Couldn't change the file state: {0}"), ex.Message));
             }
 
             Js($"window.mr?.contentToggled({Q(instance.Name)},{Q(tab)},{Q(file)},{Q(newName)},{(ok ? "true" : "false")});");
@@ -883,6 +899,7 @@ namespace Nelian.Services.UI.Backend
             if (disposing)
             {
                 SettingsHelper.SettingsChanged -= OnSettingsChanged;
+                MainBackend.GameStateChanged -= OnGameStateChanged;
 
                 if (webView21 != null)
                 {

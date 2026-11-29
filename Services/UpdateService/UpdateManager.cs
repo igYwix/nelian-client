@@ -304,6 +304,21 @@ namespace Nelian.Services.UpdateService
         /// <summary>The launcher version on the server (manifest.json "version"), or null when it can't be read.</summary>
         public static async Task<string?> GetRemoteLauncherVersionAsync() => (await GetManifestAsync())?.version;
 
+        /// <summary>Version in the installed launcher's manifest.json, or null.</summary>
+        public static async Task<string?> GetLocalLauncherVersionAsync()
+        {
+            try
+            {
+                if (!File.Exists(LocalManifestPath))
+                    return null;
+                return JsonSerializer.Deserialize<Manifest>(await File.ReadAllTextAsync(LocalManifestPath))?.version;
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
         public static async Task<bool> CheckLauncherUpdateAsync()
         {
             try

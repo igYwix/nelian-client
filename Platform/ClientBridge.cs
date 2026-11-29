@@ -113,6 +113,7 @@ namespace Nelian.Platform
                     case "/bridge/session": Session(res, handler, Str(body, "uuid")); break;
                     case "/bridge/remove": Remove(res, handler, Str(body, "uuid")); break;
                     case "/bridge/launch/verify": VerifyLaunch(res, body); break;
+                    case "/bridge/game/status": GameStatus(res, body); break;
                     default: res.StatusCode = 404; break;
                 }
             }
@@ -286,7 +287,8 @@ namespace Nelian.Platform
             string ticket = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
             lock (Gate)
             {
-                foreach (var old in Tickets.Where(t => DateTime.UtcNow - t.Value.Issued > TimeSpan.FromMinutes(10)).Select(t => t.Key).ToList())
+                // a used ticket stays while its game runs (game status reports are checked against it)
+                foreach (var old in Tickets.Where(t => DateTime.UtcNow - t.Value.Issued > TimeSpan.FromMinutes(10) && !(t.Value.Used && Alive(t.Value.Process))).Select(t => t.Key).ToList())
                     Tickets.Remove(old);
                 Tickets[ticket] = new LaunchTicket { User = username, Process = process, Issued = DateTime.UtcNow };
             }
@@ -327,6 +329,33 @@ namespace Nelian.Platform
             using var hmac = new HMACSHA256(Encoding.UTF8.GetBytes(ticket!));
             string proof = Convert.ToHexString(hmac.ComputeHash(Encoding.UTF8.GetBytes(challenge!))).ToLowerInvariant();
             Reply(res, 200, new { ok = true, proof });
+        }
+
+        /// <summary>
+        /// <c>/bridge/game/status {pid, state:"menu"|"singleplayer"|"server", server}</c>: where the running
+        /// client is, for Discord RPC. Only from a client this launcher started (a verified ticket's process).
+        /// </summary>
+        private static void GameStatus(HttpListenerResponse res, JsonElement body)
+        {
+            string? pid = Str(body, "pid");
+            string state = Str(body, "state") ?? "";
+            string? server = Str(body, "server");
+            bool known;
+            lock (Gate)
+                known = Tickets.Values.Any(t => t.Used && SameProcess(t.Process, pid));
+            if (!known)
+            {
+                Reply(res, 200, new { ok = false });
+                return;
+            }
+            Nelian.Services.DiscordPresence.GameStatus(state, server);
+            Reply(res, 200, new { ok = true });
+        }
+
+        private static bool Alive(Process process)
+        {
+            try { return !process.HasExited; }
+            catch (InvalidOperationException) { return false; }
         }
 
         private static bool SameProcess(Process process, string? pid)

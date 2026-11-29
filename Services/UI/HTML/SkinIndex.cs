@@ -35,15 +35,15 @@ namespace Nelian.Services.UI.HTML
 .bn{height:32px;padding:0 14px;flex:1;display:flex;align-items:center;justify-content:center;border-radius:16px;font-size:10px;font-weight:600;color:#bbb;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.07);transition:transform .2s,background .2s,color .2s,border-color .2s}
 .bn:hover{background:rgba(255,255,255,.09);color:#fff}
 .bn:active{transform:scale(.95)}
-.bn.p{color:#fff;background:linear-gradient(135deg,rgba(138,43,226,.85),rgba(118,35,192,.72));border-color:rgba(190,130,255,.2)}
+.bn.p{color:#fff;background:linear-gradient(135deg,rgba(var(--pr),.85),rgba(var(--pdr),.72));border-color:rgba(var(--plr),.2)}
 .bn.p:hover{background:linear-gradient(135deg,rgba(151,64,230,.95),rgba(128,43,202,.82))}
 .bn.d:hover{color:#ef8585;background:rgba(220,70,70,.1);border-color:rgba(220,70,70,.18)}
-.bn.on{color:#fff;background:rgba(138,43,226,.35);border-color:rgba(190,130,255,.35)}
+.bn.on{color:#fff;background:rgba(var(--pr),.35);border-color:rgba(var(--plr),.35)}
 .kct{margin-top:18px;color:#8a8a92;font-size:9px;letter-spacing:1.2px;text-transform:uppercase}
 .kcp{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 .kcc{width:46px;height:62px;display:flex;align-items:center;justify-content:center;border-radius:12px;color:#888;font-size:9px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07);transition:transform .25s var(--e),border-color .25s,box-shadow .25s}
 .kcc:hover{transform:translateY(-2px)}
-.kcc.on{border-color:var(--pl);box-shadow:0 0 14px rgba(138,43,226,.35)}
+.kcc.on{border-color:var(--pl);box-shadow:0 0 14px rgba(var(--pr),.35)}
 .kcc canvas{height:48px;width:auto;image-rendering:pixelated}
 .kr{display:flex;flex-direction:column}
 .krt{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;font-size:13px;font-weight:600}
@@ -51,7 +51,7 @@ namespace Nelian.Services.UI.HTML
 .kg{flex:1;min-height:0;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;align-content:start;padding:3px 3px 20px 1px}
 .ki{padding:14px;border-radius:18px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.065);animation:up .5s var(--e) backwards;transition:transform .3s var(--e),background .25s}
 .ki:hover{transform:translateY(-3px);background:rgba(255,255,255,.065)}
-.ki.on{border-color:var(--pl);background:rgba(138,43,226,.12);box-shadow:0 0 14px rgba(138,43,226,.3)}
+.ki.on{border-color:var(--pl);background:rgba(var(--pr),.12);box-shadow:0 0 14px rgba(var(--pr),.3)}
 .ki,.ki .kr2,.ki .kr2 *{cursor:pointer}
 .kr2{display:flex;align-items:center;gap:11px}
 .kh8{width:40px;height:40px;flex:none;overflow:hidden;border-radius:10px;background:rgba(255,255,255,.05)}
@@ -68,7 +68,7 @@ namespace Nelian.Services.UI.HTML
 .md.show .mb{transform:none}
 .mt{font-size:15px;font-weight:600}
 .mi{width:100%;height:42px;margin-top:14px;padding:0 16px;color:#fff;outline:none;border-radius:21px;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.08);font:inherit;font-size:12px;transition:border-color .2s,background .2s}
-.mi:focus{background:rgba(255,255,255,.075);border-color:rgba(138,43,226,.6)}
+.mi:focus{background:rgba(255,255,255,.075);border-color:rgba(var(--pr),.6)}
 .mi::placeholder{color:#686868}
 .sg{display:flex;gap:8px;margin-top:12px}
 .sg .bn{height:36px;border-radius:18px;font-size:11px}

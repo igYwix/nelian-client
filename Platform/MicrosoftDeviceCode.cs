@@ -27,8 +27,7 @@ namespace Nelian.Platform
 
         private static string L(string key, string fallback)
         {
-            string v = LanguageManager.Get(key);
-            return string.IsNullOrEmpty(v) || v == key || v.StartsWith("No translation found") ? fallback : v;
+            return LanguageManager.Get(key, fallback);
         }
 
         /// <summary>Asks Microsoft for a new code.</summary>

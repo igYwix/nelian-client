@@ -28,7 +28,7 @@
 .pf:active{transform:scale(.97)}
 .pf.go{width:48px;padding:0;gap:0;transform:none;filter:none}
 .pf.off{opacity:.5;pointer-events:none}
-.av{width:38px;height:38px;flex:none;border-radius:50%;overflow:hidden;background:linear-gradient(135deg,#8a2be2,#56209a);transition:opacity .25s,transform .5s var(--e)}
+.av{width:38px;height:38px;flex:none;border-radius:50%;overflow:hidden;background:linear-gradient(135deg,var(--pu),var(--pd));transition:opacity .25s,transform .5s var(--e)}
 .av img{width:100%;height:100%;object-fit:cover;image-rendering:pixelated}
 .pi{min-width:0;flex:1;transition:opacity .2s}
 .pname{font-size:12px;font-weight:600;overflow:hidden;text-overflow:ellipsis}
@@ -45,7 +45,7 @@
 .hero>*{animation:up .8s var(--e) backwards;animation-delay:calc(var(--i)*90ms + 100ms)}
 .hs{color:#999;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:1.8px}
 .ht{margin-top:8px;font-size:42px;line-height:1.05;font-weight:700;letter-spacing:-1.8px}
-.ht span{background:linear-gradient(120deg,#fff,#c98aff,#8a2be2);-webkit-background-clip:text;background-clip:text;color:transparent}
+.ht span{background:linear-gradient(120deg,#fff,var(--pl),var(--pu));-webkit-background-clip:text;background-clip:text;color:transparent}
 .hx{max-width:520px;margin-top:13px;color:#777;font-size:12px;line-height:1.65}
 .cs{display:flex;gap:10px;margin-top:25px;position:relative;z-index:4}
 .ic{width:18px;height:18px;flex:none;transition:color .25s}
@@ -100,7 +100,7 @@ body.leaving .status{opacity:0}
 .cfd:hover{filter:brightness(1.1)}
 .tu{position:fixed;inset:0;z-index:240;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .35s,visibility 0s .35s}
 .tu.show{opacity:1;visibility:visible;pointer-events:auto;transition:opacity .35s,visibility 0s}
-.tur{position:fixed;left:0;top:0;width:0;height:0;pointer-events:none;box-shadow:0 0 0 9999px rgba(6,6,10,.74),0 0 0 2px rgba(182,108,255,.75),0 0 32px rgba(138,43,226,.45);transition:left .5s var(--e),top .5s var(--e),width .5s var(--e),height .5s var(--e),border-radius .5s var(--e)}
+.tur{position:fixed;left:0;top:0;width:0;height:0;pointer-events:none;box-shadow:0 0 0 9999px rgba(6,6,10,.74),0 0 0 2px rgba(var(--plr),.75),0 0 32px rgba(var(--pr),.45);transition:left .5s var(--e),top .5s var(--e),width .5s var(--e),height .5s var(--e),border-radius .5s var(--e)}
 .tuc{position:fixed;left:0;top:0;width:300px;padding:18px;border-radius:20px;background:linear-gradient(135deg,rgba(45,45,45,.96),rgba(25,25,25,.94));border:1px solid rgba(255,255,255,.1);box-shadow:0 30px 90px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.06);opacity:0;transform:translateY(8px);transition:opacity .3s,transform .45s var(--e),left .5s var(--e),top .5s var(--e)}
 .tuc.vis{opacity:1;transform:none}
 .tu.nt .tur{transition:none}
@@ -114,12 +114,12 @@ body.leaving .status{opacity:0}
 .tub:active{transform:scale(.95)}
 .tub.g{color:#aaa;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.07)}
 .tub.g:hover{background:rgba(255,255,255,.09);color:#fff}
-.tub.p{color:#fff;background:linear-gradient(135deg,#8a2be2,#6a1fb8)}
+.tub.p{color:#fff;background:linear-gradient(135deg,var(--pu),var(--pd))}
 .tub.p:hover{filter:brightness(1.15)}
 .walker{position:fixed;left:0;top:0;width:0;height:0;perspective:1400px;z-index:3;pointer-events:none;opacity:0;transition:opacity .6s var(--e)}
 .walker.on{opacity:1}
 body.leaving .walker{opacity:0}
-.rb:focus-visible,.pbtn:focus-visible,.pf:focus-visible,.ca:focus-visible{outline:2px solid rgba(182,108,255,.8);outline-offset:3px}
+.rb:focus-visible,.pbtn:focus-visible,.pf:focus-visible,.ca:focus-visible{outline:2px solid rgba(var(--plr),.8);outline-offset:3px}
 .ca[role=button],.pf{cursor:pointer}
 .rail{position:fixed;left:50%;bottom:24px;z-index:20;padding:4px;display:flex;flex-direction:row;align-items:center;gap:2px;overflow:hidden;border-radius:25px;transform:translateX(-50%);animation:railin .8s var(--e) .2s backwards;transition:opacity .4s var(--e),transform .5s var(--e)}
 @keyframes railin{from{opacity:0;transform:translate(-50%,18px)}}
@@ -133,6 +133,9 @@ body.leaving .rail{opacity:0;transform:translate(-50%,12px)}
 .rb:hover .ic{color:var(--pl);transform:scale(1.12)}
 .rb span{max-width:0;margin-left:0;overflow:hidden;font-size:11px;font-weight:600;opacity:0;transform:translateX(-8px);transition:max-width .5s var(--e),margin .5s var(--e),opacity .2s,transform .45s var(--e)}
 .rail:hover .rb span,.rail:has(.rb:focus-visible) .rb span{max-width:110px;margin-left:9px;opacity:1;transform:none;transition:max-width .5s var(--e),margin .5s var(--e),opacity .35s .12s,transform .5s var(--e) .08s}
+/* Dock setting: labels always shown / never shown */
+html[data-dock=open] .rail .rb span{max-width:110px;margin-left:9px;opacity:1;transform:none}
+html[data-dock=closed] .rail:hover .rb span,html[data-dock=closed] .rail:has(.rb:focus-visible) .rb span{max-width:0;margin-left:0;opacity:0;transform:translateX(-8px)}
 @media(max-width:800px){.ht{font-size:34px}}
 body.perf *,body.perf *::before,body.perf *::after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;filter:none!important}
 body.opaque .glass,body.opaque .ca,body.opaque .cfb,body.opaque .rail,body.opaque .tuc,body.opaque .qa{background:rgba(var(--sf2r),var(--sa,.97))!important}
@@ -639,13 +642,19 @@ function keys(){
 const k=new Set([
 "Main.SettingsSaved",
 "AccountManager.OfflineMode",
-"Main.HtmlUiRestart",
 "Main.Guest",
+"Main.Default",
 "Main.PreparingFiles",
 "Main.Launching",
 "Main.BehaviorKeepOpen",
 "Main.BehaviorMinimize",
 "Main.BehaviorClose",
+"Main.ThemeDefault",
+"Main.ThemeOled",
+"Main.ThemeGraphite",
+"Main.DockHover",
+"Main.DockOpen",
+"Main.DockClosed",
 "Main.NoGPU",
 "Main.NoGPUAlt",
 "Main.SetHigh",
@@ -671,10 +680,10 @@ return[...k]
 }
 function setState(d){
   state=d&&typeof d==="object"?d:{};
-  txt("username",state.username||"Guest");
+  txt("username",state.username||i18n["Main.Guest"]||"Guest");
   txt("version",state.version||"Nelian Client 1.8.9");
   txt("memory",state.memory?state.memory+" MB":"-");
-  txt("server",state.server||"Default");
+  txt("server",state.server||i18n["Main.Default"]||"Default");
   txt("versionType",state.versionType==="Vanilla"?"VANILLA":"NELIAN CLIENT");
 const isMs = state.accountType === "microsoft";
 txt("accountStatus", isMs
@@ -691,6 +700,7 @@ document.querySelectorAll("[data-i18n]").forEach(e=>{const v=i18n[e.dataset.i18n
 document.querySelectorAll(".dd").forEach(ddDraw);
 qjRender();
 moveInd();
+if(state)setState(state);
 renderGreeting()
 }
 function setInfo(d){
@@ -743,11 +753,13 @@ function updateStatus(m,err,pct){
 if(err){lerr=true;launchCard("err",m);return}
 if(busy)launchCard("run",m,pct);else setStatus(m)
 }
-function launch(){if(!busy)send("launch")}
+function launch(){if(!busy&&!document.body.classList.contains("ingame"))send("launch")}
 function setGame(on){
 document.body.classList.toggle("ingame",on);
 wpPlay(!on);
-if(on){launchCard("hide");setStatus("");$("killButton").disabled=false}
+// once the game is up only launching again stays locked (body.ingame: Kill instead of Launch, Quick Join greyed);
+// settings, accounts, versions and pages are free. The launcher unlocks fully when the game exits.
+if(on){launchCard("hide");setStatus("");setButtonsEnabled(true)}
 }
 function killGame(){$("killButton").disabled=true;send("kill")}
 function showCloseWarning(){$("cf").classList.add("show")}

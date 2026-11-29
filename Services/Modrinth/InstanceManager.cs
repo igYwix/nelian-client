@@ -22,6 +22,42 @@ namespace Nelian.Services.Modrinth
 
         public static string GetInstancesPath() => InstancesPath;
 
+        /// <summary>Icon file inside an instance folder (a downloaded modpack's Modrinth icon).</summary>
+        public const string IconFile = "icon.png";
+        public const int MaxIconBytes = 1024 * 1024;
+
+        // the list is re-sent whenever the page shows; don't re-read and re-encode unchanged icons
+        private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, (DateTime time, long len, string uri)> IconCache = new(StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>The instance's icon as a data URI, or null when it has none.</summary>
+        public static string? IconDataUri(Instance instance)
+        {
+            try
+            {
+                if (string.IsNullOrEmpty(instance.Icon) || string.IsNullOrEmpty(instance.Path))
+                    return null;
+                string file = Path.Combine(instance.Path, Path.GetFileName(instance.Icon));
+                var fi = new FileInfo(file);
+                if (!fi.Exists || fi.Length == 0 || fi.Length > MaxIconBytes)
+                    return null;
+                if (IconCache.TryGetValue(file, out var c) && c.time == fi.LastWriteTimeUtc && c.len == fi.Length)
+                    return c.uri;
+                byte[] b = File.ReadAllBytes(file);
+                string mime =
+                    b.Length > 3 && b[0] == 0xFF && b[1] == 0xD8 ? "image/jpeg" :
+                    b.Length > 3 && b[0] == (byte)'G' && b[1] == (byte)'I' && b[2] == (byte)'F' ? "image/gif" :
+                    b.Length > 12 && b[0] == (byte)'R' && b[1] == (byte)'I' && b[8] == (byte)'W' && b[9] == (byte)'E' ? "image/webp" :
+                    "image/png";
+                string uri = "data:" + mime + ";base64," + Convert.ToBase64String(b);
+                IconCache[file] = (fi.LastWriteTimeUtc, fi.Length, uri);
+                return uri;
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
         public static Instance Create(string name, string mcVersion, string loader, string loaderVersion)
         {
             var instance = new Instance

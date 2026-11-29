@@ -19,6 +19,7 @@ namespace Nelian.Services.UI.Backend
         private const int MaxHttpConnections = 8;
         private const int ProgressThrottleMs = 100;
         private static readonly ConcurrentDictionary<string, string> _titles = new();
+        private static readonly ConcurrentDictionary<string, string> _iconUrls = new();
         private static readonly HttpClient Http = CreateClient();
         private static List<string>? _gameVersions;
         private static readonly ConcurrentDictionary<string, string> _installedVersions = new();
@@ -40,12 +41,7 @@ namespace Nelian.Services.UI.Backend
 
         private static string L(string key, string fallback)
         {
-            try
-            {
-                string s = LanguageManager.Get(key);
-                return string.IsNullOrEmpty(s) || s == key ? fallback : s;
-            }
-            catch { return fallback; }
+            return LanguageManager.Get(key, fallback);
         }
         private static HttpClient CreateClient()
         {
@@ -62,8 +58,16 @@ namespace Nelian.Services.UI.Backend
 
         public ModrinthBackend()
         {
+            // the running instance can't take new mods; refresh which one that is
+            MainBackend.GameStateChanged += OnGameStateChanged;
 
             InitializeWebView();
+        }
+
+        private void OnGameStateChanged(bool running)
+        {
+            if (!IsDisposed)
+                SendInstances();
         }
 
         private async void InitializeWebView()
@@ -133,6 +137,14 @@ namespace Nelian.Services.UI.Backend
                         _ = InstallAsync(root);
                         break;
 
+                    case "project":
+                        _ = ProjectAsync(root);
+                        break;
+
+                    case "open":
+                        OpenLink(GetStr(root, "url"));
+                        break;
+
                     case "back":
                         BackRequested?.Invoke(this, EventArgs.Empty);
                         break;
@@ -195,10 +207,11 @@ namespace Nelian.Services.UI.Backend
                     {
                         name = i.Name,
                         loader = (i.Loader ?? "").ToLowerInvariant(),
-                        version = i.MinecraftVersion ?? ""
+                        version = i.MinecraftVersion ?? "",
+                        running = MainBackend.IsInstanceRunning(i)
                     })
                     .ToList();
-                Call("setInstances", new { items });
+                Call("setInstances", new { items, runMsg = LanguageManager.Get("Modrinth.RunningNoMods") });
             }
             catch (Exception ex)
             {
@@ -344,6 +357,7 @@ namespace Nelian.Services.UI.Backend
 
                         string projectId = Str(item, "project_id");
                         _titles[projectId] = Str(item, "title");
+                        _iconUrls[projectId] = Str(item, "icon_url");
                         bool installed = IsInstalled(projectId, type);
                         bool hasUpdate = installed && await HasUpdateAsync(projectId, type);
 
@@ -388,6 +402,159 @@ namespace Nelian.Services.UI.Backend
             }
         }
 
+        private CancellationTokenSource? _projectCts;
+
+        /// <summary>Only web links leave the launcher (description links, source, issues, …).</summary>
+        private static void OpenLink(string? url)
+        {
+            if (Uri.TryCreate(url, UriKind.Absolute, out var u) && (u.Scheme == Uri.UriSchemeHttps || u.Scheme == Uri.UriSchemeHttp))
+                Os.Open(u.AbsoluteUri);
+        }
+
+        /// <summary>Mod detail page: the project, its versions and its team, sent as one object.</summary>
+        private async Task ProjectAsync(JsonElement r)
+        {
+            int gen = GetInt(r, "gen") ?? 0;
+            string id = GetStr(r, "id") ?? "";
+            string type = GetStr(r, "type") ?? "mod";
+            if (id.Length == 0 || id.Length > 64 || !id.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_'))
+                return;
+
+            _projectCts?.Cancel();
+            var cts = _projectCts = new CancellationTokenSource();
+            var token = cts.Token;
+            string enc = Uri.EscapeDataString(id);
+
+            try
+            {
+                async Task<JsonDocument?> Get(string url, bool required)
+                {
+                    using HttpResponseMessage res = await Http.GetAsync(url, token);
+                    if (!res.IsSuccessStatusCode)
+                    {
+                        if (required)
+                            throw new Exception(res.StatusCode == System.Net.HttpStatusCode.NotFound
+                                ? LanguageManager.GetFormatted("Modrinth.ProjectNotFound", id)
+                                : $"API Error: {(int)res.StatusCode} {res.ReasonPhrase}");
+                        return null;
+                    }
+                    return JsonDocument.Parse(await res.Content.ReadAsStringAsync(token));
+                }
+
+                var projectTask = Get($"https://api.modrinth.com/v2/project/{enc}", true);
+                var versionsTask = Get($"https://api.modrinth.com/v2/project/{enc}/version", false);
+                var membersTask = Get($"https://api.modrinth.com/v2/project/{enc}/members", false);
+                await Task.WhenAll(projectTask, versionsTask, membersTask);
+                token.ThrowIfCancellationRequested();
+
+                using JsonDocument project = projectTask.Result!;
+                using JsonDocument? versions = versionsTask.Result;
+                using JsonDocument? members = membersTask.Result;
+                JsonElement p = project.RootElement;
+
+                var links = new List<object>();
+                void AddLink(string key, string url) { if (url.Length > 0) links.Add(new { key, url }); }
+                AddLink("source", Str(p, "source_url"));
+                AddLink("issues", Str(p, "issues_url"));
+                AddLink("wiki", Str(p, "wiki_url"));
+                AddLink("discord", Str(p, "discord_url"));
+                if (p.TryGetProperty("donation_urls", out var don) && don.ValueKind == JsonValueKind.Array)
+                    foreach (var d in don.EnumerateArray())
+                        AddLink("donate", Str(d, "url"));
+
+                var gallery = new List<object>();
+                if (p.TryGetProperty("gallery", out var gal) && gal.ValueKind == JsonValueKind.Array)
+                    foreach (var g in gal.EnumerateArray().OrderByDescending(g => g.TryGetProperty("featured", out var f) && f.ValueKind == JsonValueKind.True))
+                        gallery.Add(new { url = Str(g, "url"), raw = Str(g, "raw_url"), title = Str(g, "title"), desc = Str(g, "description") });
+
+                var team = new List<object>();
+                if (members?.RootElement.ValueKind == JsonValueKind.Array)
+                    foreach (var m in members.RootElement.EnumerateArray())
+                    {
+                        if (!m.TryGetProperty("user", out var u)) continue;
+                        team.Add(new { name = Str(u, "username"), avatar = Str(u, "avatar_url"), role = Str(m, "role") });
+                    }
+
+                var list = new List<object>();
+                if (versions?.RootElement.ValueKind == JsonValueKind.Array)
+                    foreach (var v in versions.RootElement.EnumerateArray())
+                    {
+                        string file = "";
+                        long size = 0;
+                        if (v.TryGetProperty("files", out var files) && files.ValueKind == JsonValueKind.Array)
+                            foreach (var f in files.EnumerateArray())
+                            {
+                                bool primary = f.TryGetProperty("primary", out var pr) && pr.ValueKind == JsonValueKind.True;
+                                if (file.Length == 0 || primary)
+                                {
+                                    file = Str(f, "filename");
+                                    size = f.TryGetProperty("size", out var sz) && sz.TryGetInt64(out long sv) ? sv : 0;
+                                }
+                            }
+                        list.Add(new
+                        {
+                            id = Str(v, "id"),
+                            name = Str(v, "name"),
+                            number = Str(v, "version_number"),
+                            kind = Str(v, "version_type"),
+                            date = Str(v, "date_published"),
+                            downloads = v.TryGetProperty("downloads", out var vd) && vd.TryGetInt64(out long vdl) ? vdl : 0,
+                            loaders = ReadStrings(v, "loaders"),
+                            games = ReadStrings(v, "game_versions"),
+                            file,
+                            size
+                        });
+                    }
+
+                string ptype = Str(p, "project_type");
+                if (ptype.Length == 0) ptype = type;
+                string pid = Str(p, "id");
+                _titles[pid] = Str(p, "title");
+                _iconUrls[pid] = Str(p, "icon_url");
+                string slug = Str(p, "slug");
+
+                Call("setProject", new
+                {
+                    gen,
+                    lang = LanguageManager.CurrentLanguage,
+                    id = pid,
+                    slug,
+                    type = ptype,
+                    title = Str(p, "title"),
+                    desc = Str(p, "description"),
+                    body = Str(p, "body"),
+                    icon = Str(p, "icon_url"),
+                    downloads = p.TryGetProperty("downloads", out var pd) && pd.TryGetInt64(out long pdl) ? pdl : 0,
+                    followers = p.TryGetProperty("followers", out var pf) && pf.TryGetInt64(out long pfl) ? pfl : 0,
+                    published = Str(p, "published"),
+                    updated = Str(p, "updated"),
+                    license = p.TryGetProperty("license", out var lic) && lic.ValueKind == JsonValueKind.Object
+                        ? new { id = Str(lic, "id"), name = Str(lic, "name"), url = Str(lic, "url") }
+                        : null,
+                    client = Str(p, "client_side"),
+                    server = Str(p, "server_side"),
+                    categories = ReadStrings(p, "categories").Concat(ReadStrings(p, "additional_categories")).Distinct().ToList(),
+                    loaders = ReadStrings(p, "loaders"),
+                    games = ReadStrings(p, "game_versions"),
+                    links,
+                    gallery,
+                    team,
+                    versions = list,
+                    installed = IsInstalled(pid, ptype),
+                    url = $"https://modrinth.com/{ptype}/{Uri.EscapeDataString(slug.Length > 0 ? slug : pid)}"
+                });
+            }
+            catch (OperationCanceledException)
+            {
+            }
+            catch (Exception ex)
+            {
+                Logger.LogError($"Modrinth project error: {ex.Message}");
+                if (!token.IsCancellationRequested)
+                    Call("projectError", gen, ex.Message);
+            }
+        }
+
         private static string Str(JsonElement e, string name) =>
             e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() ?? "" : "";
 
@@ -414,7 +581,7 @@ namespace Nelian.Services.UI.Backend
             string requestedVersionId = GetStr(r, "versionId") ?? "";
             string requestedGameVersion = GetStr(r, "version") ?? "";
             string title = _titles.TryGetValue(id, out var t) && t.Length > 0 ? t : id;
-            string lblRun = L("Modrinth.Downloading", "İndiriliyor");
+            string lblRun = L("Modrinth.Downloading", "Downloading");
 
             int last = -1;
             long lastTick = 0;
@@ -440,7 +607,7 @@ namespace Nelian.Services.UI.Backend
                                            requestedVersionId, Report);
 
                 Call("installDone", id, true, "");
-                Global("dlCard", id, title, 100, "ok", L("Modrinth.Installed", "İndirme tamamlandı"));
+                Global("dlCard", id, title, 100, "ok", L("Modrinth.Installed", "Download complete"));
             }
             catch (Exception ex)
             {
@@ -543,6 +710,10 @@ namespace Nelian.Services.UI.Backend
 
             if (target == null)
                 throw new Exception(LanguageManager.Get("Modrinth.SelectInstance"));
+
+            // mods are loaded (and locked) by the running game; shaders, resource packs etc. are fine
+            if (projectType == "mod" && MainBackend.IsInstanceRunning(target))
+                throw new Exception(LanguageManager.Get("Modrinth.RunningNoMods"));
 
             string? loader = null;
             if (!string.IsNullOrWhiteSpace(requestedLoader))
@@ -661,7 +832,8 @@ namespace Nelian.Services.UI.Backend
                         onProgress: (status, current, total) =>
                         {
                             if (total > 0) progress(40 + (int)(60.0 * current / total));
-                        });
+                        },
+                        iconUrl: _iconUrls.TryGetValue(projectId, out var icon) ? icon : null);
 
                     if (!success) throw new Exception(LanguageManager.Get("Modrinth.ModpackInstallFailed"));
                     if (versionId.Length > 0) _installedVersions[projectId] = versionId;
@@ -680,6 +852,7 @@ namespace Nelian.Services.UI.Backend
             if (disposing)
             {
                 try { _searchCts?.Cancel(); } catch { }
+                MainBackend.GameStateChanged -= OnGameStateChanged;
 
                 if (webView21 != null)
                 {

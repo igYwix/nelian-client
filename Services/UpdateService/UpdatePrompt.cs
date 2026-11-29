@@ -16,7 +16,8 @@ namespace Nelian.Services.UpdateService
     /// Nelian Client 4.7.7 update for Minecraft 1.21
     /// Install the selected updates now?
     /// </code>
-    /// Every line has a checkbox, all checked at first; only the checked updates are installed.
+    /// Every line has a checkbox, all checked at first; only the checked updates are installed. The arrow next to a
+    /// line shows that version's changelog (in the launcher's language) inside the same panel.
     /// Client versions come from the changelog (channels "client" and "client-1.21"); the launcher version
     /// from the server's manifest. A client that is not installed yet is not an update (Play downloads it).
     /// <c>NELIAN_UPDATE_PROMPT=1</c> shows the question without updates, for testing (installing does nothing then).
@@ -50,29 +51,45 @@ namespace Nelian.Services.UpdateService
         {
             var lines = new List<object>();
             var log = new List<string>();
-            void Line(string k, string text) { lines.Add(new { k, text }); log.Add(text); }
-            string? lv = null, v189 = null, v121 = null;
+            // notes: changelog entries in the launcher's language, newest first (the row's arrow shows them)
+            void Line(string k, string text, IEnumerable<Changelog.Entry?> notes)
+            {
+                var n = notes.Where(e => e != null).Select(e => new { e!.version, e.date, e.sections }).ToList();
+                lines.Add(new { k, text, notes = n });
+                log.Add(text);
+            }
+            string? lv = null, cur = null;
+            Changelog.Entry? n189 = null, n121 = null;
+            List<Changelog.Entry> nl = new();
             try
             {
                 string lang = LanguageManager.CurrentLanguage;
-                var tasks = new List<Task>();
                 Task<string?>? tl = f.Launcher || f.Test ? UpdateManager.GetRemoteLauncherVersionAsync() : null;
-                Task<string?>? t1 = f.Client189 || f.Test ? LatestAsync(lang, "client") : null;
-                Task<string?>? t2 = f.Client121 || f.Test ? LatestAsync(lang, "client-1.21") : null;
-                var all = new Task?[] { tl, t1, t2 }.Where(t => t != null).Cast<Task>();
+                Task<List<Changelog.Entry>>? tn = f.Launcher || f.Test ? EntriesAsync(lang, "launcher", 20) : null;
+                Task<string?>? tc = f.Launcher || f.Test ? UpdateManager.GetLocalLauncherVersionAsync() : null;
+                Task<Changelog.Entry?>? t1 = f.Client189 || f.Test ? LatestAsync(lang, "client") : null;
+                Task<Changelog.Entry?>? t2 = f.Client121 || f.Test ? LatestAsync(lang, "client-1.21") : null;
+                var all = new Task?[] { tl, tn, tc, t1, t2 }.Where(t => t != null).Cast<Task>();
                 await Task.WhenAny(Task.WhenAll(all), Task.Delay(6000)).ConfigureAwait(false);
                 lv = tl is { IsCompletedSuccessfully: true } ? tl.Result : null;
-                v189 = t1 is { IsCompletedSuccessfully: true } ? t1.Result : null;
-                v121 = t2 is { IsCompletedSuccessfully: true } ? t2.Result : null;
+                nl = tn is { IsCompletedSuccessfully: true } ? tn.Result : new();
+                cur = tc is { IsCompletedSuccessfully: true } ? tc.Result : null;
+                n189 = t1 is { IsCompletedSuccessfully: true } ? t1.Result : null;
+                n121 = t2 is { IsCompletedSuccessfully: true } ? t2.Result : null;
             }
             catch { }
 
+            // launcher: everything since the installed version (it may have skipped some), else the newest entry
+            var launcherNotes = nl.Where(e => Newer(e.version, cur)).Take(5).ToList();
+            if (launcherNotes.Count == 0 && nl.Count > 0)
+                launcherNotes.Add(nl[0]);
+
             if (f.Launcher || f.Test)
-                Line("launcher", string.IsNullOrWhiteSpace(lv) ? T("Update.LauncherNoVer") : LanguageManager.GetFormatted("Update.Launcher", lv));
+                Line("launcher", string.IsNullOrWhiteSpace(lv) ? T("Update.LauncherNoVer") : LanguageManager.GetFormatted("Update.Launcher", lv), launcherNotes);
             if (f.Client189 || f.Test)
-                Line("c189", Client(v189, "1.8.9"));
+                Line("c189", Client(n189?.version, "1.8.9"), new[] { n189 });
             if (f.Client121 || f.Test)
-                Line("c121", Client(v121, "1.21"));
+                Line("c121", Client(n121?.version, "1.21"), new[] { n121 });
 
             long id = Interlocked.Increment(ref _seq);
             // null = later; otherwise the keys of the checked lines
@@ -108,7 +125,9 @@ namespace Nelian.Services.UpdateService
                     lines,
                     q = T("Update.Question"),
                     yes = T("Update.Install"),
-                    no = T("Update.Later")
+                    no = T("Update.Later"),
+                    notes = T("Update.WhatsNew"),
+                    back = T("Tutorial.Back")
                 });
                 var sel = await tcs.Task.ConfigureAwait(false);
                 // The test prompt (NELIAN_UPDATE_PROMPT=1) never installs anything.
@@ -164,11 +183,22 @@ namespace Nelian.Services.UpdateService
                 ? LanguageManager.GetFormatted("Update.ClientNoVer", mc)
                 : LanguageManager.GetFormatted("Update.Client", version, mc);
 
-        private static async Task<string?> LatestAsync(string lang, string channel)
+        /// <summary>The newest changelog entry of a channel ("launcher", "client", "client-1.21") in that language.</summary>
+        private static async Task<Changelog.Entry?> LatestAsync(string lang, string channel)
         {
-            var (entries, _) = await UpdateManager.GetChangelogEntriesAsync(lang, channel, 1).ConfigureAwait(false);
-            return entries.Count > 0 ? entries[0].version : null;
+            var entries = await EntriesAsync(lang, channel, 1).ConfigureAwait(false);
+            return entries.Count > 0 ? entries[0] : null;
         }
+
+        private static async Task<List<Changelog.Entry>> EntriesAsync(string lang, string channel, int max)
+        {
+            var (entries, _) = await UpdateManager.GetChangelogEntriesAsync(lang, channel, max).ConfigureAwait(false);
+            return entries;
+        }
+
+        /// <summary>True when <paramref name="v"/> is newer than <paramref name="than"/> (unknown "than" = false).</summary>
+        private static bool Newer(string v, string? than) =>
+            Version.TryParse(v?.Trim().TrimStart('v'), out var a) && Version.TryParse(than?.Trim().TrimStart('v'), out var b) && a > b;
 
         private static string T(string key) => LanguageManager.Get(key);
     }

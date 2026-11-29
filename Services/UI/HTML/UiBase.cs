@@ -114,7 +114,7 @@ function showLoading(t,m){if(t)txt("lt",t);if(m!==undefined&&m!==null)txt("lm",m
 function hideLoading(){$("loading").classList.remove("show")}
 document.addEventListener("contextmenu",e=>e.preventDefault());
 document.addEventListener("dragstart",e=>e.preventDefault());
-let uiP={blur:100,transp:100,skin3d:true,accent:"auto",theme:"default"},uiPerf=false;
+let uiP={blur:100,transp:100,skin3d:true,accent:"auto",theme:"default",dock:"hover"},uiPerf=false;
 const uiLvl=(v,max)=>v===true?100:v===false?0:Math.max(0,Math.min(max,+v||0));
 function uiFx(){
 const b=document.body;if(!b)return;
@@ -126,6 +126,7 @@ b.classList.toggle("noblur",uiPerf||bl<=0);
 b.classList.toggle("opaque",uiPerf||tr<100);
 b.classList.toggle("no3d",uiPerf||!uiP.skin3d);
 document.documentElement.dataset.theme=uiP.theme||"default";
+document.documentElement.dataset.dock=uiP.dock||"hover";
 if(wpHost)try{wpHost.dim(uiP.theme==="oled")}catch(e){}
 if(window.onUiFx)try{onUiFx()}catch(e){console.error(e)}
 }
