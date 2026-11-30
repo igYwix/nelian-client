@@ -39,6 +39,9 @@ public final class Icons {
     public static void user(GuiGraphics g, float cx, float cy, float s, int c) { draw(g, "user", cx, cy, s, c); }
     public static void globe(GuiGraphics g, float cx, float cy, float s, int c) { draw(g, "globe", cx, cy, s, c); }
     public static void play(GuiGraphics g, float cx, float cy, float s, int c) { draw(g, "play", cx, cy, s, c); }
+    public static void chevronDown(GuiGraphics g, float cx, float cy, float s, int c) { draw(g, "chevronDown", cx, cy, s, c); }
+    public static void plus(GuiGraphics g, float cx, float cy, float s, int c) { draw(g, "plus", cx, cy, s, c); }
+    public static void check(GuiGraphics g, float cx, float cy, float s, int c) { draw(g, "check", cx, cy, s, c); }
 
     /** Draws the icon centred on (cx, cy), s = size in GUI pixels, c = ARGB tint. */
     public static void draw(GuiGraphics g, String name, float cx, float cy, float s, int c) {
@@ -185,6 +188,18 @@ public final class Icons {
                 d = union(d, circle(x, y, (float) Math.cos(a) * r, cy + (float) Math.sin(a) * r, th / 2));
             }
             return union(d, seg(x, y, 0, -0.44F + th / 2, 0, -0.02F - th / 2, th));
+        });
+        SHAPES.put("chevronDown", (x, y) -> {
+            float th = 0.13F;
+            return union(seg(x, y, -0.26F, -0.12F, 0, 0.14F, th), seg(x, y, 0.26F, -0.12F, 0, 0.14F, th));
+        });
+        SHAPES.put("plus", (x, y) -> {
+            float th = 0.12F;
+            return union(seg(x, y, -0.3F, 0, 0.3F, 0, th), seg(x, y, 0, -0.3F, 0, 0.3F, th));
+        });
+        SHAPES.put("check", (x, y) -> {
+            float th = 0.13F;
+            return union(seg(x, y, -0.28F, 0.02F, -0.08F, 0.22F, th), seg(x, y, -0.08F, 0.22F, 0.3F, -0.18F, th));
         });
         SHAPES.put("chevronLeft", (x, y) -> {
             float th = 0.12F, l = 0.42F;

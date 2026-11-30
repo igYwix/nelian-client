@@ -8,19 +8,28 @@
      }
  
      private static int replaceAlpha(int p_169325_, int p_169326_) {
-@@ -71,6 +72,11 @@
+@@ -71,6 +72,12 @@
          if (this.fadeIn && this.fadeInStart == -1L) {
              this.fadeInStart = k;
          }
 +
 +        if (client.Nelian.gui.NelianSplash.render(this, this.minecraft, p_281839_, this.fadeIn, this.fadeInStart, this.fadeOutStart)) {
++            client.Nelian.StartupTimer.finish();
 +            this.minecraft.setOverlay(null);
 +        }
 +        if (true) return;
  
          float f = this.fadeOutStart > -1L ? (float)(k - this.fadeOutStart) / 1000.0F : -1.0F;
          float f1 = this.fadeInStart > -1L ? (float)(k - this.fadeInStart) / 500.0F : -1.0F;
-@@ -143,7 +149,8 @@
+@@ -135,6 +142,7 @@
+             }
+ 
+             this.fadeOutStart = Util.getMillis();
++            client.Nelian.StartupTimer.mark("resource reload + splash minimum");
+             if (this.minecraft.screen != null) {
+                 Window window = this.minecraft.getWindow();
+                 this.minecraft.screen.init(window.getGuiScaledWidth(), window.getGuiScaledHeight());
+@@ -143,7 +151,8 @@
      }
  
      private boolean isReadyToFadeOut() {

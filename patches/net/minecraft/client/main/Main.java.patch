@@ -9,7 +9,21 @@
          OptionSpec<String> optionspec28 = optionparser.nonOptions();
          OptionSet optionset = optionparser.parse(p_129642_);
          File file1 = parseArgument(optionset, optionspec8);
-@@ -175,6 +177,7 @@
+@@ -115,11 +117,13 @@
+             CompletableFuture<?> completablefuture = DataFixers.optimize(DataFixTypes.TYPES_FOR_LEVEL_LIST);
+             CrashReport.preload();
+             logger = LogUtils.getLogger();
++            client.Nelian.StartupTimer.mark("jvm until main");
+             s1 = "Bootstrap";
+             Bootstrap.bootStrap();
+             ClientBootstrap.bootstrap();
+             GameLoadTimesEvent.INSTANCE.setBootstrapTime(Bootstrap.bootstrapDuration.get());
+             Bootstrap.validate();
++            client.Nelian.StartupTimer.mark("bootstrap");
+             s1 = "Argument parsing";
+             List<String> list = optionset.valuesOf(optionspec28);
+             if (!list.isEmpty()) {
+@@ -175,6 +179,7 @@
                  new GameConfig.GameData(flag1, s, s5, flag2, flag3, flag4, flag5, optionset.has(optionspec16)),
                  new GameConfig.QuickPlayData(s9, gameconfig$quickplayvariant)
              );

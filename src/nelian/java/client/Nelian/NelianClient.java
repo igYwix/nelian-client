@@ -58,6 +58,7 @@ public final class NelianClient {
         client.Nelian.mods.Freelook.tick(mc);
         BadgeManager.update();
         CosmeticSync.update();
+        LauncherStatus.tick(mc);
         NelianHud.tick(mc);
         client.Nelian.mods.VisualMods.tick(mc);
         client.Nelian.gui.NelianScreens.tickDev(mc);

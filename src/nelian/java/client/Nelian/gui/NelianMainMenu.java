@@ -20,7 +20,7 @@ import net.minecraft.resources.Identifier;
 import org.lwjgl.glfw.GLFW;
 
 /**
- * Nelian main menu, the 1.8.9 layout: logo and title, then one centred column of slim glass
+ * Nelian main menu, the 1.8.9 layout: logo and title, then one centred column of flat, borderless
  * buttons (Singleplayer, Multiplayer, Mods, then Accounts | Settings), a small quit button top
  * right, the account panel top left and one line of build info at the bottom. Everything fades in
  * once, together. Replaces vanilla's TitleScreen (see {@link NelianScreens}).
@@ -34,6 +34,7 @@ public class NelianMainMenu extends Screen {
     public static boolean splashOwnsLogo;
     private static final int BTN_W = 200;
     private static final int BTN_H = 20;
+    private static final float BTN_RADIUS = 6.0F;
     private static final int GAP = 4;
     private static final int FOOTER_H = 20;
     private static final int TITLE_BLOCK = 20;
@@ -108,9 +109,15 @@ public class NelianMainMenu extends Screen {
             place(tiles.get(k), cardX, y, cardW, BTN_H);
             y += BTN_H + GAP;
         }
-        int half = (cardW - GAP) / 2;
-        place(tiles.get(3), cardX, y, half, BTN_H);
-        place(tiles.get(4), cardX + half + GAP, y, cardW - half - GAP, BTN_H);
+        if (showAccountPanel()) {
+            // accounts are switched from the panel's drop-down, so Settings takes the whole row
+            place(tiles.get(3), cardX, y, 0, 0);
+            place(tiles.get(4), cardX, y, cardW, BTN_H);
+        } else {
+            int half = (cardW - GAP) / 2;
+            place(tiles.get(3), cardX, y, half, BTN_H);
+            place(tiles.get(4), cardX + half + GAP, y, cardW - half - GAP, BTN_H);
+        }
         place(quit, this.width - 8 - 20, 8, 20, 20);
     }
 
@@ -131,6 +138,7 @@ public class NelianMainMenu extends Screen {
     @Override
     public void removed() {
         pressed = null;
+        if (accountPanel != null) accountPanel.onClosed();
     }
 
     // ------------------------------------------------------------------ actions
@@ -187,7 +195,25 @@ public class NelianMainMenu extends Screen {
 
     @Override
     public boolean keyPressed(KeyEvent event) {
+        if (accountPanel != null && showAccountPanel() && accountPanel.keyPressed(event)) return true;
         return super.keyPressed(event);
+    }
+
+    @Override
+    public boolean charTyped(net.minecraft.client.input.CharacterEvent event) {
+        if (accountPanel != null && showAccountPanel() && accountPanel.charTyped(event)) return true;
+        return super.charTyped(event);
+    }
+
+    @Override
+    public boolean mouseScrolled(double mx, double my, double h, double v) {
+        if (accountPanel != null && showAccountPanel() && accountPanel.mouseScrolled(mx, my, v)) return true;
+        return super.mouseScrolled(mx, my, h, v);
+    }
+
+    @Override
+    public void tick() {
+        if (accountPanel != null) accountPanel.tick();
     }
 
     // ------------------------------------------------------------------ drawing
@@ -245,11 +271,11 @@ public class NelianMainMenu extends Screen {
 
         g.pose().pushMatrix();
         g.pose().translate(0.0F, (1.0F - a) * 4.0F);
-        for (Tile t : tiles) drawTile(g, t, a, mx, my, dt);
+        for (Tile t : tiles) if (t.w > 0) drawTile(g, t, a, mx, my, dt);
         g.pose().popMatrix();
         drawQuit(g, a, mx, my, dt);
 
-        if (showAccountPanel() && a > 0.01F) accountPanel.draw(g, mx, my, a);
+        if (showAccountPanel() && a > 0.01F) accountPanel.draw(g, mx, my, a, this.height);
 
         String channel = Nelianinfo.isPre ? "Pre-release " : (Nelianinfo.isBeta ? "Beta " : "");
         String left = "Nelian " + channel + Nelianinfo.VERSION_NUMBER;
@@ -275,13 +301,16 @@ public class NelianMainMenu extends Screen {
         g.pose().popMatrix();
     }
 
-    /** Slim glass button with a centred label; hover only brightens it. */
+    /**
+     * Flat, borderless button: a faint rounded fill that brightens on hover and dims while pressed.
+     * No glass rim or shadow.
+     */
     private void drawTile(GuiGraphics g, Tile t, float a, int mx, int my, float dt) {
         float hv = clamp01(t.hover.target(t.contains(mx, my) ? 1.0F : 0.0F).update(dt));
         float pr = clamp01(t.press.update(dt));
-        int tint = Draw.mix(Draw.mix(0x1AFFFFFF, 0x2EFFFFFF, hv), 0x10FFFFFF, pr);
-        Draw.glass(g, t.x, t.y, t.w, t.h, 4.0F, tint, 2.0F, a);
-        int col = Draw.mix(0xFFD4D7DF, 0xFFFFFFFF, hv);
+        int fill = Draw.mix(Draw.mix(0x14FFFFFF, 0x26FFFFFF, hv), 0x0CFFFFFF, pr);
+        Draw.roundRect(g, t.x, t.y, t.w, t.h, BTN_RADIUS, Draw.alpha(fill, a));
+        int col = Draw.mix(0xFFC4C8D2, 0xFFFFFFFF, hv);
         String label = Draw.ellipsize(t.label, t.w - 10);
         Draw.text(g, label, t.x + (t.w - Draw.width(label)) / 2.0F, t.y + (t.h - 8) / 2.0F + 0.5F, Draw.alpha(col, a));
     }
@@ -289,8 +318,9 @@ public class NelianMainMenu extends Screen {
     private void drawQuit(GuiGraphics g, float a, int mx, int my, float dt) {
         float hv = clamp01(quit.hover.target(quit.contains(mx, my) ? 1.0F : 0.0F).update(dt));
         quit.press.update(dt);
-        Draw.glass(g, quit.x, quit.y, quit.w, quit.h, 4.0F, Draw.mix(0x18FFFFFF, 0x50000000 | DANGER, hv), 3.0F, a);
-        int col = Draw.mix(0xFFC9CDD8, 0xFFFFFFFF, hv);
+        // icon only at rest; a soft red fill appears on hover
+        if (hv > 0.01F) Draw.roundRect(g, quit.x, quit.y, quit.w, quit.h, BTN_RADIUS, Draw.alpha(0x40000000 | (DANGER & 0xFFFFFF), a * hv));
+        int col = Draw.mix(0xFF9AA0AE, 0xFFFFFFFF, hv);
         Draw.power(g, quit.x + quit.w / 2.0F, quit.y + quit.h / 2.0F, 9.0F, Draw.alpha(col, a));
     }
 }

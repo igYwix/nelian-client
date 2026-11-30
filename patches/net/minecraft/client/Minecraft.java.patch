@@ -51,7 +51,58 @@
          this.user = p_91084_.user.user;
          this.profileFuture = this.offlineDeveloperMode
              ? CompletableFuture.completedFuture(null)
-@@ -776,11 +778,7 @@
+@@ -445,6 +447,7 @@
+         boolean flag = this.options.startedCleanly;
+         this.options.startedCleanly = false;
+         this.options.save();
++        client.Nelian.StartupTimer.mark("options, services");
+         this.running = true;
+         this.tutorial = new Tutorial(this, this.options);
+         this.hotbarManager = new HotbarManager(path, this.fixerUpper);
+@@ -464,6 +467,7 @@
+         this.virtualScreen = new VirtualScreen(this);
+         this.window = this.virtualScreen.newWindow(displaydata, this.options.fullscreenVideoModeString, this.createTitle());
+         this.setWindowActive(true);
++        client.Nelian.StartupTimer.mark("window");
+         this.window.setWindowCloseCallback(new Runnable() {
+             private boolean threadStarted;
+ 
+@@ -497,6 +501,7 @@
+         this.options.applyGraphicsPreset(this.options.graphicsPreset().get());
+         LOGGER.info("Using optional rendering extensions: {}", String.join(", ", RenderSystem.getDevice().getEnabledExtensions()));
+         this.mainRenderTarget = new MainTarget(this.window.getWidth(), this.window.getHeight());
++        client.Nelian.StartupTimer.mark("renderer");
+         this.resourceManager = new ReloadableResourceManager(PackType.CLIENT_RESOURCES);
+         this.resourcePackRepository.reload();
+         this.options.loadSelectedResourcePacks(this.resourcePackRepository);
+@@ -619,13 +624,11 @@
+ 
+             this.window.setWindowed(this.mainRenderTarget.width, this.mainRenderTarget.height);
+             TinyFileDialogs.tinyfd_messageBox("Minecraft", stringbuilder.toString(), "ok", "error", false);
+-        } else if (this.options.fullscreen().get() && !this.window.isFullscreen()) {
+-            if (flag) {
+-                this.window.toggleFullScreen();
+-                this.options.fullscreen().set(this.window.isFullscreen());
+-            } else {
+-                this.options.fullscreen().set(false);
+-            }
++        } else {
++            // Nelian: like 1.8.9, the window starts fullscreen only when the launcher asks for it
++            // (--fullscreen, the launcher's Fullscreen setting). options.txt's own fullscreen value
++            // (copied from 1.8.9 on the first start) made 1.21 always start fullscreen. F11 still works.
++            this.options.fullscreen().set(this.window.isFullscreen());
+         }
+ 
+         this.window.updateVsync(this.options.enableVsync().get());
+@@ -644,6 +647,7 @@
+         TitleScreen.registerTextures(this.textureManager);
+         LoadingOverlay.registerTextures(this.textureManager);
+         this.gameRenderer.getPanorama().registerTextures(this.textureManager);
++        client.Nelian.StartupTimer.mark("game objects");
+         this.setScreen(new GenericMessageScreen(Component.translatable("gui.loadingMinecraft")));
+         List<PackResources> list1 = this.resourcePackRepository.openAllSelected();
+         this.reloadStateTracker.startReload(ResourceLoadStateTracker.ReloadReason.INITIAL, list1);
+@@ -776,11 +780,7 @@
      }
  
      private String createTitle() {
@@ -64,7 +115,7 @@
          stringbuilder.append(" ");
          stringbuilder.append(SharedConstants.getCurrentVersion().name());
          ClientPacketListener clientpacketlistener = this.getConnection();
-@@ -1124,6 +1122,7 @@
+@@ -1124,6 +1124,7 @@
              }
          }
  
@@ -72,7 +123,7 @@
          this.screen = p_91153_;
          if (this.screen != null) {
              this.screen.added();
-@@ -1153,6 +1152,7 @@
+@@ -1153,6 +1154,7 @@
      public void destroy() {
          try {
              LOGGER.info("Stopping!");
@@ -80,7 +131,7 @@
  
              try {
                  this.narrator.destroy();
-@@ -1217,6 +1217,15 @@
+@@ -1217,6 +1219,15 @@
      }
  
      private void runTick(boolean p_91384_) {
@@ -96,7 +147,25 @@
          this.window.setErrorSection("Pre render");
          if (this.window.shouldClose()) {
              this.stop();
-@@ -1399,6 +1408,7 @@
+@@ -1235,7 +1246,16 @@
+                 profilerfiller.push("scheduledPacketProcessing");
+                 this.packetProcessor.processQueuedPackets();
+                 profilerfiller.popPush("scheduledExecutables");
+-                this.runAllTasks();
++                if (this.overlay instanceof LoadingOverlay) {
++                    // Nelian: while loading, run main-thread reload work for ~12 ms per frame and leave
++                    // the rest for the next frames, so the loading screen keeps moving (vanilla ran every
++                    // queued apply step in one frame: ~1.1 s without a frame at startup).
++                    long nelianEnd = System.nanoTime() + 12_000_000L;
++                    while (this.pollTask() && System.nanoTime() < nelianEnd) {
++                    }
++                } else {
++                    this.runAllTasks();
++                }
+                 profilerfiller.pop();
+             }
+ 
+@@ -1399,6 +1419,7 @@
      public void resizeDisplay() {
          int i = this.window.calculateScale(this.options.guiScale().get(), this.isEnforceUnicode());
          this.window.setGuiScale(i);
@@ -104,7 +173,7 @@
          if (this.screen != null) {
              this.screen.resize(this.window.getGuiScaledWidth(), this.window.getGuiScaledHeight());
          }
-@@ -1616,6 +1626,7 @@
+@@ -1616,6 +1637,7 @@
                              AttackRange attackrange = itemstack.get(DataComponents.ATTACK_RANGE);
                              if (attackrange == null || attackrange.isInRange(this.player, this.hitResult.getLocation())) {
                                  this.gameMode.attack(this.player, ((EntityHitResult)this.hitResult).getEntity());
@@ -112,7 +181,7 @@
                              }
                              break;
                          case BLOCK:
-@@ -1725,6 +1736,7 @@
+@@ -1725,6 +1747,7 @@
  
      public void tick() {
          this.clientTickCount++;
@@ -120,7 +189,7 @@
          if (this.level != null && !this.pause) {
              this.level.tickRateManager().tick();
          }
-@@ -2438,6 +2450,36 @@
+@@ -2438,6 +2461,36 @@
  
      public User getUser() {
          return this.user;

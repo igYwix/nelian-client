@@ -33,10 +33,12 @@ import net.minecraft.util.Util;
  * yet, so the background is the veil colour (the 1.8.9 early splash colour).
  */
 public final class NelianSplash {
-    public static final long MIN_SHOWN_MS = 1800L;
+    // Nelian: like 1.8.9, the splash only stays as long as loading takes; this minimum only lets the
+    // logo intro finish when loading is very fast.
+    public static final long MIN_SHOWN_MS = 900L;
     private static final long INTRO_MS = 900L;
     private static final long FADE_IN_MS = 300L;
-    private static final long CROSSFADE_MS = 650L;
+    private static final long CROSSFADE_MS = 450L;
     private static final int VEIL = 0x070810;
     private static final int ACCENT = 0x9D68FF;
 
@@ -74,6 +76,7 @@ public final class NelianSplash {
      * Returns true when the crossfade is over and the overlay can be removed.
      */
     public static boolean render(Overlay overlay, Minecraft mc, GuiGraphics g, boolean fadeIn, long fadeInStart, long fadeOutStart) {
+        client.Nelian.StartupTimer.frame();
         track(overlay);
         int w = g.guiWidth(), h = g.guiHeight();
         long now = Util.getMillis();

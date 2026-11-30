@@ -21,6 +21,15 @@ public final class NelianPlatform {
     /** Set by Main from --gameDir when the launcher passes "<AppData>/.minecraft". */
     private static volatile File appDataOverride;
 
+    /** This client's own game folder (--gameDir): Microsoft/Game/Nelian/minecraft-1.21 from the launcher. */
+    private static volatile File gameDirectory;
+
+    /** The --gameDir folder, or the shared .minecraft before boot. */
+    public static File gameDir() {
+        File dir = gameDirectory;
+        return dir != null ? dir : minecraftDir();
+    }
+
     private NelianPlatform() {
     }
 
@@ -31,6 +40,7 @@ public final class NelianPlatform {
     public static void useGameDir(File gameDir) {
         if (gameDir == null) return;
         File abs = gameDir.getAbsoluteFile();
+        gameDirectory = abs;
         if (".minecraft".equals(abs.getName()) && abs.getParentFile() != null) {
             appDataOverride = abs.getParentFile();
         }

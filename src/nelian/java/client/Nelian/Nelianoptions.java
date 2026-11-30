@@ -14,6 +14,71 @@ public class Nelianoptions {
             NelianPlatform.minecraftDir().getPath() + File.separator;
 
     private static final String FILE_PATH = DIR_PATH + File.separator + "optionsnl.txt";
+
+    /**
+     * Where HUD elements sit and how big they are. 1.21 keeps these in its own file in its game
+     * folder ({@link #hudFile()}): mod toggles and settings stay shared with 1.8.9 through
+     * optionsnl.txt, but 1.8.9's positions don't fit 1.21's screen. In optionsnl.txt these keys
+     * keep whatever 1.8.9 wrote.
+     */
+    private static final java.util.Set<String> HUD_LAYOUT_KEYS = new java.util.HashSet<String>(java.util.Arrays.asList(
+            "fpsX",
+            "fpsY",
+            "fpsScale",
+            "cpsX",
+            "cpsY",
+            "cpsScale",
+            "keystrokesX",
+            "keystrokesY",
+            "potionHudX",
+            "potionHudY",
+            "potionHudScale",
+            "armorHudX",
+            "armorHudY",
+            "armorHudScale",
+            "resourcesHudX",
+            "resourcesHudY",
+            "resourcesHudScale",
+            "mediaHudX",
+            "mediaHudY",
+            "mediaHudScale",
+            "serverIpHudX",
+            "serverIpHudY",
+            "serverIpHudScale",
+            "texturePackHudX",
+            "texturePackHudY",
+            "texturePackHudScale",
+            "customHotbarX",
+            "customHotbarY",
+            "customHotbarScale",
+            "scoreboardHudX",
+            "scoreboardHudY",
+            "scoreboardHudScale",
+            "hudRefW",
+            "hudRefH"));
+
+    private static File hudFile() {
+        return new File(NelianPlatform.gameDir(), "optionsnl_hud.txt");
+    }
+
+    /** key:value lines of a file (comments and blank lines skipped); empty if it can't be read. */
+    private static java.util.Map<String, String> readKeyValues(File file) {
+        java.util.Map<String, String> out = new java.util.LinkedHashMap<String, String>();
+        if (!file.isFile()) return out;
+        try (BufferedReader br = new BufferedReader(
+                new InputStreamReader(new FileInputStream(file), StandardCharsets.UTF_8))) {
+            String line;
+            while ((line = br.readLine()) != null) {
+                line = line.trim();
+                if (line.isEmpty() || line.startsWith("#")) continue;
+                int sep = line.indexOf(':');
+                if (sep < 0) continue;
+                out.put(line.substring(0, sep).trim(), line.substring(sep + 1).trim());
+            }
+        } catch (IOException ignored) {
+        }
+        return out;
+    }
     public static int hudRefW = 0, hudRefH = 0;
     public static boolean keystrokesEnabled = false; 
     public static boolean CapeFizik = true; 
@@ -236,9 +301,13 @@ public class Nelianoptions {
                 if (sep < 0) continue;
                 String key = line.substring(0, sep).trim();
                 String val = line.substring(sep + 1).trim();
+                if (HUD_LAYOUT_KEYS.contains(key)) continue; // 1.8.9's layout, see HUD_LAYOUT_KEYS
                 applyOption(key, val);
             }
         } catch (IOException e) {
+        }
+        for (java.util.Map.Entry<String, String> e : readKeyValues(hudFile()).entrySet()) {
+            if (HUD_LAYOUT_KEYS.contains(e.getKey())) applyOption(e.getKey(), e.getValue());
         }
         // Reduce Motion was split into No Hurt Cam and Reduce Bobbing (Camera tab). Its two options
         // used to count only while Reduce Motion itself was on; carry that over once.
@@ -255,8 +324,9 @@ public class Nelianoptions {
             if (!dir.exists()) dir.mkdirs();
 
             File file = new File(FILE_PATH);
-            try (PrintWriter pw = new PrintWriter(
-                    new OutputStreamWriter(new FileOutputStream(file), StandardCharsets.UTF_8))) {
+            java.util.Map<String, String> shared = readKeyValues(file);
+            StringWriter buffer = new StringWriter();
+            try (PrintWriter pw = new PrintWriter(buffer)) {
 
                 pw.println("# Nelian Client Options");
                 pw.println("# You can edit your in-game options from here!");
@@ -499,8 +569,41 @@ public class Nelianoptions {
                 pw.println();
 
             }
+            writeSplit(buffer.toString(), shared, file);
         } catch (IOException e) {
             LOGGER.error("Save Failed!", e);
+        }
+    }
+
+    /**
+     * optionsnl.txt gets every line, except that HUD layout lines carry the value already in that
+     * file (1.8.9's) or are left out; this client's own layout goes to {@link #hudFile()}.
+     */
+    private static void writeSplit(String all, java.util.Map<String, String> shared, File file) throws IOException {
+        StringBuilder common = new StringBuilder();
+        StringBuilder hud = new StringBuilder("# Nelian Client 1.21: HUD positions and sizes (not shared with 1.8.9)");
+        String nl = System.lineSeparator();
+        hud.append(nl);
+        for (String line : all.split("\r?\n", -1)) {
+            int sep = line.indexOf(':');
+            String key = sep > 0 && !line.startsWith("#") ? line.substring(0, sep).trim() : null;
+            if (key != null && HUD_LAYOUT_KEYS.contains(key)) {
+                if (hud.indexOf(nl + key + ":") < 0) hud.append(line).append(nl);
+                String theirs = shared.get(key);
+                if (theirs != null) common.append(key).append(':').append(theirs).append(nl);
+            } else {
+                common.append(line).append(nl);
+            }
+        }
+        writeText(file, common.toString());
+        File hudFile = hudFile();
+        if (hudFile.getParentFile() != null) hudFile.getParentFile().mkdirs();
+        writeText(hudFile, hud.toString());
+    }
+
+    private static void writeText(File file, String text) throws IOException {
+        try (Writer w = new OutputStreamWriter(new FileOutputStream(file), StandardCharsets.UTF_8)) {
+            w.write(text);
         }
     }
 
