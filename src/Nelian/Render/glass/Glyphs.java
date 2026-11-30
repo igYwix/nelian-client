@@ -94,11 +94,173 @@ public final class Glyphs
         bar(cx - r, cy - th / 2.0F, r * 2, th, th / 2.0F, c);
     }
 
+    /** Signed distance to a shape in icon units (icon size 1, centre 0,0); negative inside. */
+    private interface Sdf
+    {
+        float d(float x, float y);
+    }
+
+    private static final java.util.Map<String, Integer> SDF_TEX = new java.util.HashMap<String, Integer>();
+
+    /**
+     * Draws an SDF icon the way 1.21's {@code Icons} does: rasterized once per physical pixel size
+     * (3x3 supersampled) into a white texture and drawn as one tinted quad, so edges are smooth at
+     * every GUI scale. {@code rotDeg} rotates the quad around its centre.
+     */
+    private static void sdfIcon(String name, Sdf sdf, float cx, float cy, float s, float rotDeg, int c)
+    {
+        if ((c >>> 24) == 0 || s <= 0) return;
+        net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getMinecraft();
+        int scale = Math.max(1, new net.minecraft.client.gui.ScaledResolution(mc).getScaleFactor());
+        int px = Math.max(4, Math.round(s * scale));
+        String key = name + "_" + px;
+        Integer tex = SDF_TEX.get(key);
+        if (tex == null)
+        {
+            tex = rasterize(sdf, px);
+            SDF_TEX.put(key, tex);
+        }
+        float w = px / (float) scale;
+        float x = rotDeg == 0 ? Math.round(cx * scale - px / 2.0F) / (float) scale : cx - w / 2.0F;
+        float y = rotDeg == 0 ? Math.round(cy * scale - px / 2.0F) / (float) scale : cy - w / 2.0F;
+        GlStateManager.enableBlend();
+        GlStateManager.enableTexture2D();
+        GlStateManager.tryBlendFuncSeparate(770, 771, 1, 0);
+        GlStateManager.bindTexture(tex);
+        GlStateManager.color((c >> 16 & 255) / 255f, (c >> 8 & 255) / 255f, (c & 255) / 255f, (c >>> 24) / 255f);
+        boolean rot = rotDeg != 0;
+        if (rot)
+        {
+            GlStateManager.pushMatrix();
+            GlStateManager.translate(cx, cy, 0.0F);
+            GlStateManager.rotate(rotDeg, 0.0F, 0.0F, 1.0F);
+            GlStateManager.translate(-cx, -cy, 0.0F);
+        }
+        GL11.glBegin(GL11.GL_QUADS);
+        GL11.glTexCoord2f(0, 0); GL11.glVertex2f(x, y);
+        GL11.glTexCoord2f(0, 1); GL11.glVertex2f(x, y + w);
+        GL11.glTexCoord2f(1, 1); GL11.glVertex2f(x + w, y + w);
+        GL11.glTexCoord2f(1, 0); GL11.glVertex2f(x + w, y);
+        GL11.glEnd();
+        if (rot) GlStateManager.popMatrix();
+        GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
+    }
+
+    private static int rasterize(Sdf sdf, int px)
+    {
+        net.minecraft.client.renderer.texture.DynamicTexture dt = new net.minecraft.client.renderer.texture.DynamicTexture(px, px);
+        int[] data = dt.getTextureData();
+        for (int y = 0; y < px; y++)
+        {
+            for (int x = 0; x < px; x++)
+            {
+                float cov = 0;
+                for (int sy = 0; sy < 3; sy++)
+                {
+                    for (int sx = 0; sx < 3; sx++)
+                    {
+                        float ux = (x + (sx + 0.5F) / 3.0F) / px - 0.5F;
+                        float uy = (y + (sy + 0.5F) / 3.0F) / px - 0.5F;
+                        cov += Math.max(0, Math.min(1, 0.5F - sdf.d(ux, uy) * px));
+                    }
+                }
+                data[y * px + x] = Math.round(cov / 9.0F * 255) << 24 | 0xFFFFFF;
+            }
+        }
+        dt.updateDynamicTexture();
+        int id = dt.getGlTextureId();
+        GlStateManager.bindTexture(id);
+        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR);
+        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_LINEAR);
+        return id;
+    }
+
+    /** Capsule from a to b, thickness th. */
+    private static float sdfSeg(float x, float y, float ax, float ay, float bx, float by, float th)
+    {
+        float pax = x - ax, pay = y - ay, bax = bx - ax, bay = by - ay;
+        float h = Math.max(0, Math.min(1, (pax * bax + pay * bay) / (bax * bax + bay * bay)));
+        return (float) Math.hypot(pax - bax * h, pay - bay * h) - th / 2;
+    }
+
+    private static final Sdf POWER = new Sdf()
+    {
+        public float d(float x, float y)
+        {
+            float r = 0.36F, th = 0.1F, cy = 0.04F;
+            double ang = Math.toDegrees(Math.atan2(y - cy, x));
+            float d = ang < -50 && ang > -130 ? Float.MAX_VALUE
+                    : Math.abs((float) Math.hypot(x, y - cy) - r) - th / 2;
+            for (double e : new double[] { -50, 230 })
+            {
+                double a = Math.toRadians(e);
+                d = Math.min(d, (float) Math.hypot(x - Math.cos(a) * r, y - (cy + Math.sin(a) * r)) - th / 2);
+            }
+            return Math.min(d, sdfSeg(x, y, 0, -0.44F + th / 2, 0, -0.02F - th / 2, th));
+        }
+    };
+
+    private static final Sdf CHEVRON_DOWN = new Sdf()
+    {
+        public float d(float x, float y)
+        {
+            float th = 0.13F;
+            return Math.min(sdfSeg(x, y, -0.26F, -0.12F, 0, 0.14F, th), sdfSeg(x, y, 0.26F, -0.12F, 0, 0.14F, th));
+        }
+    };
+
+    private static final Sdf PLUS = new Sdf()
+    {
+        public float d(float x, float y)
+        {
+            float th = 0.12F;
+            return Math.min(sdfSeg(x, y, -0.3F, 0, 0.3F, 0, th), sdfSeg(x, y, 0, -0.3F, 0, 0.3F, th));
+        }
+    };
+
+    private static final Sdf CROSS = new Sdf()
+    {
+        public float d(float x, float y)
+        {
+            float th = 0.12F, l = 0.24F;
+            return Math.min(sdfSeg(x, y, -l, -l, l, l, th), sdfSeg(x, y, -l, l, l, -l, th));
+        }
+    };
+
+    private static final Sdf CHECK = new Sdf()
+    {
+        public float d(float x, float y)
+        {
+            float th = 0.13F;
+            return Math.min(sdfSeg(x, y, -0.28F, 0.02F, -0.08F, 0.22F, th), sdfSeg(x, y, -0.08F, 0.22F, 0.3F, -0.18F, th));
+        }
+    };
+
+    /** Power icon (main menu quit), smooth SDF like 1.21. */
     public static void power(float cx, float cy, float s, int c)
     {
-        float r = s * 0.36F, th = Math.max(1.0F, s * 0.1F);
-        arc(cx, cy + s * 0.04F, r, th, -50.0F, 230.0F, c);
-        bar(cx - th / 2.0F, cy - s * 0.44F, th, s * 0.42F, th / 2.0F, c);
+        sdfIcon("power", POWER, cx, cy, s, 0, c);
+    }
+
+    /** Downward chevron; {@code rotDeg} 180 points it up. */
+    public static void chevronDown(float cx, float cy, float s, float rotDeg, int c)
+    {
+        sdfIcon("chevronDown", CHEVRON_DOWN, cx, cy, s, rotDeg, c);
+    }
+
+    public static void plusSmooth(float cx, float cy, float s, int c)
+    {
+        sdfIcon("plus", PLUS, cx, cy, s, 0, c);
+    }
+
+    public static void crossSmooth(float cx, float cy, float s, int c)
+    {
+        sdfIcon("cross", CROSS, cx, cy, s, 0, c);
+    }
+
+    public static void checkSmooth(float cx, float cy, float s, int c)
+    {
+        sdfIcon("check", CHECK, cx, cy, s, 0, c);
     }
 
     public static void gear(float cx, float cy, float s, int c)

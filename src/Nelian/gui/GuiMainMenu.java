@@ -40,7 +40,7 @@ import org.lwjgl.opengl.GLContext;
 /**
  * Nelian main menu.
  *
- * Desktop layout: logo and title, then one centred column of slim buttons (Singleplayer,
+ * Desktop layout: logo and title, then one centred column of flat, borderless buttons (Singleplayer,
  * Multiplayer, Mods, then Accounts | Settings), no surrounding card. A round quit button sits
  * top-right, the account panel top-left, one line of build info at the bottom. Everything fades
  * in once, together.
@@ -59,6 +59,7 @@ public class GuiMainMenu extends GuiScreen implements GuiYesNoCallback {
 	private static final int BTN_W = 200;
 	private static final int BTN_H = 20;
 	private static final int GAP = 4;
+	private static final float BTN_RADIUS = 6.0F;
 	private static final int FOOTER_H = 20;
 	private static final int TITLE_BLOCK = 20;
 	private static final int CARD_GAP = 14;
@@ -205,9 +206,15 @@ public class GuiMainMenu extends GuiScreen implements GuiYesNoCallback {
 			place(tiles.get(k), cardX, y, cardW, BTN_H);
 			y += BTN_H + GAP;
 		}
-		int half = (cardW - GAP) / 2;
-		place(tiles.get(3), cardX, y, half, BTN_H);
-		place(tiles.get(4), cardX + half + GAP, y, cardW - half - GAP, BTN_H);
+		if (shouldShowAccountPanel()) {
+			// accounts are switched from the panel's drop-down, so Settings takes the whole row
+			place(tiles.get(3), cardX, y, 0, 0);
+			place(tiles.get(4), cardX, y, cardW, BTN_H);
+		} else {
+			int half = (cardW - GAP) / 2;
+			place(tiles.get(3), cardX, y, half, BTN_H);
+			place(tiles.get(4), cardX + half + GAP, y, cardW - half - GAP, BTN_H);
+		}
 		place(quit, this.width - 8 - 20, 8, 20, 20);
 	}
 
@@ -216,7 +223,20 @@ public class GuiMainMenu extends GuiScreen implements GuiYesNoCallback {
 	}
 
 	@Override
-	public void updateScreen() { }
+	public void updateScreen() {
+		if (accountPanel != null) accountPanel.update();
+	}
+
+	@Override
+	public void handleMouseInput() throws IOException {
+		super.handleMouseInput();
+		int wheel = org.lwjgl.input.Mouse.getEventDWheel();
+		if (wheel != 0 && accountPanel != null && shouldShowAccountPanel()) {
+			int mx = org.lwjgl.input.Mouse.getEventX() * this.width / this.mc.displayWidth;
+			int my = this.height - org.lwjgl.input.Mouse.getEventY() * this.height / this.mc.displayHeight - 1;
+			accountPanel.mouseWheel(mx, my, wheel);
+		}
+	}
 
 	@Override
 	public boolean doesGuiPauseGame() {
@@ -224,12 +244,15 @@ public class GuiMainMenu extends GuiScreen implements GuiYesNoCallback {
 	}
 
 	@Override
-	protected void keyTyped(char typedChar, int keyCode) throws IOException { }
+	protected void keyTyped(char typedChar, int keyCode) throws IOException {
+		if (accountPanel != null && shouldShowAccountPanel()) accountPanel.keyTyped(typedChar, keyCode);
+	}
 
 	@Override
 	public void onGuiClosed() {
 		this.introPlayed = false;
 		this.pressed = null;
+		if (accountPanel != null) accountPanel.onClosed();
 	}
 
 	// --------------------------------------------------------------------------- actions
@@ -272,8 +295,9 @@ public class GuiMainMenu extends GuiScreen implements GuiYesNoCallback {
 
 	@Override
 	protected void mouseClicked(int mouseX, int mouseY, int mouseButton) throws IOException {
-		if (accountPanel != null && shouldShowAccountPanel()) {
-			accountPanel.mouseClicked(mouseX, mouseY, mouseButton, mc);
+		if (accountPanel != null && shouldShowAccountPanel()
+				&& accountPanel.mouseClicked(mouseX, mouseY, mouseButton, mc)) {
+			return;
 		}
 		if (!interactive() || mouseButton != 0) return;
 		Tile t = tileAt(mouseX, mouseY);
@@ -365,7 +389,7 @@ public class GuiMainMenu extends GuiScreen implements GuiYesNoCallback {
 		drawQuit(a, mx, my, dt);
 
 		if (shouldShowAccountPanel() && a > 0.01F) {
-			accountPanel.draw(mc, mx, my);
+			accountPanel.draw(mc, mx, my, this.height);
 		}
 
 		drawFooter(a);
@@ -397,38 +421,37 @@ public class GuiMainMenu extends GuiScreen implements GuiYesNoCallback {
 		if (a <= 0.01F) return;
 		GlStateManager.pushMatrix();
 		GlStateManager.translate(0.0F, (1.0F - a) * 4.0F, 0.0F);
-		for (Tile t : tiles) drawTile(t, a, mx, my, dt);
+		for (Tile t : tiles) if (t.w > 0) drawTile(t, a, mx, my, dt);
 		GlStateManager.popMatrix();
 	}
 
-	/** Slim glass button with a centred label; hover only brightens it. */
+	/**
+	 * Flat, borderless button: a faint rounded fill that brightens on hover and dims while pressed.
+	 * No glass, shadow or rim light.
+	 */
 	private void drawTile(Tile t, float a, int mx, int my, float dt) {
 		float hv = clamp01(t.hover.target(t.contains(mx, my) ? 1.0F : 0.0F).update(dt));
 		float pr = clamp01(t.press.update(dt));
-		tileStyle.alpha(a)
-				.tint(UiTheme.mix(UiTheme.mix(0x1AFFFFFF, 0x2EFFFFFF, hv), 0x10FFFFFF, pr))
-				.glow(0)
-				.shadow(2.0F)
-				.noHover();
-		LiquidGlass.draw(t.x, t.y, t.w, t.h, 4.0F, tileStyle);
+		int fill = UiTheme.mix(UiTheme.mix(0x14FFFFFF, 0x26FFFFFF, hv), 0x0CFFFFFF, pr);
+		GuiStyle.rect(t.x, t.y, t.w, t.h, BTN_RADIUS, MenuStyle.alpha(fill, a));
 
-		int col = UiTheme.mix(0xFFD4D7DF, 0xFFFFFFFF, hv);
+		int col = UiTheme.mix(0xFFC4C8D2, 0xFFFFFFFF, hv);
 		String label = this.fontRendererObj.trimStringToWidth(t.label, t.w - 10);
 		float lx = t.x + (t.w - this.fontRendererObj.getStringWidth(label)) / 2.0F;
 		text(label, lx, t.y + (t.h - 8) / 2.0F + 0.5F, col, a);
+		GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
 	}
 
+	/** Icon only at rest; a soft red fill appears on hover. */
 	private void drawQuit(float a, int mx, int my, float dt) {
 		if (a <= 0.01F) return;
 		float hv = clamp01(quit.hover.target(quit.contains(mx, my) ? 1.0F : 0.0F).update(dt));
 		quit.press.update(dt);
-		tileStyle.alpha(a)
-				.tint(UiTheme.mix(0x18FFFFFF, 0x50000000 | (DANGER & 0xFFFFFF), hv))
-				.glow(0)
-				.shadow(3.0F)
-				.noHover();
-		LiquidGlass.draw(quit.x, quit.y, quit.w, quit.h, 4.0F, tileStyle);
-		int col = UiTheme.mix(0xFFC9CDD8, 0xFFFFFFFF, hv);
+		if (hv > 0.01F) {
+			GuiStyle.rect(quit.x, quit.y, quit.w, quit.h, BTN_RADIUS,
+					MenuStyle.alpha(0x40000000 | (DANGER & 0xFFFFFF), a * hv));
+		}
+		int col = UiTheme.mix(0xFF9AA0AE, 0xFFFFFFFF, hv);
 		Glyphs.power(quit.x + quit.w / 2.0F, quit.y + quit.h / 2.0F, 9.0F, argb(col, a));
 		GlStateManager.enableBlend();
 		GlStateManager.enableTexture2D();

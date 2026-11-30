@@ -1,381 +1,565 @@
 package client.Nelian.gui;
 
-import java.awt.Color;
 import java.awt.Toolkit;
 import java.awt.datatransfer.StringSelection;
+import java.util.ArrayList;
+import java.util.List;
 
-import com.mojang.authlib.GameProfile;
-import client.Nelian.Render.animation.Animation;
+import client.Nelian.OfflineAccountManager;
+import client.Nelian.PremiumAccounts;
 import client.Nelian.Render.animation.Easing;
-import client.Nelian.Render.RenderUtil;
-import client.Nelian.Render.glass.GlassStyle;
-import client.Nelian.Render.glass.LiquidGlass;
+import client.Nelian.Render.animation.Spring;
+import client.Nelian.Render.glass.Glyphs;
+import com.mojang.authlib.GameProfile;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.audio.PositionedSoundRecord;
-import net.minecraft.client.gui.Gui;
+import net.minecraft.client.gui.FontRenderer;
+import net.minecraft.client.gui.GuiTextField;
+import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.renderer.GlStateManager;
-import net.minecraft.client.renderer.Tessellator;
-import net.minecraft.client.renderer.WorldRenderer;
-import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.Session;
+import org.lwjgl.input.Keyboard;
+import org.lwjgl.opengl.GL11;
 
+/**
+ * Current account, top-left of the main menu, in the same flat style as the menu buttons.
+ *
+ * Collapsed: avatar, name and a dim shortened UUID (click copies the UUID) plus a chevron.
+ * The chevron expands the panel downwards into an account switcher: Microsoft and offline
+ * accounts (click to switch, x to remove; Microsoft asks twice), "+" to sign in with Microsoft
+ * and a field to add an offline name. Same logic as {@link GuiAccounts}.
+ */
 public class AccountPanel {
 
-    private int x, y;
-    private int width = 148;
-    private int height = 44;
-    private float hover = 0f;
-    private float clickpulse = 0f;
-    private boolean copied = false;
-    private long copiedshownat = -1L;
-    private static final long copiedholdms = 1400L;
-    private final Animation copymorph = new Animation(Easing.EASE_OUT_CUBIC, 220L);
-    private long introstartms = -1L;
-    private static final long textdelayms = 500L;
-    private static final int charstaggerms = 55;
-    private static final int scramblems = 300;
-    private static final int scramblestepms = 40;
-    private static final int stagegapms = 150;
-    private static final int hintfadems = 350;
-    private static final String namescambleset = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_";
-    private static final String uuidscrambleset = "0123456789abcdef";
-    private static final ResourceLocation clicksound = new ResourceLocation("gui.button.press");
-    private long lastsoundtime = 0;
-    private int lastplayedcharindex = -1;
-    private boolean namehoundscomplete = false;
-    private boolean uuidsoundcomplete = false;
-    private static final int uuidvisiblechars = 13;
-    private static final String uuidmask = "***";
-    private static final int cbg = 0xE60F1422;
-    private static final int cbghover = 0xE61A2740;
-    private static final int caccent = 0xFF4F8EFF;
-    private static final int caccentdim = 0x554F8EFF;
-    private static final int cname = 0xFFF1F5F9;
-    private static final int chint = 0xFF7FA8FF;
-    private static final int ccopied = 0xFF3DD68C;
-    private static final int cuuiddim = 0xFF5B6B85;
-    private static final int conlinedot = 0xFF3DD68C;
-    private static final int cborder = 0x24FFFFFF;
-    private static final int cshadow = 0x55000000;
-    private static final int cavatarbg = 0xFF0C1120;
-    private static final int cornerr = 8;
-    private static final int avatarsz = 26;
-    private static final int avatarradius = 5;
-    private static final int pad = 9;
-    private final GlassStyle glassStyle = GlassStyle.panel().shadow(12f).refraction(6f).edge(10f);
+    private static final ResourceLocation CLICK = new ResourceLocation("gui.button.press");
+    private static final long COPIED_MS = 1400L;
+    private static final long FADE_MS = 300L;
+
+    private static final int WIDTH = 160;
+    private static final int HEADER_H = 36;
+    private static final int PAD = 7;
+    private static final int AVATAR = 24;
+    private static final int LABEL_H = 16;
+    private static final int ROW_H = 20;
+    private static final int FIELD_H = 18;
+    private static final float RADIUS = 6.0F;
+
+    private static final int FILL = 0x14FFFFFF;
+    private static final int FILL_HOVER = 0x26FFFFFF;
+    private static final int FILL_OPEN = 0xB40C0E13;
+    private static final int ROW_HOVER = 0x12FFFFFF;
+    private static final int NAME = 0xFFE8EAF0;
+    private static final int DIM = 0xFF8A91A2;
+    private static final int GOOD = 0xFF3DD68C;
+    private static final int BAD = 0xFFFF6B7A;
+    private static final int WARN = 0xFFF0C46A;
+
+    private final int x, y;
+    private int screenH = 240;
+
+    private final Spring hover = Spring.smooth(0.0F);
+    private final Spring copiedMorph = Spring.smooth(0.0F);
+    private final Spring expand = Spring.smooth(0.0F);
+    private boolean expanded;
+    private long copiedAt = -1L;
+    private long openedAt = -1L;
+    private long lastFrame;
+
+    // ---- switcher state
+    private final List<Item> items = new ArrayList<Item>();
+    private GuiTextField field;
+    private float scroll;
+    private int contentH, listH;
+    private String status = "";
+    private int statusColor = DIM;
+    private String busyKey;
+    private String pendingRemove;
+    private boolean signingIn;
+    private String deviceCode;
+
+    /** One line of the expanded list. */
+    private static final class Item {
+        static final int LABEL = 0, PREMIUM = 1, OFFLINE = 2, SIGNIN = 3, FIELD = 4;
+        final int type;
+        final String text;
+        final PremiumAccounts.Account premium;
+        int ry, h;
+        final Spring hover = Spring.smooth(0.0F);
+
+        Item(int type, String text, PremiumAccounts.Account premium) {
+            this.type = type;
+            this.text = text;
+            this.premium = premium;
+        }
+
+        String key() { return premium != null ? "p:" + premium.uuid : "o:" + text; }
+    }
 
     public AccountPanel(int x, int y) {
         this.x = x;
         this.y = y;
     }
 
+    /** Collapsed size (the menu uses it to decide whether the panel fits). */
     public int getWidth() {
-        return width;
+        return WIDTH;
     }
 
     public int getHeight() {
-        return height;
+        return HEADER_H;
     }
 
-    public void draw(Minecraft mc, int mouseX, int mouseY) {
+    public boolean isExpanded() {
+        return expanded;
+    }
+
+    // ------------------------------------------------------------------ geometry
+
+    private int chevronX() { return x + WIDTH - PAD - 16; }
+    private int chevronY() { return y + (HEADER_H - 16) / 2; }
+    private int listTop() { return y + HEADER_H + 1; }
+    private int rowX() { return x + 4; }
+    private int rowW() { return WIDTH - 8; }
+
+    private static boolean in(int mx, int my, float rx, float ry, float rw, float rh) {
+        return mx >= rx && my >= ry && mx < rx + rw && my < ry + rh;
+    }
+
+    private float panelH() {
+        float e = clamp01(expand.get());
+        return HEADER_H + (listH + 6) * (float) Easing.EASE_OUT_CUBIC.apply(e);
+    }
+
+    private boolean inPanel(int mx, int my) {
+        return in(mx, my, x, y, WIDTH, panelH());
+    }
+
+    // ------------------------------------------------------------------ list
+
+    private void reload() {
+        items.clear();
+        items.add(new Item(Item.LABEL, "Microsoft", null));
+        for (PremiumAccounts.Account a : PremiumAccounts.list()) items.add(new Item(Item.PREMIUM, a.name, a));
+        if (signingIn) items.add(new Item(Item.SIGNIN, null, null));
+        items.add(new Item(Item.LABEL, "Offline", null));
+        for (String n : OfflineAccountManager.getAccounts()) items.add(new Item(Item.OFFLINE, n, null));
+        items.add(new Item(Item.FIELD, null, null));
+        int ry = 2;
+        for (Item it : items) {
+            it.ry = ry;
+            it.h = it.type == Item.LABEL ? LABEL_H : (it.type == Item.FIELD ? FIELD_H + 4 : ROW_H);
+            ry += it.h;
+        }
+        contentH = ry + (status.isEmpty() ? 2 : 14);
+        listH = Math.max(40, Math.min(contentH, screenH - listTop() - 30));
+        scroll = Math.max(0, Math.min(scroll, contentH - listH));
+    }
+
+    private boolean currentIsPremium() {
+        for (Item it : items) if (it.premium != null && PremiumAccounts.isActive(it.premium)) return true;
+        return false;
+    }
+
+    private boolean isActive(Minecraft mc, Item it) {
+        if (it.premium != null) return PremiumAccounts.isActive(it.premium);
+        Session s = mc.getSession();
+        return it.type == Item.OFFLINE && s != null && it.text.equals(s.getUsername()) && !currentIsPremium();
+    }
+
+    private void setExpanded(boolean open) {
+        if (open == expanded) return;
+        expanded = open;
+        expand.target(open ? 1.0F : 0.0F);
+        if (open) {
+            status = "";
+            pendingRemove = null;
+            reload();
+        } else if (field != null) {
+            field.setFocused(false);
+        }
+    }
+
+    private void setStatus(String s, int color) {
+        status = s == null ? "" : s;
+        statusColor = color;
+        reload();
+    }
+
+    // ------------------------------------------------------------------ drawing
+
+    public void draw(Minecraft mc, int mouseX, int mouseY, int screenHeight) {
+        if (screenHeight != screenH) {
+            screenH = screenHeight;
+            if (expanded) reload();
+        }
+        long now = System.currentTimeMillis();
+        if (openedAt < 0L) openedAt = now;
+        float a = (float) Easing.EASE_OUT_CUBIC.apply(clamp01((now - openedAt) / (float) FADE_MS));
+        if (a <= 0.02F) return;
+        float dt = frameDelta();
+        FontRenderer fr = mc.fontRendererObj;
+
+        float e = clamp01(expand.update(dt));
+        boolean copied = copiedAt >= 0L && now - copiedAt < COPIED_MS;
+        boolean headHover = in(mouseX, mouseY, x, y, WIDTH, HEADER_H);
+        float hv = clamp01(hover.target(headHover ? 1.0F : 0.0F).update(dt));
+        float cm = clamp01(copiedMorph.target(copied ? 1.0F : 0.0F).update(dt));
+
+        // background: faint fill when collapsed, more solid when open (it sits over the panorama)
+        int fill = MenuStyle.mix(MenuStyle.mix(FILL, FILL_HOVER, hv * (1.0F - e)), FILL_OPEN, e);
+        GuiStyle.rect(x, y, WIDTH, panelH(), RADIUS, MenuStyle.alpha(fill, a));
+
+        // header
         Session session = mc.getSession();
-
-        if (introstartms < 0L) {
-            introstartms = System.currentTimeMillis();
-            resetsoundstate();
+        int ax = x + PAD, ay = y + (HEADER_H - AVATAR) / 2;
+        HeadCache.draw(session.getPlayerID(), ax, ay, AVATAR, 4.0F, a);
+        int tx = ax + AVATAR + 7;
+        int maxW = chevronX() - 4 - tx;
+        text(fr, fr.trimStringToWidth(session.getUsername(), maxW), tx, y + 8, NAME, a);
+        int ly = y + 19;
+        boolean chevHover = in(mouseX, mouseY, chevronX(), chevronY(), 16, 16);
+        if (cm < 0.99F) {
+            String line = headHover && !chevHover ? "Click to copy UUID" : shortUuid(session);
+            text(fr, fr.trimStringToWidth(line, maxW), tx, ly, DIM, a * (1.0F - cm));
         }
+        if (cm > 0.01F) text(fr, "Copied", tx, ly, GOOD, a * cm);
 
-        boolean hovered = isHovered(mouseX, mouseY);
-        float targethover = hovered ? 1f : 0f;
-        hover += (targethover - hover) * 0.12f;
-        hover = clamp01(hover);
+        if (chevHover) GuiStyle.rect(chevronX(), chevronY(), 16, 16, 5.0F, MenuStyle.alpha(0x1CFFFFFF, a));
+        Glyphs.chevronDown(chevronX() + 8, chevronY() + 8.5F, 9.0F, 180.0F * (float) Easing.EASE_OUT_CUBIC.apply(e),
+                MenuStyle.alpha(chevHover ? 0xFFFFFFFF : 0xFFB4B9C4, a));
 
-        if (clickpulse > 0f)
-            clickpulse = Math.max(0f, clickpulse - 0.06f);
-        if (copied && copiedshownat >= 0L && System.currentTimeMillis() - copiedshownat > copiedholdms) {
-            copied = false;
-        }
-        copymorph.animateTo(copied ? 1.0 : 0.0);
+        if (e > 0.01F) drawList(mc, mouseX, mouseY, a * e, dt);
+        GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
+    }
 
-        if (LiquidGlass.isSupported()) {
-            glassStyle.tint(lerpcolor(0x480B0E18, 0x40121A2C, hover))
-                    .frost(0.04f * clickpulse)
-                    .glow(((int) (0x30 * hover) << 24) | (caccent & 0xFFFFFF))
-                    .hover(hover, mouseX, mouseY);
-            LiquidGlass.draw(x, y, width, height, cornerr + 2, glassStyle);
-        } else {
-            drawshadow(x + 3, y + 4, width, height, cornerr, cshadow);
-            int bgcolor = lerpcolor(cbg, cbghover, hover);
-            RenderUtil.roundedRectangle(x, y, width, height, cornerr, bgcolor);
-            if (clickpulse > 0f) {
-                int pulsealpha = (int) (0x44 * clickpulse);
-                RenderUtil.roundedRectangle(x, y, width, height, cornerr, pulsealpha << 24);
+    private void drawList(Minecraft mc, int mx, int my, float a, float dt) {
+        FontRenderer fr = mc.fontRendererObj;
+        int top = listTop();
+        int visH = Math.round(panelH()) - HEADER_H - 1;
+        if (visH <= 0) return;
+        GuiStyle.rect(x + 8, top - 1, WIDTH - 16, 1, 0, MenuStyle.alpha(0x14FFFFFF, a));
+
+        boolean live = expanded && expand.get() > 0.9F && my >= top && my < top + listH;
+        scissor(mc, x, top, WIDTH, visH);
+        GL11.glEnable(GL11.GL_SCISSOR_TEST);
+        int s = Math.round(scroll);
+        boolean anyPremium = false;
+        for (Item it : items) if (it.type == Item.PREMIUM) anyPremium = true;
+
+        for (Item it : items) {
+            int ry = top + it.ry - s;
+            if (ry > top + visH || ry + it.h < top) continue;
+            boolean hov = live && in(mx, my, rowX(), ry, rowW(), it.h);
+            float h = clamp01(it.hover.target(hov ? 1.0F : 0.0F).update(dt));
+            switch (it.type) {
+                case Item.LABEL: {
+                    text(fr, it.text, rowX() + 4, ry + 6, DIM, a * 0.85F);
+                    if ("Microsoft".equals(it.text)) {
+                        if (!anyPremium && !signingIn) {
+                            text(fr, "None", rowX() + 4 + fr.getStringWidth(it.text) + 6, ry + 6, 0xFF5E6472, a);
+                        }
+                        float px = rowX() + rowW() - 16, py = ry + 2;
+                        boolean ph = live && in(mx, my, px, py, 14, 14) && !signingIn;
+                        if (ph) GuiStyle.rect(px, py, 14, 14, 4.0F, MenuStyle.alpha(0x1CFFFFFF, a));
+                        Glyphs.plusSmooth(px + 7, py + 7, 9.0F, MenuStyle.alpha(signingIn ? 0xFF5E6472 : (ph ? 0xFFFFFFFF : 0xFFB4B9C4), a));
+                    }
+                    break;
+                }
+                case Item.PREMIUM:
+                case Item.OFFLINE: {
+                    boolean active = isActive(mc, it);
+                    if (h > 0.01F || active) {
+                        GuiStyle.rect(rowX(), ry, rowW(), it.h, 5.0F,
+                                MenuStyle.alpha(active ? 0x10FFFFFF : ROW_HOVER, a * (active ? 1.0F : h)));
+                    }
+                    HeadCache.draw(it.premium != null ? it.premium.uuid : null, rowX() + 4, ry + 3, 14, 3.0F, a);
+                    int right = rowX() + rowW() - 4;
+                    int nameW = right - 18 - (rowX() + 24);
+                    int nameCol = it.premium != null && !it.premium.tokenValid() && !it.premium.canRefresh() ? BAD : NAME;
+                    text(fr, fr.trimStringToWidth(it.text, nameW), rowX() + 24, ry + 6, nameCol, a);
+                    if (active) {
+                        Glyphs.checkSmooth(right - 7, ry + it.h / 2.0F, 9.0F, MenuStyle.alpha(GOOD, a));
+                    } else if (it.key().equals(busyKey)) {
+                        text(fr, "...", right - fr.getStringWidth("..."), ry + 5, DIM, a);
+                    } else if (h > 0.01F) {
+                        float bx = right - 14, by = ry + 3;
+                        boolean xh = live && in(mx, my, bx, by, 14, 14);
+                        boolean armed = it.key().equals(pendingRemove);
+                        if (xh || armed) GuiStyle.rect(bx, by, 14, 14, 4.0F, MenuStyle.alpha(0x40000000 | (BAD & 0xFFFFFF), a * h));
+                        Glyphs.crossSmooth(bx + 7, by + 7, 8.0F, MenuStyle.alpha(xh || armed ? 0xFFFFFFFF : 0xFF9AA0AE, a * h));
+                    }
+                    break;
+                }
+                case Item.SIGNIN: {
+                    String line = deviceCode != null ? deviceCode : "Finish in the launcher";
+                    text(fr, fr.trimStringToWidth(line, rowW() - 48), rowX() + 6, ry + 6, deviceCode != null ? NAME : DIM, a);
+                    String c = "Cancel";
+                    boolean ch = live && in(mx, my, rowX() + rowW() - 4 - fr.getStringWidth(c), ry, fr.getStringWidth(c), it.h);
+                    text(fr, c, rowX() + rowW() - 4 - fr.getStringWidth(c), ry + 6, ch ? 0xFFFFFFFF : DIM, a);
+                    break;
+                }
+                case Item.FIELD: {
+                    ensureField(mc);
+                    int fx = rowX() + 2, fy = ry + 2, fw = rowW() - 4 - 20;
+                    GuiStyle.rect(fx, fy, fw, FIELD_H, 5.0F, MenuStyle.alpha(field.isFocused() ? 0x22FFFFFF : 0x10FFFFFF, a));
+                    field.xPosition = fx + 6;
+                    field.yPosition = fy + 5;
+                    if (field.getText().isEmpty() && !field.isFocused()) {
+                        text(fr, "Add offline name", fx + 6, fy + 5, 0xFF5E6472, a);
+                    } else if (a > 0.5F) {
+                        field.drawTextBox();
+                    }
+                    float bx = fx + fw + 2, by = fy;
+                    boolean ah = live && in(mx, my, bx, by, 18, FIELD_H);
+                    GuiStyle.rect(bx, by, 18, FIELD_H, 5.0F, MenuStyle.alpha(ah ? 0x26FFFFFF : 0x10FFFFFF, a));
+                    Glyphs.plusSmooth(bx + 9, by + FIELD_H / 2.0F, 9.0F, MenuStyle.alpha(ah ? 0xFFFFFFFF : 0xFFB4B9C4, a));
+                    break;
+                }
+                default: break;
             }
-            RenderUtil.roundedOutlineRectangle(x, y, width, height, cornerr, 1.0, new Color(cborder, true));
         }
-
-        int avatarx = x + pad;
-        int avatary = y + (height - avatarsz) / 2;
-        int textx = avatarx + avatarsz + 8;
-
-        RenderUtil.roundedRectangle(avatarx - 1, avatary - 1, avatarsz + 2, avatarsz + 2, avatarradius + 1, cavatarbg);
-        HeadCache.draw(session.getPlayerID(), avatarx, avatary, avatarsz, avatarradius, 1f);
-        GlStateManager.disableBlend();
-
-        int dotsz = 6;
-        int dotx = avatarx + avatarsz - dotsz + 2;
-        int doty = avatary + avatarsz - dotsz + 2;
-        drawfilledcircle(dotx + dotsz / 2, doty + dotsz / 2, dotsz / 2 + 1, 0xFF0C1120);
-        drawfilledcircle(dotx + dotsz / 2, doty + dotsz / 2, dotsz / 2 - 1, conlinedot);
-
-        int namey = y + 8;
-        long namestart = textdelayms;
-        long nameend = drawscrambletextwithsound(mc, session.getUsername(), textx, namey, cname, namestart, namescambleset, true, "name");
-
-        int hinty = y + 19;
-        int uuidy = hinty + 10;
-
-        GameProfile profile = mc.getSession().getProfile();
-        String rawuuid = profile.getId() != null ? profile.getId().toString().replace("-", "") : "unknown";
-
-        long uuidstart = nameend + stagegapms;
-        long uuidend = drawanimateduuidwithsound(mc, rawuuid, textx, uuidy, uuidstart);
-
-        long hintstart = namestart;
-        float hintalpha = hintalphaat(hintstart);
-        float morph = (float) copymorph.getValue();
-
-        float hintfade = clamp01(1f - morph) * hintalpha;
-        if (hintfade > 0.01f) {
-            int hintoffsety = Math.round(morph * -5f);
-            int ha = (int) ((0x99 + (int) (0x66 * hover)) * hintfade);
-            mc.fontRendererObj.drawString("\u29C9 Click to copy", textx, hinty + hintoffsety, (ha << 24) | (chint & 0x00FFFFFF));
+        if (!status.isEmpty()) {
+            int sy = top + contentH - 12 - s;
+            text(fr, fr.trimStringToWidth(status, rowW() - 8), rowX() + 4, sy, statusColor, a);
         }
+        GL11.glDisable(GL11.GL_SCISSOR_TEST);
 
-        float copiedfade = clamp01(morph) * hintalpha;
-        if (copiedfade > 0.01f) {
-            int copiedoffsety = Math.round((1f - morph) * 5f);
-            int ca = (int) (0xFF * copiedfade);
-            mc.fontRendererObj.drawStringWithShadow("\u2714 Copied!", textx, hinty + copiedoffsety, (ca << 24) | (ccopied & 0x00FFFFFF));
+        if (contentH > listH) {
+            float track = visH - 4;
+            float th = Math.max(12, track * listH / contentH);
+            float ty = top + 2 + (track - th) * (scroll / (contentH - listH));
+            GuiStyle.rect(x + WIDTH - 4, ty, 2, th, 1.0F, MenuStyle.alpha(0x40FFFFFF, a));
         }
     }
 
-    private void resetsoundstate() {
-        lastsoundtime = 0;
-        lastplayedcharindex = -1;
-        namehoundscomplete = false;
-        uuidsoundcomplete = false;
+    private void ensureField(Minecraft mc) {
+        if (field != null) return;
+        field = new GuiTextField(0, mc.fontRendererObj, 0, 0, rowW() - 4 - 20 - 12, 10);
+        field.setMaxStringLength(16);
+        field.setEnableBackgroundDrawing(false);
+        field.setTextColor(0xE8EAF0);
     }
 
-    private void playclicksound(Minecraft mc) {
-        if (mc.getSoundHandler() != null) {
-            mc.getSoundHandler().playSound(PositionedSoundRecord.create(clicksound, 0.3f));
+    private static void scissor(Minecraft mc, int sx, int sy, int sw, int sh) {
+        int f = new ScaledResolution(mc).getScaleFactor();
+        GL11.glScissor(sx * f, mc.displayHeight - (sy + sh) * f, Math.max(0, sw * f), Math.max(0, sh * f));
+    }
+
+    private static String shortUuid(Session session) {
+        GameProfile profile = session.getProfile();
+        String raw = profile.getId() != null ? profile.getId().toString().replace("-", "") : "unknown";
+        return raw.length() > 13 ? raw.substring(0, 13) + "..." : raw;
+    }
+
+    // ------------------------------------------------------------------ input
+
+    /** Returns true when the click was for the panel (the menu then ignores it). */
+    public boolean mouseClicked(int mx, int my, int button, Minecraft mc) {
+        boolean inside = inPanel(mx, my);
+        if (!inside) {
+            if (expanded) setExpanded(false);
+            return false;
         }
-    }
+        if (button != 0) return true;
 
-    private boolean shouldplaysound(long elapsed, int charindex, String type) {
-        if (elapsed < 0) return false;
-        long charstart = (long) charindex * charstaggerms;
-        long localelapsed = elapsed - charstart;
+        if (in(mx, my, chevronX(), chevronY(), 16, 16)) {
+            click(mc);
+            setExpanded(!expanded);
+            return true;
+        }
+        if (in(mx, my, x, y, WIDTH, HEADER_H)) {
+            String uuid = mc.getSession().getPlayerID();
+            Toolkit.getDefaultToolkit().getSystemClipboard().setContents(new StringSelection(uuid), null);
+            copiedAt = System.currentTimeMillis();
+            click(mc);
+            return true;
+        }
+        if (!expanded || expand.get() < 0.9F) return true;
 
-        if (localelapsed >= 0 && localelapsed < 50) {
-            int soundkey = charindex;
-            if (type.equals("uuid")) soundkey += 1000;
-
-            if (lastplayedcharindex != soundkey) {
-                lastplayedcharindex = soundkey;
-                return true;
+        int top = listTop(), s = Math.round(scroll);
+        if (my < top || my >= top + listH) return true;
+        if (field != null) field.mouseClicked(mx, my, button);
+        for (Item it : items) {
+            int ry = top + it.ry - s;
+            if (!in(mx, my, rowX(), ry, rowW(), it.h)) continue;
+            switch (it.type) {
+                case Item.LABEL:
+                    if ("Microsoft".equals(it.text) && !signingIn && in(mx, my, rowX() + rowW() - 16, ry + 2, 14, 14)) {
+                        startMicrosoft(mc);
+                    }
+                    return true;
+                case Item.SIGNIN:
+                    cancelMicrosoft(mc);
+                    return true;
+                case Item.FIELD:
+                    if (mx >= rowX() + rowW() - 20) addOffline(mc);
+                    return true;
+                default: {
+                    if (busyKey != null || signingIn) return true;
+                    boolean active = isActive(mc, it);
+                    if (!active && in(mx, my, rowX() + rowW() - 18, ry + 3, 14, 14)) {
+                        click(mc);
+                        remove(it);
+                        return true;
+                    }
+                    pendingRemove = null;
+                    if (active) return true;
+                    click(mc);
+                    use(it);
+                    return true;
+                }
             }
+        }
+        return true;
+    }
+
+    /** Returns true when the key was used by the panel. */
+    public boolean keyTyped(char c, int key) {
+        if (!expanded) return false;
+        if (key == Keyboard.KEY_ESCAPE) {
+            if (field != null && field.isFocused()) field.setFocused(false);
+            else setExpanded(false);
+            return true;
+        }
+        if (field != null && field.isFocused()) {
+            if (key == Keyboard.KEY_RETURN || key == Keyboard.KEY_NUMPADENTER) addOffline(Minecraft.getMinecraft());
+            else field.textboxKeyTyped(c, key);
+            return true;
         }
         return false;
     }
 
-    private long drawscrambletextwithsound(Minecraft mc, String text, int drawx, int drawy, int basecolor, long startdelayms, String scrambleset, boolean withshadow, String type) {
-        long now = introstartms < 0L ? 0L : System.currentTimeMillis();
-        long elapsed = introstartms < 0L ? -1L : (now - introstartms) - startdelayms;
-        int cx = drawx;
-
-        for (int i = 0; i < text.length(); i++) {
-            char actualchar = text.charAt(i);
-            long charstart = (long) i * charstaggerms;
-            long localelapsed = elapsed - charstart;
-            char display;
-            float alpha;
-
-            if (localelapsed < 0L) {
-                display = actualchar;
-                alpha = 0f;
-            } else if (localelapsed < scramblems) {
-                int stepindex = (int) (localelapsed / scramblestepms) + i * 5;
-                display = scrambleset.charAt(Math.floorMod(stepindex, scrambleset.length()));
-                alpha = clamp01(localelapsed / 90f);
-
-                if (shouldplaysound(elapsed, i, type)) {
-                    playclicksound(mc);
-                }
-            } else {
-                display = actualchar;
-                alpha = 1f;
-            }
-
-            String s = String.valueOf(display);
-            if (alpha > 0f) {
-                int color = applyalpha(basecolor, alpha);
-                if (withshadow) {
-                    mc.fontRendererObj.drawStringWithShadow(s, cx, drawy, color);
-                } else {
-                    mc.fontRendererObj.drawString(s, cx, drawy, color);
-                }
-            }
-            cx += mc.fontRendererObj.getStringWidth(s);
-        }
-
-        long duration = (long) Math.max(text.length() - 1, 0) * charstaggerms + scramblems;
-        if (elapsed >= duration && !namehoundscomplete) {
-            namehoundscomplete = true;
-        }
-        return startdelayms + duration;
+    public boolean mouseWheel(int mx, int my, int wheel) {
+        if (!expanded || wheel == 0 || !inPanel(mx, my)) return false;
+        scroll = Math.max(0, Math.min(contentH - listH, scroll - Math.signum(wheel) * 20));
+        return true;
     }
 
-    private long drawanimateduuidwithsound(Minecraft mc, String rawuuid, int drawx, int drawy, long startdelayms) {
-        int len = Math.min(uuidvisiblechars, rawuuid.length());
-        boolean masked = rawuuid.length() > len;
-        String finalstr = rawuuid.substring(0, len) + (masked ? uuidmask : "");
-
-        long now = introstartms < 0L ? 0L : System.currentTimeMillis();
-        long elapsed = introstartms < 0L ? -1L : (now - introstartms) - startdelayms;
-        int cx = drawx;
-
-        for (int i = 0; i < finalstr.length(); i++) {
-            char actualchar = finalstr.charAt(i);
-            boolean ismaskchar = masked && i >= len;
-            long charstart = (long) i * charstaggerms;
-            long localelapsed = elapsed - charstart;
-            char display;
-            float alpha;
-
-            if (localelapsed < 0L) {
-                display = actualchar;
-                alpha = 0f;
-            } else if (ismaskchar) {
-                display = actualchar;
-                alpha = clamp01(localelapsed / 150f);
-            } else if (localelapsed < scramblems) {
-                int stepindex = (int) (localelapsed / scramblestepms) + i * 5;
-                display = uuidscrambleset.charAt(Math.floorMod(stepindex, uuidscrambleset.length()));
-                alpha = clamp01(localelapsed / 90f);
-
-                if (shouldplaysound(elapsed, i, "uuid")) {
-                    playclicksound(mc);
-                }
-            } else {
-                display = actualchar;
-                alpha = 1f;
-            }
-
-            String s = String.valueOf(display);
-            if (alpha > 0f) {
-                mc.fontRendererObj.drawString(s, cx, drawy, applyalpha(cuuiddim, alpha));
-            }
-            cx += mc.fontRendererObj.getStringWidth(s);
-        }
-
-        long duration = (long) Math.max(finalstr.length() - 1, 0) * charstaggerms + scramblems;
-        if (elapsed >= duration && !uuidsoundcomplete) {
-            uuidsoundcomplete = true;
-        }
-        return startdelayms + duration;
+    public void update() {
+        if (field != null) field.updateCursorCounter();
     }
 
-    public void mouseClicked(int mouseX, int mouseY, int button, Minecraft mc) {
-        if (button != 0) return;
-        if (!isHovered(mouseX, mouseY)) return;
+    /** Called when the menu closes: fold up again for next time. */
+    public void onClosed() {
+        if (expanded) {
+            expanded = false;
+            expand.target(0.0F);
+        }
+        if (field != null) field.setFocused(false);
+    }
 
-        String uuid = mc.getSession().getPlayerID();
-        Toolkit.getDefaultToolkit().getSystemClipboard().setContents(new StringSelection(uuid), null);
-        clickpulse = 1f;
-        copied = true;
-        copiedshownat = System.currentTimeMillis();
+    // ------------------------------------------------------------------ actions (as in GuiAccounts)
 
-        if (mc.getSoundHandler() != null) {
-            mc.getSoundHandler().playSound(PositionedSoundRecord.create(new ResourceLocation("gui.button.press"), 0.7f));
+    private void use(final Item it) {
+        if (it.type == Item.OFFLINE) {
+            if (OfflineAccountManager.login(it.text)) setStatus("Playing as " + it.text + ".", GOOD);
+            else setStatus("Couldn't switch to " + it.text + ".", BAD);
+            return;
+        }
+        busyKey = it.key();
+        setStatus("", DIM);
+        PremiumAccounts.login(it.premium, new PremiumAccounts.Callback() {
+            public void done(String error) {
+                busyKey = null;
+                if (error == null) setStatus("Playing as " + it.premium.name + ".", GOOD);
+                else setStatus(error, BAD);
+            }
+        });
+    }
+
+    private void remove(final Item it) {
+        if (it.type == Item.OFFLINE) {
+            OfflineAccountManager.removeAccount(it.text);
+            setStatus("Removed " + it.text + ".", DIM);
+            return;
+        }
+        // a Microsoft account needs a fresh sign-in to come back, so ask once more
+        if (!it.key().equals(pendingRemove)) {
+            pendingRemove = it.key();
+            setStatus("Click x again to remove " + it.premium.name + ".", WARN);
+            return;
+        }
+        pendingRemove = null;
+        busyKey = it.key();
+        PremiumAccounts.remove(it.premium, new PremiumAccounts.Callback() {
+            public void done(String error) {
+                busyKey = null;
+                if (error == null) setStatus("Removed " + it.premium.name + ".", DIM);
+                else setStatus(error, BAD);
+            }
+        });
+    }
+
+    private void startMicrosoft(Minecraft mc) {
+        click(mc);
+        signingIn = true;
+        deviceCode = null;
+        if (field != null) field.setFocused(false);
+        setStatus("", DIM);
+        PremiumAccounts.signIn(new PremiumAccounts.SignInListener() {
+            public void launcherWindow() {
+                deviceCode = null;
+            }
+
+            public void deviceCode(String code, String link) {
+                deviceCode = code;
+                setStatus("Code copied, enter it in the browser.", DIM);
+            }
+
+            public void done(String error) {
+                signingIn = false;
+                deviceCode = null;
+                if (error == null) setStatus("Signed in as " + Minecraft.getMinecraft().getSession().getUsername() + ".", GOOD);
+                else if (!error.isEmpty()) setStatus(error, BAD);
+                else setStatus("", DIM);
+            }
+        });
+    }
+
+    private void cancelMicrosoft(Minecraft mc) {
+        click(mc);
+        PremiumAccounts.cancelSignIn();
+        signingIn = false;
+        deviceCode = null;
+        setStatus("", DIM);
+    }
+
+    private void addOffline(Minecraft mc) {
+        if (field == null) return;
+        String name = field.getText().trim();
+        if (!OfflineAccountManager.isValidUsername(name)) {
+            setStatus("3-16 characters: letters, numbers, _", BAD);
+            return;
+        }
+        click(mc);
+        if (OfflineAccountManager.addAccount(name)) {
+            field.setText("");
+            setStatus("Added " + name + ".", GOOD);
+        } else {
+            setStatus(name + " is already in the list.", DIM);
         }
     }
 
-    private boolean isHovered(int mouseX, int mouseY) {
-        return mouseX >= x && mouseX <= x + width && mouseY >= y && mouseY <= y + height;
+    // ------------------------------------------------------------------ helpers
+
+    private static void click(Minecraft mc) {
+        if (mc.getSoundHandler() != null) mc.getSoundHandler().playSound(PositionedSoundRecord.create(CLICK, 1.0F));
+    }
+
+    private float frameDelta() {
+        long t = System.nanoTime();
+        float dt = lastFrame == 0L ? 1.0F / 60.0F : (t - lastFrame) / 1.0E9F;
+        lastFrame = t;
+        return Math.max(0.0F, Math.min(dt, 0.05F));
+    }
+
+    private static void text(FontRenderer fr, String s, float x, float y, int argb, float alpha) {
+        if (alpha <= 0.02F) return;
+        fr.drawString(s, x, y, MenuStyle.alpha(argb, alpha), false);
     }
 
     private static float clamp01(float v) {
-        return v < 0f ? 0f : (v > 1f ? 1f : v);
-    }
-
-    private static int lerpcolor(int a, int b, float t) {
-        int aa = (a >> 24) & 0xFF, ra = (a >> 16) & 0xFF, ga = (a >> 8) & 0xFF, ba = a & 0xFF;
-        int ab = (b >> 24) & 0xFF, rb = (b >> 16) & 0xFF, gb = (b >> 8) & 0xFF, bb = b & 0xFF;
-        int rra = aa + (int) ((ab - aa) * t);
-        int rrr = ra + (int) ((rb - ra) * t);
-        int rrg = ga + (int) ((gb - ga) * t);
-        int rrb = ba + (int) ((bb - ba) * t);
-        return (rra << 24) | (rrr << 16) | (rrg << 8) | rrb;
-    }
-
-    private static float easeoutcubic(float t) {
-        float f = t - 1f;
-        return f * f * f + 1f;
-    }
-
-    private float hintalphaat(long startdelayms) {
-        if (introstartms < 0L) return 1f;
-        long elapsed = System.currentTimeMillis() - introstartms - startdelayms;
-        if (elapsed <= 0L) return 0f;
-        float t = clamp01(elapsed / (float) hintfadems);
-        return easeoutcubic(t);
-    }
-
-    private static int applyalpha(int color, float alpha) {
-        int a = (int) (((color >>> 24) & 0xFF) * clamp01(alpha));
-        return (a << 24) | (color & 0x00FFFFFF);
-    }
-
-    private static void drawRect(int x1, int y1, int x2, int y2, int color) {
-        Gui.drawRect(x1, y1, x2, y2, color);
-    }
-
-    private static void drawfilledcircle(int cx, int cy, int rad, int color) {
-        if (rad <= 0 || ((color >> 24) & 0xFF) == 0) return;
-        float a = ((color >> 24) & 0xFF) / 255f;
-        float r = ((color >> 16) & 0xFF) / 255f;
-        float g = ((color >> 8) & 0xFF) / 255f;
-        float b = ((color) & 0xFF) / 255f;
-
-        GlStateManager.enableBlend();
-        GlStateManager.disableTexture2D();
-        GlStateManager.tryBlendFuncSeparate(770, 771, 1, 0);
-        GlStateManager.color(r, g, b, a);
-
-        Tessellator tess = Tessellator.getInstance();
-        WorldRenderer wr = tess.getWorldRenderer();
-        wr.begin(6, DefaultVertexFormats.POSITION);
-        wr.pos(cx, cy, 0).endVertex();
-        int steps = Math.max(16, rad * 4);
-        for (int i = 0; i <= steps; i++) {
-            double ang = Math.toRadians(360.0 * i / steps);
-            wr.pos(cx + rad * Math.cos(ang), cy + rad * Math.sin(ang), 0).endVertex();
-        }
-        tess.draw();
-
-        GlStateManager.enableTexture2D();
-        GlStateManager.disableBlend();
-    }
-
-    private static void drawshadow(int x, int y, int width, int height, int radius, int basecolor) {
-        int layers = 6;
-        for (int i = layers; i > 0; i--) {
-            int ba = (basecolor >> 24) & 0xFF;
-            int la = (int) (ba * (float) (layers - i) / layers * 0.35f);
-            RenderUtil.roundedRectangle(x - i, y - i, width + i * 2, height + i * 2, radius + i, (la << 24) | (basecolor & 0x00FFFFFF));
-        }
+        return v < 0.0F ? 0.0F : (v > 1.0F ? 1.0F : v);
     }
 }
