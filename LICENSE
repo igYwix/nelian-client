@@ -1,6 +1,19 @@
 
 Required Notice: Copyright 2026 Ywix (https://nelianclient.com)
 
+Exception: The artwork by 7csx listed below is NOT covered by this license.
+It is licensed under CC BY-NC-ND 4.0
+(https://creativecommons.org/licenses/by-nc-nd/4.0/). See the LICENSE file
+next to that artwork and ART_LICENSE on the main branch.
+
+  client-1.8.9: src/resources/assets/minecraft/nelian/icons/*.png
+                src/resources/assets/minecraft/textures/gui/ (logo.png,
+                Loading_background.png, client_16x16.png, client_32x32.png)
+  client-1.21:  src/nelian/resources/assets/minecraft/nelian/icons/*.png
+                src/nelian/resources/assets/minecraft/textures/nelian/
+                (logo.png, loading_background.png)
+  launcher:     Resources/bg.webp (default launcher wallpaper)
+
 # PolyForm Noncommercial License 1.0.0
 <https://polyformproject.org/licenses/noncommercial/1.0.0>
 
