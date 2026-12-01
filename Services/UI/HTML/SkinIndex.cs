@@ -289,7 +289,11 @@ mapply(){const d=mdata();if(d){closeM();send("apply_skin",d)}},
 closeM,
 back(){send("back")}
 };
-$("md").addEventListener("click",e=>{if(e.target===$("md"))closeM()});
+// Close only when the press also started on the backdrop: selecting text in the name field and
+// releasing outside the panel fires "click" on the backdrop and must not close it.
+let mdDown=false;
+$("md").addEventListener("mousedown",e=>{mdDown=e.target===$("md")});
+$("md").addEventListener("click",e=>{if(mdDown&&e.target===$("md"))closeM();mdDown=false});
 document.addEventListener("keydown",e=>{
 if(e.key!=="Escape")return;
 if($("md").classList.contains("show"))closeM();

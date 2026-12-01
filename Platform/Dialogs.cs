@@ -22,6 +22,16 @@ namespace Nelian.Platform
 
         public static DialogResult Show(string text, string caption, MessageBoxButtons buttons, MessageBoxIcon icon)
         {
+            // Messages with only OK go to the shell's dialog (same look as the rest of the launcher) and don't block.
+            // Every caller only shows information there; the native box stays for questions and for errors raised
+            // before the shell is up or after the window closed.
+            if (buttons == MessageBoxButtons.OK && AppHost.ShellReady)
+            {
+                string ok = Nelian.Services.UI.LanguageService.LanguageManager.Get("Common.OK", "OK");
+                _ = AppHost.ConfirmAsync(string.IsNullOrWhiteSpace(caption) ? "Nelian" : caption, text ?? "", ok, null);
+                return DialogResult.OK;
+            }
+
             PhotinoWindow? w = AppHost.NativeWindow;
             if (w == null)
             {

@@ -258,6 +258,9 @@
 <div class="cd"><span class="ri"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3M13 15h4"/></svg></span>
 <div class="tx"><h4 data-i18n="Main.OpenLoggerTitle">Open Logger When Launching</h4><p data-i18n="Main.OpenLoggerDesc">Automatically opens the log console when the game launches</p></div>
 <div class="sct"><label class="sw"><input type="checkbox" id="sLogger"><i></i></label></div></div>
+<div class="cd"><span class="ri"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7.5 3v5.5c0 4.4-3.1 8.2-7.5 9.5-4.4-1.3-7.5-5.1-7.5-9.5V6z"/><path d="M9 12l2 2 4-4"/></svg></span>
+<div class="tx"><h4 data-i18n="Main.WatchdogTitle">Crash &amp; Freeze Detection</h4><p data-i18n="Main.WatchdogDesc">If the game crashes or freezes and stays on screen, hides it, brings the launcher forward and asks what to do.</p></div>
+<div class="sct"><label class="sw"><input type="checkbox" id="sWatchdog"><i></i></label></div></div>
 <div class="cd"><span class="ri"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5"/></svg></span>
 <div class="tx"><h4 data-i18n="Main.RestartTitle">Restart Launcher</h4><p data-i18n="Main.RestartDesc">Having issues? Closes and reopens the launcher.</p></div>
 <div class="sct"><button class="dng" onclick="send('restart')" data-i18n="Main.RestartButton">Restart</button></div></div>
@@ -271,7 +274,7 @@
 <div class="tx"><h4 data-i18n="Main.VersionInfoTitle">Version Info</h4><p data-i18n="Main.VersionInfoDesc">Current launcher version</p></div>
 <div class="sct"><div class="ver" id="launcherVersion">-</div></div></div>
 <div class="cd warn"><span class="ri"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9.5 17h-19z"/><path d="M12 10v4M12 17h.01"/></svg></span>
-<div class="tx"><h4 data-i18n="Main.WarningTitle">Warning</h4><p data-i18n="Main.WarningText">Please download Nelian Launcher only from our official GitLab repository(Gitlab.com/Ywix/nelian-client) or from our Carrd page(Nelian.carrd.co). If you download or use the launcher from an unofficial source, we cannot guarantee its safety or take responsibility for any resulting issues or damages.</p></div></div>
+<div class="tx"><h4 data-i18n="Main.WarningTitle">Warning</h4><p data-i18n="Main.WarningText">Please download Nelian Launcher only from our official GitHub repository (github.com/igYwix/nelian-client) or from our Website (NelianClient.com). If you download or use the launcher from an unofficial source, we cannot guarantee its safety or take responsibility for any resulting issues or damages.</p></div></div>
 <div class="cd ex wide"><div class="eh"><span class="ri"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6z"/><path d="M9 11h7M9 15h7"/></svg></span>
 <div class="tx"><h4 data-i18n="Main.ChangelogTitle">Changelog</h4><p data-i18n="Main.ChangelogDesc">Latest release notes for Nelian Launcher</p></div></div>
 <div class="eb"><div class="lgx" id="changelog">...</div></div></div>
@@ -307,7 +310,7 @@ ddInit("sLanguage",[["en",null,"English"],["tr",null,"Türkçe"]],quickSave);
 $("sFullscreen").onchange=()=>{syncFields();quickSave()};
 // Settings apply as soon as they change (no Save button), like a native settings page.
 ["sMemory","sServer","sWidth","sHeight"].forEach(k=>{$(k).onchange=quickSave;$(k).addEventListener("keydown",e=>{if(e.key==="Enter")e.target.blur()})});
-["sRpc","sLogger"].forEach(k=>$(k).onchange=quickSave);
+["sRpc","sLogger","sWatchdog"].forEach(k=>$(k).onchange=quickSave);
 $("sPerf").onchange=()=>{perfSet($("sPerf").checked);fxSync();quickSave()};
 ddInit("sTheme",[["default","Main.ThemeDefault","Nelian (Default)"],["oled","Main.ThemeOled","OLED Black"],["graphite","Main.ThemeGraphite","Graphite"]],()=>{uiSet({theme:ddGet("sTheme")});quickSave()});
 ddInit("sDock",[["hover","Main.DockHover","On hover"],["open","Main.DockOpen","Always open"],["closed","Main.DockClosed","Always closed"]],()=>{uiSet({dock:ddGet("sDock")});quickSave()});
@@ -336,7 +339,7 @@ const s=settings;if(!s)return;
 document.documentElement.lang=s.language==="tr"?"tr":"en";
 ddSet("sVersionType",s.versionType);ddSet("sNelianVersion",s.nelianVersion||"1.8.9");ddSet("sBehavior",s.launchBehavior);ddSet("sLanguage",s.language);
 [["sServer",s.serverIp],["sMemory",s.memory],["sWidth",s.windowWidth],["sHeight",s.windowHeight]].forEach(([k,v])=>$(k).value=v??"");
-[["sFullscreen",s.fullscreen],["sRpc",s.discordRpc],["sLogger",s.openLogger],["sGpu",s.gpuAcceleration],["sPerf",s.performanceMode]].forEach(([k,v])=>$(k).checked=!!v);
+[["sFullscreen",s.fullscreen],["sRpc",s.discordRpc],["sLogger",s.openLogger],["sWatchdog",s.crashWatchdog],["sGpu",s.gpuAcceleration],["sPerf",s.performanceMode]].forEach(([k,v])=>$(k).checked=!!v);
 perfSet(!!s.performanceMode);
 uiSet({blur:s.uiBlur??100,transp:s.uiTransparency??100,skin3d:s.uiSkin3d!==false,accent:s.accent||"auto",theme:s.theme||"default",dock:s.dock||"hover"});
 $("sBlur").value=uiP.blur;$("sTransp").value=uiP.transp;$("sSkin3d").checked=!!uiP.skin3d;
@@ -408,6 +411,7 @@ windowWidth:parseInt($("sWidth").value,10)||1600,
 windowHeight:parseInt($("sHeight").value,10)||900,
 fullscreen:$("sFullscreen").checked,discordRpc:$("sRpc").checked,
 openLogger:$("sLogger").checked,
+crashWatchdog:$("sWatchdog").checked,
 gpuAcceleration:$("sGpu").checked,
 performanceMode:$("sPerf").checked,
 uiBlur:+$("sBlur").value,uiTransparency:+$("sTransp").value,uiSkin3d:$("sSkin3d").checked,

@@ -137,6 +137,29 @@ namespace Nelian.Services.UI.Backend
                             Os.OpenFolder(folder.Path);
                         break;
 
+                    case "icon":
+                        if (Find(name) is Instance pick)
+                            PickIcon(pick);
+                        break;
+
+                    case "save_icon":
+                        if (Find(name) is Instance save)
+                            SaveIcon(save, GetStr(root, "data"));
+                        break;
+
+                    case "icon_remove":
+                        if (Find(name) is Instance noIcon)
+                            RemoveIcon(noIcon);
+                        break;
+
+                    case "ask_delete":
+                        _ = AskDelete(name);
+                        break;
+
+                    case "ask_rename":
+                        _ = AskRename(name);
+                        break;
+
                     case "delete":
                         if (Find(name) is Instance delete && !MainBackend.IsInstanceRunning(delete))
                         {
@@ -347,6 +370,119 @@ namespace Nelian.Services.UI.Backend
             "quilt" => (Get("Modrinth.Quilt"), "#965adc"),
             _ => ("Vanilla", "#b66cff")
         };
+
+        // ------------------------------------------------------------------ instance icon
+
+        private const long MaxPickedImageBytes = 25L * 1024 * 1024;
+        private const string PngDataPrefix = "data:image/png;base64,";
+
+        /// <summary>Picks a picture; the page crops and scales it (canvas, every platform) and sends back a PNG.</summary>
+        private void PickIcon(Instance instance)
+        {
+            string file;
+            using (var dialog = new OpenFileDialog
+            {
+                Title = Get(string.IsNullOrEmpty(InstanceManager.IconDataUri(instance)) ? "Modrinth.SetIcon" : "Modrinth.ChangeIcon"),
+                Filter = Get("Modrinth.IconFilter") + "|*.png;*.jpg;*.jpeg;*.webp;*.gif;*.bmp",
+                Multiselect = false
+            })
+            {
+                if (dialog.ShowDialog() != DialogResult.OK || string.IsNullOrEmpty(dialog.FileName))
+                    return;
+                file = dialog.FileName;
+            }
+
+            try
+            {
+                var fi = new FileInfo(file);
+                if (!fi.Exists || fi.Length == 0 || fi.Length > MaxPickedImageBytes)
+                {
+                    SendError(Get("Modrinth.IconFailed"));
+                    return;
+                }
+                string mime = Path.GetExtension(file).ToLowerInvariant() switch
+                {
+                    ".jpg" or ".jpeg" => "image/jpeg",
+                    ".webp" => "image/webp",
+                    ".gif" => "image/gif",
+                    ".bmp" => "image/bmp",
+                    _ => "image/png"
+                };
+                string uri = "data:" + mime + ";base64," + Convert.ToBase64String(File.ReadAllBytes(file));
+                Js($"iconCrop({Q(instance.Name)},{Q(uri)})");
+            }
+            catch (Exception ex)
+            {
+                Logger.LogError($"Icon pick error: {ex.Message}");
+                SendError(Get("Modrinth.IconFailed"));
+            }
+        }
+
+        /// <summary>The cropped 256 px PNG from the page becomes the instance's icon.png.</summary>
+        private void SaveIcon(Instance instance, string? data)
+        {
+            try
+            {
+                if (data == null || !data.StartsWith(PngDataPrefix, StringComparison.Ordinal))
+                    throw new InvalidDataException("not a PNG data URI");
+                byte[] png = Convert.FromBase64String(data[PngDataPrefix.Length..]);
+                bool isPng = png.Length > 8 && png[0] == 0x89 && png[1] == (byte)'P' && png[2] == (byte)'N' && png[3] == (byte)'G';
+                if (!isPng || png.Length > InstanceManager.MaxIconBytes)
+                    throw new InvalidDataException("bad PNG");
+
+                File.WriteAllBytes(Path.Combine(instance.Path, InstanceManager.IconFile), png);
+                instance.Icon = InstanceManager.IconFile;
+                InstanceManager.SaveInstance(instance);
+                LoadInstances();
+            }
+            catch (Exception ex)
+            {
+                Logger.LogError($"Icon save error: {ex.Message}");
+                SendError(Get("Modrinth.IconFailed"));
+            }
+        }
+
+        private void RemoveIcon(Instance instance)
+        {
+            try
+            {
+                if (!string.IsNullOrEmpty(instance.Icon))
+                {
+                    string file = Path.Combine(instance.Path, Path.GetFileName(instance.Icon));
+                    if (File.Exists(file))
+                        File.Delete(file);
+                }
+                instance.Icon = "";
+                InstanceManager.SaveInstance(instance);
+                LoadInstances();
+            }
+            catch (Exception ex)
+            {
+                Logger.LogError($"Icon remove error: {ex.Message}");
+                SendError(Get("Modrinth.IconFailed"));
+            }
+        }
+
+        /// <summary>Delete question in the shell dialog; on yes the page animates the row out and sends "delete".</summary>
+        private async Task AskDelete(string? name)
+        {
+            if (Find(name) is not Instance i || MainBackend.IsInstanceRunning(i))
+                return;
+            bool yes = await AppHost.ConfirmAsync(Get("Modrinth.DeleteTitle"), string.Format(Get("Modrinth.DeleteText"), i.Name),
+                Get("Modrinth.Delete"), Get("Main.CloseCancel"), danger: true);
+            if (yes)
+                Js($"delOut({JsonSerializer.Serialize(i.Name)})");
+        }
+
+        /// <summary>Rename in the shell dialog (text field); the page keeps its selection on the new name.</summary>
+        private async Task AskRename(string? name)
+        {
+            if (Find(name) is not Instance i || MainBackend.IsInstanceRunning(i))
+                return;
+            string? v = await AppHost.InputAsync(Get("Modrinth.RenameTitle"), null, i.Name, Get("Modrinth.Save"), Get("Main.CloseCancel"), max: 64);
+            if (!string.IsNullOrWhiteSpace(v) && v != i.Name)
+                Js($"renameTo({JsonSerializer.Serialize(i.Name)},{JsonSerializer.Serialize(v)})");
+        }
 
         private void Js(string script)
         {

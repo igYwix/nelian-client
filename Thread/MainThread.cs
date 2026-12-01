@@ -57,6 +57,49 @@ namespace Nelian
             AppHost.Run("Nelian", cfg.W, cfg.H, MinWidth, MinHeight, cfg.Pos);
         }
 
+        /// <summary>
+        /// Another launcher is already open (<see cref="SingleInstance"/>): show only the splash, let the sheet grow out
+        /// of the logo with the warning, then close. Nothing else starts (no pages, bridge, Discord or update checks).
+        /// </summary>
+        public void RunSecondary()
+        {
+            var cfg = LoadWindow();
+            Logger.LogInfo("Nelian is already running; showing the second-instance notice.");
+            AppHost.Ready += () => _ = SecondaryAsync();
+            AppHost.Run("Nelian", cfg.W, cfg.H, MinWidth, MinHeight, null, bridge: false);
+        }
+
+        private static async Task SecondaryAsync()
+        {
+            var tcs = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            void On(string type, System.Text.Json.JsonElement r)
+            {
+                if (type == "qs" && r.TryGetProperty("a", out var a) && a.GetString() == "note")
+                    tcs.TrySetResult(r.TryGetProperty("v", out var v) && v.ValueKind == System.Text.Json.JsonValueKind.True);
+            }
+            AppHost.ShellEvent += On;
+            AppHost.Closed += () => tcs.TrySetResult(false);
+
+            // let the splash logo sit for a moment, like a normal start, before the sheet grows out of it
+            await Task.Delay(350);
+            string T(string k) => LanguageManager.Get(k);
+            AppHost.Post(new
+            {
+                t = "qs_note",
+                title = T("Instance.Title"),
+                sub = T("Instance.Sub"),
+                text = T("Instance.Text"),
+                yes = T("Instance.Show"),
+                no = T("Instance.Close")
+            });
+
+            bool show = await tcs.Task;
+            AppHost.ShellEvent -= On;
+            if (show)
+                await SingleInstance.ShowRunningAsync();
+            AppHost.Window?.Close();
+        }
+
         private readonly record struct WindowState(int W, int H, bool Max, Point? Pos);
 
         /// <summary>window.cfg: "width,height,maximized[,x,y]" (restore bounds, not the maximized ones).</summary>

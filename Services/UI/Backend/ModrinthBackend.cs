@@ -1,4 +1,4 @@
-using Nelian.Platform;
+﻿using Nelian.Platform;
 using Nelian.Api.NelianAPI;
 using Nelian.Helper;
 using Nelian.Models;
@@ -22,7 +22,6 @@ namespace Nelian.Services.UI.Backend
         private static readonly ConcurrentDictionary<string, string> _iconUrls = new();
         private static readonly HttpClient Http = CreateClient();
         private static List<string>? _gameVersions;
-        private static readonly ConcurrentDictionary<string, string> _installedVersions = new();
 
         private WebView webView21 = null!;
         private bool _webViewReady;
@@ -251,53 +250,52 @@ namespace Nelian.Services.UI.Backend
             _ => "mods"
         };
 
-        private static bool IsInstalled(string projectId, string type)
+        /// <summary>Loaders whose mods run on this instance (Quilt also loads Fabric mods). Empty = vanilla.</summary>
+        private static string[] LoadersFor(Instance inst)
         {
-            try
+            string l = (inst.Loader ?? "").Trim().ToLowerInvariant();
+            return l switch
             {
-                if (string.IsNullOrEmpty(projectId))
-                    return false;
-
-                string folder = FolderForType(type);
-                foreach (var inst in InstanceManager.GetAll())
-                {
-                    string dir = Path.Combine(inst.Path, folder);
-                    if (!Directory.Exists(dir)) continue;
-
-                    foreach (var f in Directory.EnumerateFiles(dir))
-                    {
-                        string name = Path.GetFileNameWithoutExtension(f);
-                        if (name.Contains(projectId, StringComparison.OrdinalIgnoreCase))
-                            return true;
-                    }
-                }
-            }
-            catch { }
-            return false;
+                "" or "vanilla" => Array.Empty<string>(),
+                "quilt" => new[] { "quilt", "fabric" },
+                _ => new[] { l }
+            };
         }
 
-        private static async Task<bool> HasUpdateAsync(string projectId, string type)
+        private static Instance? FindInstance(string name) =>
+            string.IsNullOrEmpty(name) ? null
+                : InstanceManager.GetAll().FirstOrDefault(i => string.Equals(i.Name, name, StringComparison.Ordinal));
+
+        /// <summary>
+        /// Projects present in the selected instance's folder for this content type (by file hash),
+        /// and those with a newer version for the instance's loader and Minecraft version.
+        /// </summary>
+        private static async Task<(HashSet<string> Installed, HashSet<string> Updates)> InstanceStateAsync(
+            string instanceName, string type, CancellationToken ct = default)
         {
+            var installed = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var updates = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            Instance? inst = type == "modpack" ? null : FindInstance(instanceName);
+            if (inst == null) return (installed, updates);
+
             try
             {
-                if (string.IsNullOrEmpty(projectId))
-                    return false;
+                var files = await ModrinthFiles.ScanAsync(Http, Path.Combine(inst.Path, FolderForType(type)), ct);
+                foreach (var f in files) installed.Add(f.ProjectId);
 
-                if (!_installedVersions.TryGetValue(projectId, out var installedId))
-                    return false;
-
-                using JsonDocument doc = await GetVersionsAsync(projectId, null, null);
-                JsonElement versions = doc.RootElement;
-                if (versions.ValueKind != JsonValueKind.Array || versions.GetArrayLength() == 0)
-                    return false;
-
-                string latestId = Str(versions[0], "id");
-                return latestId.Length > 0 && latestId != installedId;
+                var latest = await ModrinthFiles.LatestAsync(Http, files,
+                    type == "mod" ? LoadersFor(inst) : null, inst.MinecraftVersion, ct);
+                foreach (var f in files)
+                    if (latest.TryGetValue(f.ProjectId, out string? id) && id.Length > 0 && id != f.VersionId)
+                        updates.Add(f.ProjectId);
+                // a project with several files is up to date if any of them is the latest
+                foreach (var f in files)
+                    if (latest.TryGetValue(f.ProjectId, out string? id) && id == f.VersionId)
+                        updates.Remove(f.ProjectId);
             }
-            catch
-            {
-                return false;
-            }
+            catch (OperationCanceledException) { throw; }
+            catch (Exception ex) { Logger.LogError($"Modrinth instance scan error: {ex.Message}"); }
+            return (installed, updates);
         }
 
         private async Task SearchAsync(JsonElement r)
@@ -307,6 +305,7 @@ namespace Nelian.Services.UI.Backend
             string type = GetStr(r, "type") ?? "mod";
             string loader = GetStr(r, "loader") ?? "";
             string version = GetStr(r, "version") ?? "";
+            string instanceName = GetStr(r, "instance") ?? "";
             int page = Math.Max(0, GetInt(r, "page") ?? 0);
 
             if (type != "mod" && type != "modpack" && type != "resourcepack" && type != "shader")
@@ -342,14 +341,13 @@ namespace Nelian.Services.UI.Backend
 
                 var rawHits = root.GetProperty("hits").EnumerateArray().ToList();
                 var hitObjects = new object[rawHits.Count];
-                var tasks = new List<Task>(rawHits.Count);
+                var (installedSet, updateSet) = await InstanceStateAsync(instanceName, type, token);
+                token.ThrowIfCancellationRequested();
 
                 for (int i = 0; i < rawHits.Count; i++)
                 {
                     int idx = i;
                     JsonElement item = rawHits[i];
-
-                    tasks.Add(Task.Run(async () =>
                     {
                         var categories = ReadStrings(item, "categories");
                         string loaders = string.Join(", ", categories.Where(c =>
@@ -358,8 +356,8 @@ namespace Nelian.Services.UI.Backend
                         string projectId = Str(item, "project_id");
                         _titles[projectId] = Str(item, "title");
                         _iconUrls[projectId] = Str(item, "icon_url");
-                        bool installed = IsInstalled(projectId, type);
-                        bool hasUpdate = installed && await HasUpdateAsync(projectId, type);
+                        bool installed = installedSet.Contains(projectId);
+                        bool hasUpdate = installed && updateSet.Contains(projectId);
 
                         hitObjects[idx] = new
                         {
@@ -373,11 +371,8 @@ namespace Nelian.Services.UI.Backend
                             installed,
                             hasUpdate
                         };
-                    }));
+                    }
                 }
-
-                await Task.WhenAll(tasks);
-                token.ThrowIfCancellationRequested();
 
                 var hits = hitObjects.ToList();
 
@@ -417,6 +412,7 @@ namespace Nelian.Services.UI.Backend
             int gen = GetInt(r, "gen") ?? 0;
             string id = GetStr(r, "id") ?? "";
             string type = GetStr(r, "type") ?? "mod";
+            string instanceName = GetStr(r, "instance") ?? "";
             if (id.Length == 0 || id.Length > 64 || !id.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_'))
                 return;
 
@@ -512,6 +508,8 @@ namespace Nelian.Services.UI.Backend
                 _titles[pid] = Str(p, "title");
                 _iconUrls[pid] = Str(p, "icon_url");
                 string slug = Str(p, "slug");
+                var (installedSet, updateSet) = await InstanceStateAsync(instanceName, ptype, token);
+                token.ThrowIfCancellationRequested();
 
                 Call("setProject", new
                 {
@@ -540,7 +538,8 @@ namespace Nelian.Services.UI.Backend
                     gallery,
                     team,
                     versions = list,
-                    installed = IsInstalled(pid, ptype),
+                    installed = installedSet.Contains(pid),
+                    hasUpdate = updateSet.Contains(pid),
                     url = $"https://modrinth.com/{ptype}/{Uri.EscapeDataString(slug.Length > 0 ? slug : pid)}"
                 });
             }
@@ -600,13 +599,15 @@ namespace Nelian.Services.UI.Backend
 
             try
             {
+                List<string> missingDeps = new();
                 if (type == "modpack")
-                    await InstallModpackAsync(id, requestedVersionId, requestedGameVersion, Report);
+                    await InstallModpackAsync(id, requestedVersionId, requestedGameVersion, requestedLoader, Report);
                 else
-                    await InstallFileAsync(id, type, instanceName, requestedLoader,
-                                           requestedVersionId, Report);
+                    missingDeps = await InstallFileAsync(id, type, instanceName, requestedVersionId, Report);
 
                 Call("installDone", id, true, "");
+                if (missingDeps.Count > 0)
+                    Call("notice", LanguageManager.GetFormatted("Modrinth.DepsMissing", string.Join(", ", missingDeps)));
                 Global("dlCard", id, title, 100, "ok", L("Modrinth.Installed", "Download complete"));
             }
             catch (Exception ex)
@@ -618,13 +619,13 @@ namespace Nelian.Services.UI.Backend
             }
         }
 
-        private static async Task<JsonDocument> GetVersionsAsync(string projectId, string? loader, string? gameVersion)
+        private static async Task<JsonDocument> GetVersionsAsync(string projectId, IReadOnlyList<string>? loaders, string? gameVersion)
         {
             string url = $"https://api.modrinth.com/v2/project/{Uri.EscapeDataString(projectId)}/version";
             var query = new List<string>();
 
-            if (!string.IsNullOrEmpty(loader))
-                query.Add("loaders=" + Uri.EscapeDataString(JsonSerializer.Serialize(new[] { loader })));
+            if (loaders is { Count: > 0 })
+                query.Add("loaders=" + Uri.EscapeDataString(JsonSerializer.Serialize(loaders)));
             if (!string.IsNullOrEmpty(gameVersion))
                 query.Add("game_versions=" + Uri.EscapeDataString(JsonSerializer.Serialize(new[] { gameVersion })));
 
@@ -637,6 +638,13 @@ namespace Nelian.Services.UI.Backend
 
             return JsonDocument.Parse(await response.Content.ReadAsStringAsync());
         }
+
+        private static string LoaderName(string? loader) => (loader ?? "").ToLowerInvariant() switch
+        {
+            "" => "",
+            "neoforge" => "NeoForge",
+            var l => char.ToUpperInvariant(l[0]) + l[1..]
+        };
 
         private static JsonElement PickFile(JsonElement version, bool preferMrpack = false)
         {
@@ -670,8 +678,14 @@ namespace Nelian.Services.UI.Backend
             string dir = Path.GetDirectoryName(destPath) ?? "";
             if (dir.Length > 0) Directory.CreateDirectory(dir);
 
-            await using Stream src = await response.Content.ReadAsStreamAsync(ct);
-            await using FileStream dst = File.Create(destPath);
+            // Written next to the target and moved in at the end, so a failed or cancelled
+            // download never leaves a broken jar in mods/.
+            string part = destPath + ".part";
+            try
+            {
+            await using (Stream src = await response.Content.ReadAsStreamAsync(ct))
+            await using (FileStream dst = File.Create(part))
+            {
 
             byte[] buffer = new byte[81920];
             long done = 0;
@@ -696,78 +710,186 @@ namespace Nelian.Services.UI.Backend
                     }
                 }
             }
+            }
+            File.Move(part, destPath, overwrite: true);
+            }
+            catch
+            {
+                try { File.Delete(part); } catch { }
+                throw;
+            }
 
             progress?.Invoke(100);
         }
 
-        private async Task InstallFileAsync(string projectId, string projectType,
-     string instanceName, string requestedLoader, string requestedVersionId,
-     Action<int> progress)
+        /// <summary>
+        /// Installs a mod, resource pack or shader into an instance. Mods use the instance's own
+        /// loader and Minecraft version (not the search filter), bring their required dependencies,
+        /// and replace any other version of the same project already in the folder.
+        /// Returns the names of required dependencies that could not be found.
+        /// </summary>
+        private async Task<List<string>> InstallFileAsync(string projectId, string projectType,
+            string instanceName, string requestedVersionId, Action<int> progress)
         {
-            var instances = InstanceManager.GetAll();
-            var target = instances.FirstOrDefault(i =>
-                string.Equals(i.Name, instanceName, StringComparison.Ordinal));
-
-            if (target == null)
-                throw new Exception(LanguageManager.Get("Modrinth.SelectInstance"));
+            Instance target = FindInstance(instanceName)
+                ?? throw new Exception(LanguageManager.Get("Modrinth.SelectInstance"));
 
             // mods are loaded (and locked) by the running game; shaders, resource packs etc. are fine
-            if (projectType == "mod" && MainBackend.IsInstanceRunning(target))
+            bool isMod = projectType == "mod";
+            if (isMod && MainBackend.IsInstanceRunning(target))
                 throw new Exception(LanguageManager.Get("Modrinth.RunningNoMods"));
 
-            string? loader = null;
-            if (!string.IsNullOrWhiteSpace(requestedLoader))
-            {
-                loader = requestedLoader.ToLowerInvariant();
-            }
-            else if (projectType == "mod" && !string.IsNullOrWhiteSpace(target.Loader))
-            {
-                string l = target.Loader.ToLowerInvariant();
-                if (l != "vanilla") loader = l;
-            }
+            string[] loaders = isMod ? LoadersFor(target) : Array.Empty<string>();
+            if (isMod && loaders.Length == 0)
+                throw new Exception(LanguageManager.Get("Modrinth.NeedsLoader"));
+
+            string gameVersion = target.MinecraftVersion ?? "";
+            string dir = Path.Combine(target.Path, FolderForType(projectType));
+            Directory.CreateDirectory(dir);
 
             try
             {
-                using JsonDocument doc = !string.IsNullOrEmpty(requestedVersionId)
-                    ? await GetVersionAsync(requestedVersionId)
-                    : await GetVersionsAsync(projectId, loader, target.MinecraftVersion);
+                var present = await ModrinthFiles.ScanAsync(Http, dir);
 
-                JsonElement versionEntry;
+                JsonElement version;
                 if (!string.IsNullOrEmpty(requestedVersionId))
                 {
-                    versionEntry = doc.RootElement;
+                    using JsonDocument one = await GetVersionAsync(requestedVersionId);
+                    version = one.RootElement.Clone();
 
-                    string expectedProject = Str(versionEntry, "project_id");
+                    string expectedProject = Str(version, "project_id");
                     if (expectedProject.Length > 0 &&
                         !string.Equals(expectedProject, projectId, StringComparison.OrdinalIgnoreCase))
                         throw new Exception(LanguageManager.Get("Modrinth.VersionNotInProject"));
+
+                    // a jar for another loader would not load (or would crash the game)
+                    if (isMod && !ReadStrings(version, "loaders").Intersect(loaders).Any())
+                        throw new Exception(LanguageManager.GetFormatted("Modrinth.WrongLoader", LoaderName(loaders[0])));
                 }
                 else
                 {
-                    JsonElement versions = doc.RootElement;
-                    if (versions.ValueKind != JsonValueKind.Array || versions.GetArrayLength() == 0)
-                        throw new Exception(LanguageManager.Get("Modrinth.NoCompatibleFile"));
-                    versionEntry = versions[0];
+                    version = await LatestVersionAsync(projectId, loaders, gameVersion)
+                        ?? throw new Exception(LanguageManager.Get("Modrinth.NoCompatibleFile"));
                 }
 
-                JsonElement file = PickFile(versionEntry);
-                string fileUrl = file.GetProperty("url").GetString()!;
-                string filename = Path.GetFileName(file.GetProperty("filename").GetString()!);
-                string versionId = Str(versionEntry, "id");
+                await InstallVersionAsync(projectId, version, dir, present, progress);
 
-                string folder = FolderForType(projectType);
-                string dir = Path.Combine(target.Path, folder);
-                Directory.CreateDirectory(dir);
-
-                await DownloadToFileAsync(fileUrl, Path.Combine(dir, filename), progress);
-
-                if (versionId.Length > 0)
-                    _installedVersions[projectId] = versionId;
+                var missing = new List<string>();
+                if (isMod)
+                    await InstallDependenciesAsync(version, projectId, loaders, gameVersion, dir, present, missing);
 
                 progress(100);
+                return missing;
             }
             catch (HttpRequestException ex) { throw new Exception($"Network error: {ex.Message}"); }
             catch (JsonException ex) { throw new Exception($"Invalid API response: {ex.Message}"); }
+        }
+
+        /// <summary>Newest compatible version, preferring releases over betas/alphas.</summary>
+        private static async Task<JsonElement?> LatestVersionAsync(string projectId, IReadOnlyList<string> loaders, string gameVersion)
+        {
+            using JsonDocument doc = await GetVersionsAsync(projectId, loaders,
+                string.IsNullOrEmpty(gameVersion) ? null : gameVersion);
+            if (doc.RootElement.ValueKind != JsonValueKind.Array || doc.RootElement.GetArrayLength() == 0)
+                return null;
+
+            var list = doc.RootElement.EnumerateArray().ToList();
+            JsonElement pick = list.FirstOrDefault(v => Str(v, "version_type") == "release");
+            if (pick.ValueKind == JsonValueKind.Undefined) pick = list[0];
+            return pick.Clone();
+        }
+
+        /// <summary>Downloads a version's file into the folder and removes other versions of the same project.</summary>
+        private static async Task InstallVersionAsync(string projectId, JsonElement version, string dir,
+            List<ModrinthFiles.LocalFile> present, Action<int>? progress)
+        {
+            JsonElement file = PickFile(version);
+            string fileUrl = file.GetProperty("url").GetString()!;
+            string filename = Path.GetFileName(file.GetProperty("filename").GetString()!);
+            string dest = Path.Combine(dir, filename);
+
+            await DownloadToFileAsync(fileUrl, dest, progress);
+
+            foreach (var old in present.Where(f => string.Equals(f.ProjectId, projectId, StringComparison.OrdinalIgnoreCase)).ToList())
+            {
+                if (!string.Equals(Path.GetFullPath(old.Path), Path.GetFullPath(dest), StringComparison.OrdinalIgnoreCase))
+                {
+                    try { File.Delete(old.Path); }
+                    catch (Exception ex) { Logger.LogError($"Modrinth: could not remove old file {old.Path}: {ex.Message}"); }
+                }
+                present.Remove(old);
+            }
+            present.Add(new ModrinthFiles.LocalFile(dest, "", projectId, Str(version, "id")));
+        }
+
+        /// <summary>Installs required dependencies (and theirs) that are not in the folder yet.</summary>
+        private async Task InstallDependenciesAsync(JsonElement root, string rootProject, string[] loaders,
+            string gameVersion, string dir, List<ModrinthFiles.LocalFile> present, List<string> missing)
+        {
+            var queue = new Queue<JsonElement>();
+            queue.Enqueue(root);
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { rootProject };
+            int installedCount = 0;
+
+            while (queue.Count > 0 && installedCount < 50)
+            {
+                JsonElement current = queue.Dequeue();
+                if (!current.TryGetProperty("dependencies", out JsonElement deps) || deps.ValueKind != JsonValueKind.Array)
+                    continue;
+
+                foreach (JsonElement dep in deps.EnumerateArray())
+                {
+                    if (Str(dep, "dependency_type") != "required") continue;
+
+                    string depProject = Str(dep, "project_id");
+                    string depVersionId = Str(dep, "version_id");
+                    try
+                    {
+                        JsonElement? depVersion = null;
+                        if (depVersionId.Length > 0)
+                        {
+                            using JsonDocument one = await GetVersionAsync(depVersionId);
+                            JsonElement v = one.RootElement.Clone();
+                            if (depProject.Length == 0) depProject = Str(v, "project_id");
+                            // a pinned version for another loader is useless; look for a compatible one instead
+                            if (ReadStrings(v, "loaders").Intersect(loaders).Any()) depVersion = v;
+                        }
+                        if (depProject.Length == 0 || !seen.Add(depProject)) continue;
+                        if (present.Any(f => string.Equals(f.ProjectId, depProject, StringComparison.OrdinalIgnoreCase)))
+                            continue;
+
+                        depVersion ??= await LatestVersionAsync(depProject, loaders, gameVersion);
+                        if (depVersion == null)
+                        {
+                            missing.Add(await ProjectTitleAsync(depProject));
+                            continue;
+                        }
+
+                        await InstallVersionAsync(depProject, depVersion.Value, dir, present, null);
+                        installedCount++;
+                        queue.Enqueue(depVersion.Value);
+                    }
+                    catch (Exception ex)
+                    {
+                        Logger.LogError($"Modrinth dependency {depProject} failed: {ex.Message}");
+                        if (depProject.Length > 0) missing.Add(await ProjectTitleAsync(depProject));
+                    }
+                }
+            }
+        }
+
+        private static async Task<string> ProjectTitleAsync(string projectId)
+        {
+            if (_titles.TryGetValue(projectId, out string? t) && t.Length > 0) return t;
+            try
+            {
+                using JsonDocument doc = JsonDocument.Parse(
+                    await Http.GetStringAsync($"https://api.modrinth.com/v2/project/{Uri.EscapeDataString(projectId)}"));
+                string title = Str(doc.RootElement, "title");
+                if (title.Length > 0) { _titles[projectId] = title; return title; }
+            }
+            catch { }
+            return projectId;
         }
 
         private static async Task<JsonDocument> GetVersionAsync(string versionId)
@@ -779,13 +901,16 @@ namespace Nelian.Services.UI.Backend
             return JsonDocument.Parse(await response.Content.ReadAsStringAsync());
         }
         private async Task InstallModpackAsync(string projectId, string requestedVersionId,
-                                        string gameVersion, Action<int> progress)
+                                        string gameVersion, string loader, Action<int> progress)
         {
             try
             {
+                // Packs publish one version per loader (and game version); without the loader
+                // filter the newest version wins, e.g. a Fabric build when Forge was selected.
                 using JsonDocument doc = !string.IsNullOrEmpty(requestedVersionId)
                     ? await GetVersionAsync(requestedVersionId)
-                    : await GetVersionsAsync(projectId, null,
+                    : await GetVersionsAsync(projectId,
+                        string.IsNullOrEmpty(loader) ? null : new[] { loader },
                         string.IsNullOrEmpty(gameVersion) ? null : gameVersion);
 
                 JsonElement selected;
@@ -803,18 +928,32 @@ namespace Nelian.Services.UI.Backend
                     JsonElement versions = doc.RootElement;
                     if (versions.ValueKind != JsonValueKind.Array || versions.GetArrayLength() == 0)
                     {
-                        throw new Exception(string.IsNullOrEmpty(gameVersion)
+                        string what = string.Join(" ", new[] { LoaderName(loader), gameVersion }
+                            .Where(x => !string.IsNullOrEmpty(x)));
+                        throw new Exception(what.Length == 0
                             ? "No versions found for this modpack."
-                            : $"No version of this modpack supports Minecraft {gameVersion}.");
+                            : $"This modpack has no version for {what}.");
                     }
-                    selected = versions[0];
-                    foreach (JsonElement v in versions.EnumerateArray())
-                    {
-                        bool hasMrpack = v.GetProperty("files").EnumerateArray()
-                            .Any(f => (GetStr(f, "filename") ?? "")
-                                .EndsWith(".mrpack", StringComparison.OrdinalIgnoreCase));
-                        if (hasMrpack) { selected = v; break; }
-                    }
+                    static bool HasMrpack(JsonElement v) => v.GetProperty("files").EnumerateArray()
+                        .Any(f => (GetStr(f, "filename") ?? "")
+                            .EndsWith(".mrpack", StringComparison.OrdinalIgnoreCase));
+
+                    // Some packs tag one version with several loaders (e.g. fabric + forge), so the
+                    // API filter alone can still return a build for another loader. Prefer versions
+                    // tagged only with the selected loader, then any match (newest first).
+                    bool OnlyLoader(JsonElement v) =>
+                        !string.IsNullOrEmpty(loader) &&
+                        v.TryGetProperty("loaders", out JsonElement ls) &&
+                        ls.ValueKind == JsonValueKind.Array &&
+                        ls.GetArrayLength() == 1 &&
+                        string.Equals(ls[0].GetString(), loader, StringComparison.OrdinalIgnoreCase);
+
+                    var list = versions.EnumerateArray().ToList();
+                    selected = list.FirstOrDefault(v => OnlyLoader(v) && HasMrpack(v));
+                    if (selected.ValueKind == JsonValueKind.Undefined)
+                        selected = list.FirstOrDefault(HasMrpack);
+                    if (selected.ValueKind == JsonValueKind.Undefined)
+                        selected = list[0];
                 }
 
                 JsonElement file = PickFile(selected, preferMrpack: true);
@@ -836,7 +975,6 @@ namespace Nelian.Services.UI.Backend
                         iconUrl: _iconUrls.TryGetValue(projectId, out var icon) ? icon : null);
 
                     if (!success) throw new Exception(LanguageManager.Get("Modrinth.ModpackInstallFailed"));
-                    if (versionId.Length > 0) _installedVersions[projectId] = versionId;
 
                     progress(100);
                     SendInstances();

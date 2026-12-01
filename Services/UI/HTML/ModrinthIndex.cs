@@ -1,4 +1,4 @@
-namespace Nelian.Services.UI.HTML
+﻿namespace Nelian.Services.UI.HTML
 {
     internal static class ModrinthIndex
     {
@@ -50,13 +50,13 @@ button{background:none;border:0;cursor:pointer}
 .di{padding:8px 12px;border-radius:12px;color:#ddd;transition:background .15s;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .di:hover{background:rgba(255,255,255,.07)}
 .di.on{background:color-mix(in srgb,var(--ac) 30%,transparent);color:#fff}
-.tr{position:relative;flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;border-bottom:1px solid rgba(255,255,255,.06);animation:mup .7s var(--ez) .08s backwards}
-.tabs{position:relative;display:flex;gap:4px}
-.tab{padding:11px 15px;font-size:12px;font-weight:650;color:#777;transition:color .25s}
-.tab:hover{color:#bbb}
-.tab.on{color:#fff}
-.ind{position:absolute;left:0;bottom:-1px;height:2px;width:0;border-radius:2px;background:var(--ac);box-shadow:0 0 12px var(--ac);transition:left .35s var(--ez),width .35s var(--ez),background .3s}
-.lp{display:flex;align-items:center;gap:6px;margin-bottom:6px;transition:opacity .3s,transform .4s var(--ez)}
+.tr{position:relative;flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;padding-bottom:12px;animation:mup .7s var(--ez) .08s backwards}
+.tabs{position:relative;display:flex;gap:6px}
+.tab{position:relative;z-index:1;height:34px;padding:0 16px;border-radius:17px;font-size:12px;font-weight:650;color:#8a8a92;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.06);transition:color .25s,background .2s,border-color .2s}
+.tab:hover{color:#ddd;background:rgba(255,255,255,.07)}
+.tab.on{color:#fff;background:transparent;border-color:transparent}
+.ind{position:absolute;left:0;top:0;height:34px;width:0;border-radius:17px;background:color-mix(in srgb,var(--ac) 24%,transparent);border:1px solid color-mix(in srgb,var(--ac) 48%,transparent);transition:left .35s var(--ez),width .35s var(--ez),background .3s,border-color .3s}
+.lp{display:flex;align-items:center;gap:6px;transition:opacity .3s,transform .4s var(--ez)}
 .lp.hide{opacity:0;pointer-events:none;transform:translateX(10px)}
 .lt{margin-right:4px;color:#686868;font-size:8px;text-transform:uppercase;letter-spacing:1px}
 .ch{height:28px;padding:0 13px;border-radius:14px;font-size:10px;font-weight:650;color:#999;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.06);transition:transform .25s var(--ez),color .2s,background .2s,border-color .2s}
@@ -240,7 +240,7 @@ body.opaque .cd,body.opaque .cd:hover{background:rgba(var(--sf2r),var(--sa,.97))
 body.perf .cd{animation:none}
 body.perf .cd:hover{transform:none}
 body.perf .sk .ico,body.perf .sk .l{animation:none;background:rgba(255,255,255,.07)}
-body.opaque .sb input,body.opaque .dd,body.opaque .ch,body.opaque .tab{background-color:rgba(var(--sf2r),var(--sa,.97))}
+body.opaque .sb input,body.opaque .dd,body.opaque .ch,body.opaque .tab:not(.on){background-color:rgba(var(--sf2r),var(--sa,.97))}
 body.opaque .mb{background-color:rgba(var(--sf2r),max(var(--sa,.97),.85))}
 body.perf .mh,body.perf .tr,body.perf .em{animation:none}
 </style>
@@ -326,7 +326,7 @@ const ddGet=id=>$(id)._v||"";
 function ddClose(){document.querySelectorAll(".dd.open").forEach(x=>x.classList.remove("open"))}
 document.addEventListener("click",ddClose);
 function keys(){
-const k=new Set(["Modrinth.AllVersions","Modrinth.NoResults","Modrinth.Downloads","Modrinth.Import","Modrinth.Install","Modrinth.Installed","Modrinth.Update",
+const k=new Set(["Modrinth.AllVersions","Modrinth.NoResults","Modrinth.Downloads","Modrinth.Import","Modrinth.Install","Modrinth.InstalledBadge","Modrinth.Update",
 "Modrinth.Followers","Modrinth.Published","Modrinth.UpdatedAt","Modrinth.License","Modrinth.Info","Modrinth.Compatibility","Modrinth.MinecraftVersions",
 "Modrinth.Loaders","Modrinth.Environment","Modrinth.ClientSide","Modrinth.ServerSide","Modrinth.Required","Modrinth.Optional","Modrinth.Unsupported",
 "Modrinth.Categories","Modrinth.Links","Modrinth.Creators","Modrinth.LinkSource","Modrinth.LinkIssues","Modrinth.LinkWiki","Modrinth.LinkDiscord",
@@ -418,6 +418,7 @@ query:el("q").value.trim(),
 type:type,
 loader:(type==="mod"||type==="modpack")?loader:"",
 version:curVersion(),
+instance:type==="modpack"?"":ddGet("inst"),
 page:page
 })
 }
@@ -444,7 +445,7 @@ l.textContent=p==null?"...":p+"%";
 b.style.setProperty("--p",(p||0)+"%")
 }else if(s==="done"){
 b.classList.add("done");
-l.textContent=t("Modrinth.Installed","Installed")
+l.textContent=t("Modrinth.InstalledBadge","Installed")
 }else if(s==="update"){
 b.classList.add("upd");
 l.textContent=t("Modrinth.Update","Update")
@@ -689,7 +690,7 @@ pvSkeleton();
 pvTab("Desc");
 el("mp").classList.add("away");
 el("pv").classList.add("show");
-post("project",{gen:g,id:h.id,type:pvType})
+post("project",{gen:g,id:h.id,type:pvType,instance:pvType==="modpack"?"":ddGet("inst")})
 }
 function closeProject(){
 if(!pvOpen&&!el("pv").classList.contains("show"))return;
@@ -708,7 +709,7 @@ el("pvD").textContent=d.desc;
 const owner=(d.team||[]).find(m=>/owner/i.test(m.role))||(d.team||[])[0];
 pvMeta(owner?owner.name:"",d.downloads,d.followers,d.updated);
 const b=el("pvI");
-if(d.installed&&!b.classList.contains("busy")&&!b.classList.contains("upd"))setBtn(b,"done");
+if(!b.classList.contains("busy"))setBtn(b,d.installed?(d.hasUpdate?"update":"done"):"idle");
 const box=div("md");
 if(d.body&&d.body.trim())box.append(clean(md(d.body)));
 else{const p=div("pse");p.textContent=d.desc||t("Modrinth.NoDescription","No description.");box.append(p)}
@@ -953,6 +954,7 @@ moveInd();
 if(!started){started=true;search(true)}
 else if(changed)search(false);
 }
+function notice(m){if(m)toast(m,false)}
 function installProgress(id,p){findBtns(id).forEach(b=>setBtn(b,"busy",p))}
 function installDone(id,ok,m){
 findBtns(id).forEach(b=>setBtn(b,ok?"done":"idle"));
@@ -1011,7 +1013,7 @@ el("next").onclick=()=>{page++;search(false)};
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&document.activeElement!==el("q"))goBack()});
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)wake()});
 window.addEventListener("resize",moveInd);
-window.nelian={applyLanguage,setInstances,setVersions,setResults,setSearchError,installProgress,installDone,enter,reset,setProject,projectError};
+window.nelian={notice,applyLanguage,setInstances,setVersions,setResults,setSearchError,installProgress,installDone,enter,reset,setProject,projectError};
 document.querySelectorAll(".ptab").forEach(b=>b.onclick=()=>pvTab(b.dataset.p));
 el("lbx").onclick=()=>el("lbx").classList.remove("show");
 el("pnDesc").addEventListener("click",e=>{

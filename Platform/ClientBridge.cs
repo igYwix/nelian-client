@@ -69,6 +69,9 @@ namespace Nelian.Platform
 
         public static void Unpublish()
         {
+            // a second launcher (SingleInstance) never published, so it must not delete the running one's file
+            if (string.IsNullOrEmpty(_token))
+                return;
             try { File.Delete(FilePath); } catch { }
         }
 
@@ -86,6 +89,14 @@ namespace Nelian.Platform
                 res.StatusCode = 403;
                 return;
             }
+            // a second launcher being started asks this one to come to the front (SingleInstance)
+            if (req.Url!.AbsolutePath == "/bridge/window/show")
+            {
+                ShowWindow();
+                Reply(res, 200, new { ok = true });
+                return;
+            }
+
             var handler = Login;
             if (handler == null)
             {
@@ -122,6 +133,15 @@ namespace Nelian.Platform
                 Logger.LogError($"Client bridge {req.Url?.AbsolutePath}: {ex.Message}");
                 Reply(res, 500, new { ok = false, error = "The launcher couldn't do that." });
             }
+        }
+
+        private static void ShowWindow()
+        {
+            var w = AppHost.Window;
+            if (w == null)
+                return;
+            w.Show();
+            w.Activate(); // also restores a minimized window
         }
 
         // ------------------------------------------------------------------ add account

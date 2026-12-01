@@ -20,7 +20,7 @@ namespace Nelian.Services.UI.HTML
 .lay{position:fixed;inset:0;display:grid;grid-template-columns:272px minmax(0,1fr)}
 .sd{display:flex;flex-direction:column;min-height:0;padding:24px 10px 14px 18px;animation:up .55s var(--e) backwards}
 .dh{display:flex;align-items:center;gap:12px;margin:8px 0 18px}
-.dt{min-width:0;font-size:22px;font-weight:700;letter-spacing:-.6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dt{min-width:0;padding-right:.2em;font-size:22px;font-weight:700;letter-spacing:-.6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sa{display:flex;gap:8px;margin:0 8px 14px 0}
 .dsc{flex:1;height:38px;display:flex;align-items:center;justify-content:center;gap:8px;border-radius:12px;color:#fff;font-size:12px;font-weight:650;background:linear-gradient(135deg,var(--pu),var(--pd));border:1px solid rgba(var(--plr),.25);box-shadow:0 6px 18px rgba(var(--pr),.18);transition:transform .25s var(--e),filter .2s}
 .dsc:hover{filter:brightness(1.1)}
@@ -53,6 +53,12 @@ namespace Nelian.Services.UI.HTML
 .ih.in{animation:up .45s var(--e) backwards}
 .bic{width:68px;height:68px;flex:none;display:grid;place-items:center;border-radius:20px;color:var(--c);background:color-mix(in srgb,var(--c) 16%,transparent);border:1px solid color-mix(in srgb,var(--c) 22%,transparent)}
 .bic svg{width:30px;height:30px}
+button.bic{position:relative;padding:0;font:inherit;cursor:pointer;transition:transform .25s var(--e)}
+button.bic:active{transform:scale(.96)}
+.bie{position:absolute;inset:0;display:grid;place-items:center;border-radius:inherit;color:#fff;background:rgba(0,0,0,.5);opacity:0;transition:opacity .2s}
+.bie svg{width:22px;height:22px}
+button.bic:hover .bie,button.bic:focus-visible .bie{opacity:1}
+button.bic:disabled{cursor:default}button.bic:disabled .bie{display:none}
 /* a downloaded modpack's own icon instead of the loader-coloured cube */
 .ir .ic.im,.bic.im{background:none;border-color:transparent;overflow:hidden}
 .ic.im img,.bic.im img{width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block}
@@ -134,39 +140,40 @@ body.game .play{opacity:.45;pointer-events:none}
 .bar{height:6px;margin-top:10px;overflow:hidden;border-radius:3px;background:rgba(255,255,255,.08)}
 .bar i{display:block;width:0;height:100%;border-radius:3px;background:linear-gradient(90deg,var(--pu),var(--pl));transition:width .35s var(--e)}
 .pd{min-height:12px;margin-top:8px;overflow:hidden;color:var(--mut);font-size:10px;text-overflow:ellipsis;white-space:nowrap}
-.cf{position:fixed;inset:0;z-index:250;display:flex;align-items:center;justify-content:center;background:rgba(8,8,12,.5);backdrop-filter:blur(calc(8px*var(--bk,1)));opacity:0;pointer-events:none;transition:opacity .3s}
+/* create dialog: same Windows 11 ContentDialog as the shell's dialogs (Platform/Shell.cs #dlg) */
+.cf{position:fixed;inset:0;z-index:250;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.4);opacity:0;pointer-events:none;transition:opacity .17s linear}
 .cf.show{opacity:1;pointer-events:auto}
-.cfb{width:340px;padding:24px;text-align:center;border-radius:24px;background:linear-gradient(135deg,rgba(var(--sf2r),.95),rgba(var(--sfr),.92));border:1px solid rgba(255,255,255,.1);box-shadow:0 30px 90px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.06);transform:scale(.9) translateY(12px);transition:transform .5s var(--e)}
+.cfb{width:448px;max-width:calc(100% - 48px);border-radius:8px;text-align:left;background:rgb(var(--sf2r));border:1px solid rgba(255,255,255,.09);box-shadow:0 32px 64px rgba(0,0,0,.38),0 2px 21px rgba(0,0,0,.3);font-family:"Segoe UI Variable Text","Segoe UI",-apple-system,BlinkMacSystemFont,system-ui,sans-serif;transform:scale(1.05);transition:transform .25s cubic-bezier(0,0,0,1)}
 .cf.show .cfb{transform:none}
-.cft{color:#d0d0d6;font-size:12px;line-height:1.6;white-space:pre-line}
-.cfr{display:flex;gap:8px;margin-top:20px}
-.cfr button{flex:1;height:36px;border-radius:18px;font-size:11px;font-weight:650;transition:transform .25s var(--e),filter .2s,background .2s,color .2s}
-.cfr button:active{transform:scale(.95)}
-.cfg{color:#aaa;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.07)}
-.cfg:hover{color:#fff;background:rgba(255,255,255,.09)}
-.cfd{color:#fff;background:#e5484d}
-.cfd:hover{filter:brightness(1.1)}
-.cfs{color:#fff;background:linear-gradient(135deg,var(--pu),var(--pd))}
-.cfs:hover{filter:brightness(1.1)}
-.rnt{margin-bottom:14px;font-size:14px;font-weight:650}
-.rni{width:100%;height:40px;padding:0 16px;border-radius:20px;outline:none;color:#fff;font:inherit;font-size:12.5px;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.09);transition:border-color .25s,box-shadow .25s}
-.rni:focus{border-color:rgba(var(--plr),.55);box-shadow:0 0 0 3px rgba(var(--pr),.18)}
-.cfs:disabled{opacity:.5;pointer-events:none}
-.cfb.wide{width:420px;max-width:calc(100% - 32px);text-align:left}
-.cfb.wide .rnt{margin-bottom:4px}
-.fl{margin-top:12px}
-.fl label{display:block;margin:0 0 6px 6px;color:var(--mut);font-size:10.5px;font-weight:600}
+.cfc{padding:24px;border-radius:8px 8px 0 0;background:rgba(255,255,255,.045)}
+.rnt{font:600 20px/28px "Segoe UI Variable Display","Segoe UI",-apple-system,BlinkMacSystemFont,system-ui,sans-serif;color:#fff}
+.cfr{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px;padding:24px;border-top:1px solid rgba(0,0,0,.25);border-radius:0 0 8px 8px;background:rgba(0,0,0,.12)}
+.cfr button{height:32px;padding:0 12px;border-radius:4px;font-size:14px;border:1px solid rgba(255,255,255,.07);border-bottom-color:rgba(255,255,255,.035);transition:background-color .08s linear,color .08s linear}
+.cfg{color:#fff;background:rgba(255,255,255,.06)}
+.cfg:hover{background:rgba(255,255,255,.084)}
+.cfg:active{background:rgba(255,255,255,.03);color:rgba(255,255,255,.79)}
+.cfs{color:#111;background:#f2f2f4;border-color:rgba(255,255,255,.08)!important;border-bottom-color:rgba(0,0,0,.14)!important}
+.cfs:hover{background:#e2e2e6}
+.cfs:active{background:#d0d0d6;color:rgba(0,0,0,.7)}
+.cfs:disabled{opacity:.45;pointer-events:none}
+.cfr button:focus{outline:none}.cfr button:focus-visible{outline:2px solid #fff;outline-offset:1px}
+.rni{width:100%;height:32px;padding:0 11px;border-radius:4px;outline:none;color:#fff;font:inherit;font-size:14px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);border-bottom-color:rgba(255,255,255,.55);user-select:text;-webkit-user-select:text}
+.rni:hover{background:rgba(255,255,255,.084)}
+.rni:focus{background:rgba(0,0,0,.3);border-bottom:2px solid #fff;padding-bottom:1px}
+.rni::placeholder{color:rgba(255,255,255,.45)}
+.fl{margin-top:16px}
+.fl label{display:block;margin:0 0 8px;color:rgba(255,255,255,.79);font-size:14px}
 .fl.hide{display:none}
 .fr{display:flex;gap:10px}
 .fr .fl{flex:1;min-width:0}
-.tb{position:relative;display:flex;padding:4px;border-radius:14px;background:rgba(255,255,255,.04)}
-.tb button{position:relative;z-index:1;flex:1;height:32px;border-radius:10px;color:#888;font-size:11px;font-weight:600;transition:color .25s}
+.tb{position:relative;display:flex;padding:3px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.06)}
+.tb button{position:relative;z-index:1;flex:1;height:28px;border-radius:4px;color:rgba(255,255,255,.6);font-size:13px;transition:color .2s}
 .tb button:hover{color:#ccc}
 .tb button.on{color:#fff}
-.tind{position:absolute;top:4px;left:0;width:0;height:32px;border-radius:10px;background:rgba(var(--pr),.32);box-shadow:inset 0 0 0 1px rgba(var(--plr),.3);transition:transform .5s var(--e),width .5s var(--e)}
-.dd{position:relative;height:36px;padding:0 34px 0 14px;display:flex;align-items:center;border-radius:18px;font-size:11px;background:rgba(255,255,255,.06);border:1px solid var(--bd);transition:border-color .2s,opacity .2s}
+.tind{position:absolute;top:3px;left:0;width:0;height:28px;border-radius:4px;background:rgba(255,255,255,.1);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08);transition:transform .5s var(--e),width .5s var(--e)}
+.dd{position:relative;height:32px;padding:0 34px 0 11px;display:flex;align-items:center;border-radius:4px;font-size:14px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);border-bottom-color:rgba(255,255,255,.035);transition:border-color .2s,opacity .2s}
 .dd:hover{border-color:var(--bh)}
-.dd.open{border-color:var(--pl)}
+.dd.open{background:rgba(255,255,255,.03)}
 .dd.dis{opacity:.6;pointer-events:none}
 .dv{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dc{position:absolute;right:15px;top:50%;width:6px;height:6px;margin-top:-6px;border-right:1.5px solid #999;border-bottom:1.5px solid #999;transform:rotate(45deg);transition:transform .35s var(--e),margin .35s var(--e)}
@@ -188,8 +195,7 @@ body.game .play{opacity:.45;pointer-events:none}
 @media(max-width:860px){.lay{grid-template-columns:220px minmax(0,1fr)}.cs{width:150px}.play span{display:none}.play{min-width:42px;padding:0}.pg{left:calc(50% + 110px);max-width:calc(100% - 260px)}}
 body.hold *{animation-play-state:paused!important}
 body.opaque .mc{background:rgba(var(--sf2r),var(--sa,.97))}
-body.opaque .mn,body.opaque .pg,body.opaque .cfb{background:rgba(var(--sfr),var(--sa,.97))}
-body.opaque .cf{background:rgba(8,8,12,.75)}
+body.opaque .mn,body.opaque .pg{background:rgba(var(--sfr),var(--sa,.97))}
 body.perf .sd,body.perf .ir,body.perf .ih.in,body.perf .xl.anim .it,body.perf .em,body.perf .it.sk .ii,body.perf .it.sk .l{animation:none}
 </style>
 </head>
@@ -206,16 +212,7 @@ body.perf .sd,body.perf .ir,body.perf .ih.in,body.perf .xl.anim .it,body.perf .e
 <main class="mc" id="mc"></main>
 </div>
 <div class="pg" id="pg"><div class="pr"><span id="ps"></span><span id="pp">0%</span></div><div class="bar"><i id="pb"></i></div><div class="pd" id="pd"></div></div>
-<div class="cf" id="cf"><div class="cfb">
-<div class="cft" id="cft"></div>
-<div class="cfr"><button class="cfg" onclick="cancelDel()" data-i18n="Main.Stay">Cancel</button><button class="cfd" onclick="confirmDel()" data-i18n="Modrinth.Delete">Delete</button></div>
-</div></div>
-<div class="cf" id="rn"><div class="cfb">
-<div class="rnt" data-i18n="Modrinth.RenameTitle">Rename Instance</div>
-<input class="rni" id="rni" maxlength="64" spellcheck="false" autocomplete="off">
-<div class="cfr"><button class="cfg" onclick="cancelRename()" data-i18n="Main.Stay">Cancel</button><button class="cfs" onclick="confirmRename()" data-i18n="Modrinth.Save">Save</button></div>
-</div></div>
-<div class="cf" id="cr"><div class="cfb wide">
+<div class="cf" id="cr"><div class="cfb" role="dialog" aria-modal="true"><div class="cfc">
 <div class="rnt" data-i18n="Modrinth.CreateInstance">Create Instance</div>
 <div class="fl"><label data-i18n="Modrinth.Name">Name</label><input class="rni" id="cn" maxlength="64" spellcheck="false" autocomplete="off"></div>
 <div class="fl"><label data-i18n="Modrinth.Loader">Loader</label><div class="tb" id="cl"></div></div>
@@ -223,13 +220,14 @@ body.perf .sd,body.perf .ir,body.perf .ih.in,body.perf .xl.anim .it,body.perf .e
 <div class="fl"><label data-i18n="Modrinth.GameVersion">Minecraft Version</label><div class="dd" id="cv"></div></div>
 <div class="fl" id="flv"><label data-i18n="Modrinth.LoaderVersion">Loader Version</label><div class="dd" id="clv"></div></div>
 </div>
-<div class="cfr"><button class="cfg" onclick="cancelCreate()" data-i18n="Main.Stay">Cancel</button><button class="cfs" id="cok" onclick="confirmCreate()" data-i18n="Modrinth.Create">Create</button></div>
+</div>
+<div class="cfr"><button class="cfs" id="cok" onclick="confirmCreate()" data-i18n="Modrinth.Create">Create</button><button class="cfg" onclick="cancelCreate()" data-i18n="Main.CloseCancel">Cancel</button></div>
 </div></div>
 <div class="mn" id="mn"></div>
 %%OVERLAYS%%
 <script>
 %%BASE_JS%%
-let list=[],busy=false,i18n={},pend=null,ren=null,sel=null,q="",seen=new Set();
+let list=[],busy=false,i18n={},sel=null,q="",seen=new Set();
 let held=true;
 function release(){
 if(!held)return;
@@ -252,12 +250,32 @@ exp:SV+'<path d="M12 15V4M7 9l5-5 5 5M5 20h14"/></svg>',
 edit:SV+'<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/></svg>',
 trash:SV+'<path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>',
 search:SV+'<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>',
-file:SV+'<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>'
+file:SV+'<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>',
+img:SV+'<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="M21 16l-5-5-9 9"/></svg>',
+noimg:SV+'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M4 4l16 16"/></svg>'
 };
+const hasIcoN=n=>{const x=list.find(y=>y.name===n);return !!x&&hasIco(x)};
+// a picked picture (data URI from C#): cover-cropped to a 256 px square PNG, then saved as the instance's icon.png
+function iconCrop(n,src){
+const im=new Image();
+im.onload=()=>{
+try{
+const S=256,c=document.createElement("canvas");c.width=c.height=S;
+const g=c.getContext("2d"),w=im.naturalWidth,h=im.naturalHeight,k=Math.min(w,h);
+g.imageSmoothingQuality="high";
+// pixel art (small pictures) stays sharp
+g.imageSmoothingEnabled=k>=S;
+g.drawImage(im,(w-k)/2,(h-k)/2,k,k,0,0,S,S);
+send("save_icon",{name:n,data:c.toDataURL("image/png")})
+}catch(e){showToast(T("Modrinth.IconFailed","This image can't be used."),false)}
+};
+im.onerror=()=>showToast(T("Modrinth.IconFailed","This image can't be used."),false);
+im.src=src
+}
 const cur=()=>list.find(x=>x.name===sel);
 const rowOf=n=>[...document.querySelectorAll(".ir")].find(e=>e.dataset.n===n);
 function keys(){
-const k=new Set(["Modrinth.DeleteConfirm","Modrinth.NoInstances","Modrinth.NoContentFiles","Modrinth.Rename","Modrinth.OpenFolder","Modrinth.ExportPack","Modrinth.Delete","Modrinth.CreateInstance","Modrinth.ImportPack","Modrinth.LoadingContent","Modrinth.NoVersions","Modrinth.Play","Modrinth.SearchContent","Modrinth.EnabledCount","Modrinth.NoMatches"]);
+const k=new Set(["Modrinth.SetIcon","Modrinth.ChangeIcon","Modrinth.RemoveIcon","Modrinth.IconFailed","Modrinth.DeleteConfirm","Modrinth.NoInstances","Modrinth.NoContentFiles","Modrinth.Rename","Modrinth.OpenFolder","Modrinth.ExportPack","Modrinth.Delete","Modrinth.CreateInstance","Modrinth.ImportPack","Modrinth.LoadingContent","Modrinth.NoVersions","Modrinth.Play","Modrinth.SearchContent","Modrinth.EnabledCount","Modrinth.NoMatches"]);
 TABS.forEach(t=>k.add(t[1]));
 document.querySelectorAll("[data-i18n]").forEach(e=>k.add(e.dataset.i18n));
 return[...k]
@@ -320,7 +338,8 @@ const s=ST(x.name);
 const chip=(t,dot)=>`<span class="chip">${dot?"<i></i>":""}${esc(t)}</span>`;
 const tabs=TABS.map(t=>`<button class="${t[0]===s.tab?"on":""}" data-t="${t[0]}">${esc(T(t[1],t[2]))}<span></span></button>`).join("");
 mc.style.setProperty("--c",x.color);
-mc.innerHTML=`<div class="ih${anim?" in":""}"><div class="bic${hasIco(x)?" im":""}">${insIco(x)}</div>
+const it=T(hasIco(x)?"Modrinth.ChangeIcon":"Modrinth.SetIcon",hasIco(x)?"Change Icon":"Set Icon");
+mc.innerHTML=`<div class="ih${anim?" in":""}"><button type="button" class="bic${hasIco(x)?" im":""}" data-a="icon" title="${esc(it)}" aria-label="${esc(it)}">${insIco(x)}<span class="bie">${ICO.edit}</span></button>
 <div class="hx"><div class="hn">${esc(x.name)}</div><div class="hm">${chip([x.label,x.lv].filter(Boolean).join(" ")||x.sub,true)}${x.mc?chip("Minecraft "+x.mc):""}</div><div class="st" id="hst"></div></div>
 <div class="ha2"><button class="ab2" data-a="folder" title="${esc(T("Modrinth.OpenFolder","Open Folder"))}">${ICO.folder}</button><button class="ab2" data-a="more">${ICO.dots}</button><button class="play" data-a="play">${ICO.play}<span>${esc(T("Modrinth.Play","Play"))}</span></button></div></div>
 <div class="ctb"><div class="tabs2" id="tabs2"><div class="cind" id="cind"></div>${tabs}</div><div class="cs">${ICO.search}<input id="cq" spellcheck="false" autocomplete="off" placeholder="${esc(T("Modrinth.SearchContent","Search..."))}"></div></div>
@@ -430,34 +449,12 @@ $("pb").style.width=p+"%"
 }
 function hideProgress(){$("pg").classList.remove("show")}
 /* ---------------- dialogs and menus ---------------- */
-function cancelDel(){pend=null;$("cf").classList.remove("show")}
-function confirmDel(){
-const n=pend;
-cancelDel();
-if(n===null)return;
-const r=rowOf(n);
-if(r)r.classList.add("out");
-setTimeout(()=>send("delete",{name:n}),r?300:0)
-}
-function openRename(n){
-const s=S[n]||{};
-if(s.state==="busy"||s.state==="run")return;
-ren=n;
-const i=$("rni");
-i.value=n;
-$("rn").classList.add("show");
-setTimeout(()=>{i.focus();i.select()},60)
-}
-function cancelRename(){ren=null;$("rn").classList.remove("show")}
-function confirmRename(){
-const n=ren,v=$("rni").value.trim();
-cancelRename();
-if(n===null||!v||v===n)return;
-if(sel===n)sel=v;
-send("rename",{name:n,newName:v})
-}
-$("rni").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();confirmRename()}});
-function askDel(n){pend=n;txt("cft",T("Modrinth.DeleteConfirm","Delete {0}?").replace("{0}",n));$("cf").classList.add("show")}
+// delete / rename questions are the shell's dialog (asked from C#: ask_delete / ask_rename)
+function askDel(n){const st=S[n]||{};if(st.state==="busy"||st.state==="run")return;send("ask_delete",{name:n})}
+function openRename(n){const st=S[n]||{};if(st.state==="busy"||st.state==="run")return;send("ask_rename",{name:n})}
+// the user confirmed: animate the row out, then delete
+function delOut(n){const r=rowOf(n);if(r)r.classList.add("out");setTimeout(()=>send("delete",{name:n}),r?300:0)}
+function renameTo(n,v){if(!v||v===n)return;if(sel===n)sel=v;send("rename",{name:n,newName:v})}
 let menuFor=null,menuItems=[];
 function openMenu(btn,items,key){
 const m=$("mn");
@@ -487,6 +484,8 @@ function cardMenu(btn,n){
 const s=S[n]||{},run=s.state==="busy"||s.state==="run";
 openMenu(btn,[
 {t:T("Modrinth.Rename","Rename"),ico:ICO.edit,dis:run,fn:()=>openRename(n)},
+{t:hasIcoN(n)?T("Modrinth.ChangeIcon","Change Icon"):T("Modrinth.SetIcon","Set Icon"),ico:ICO.img,fn:()=>send("icon",{name:n})},
+...(hasIcoN(n)?[{t:T("Modrinth.RemoveIcon","Remove Icon"),ico:ICO.noimg,fn:()=>send("icon_remove",{name:n})}]:[]),
 {t:T("Modrinth.OpenFolder","Open Folder"),ico:ICO.folder,fn:()=>send("folder",{name:n})},
 {t:T("Modrinth.ExportPack","Export as .mrpack"),ico:ICO.exp,dis:run,fn:()=>send("export",{name:n})},
 "-",
@@ -662,7 +661,7 @@ if(cc)cc.textContent=T("Modrinth.EnabledCount","{0} of {1} enabled").replace("{0
 send("toggle_content",{name:sel,tab:s.tab,file:it.file,enable:it.on})
 });
 document.addEventListener("keydown",e=>{
-if(e.key==="Escape"){closeMenu();cancelDel();cancelRename();cancelCreate();return}
+if(e.key==="Escape"){closeMenu();cancelCreate();return}
 const typing=/^(INPUT|TEXTAREA)$/.test(document.activeElement&&document.activeElement.tagName);
 if(typing||document.querySelector(".cf.show")||!list.length)return;
 if(e.key==="ArrowDown"||e.key==="ArrowUp"){

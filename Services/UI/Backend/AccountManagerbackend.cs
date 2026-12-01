@@ -1,4 +1,4 @@
-using CmlLib.Core.Auth;
+﻿using CmlLib.Core.Auth;
 using CmlLib.Core.Auth.Microsoft;
 using CmlLib.Core.Auth.Microsoft.Sessions;
 using Nelian.Platform;
@@ -73,23 +73,33 @@ namespace Nelian.Services.UI.Backend
 
             try
             {
+                string G(string k) => LanguageManager.Get(k);
                 var language = new Dictionary<string, string>
                 {
-                    ["accounts"] = LanguageManager.Get("Main.Accounts"),
-                    ["subtitle"] = LanguageManager.Get("AccountManager.SelectAccountType"),
-                    ["addAccount"] = LanguageManager.Get("AccountManager.AddAccount"),
-                    ["microsoft"] = LanguageManager.Get("AccountManager.Microsoft"),
-                    ["offline"] = LanguageManager.Get("AccountManager.OfflineMode"),
-                    ["offlineTitle"] = LanguageManager.Get("AccountManager.OfflineTitle"),
-                    ["offlineDescription"] = LanguageManager.Get("AccountManager.Username"),
-                    ["username"] = LanguageManager.Get("AccountManager.Username"),
-                    ["cancel"] = LanguageManager.Get("AccountControl.Remove"),
-                    ["add"] = LanguageManager.Get("AccountManager.AddAccount"),
-                    ["login"] = LanguageManager.Get("AccountControl.Login"),
-                    ["remove"] = LanguageManager.Get("AccountControl.Remove"),
-                    ["loggingIn"] = LanguageManager.Get("AccountManager.GettingReady"),
-                    ["noAccounts"] = LanguageManager.Get("AccountManager.NoAccounts"),
-                    ["noAccountsDescription"] = LanguageManager.Get("AccountManager.AddAccount")
+                    ["accounts"] = G("Main.Accounts"),
+                    ["subtitle"] = G("AccountManager.Subtitle"),
+                    ["addAccount"] = G("AccountManager.AddAccount"),
+                    ["microsoft"] = G("AccountManager.Microsoft"),
+                    ["microsoftDesc"] = G("AccountManager.MicrosoftDesc"),
+                    ["offline"] = G("AccountManager.OfflineMode"),
+                    ["offlineDesc"] = G("AccountManager.OfflineDesc"),
+                    ["microsoftAccount"] = G("AccountManager.MicrosoftAccount"),
+                    ["offlineAccount"] = G("AccountManager.OfflineAccount"),
+                    ["microsoftSection"] = G("AccountManager.MicrosoftSection"),
+                    ["offlineSection"] = G("AccountManager.OfflineSection"),
+                    ["lastUsed"] = G("AccountManager.LastUsed"),
+                    ["offlineTitle"] = G("AccountManager.OfflineTitle"),
+                    ["offlineDescription"] = G("AccountManager.OfflineDescription"),
+                    ["username"] = G("AccountManager.Username"),
+                    ["usernameHint"] = G("AccountManager.UsernameHint"),
+                    ["invalidUsername"] = G("AccountManager.InvalidUsername"),
+                    ["cancel"] = G("AccountManager.Cancel"),
+                    ["login"] = G("AccountManager.SignIn"),
+                    ["remove"] = G("AccountManager.Remove"),
+                    ["removeConfirm"] = G("AccountManager.RemoveConfirm"),
+                    ["loggingIn"] = G("AccountManager.GettingReady"),
+                    ["noAccounts"] = G("AccountManager.EmptyTitle"),
+                    ["noAccountsDescription"] = G("AccountManager.EmptyDesc")
                 };
 
                 string json = JsonSerializer.Serialize(language);
@@ -235,7 +245,8 @@ namespace Nelian.Services.UI.Backend
             {
                 type = "microsoft",
                 identifier = account.Identifier,
-                username = GetAccountUsername(account)
+                username = GetAccountUsername(account),
+                active = account.Identifier == Properties.Settings.Default.LastAccountId
             };
         }
 
@@ -463,31 +474,6 @@ namespace Nelian.Services.UI.Backend
             _isAuthenticating = true;
             ShowLoading();
 
-#if WINDOWS
-            // Size XboxAuthNet's login window to match the launcher window, like before.
-            using var timer = new System.Windows.Forms.Timer { Interval = 50 };
-            timer.Tick += (_, _) =>
-            {
-                var form = System.Windows.Forms.Application.OpenForms
-                    .Cast<System.Windows.Forms.Form>()
-                    .FirstOrDefault(x => x.Name == "BrowserAuthenticationWindow");
-
-                if (form == null)
-                    return;
-
-                var main = AppHost.NativeWindow;
-                if (main != null)
-                {
-                    form.StartPosition = System.Windows.Forms.FormStartPosition.Manual;
-                    form.Size = new Size(main.Width, main.Height);
-                    form.Location = new Point(main.Left, main.Top);
-                    form.TopMost = true;
-                }
-
-                timer.Stop();
-            };
-            timer.Start();
-#endif
 
             try
             {
@@ -505,9 +491,6 @@ namespace Nelian.Services.UI.Backend
             }
             finally
             {
-#if WINDOWS
-                timer.Stop();
-#endif
                 HideLoading();
                 _isAuthenticating = false;
             }

@@ -83,21 +83,6 @@ body.ingame .lk>#launchButton{opacity:0;visibility:hidden;pointer-events:none;fi
 body.leaving .particle-canvas{opacity:0;transition:opacity .4s var(--e)}
 body.leaving .hero,body.leaving .br{opacity:0;transform:translateY(12px)}
 body.leaving .status{opacity:0}
-.cf{position:fixed;inset:0;z-index:250;display:flex;align-items:center;justify-content:center;background:rgba(8,8,12,.5);backdrop-filter:blur(calc(8px*var(--bk,1)));opacity:0;visibility:hidden;pointer-events:none;transition:opacity .3s,visibility 0s .3s}
-.cf.show{opacity:1;visibility:visible;pointer-events:auto;transition:opacity .3s,visibility 0s}
-.cfb{width:340px;padding:24px;text-align:center;border-radius:24px;background:linear-gradient(135deg,rgba(45,45,45,.92),rgba(25,25,25,.88));border:1px solid rgba(255,255,255,.1);box-shadow:0 30px 90px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.06);transform:scale(.9) translateY(12px);transition:transform .5s var(--e)}
-.cf.show .cfb{transform:none}
-.cfi{width:44px;height:44px;margin:0 auto 14px;display:flex;align-items:center;justify-content:center;border-radius:50%;color:#ef8585;background:rgba(229,72,77,.12);border:1px solid rgba(229,72,77,.2)}
-.cf.show .cfi{animation:cfp .6s var(--e) .1s backwards}
-@keyframes cfp{from{opacity:0;transform:scale(.4) rotate(-20deg)}}
-.cft{font-size:12px;line-height:1.6;color:#d0d0d6}
-.cfr{display:flex;gap:8px;margin-top:20px}
-.cfr button{flex:1;height:36px;border-radius:18px;font-size:11px;font-weight:650;transition:transform .25s var(--e),filter .2s,background .2s,color .2s}
-.cfr button:active{transform:scale(.95)}
-.cfg{color:#aaa;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.07)}
-.cfg:hover{background:rgba(255,255,255,.09);color:#fff}
-.cfd{color:#fff;background:#e5484d}
-.cfd:hover{filter:brightness(1.1)}
 .tu{position:fixed;inset:0;z-index:240;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .35s,visibility 0s .35s}
 .tu.show{opacity:1;visibility:visible;pointer-events:auto;transition:opacity .35s,visibility 0s}
 .tur{position:fixed;left:0;top:0;width:0;height:0;pointer-events:none;box-shadow:0 0 0 9999px rgba(6,6,10,.74),0 0 0 2px rgba(var(--plr),.75),0 0 32px rgba(var(--pr),.45);transition:left .5s var(--e),top .5s var(--e),width .5s var(--e),height .5s var(--e),border-radius .5s var(--e)}
@@ -138,8 +123,7 @@ html[data-dock=open] .rail .rb span{max-width:110px;margin-left:9px;opacity:1;tr
 html[data-dock=closed] .rail:hover .rb span,html[data-dock=closed] .rail:has(.rb:focus-visible) .rb span{max-width:0;margin-left:0;opacity:0;transform:translateX(-8px)}
 @media(max-width:800px){.ht{font-size:34px}}
 body.perf *,body.perf *::before,body.perf *::after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;filter:none!important}
-body.opaque .glass,body.opaque .ca,body.opaque .cfb,body.opaque .rail,body.opaque .tuc,body.opaque .qa{background:rgba(var(--sf2r),var(--sa,.97))!important}
-body.opaque .cf{background:rgba(8,8,12,.75)!important}
+body.opaque .glass,body.opaque .ca,body.opaque .rail,body.opaque .tuc,body.opaque .qa{background:rgba(var(--sf2r),var(--sa,.97))!important}
 body.perf .particle-canvas,body.no3d .walker{display:none!important}
 body.perf .dot{animation:none}
 .qj{position:relative;display:flex;align-items:center;gap:12px}
@@ -219,14 +203,7 @@ body.ingame .qs{opacity:.45;pointer-events:none}
 <div class="status" id="status"></div>
 </div>
 %%SETTINGS%%
-<div class="cf" id="cf"><div class="cfb">
-<div class="cfi"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9.5 17h-19L12 3z"/><path d="M12 10v4M12 17.2h0"/></svg></div>
-<div class="cft" id="closeWarningText">The game will close if you close the launcher.</div>
-<div class="cfr">
-<button class="cfg" onclick="cancelClose()">Cancel</button>
-<button class="cfd" id="closeWarningAction" onclick="confirmClose()">Close anyway</button>
-</div>
-</div></div>
+
 <div class="tu nt" id="tu"><div class="tur" id="tur"></div><div class="tuc" id="tuc">
 <div class="tus" id="tus"></div>
 <div class="tut" id="tut"></div>
@@ -646,6 +623,7 @@ const k=new Set([
 "Main.Default",
 "Main.PreparingFiles",
 "Main.Launching",
+"Common.Error",
 "Main.BehaviorKeepOpen",
 "Main.BehaviorMinimize",
 "Main.BehaviorClose",
@@ -655,15 +633,6 @@ const k=new Set([
 "Main.DockHover",
 "Main.DockOpen",
 "Main.DockClosed",
-"Main.NoGPU",
-"Main.NoGPUAlt",
-"Main.SetHigh",
-"Main.GameWillClose",
-"Main.Stay",
-"Main.CloseAnyway",
-"Main.RestartNow",
-"Main.RestartLater",
-"Main.GpuRestartPrompt",
 "Tutorial.Skip",
 "Tutorial.Back",
 "Tutorial.Next",
@@ -742,6 +711,7 @@ $("logButton").disabled=false
 let lerr=false;
 function launchCard(st,m,pct,t){
 if(st==="hide"){dlRender({id:"launch", state:"hide"});return}
+if(st==="err"){dlRender({id:"launch",state:"hide"});dlRender({id:"launcherr",title:i18n["Common.Error"]||"Error",label:m||"",state:"err",pct:0});lerr=false;return}
 dlInfo("launch", i18n["Main.Launching"] || "Launching", m || "Preparing...");
 }
 function setLaunching(v,m){
@@ -762,45 +732,8 @@ wpPlay(!on);
 if(on){launchCard("hide");setStatus("");setButtonsEnabled(true)}
 }
 function killGame(){$("killButton").disabled=true;send("kill")}
-function showCloseWarning(){$("cf").classList.add("show")}
-let gpuWarningActive=false,restartPrompt=false;
-function setCloseWarning(gpuWarning){
-gpuWarningActive=gpuWarning;
-restartPrompt=false;
-const text=$("closeWarningText"),action=$("closeWarningAction"),cancel=document.querySelector("#cf .cfg");
-if(!text||!action)return;
-if(cancel)cancel.textContent=i18n["Main.Stay"]||"Cancel";
-if(gpuWarning){
-text.innerHTML=`<div>${i18n["Main.NoGPU"]||"Java is not set to High Performance."}</div><div style="margin-top:8px;color:#999;font-size:10px">${i18n["Main.NoGPUAlt"]||""}</div>`;
-action.textContent=i18n["Main.SetHigh"]||"Set High Performance";
-}else{
-text.textContent=i18n["Main.GameWillClose"]||"The game will close if you close the launcher.";
-action.textContent=i18n["Main.CloseAnyway"]||"Close anyway";
-}
-}
-function showRestartPrompt(){
-const text=$("closeWarningText"),action=$("closeWarningAction"),cancel=document.querySelector("#cf .cfg");
-gpuWarningActive=false;
-restartPrompt=true;
-text.textContent=i18n["Main.GpuRestartPrompt"]||"Restart the launcher to apply GPU acceleration changes.";
-action.textContent=i18n["Main.RestartNow"]||"Restart Now";
-if(cancel)cancel.textContent=i18n["Main.RestartLater"]||"Later";
-$("cf").classList.add("show")
-}
-function hideCloseWarning(){$("cf").classList.remove("show")}
-function cancelClose(){
-const java=gpuWarningActive;
-gpuWarningActive=false;
-restartPrompt=false;
-hideCloseWarning();
-if(java)send("java_skip")
-}
-function confirmClose(){
-hideCloseWarning();
-if(restartPrompt){restartPrompt=false;send("restart")}
-else if(gpuWarningActive){gpuWarningActive=false;send("set_high")}
-else send("confirm_close")
-}
+// GPU acceleration changed: the restart question is the shell dialog
+function showRestartPrompt(){send("restart_prompt")}
 function leave(action,force){
 if((busy&&!force)||leaving)return;
 leaving=true;
@@ -844,12 +777,11 @@ p.classList.remove("go");
 leaving=false
 }),d??0)
 }
-window.nelian={setWalker,setState,applyLanguage,setSettings,setVersions,setInfo,settingsSaved,setStatus,showLoading:(t,m)=>launchCard("run",m,-1,t),hideLoading:()=>launchCard("hide"),showError:m=>showToast(m||"Unknown error",false),setLaunching,setButtonsEnabled,updateStatus,setGame,showCloseWarning,setCloseWarning,showTutorial,enter,reset,applyPerf,wpPlay,setQuick};
+window.nelian={setWalker,setState,applyLanguage,setSettings,setVersions,setInfo,settingsSaved,setStatus,showLoading:(t,m)=>launchCard("run",m,-1,t),hideLoading:()=>launchCard("hide"),showError:m=>showToast(m||"Unknown error",false),setLaunching,setButtonsEnabled,updateStatus,setGame,showTutorial,enter,reset,applyPerf,wpPlay,setQuick};
 document.addEventListener("keydown",e=>{
 if(e.key!=="Escape")return;
 if(tuOn){tuEnd();return}
 if($("qa").classList.contains("show"))qjClose();
-else if($("cf").classList.contains("show"))cancelClose();
 else if($("dr").classList.contains("open"))saveSettings()
 });
 document.addEventListener("keydown",e=>{
@@ -863,7 +795,7 @@ else if(e.key==="ArrowLeft")tuBack();
 return
 }
 if(a&&a.matches("[role=button]")&&(e.key==="Enter"||e.key===" ")){e.preventDefault();a.click();return}
-if(leaving||t==="BUTTON"||$("cf").classList.contains("show")||$("dr").classList.contains("open"))return;
+if(leaving||t==="BUTTON"||$("dr").classList.contains("open"))return;
 const k=e.key.toLowerCase();
 if(e.key==="Enter"){if(!document.body.classList.contains("ingame"))launch()}
 else if(k==="l")send("open_logger");

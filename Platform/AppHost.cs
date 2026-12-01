@@ -19,6 +19,8 @@ namespace Nelian.Platform
         private static readonly ConcurrentDictionary<string, WebView> Views = new();
         private static readonly ConcurrentDictionary<long, TaskCompletionSource<string>> Evals = new();
         private static readonly ConcurrentDictionary<long, TaskCompletionSource<string?>> Prompts = new();
+        private static readonly ConcurrentDictionary<long, TaskCompletionSource<bool>> Confirms = new();
+        private static readonly ConcurrentDictionary<long, TaskCompletionSource<string?>> Inputs = new();
         private static readonly List<string> Pending = new();
         private static readonly object PendingLock = new();
         private static long _seq;
@@ -70,10 +72,11 @@ namespace Nelian.Platform
             }
         }
 
-        public static void Run(string title, int width, int height, int minWidth, int minHeight, Point? location = null)
+        /// <param name="bridge">False for a second launcher (<see cref="SingleInstance"/>): it must not take over the client bridge.</param>
+        public static void Run(string title, int width, int height, int minWidth, int minHeight, Point? location = null, bool bridge = true)
         {
             Ui.InstallContext();
-            LocalServer.Start(Os.NelianData);
+            LocalServer.Start(Os.NelianData, bridge);
 
             var w = new PhotinoWindow { LogVerbosity = 0 }
                 .SetTitle(title)
@@ -215,6 +218,17 @@ namespace Nelian.Platform
                     case "prompt":
                         if (r.TryGetProperty("id", out var pidEl) && pidEl.TryGetInt64(out long pid) && Prompts.TryRemove(pid, out var ptcs))
                             ptcs.TrySetResult(Str(r, "v"));
+                        break;
+
+                    case "dlg":
+                        if (r.TryGetProperty("id", out var didEl) && didEl.TryGetInt64(out long did))
+                        {
+                            bool yes = r.TryGetProperty("v", out var dv) && dv.ValueKind == JsonValueKind.True;
+                            if (Confirms.TryRemove(did, out var dtcs))
+                                dtcs.TrySetResult(yes);
+                            else if (Inputs.TryRemove(did, out var itcs))
+                                itcs.TrySetResult(yes ? Str(r, "value") : null);
+                        }
                         break;
 
                     case "win":
@@ -363,6 +377,33 @@ namespace Nelian.Platform
                 tcs.TrySetResult("");
         }
 
+        /// <summary>True once the shell document is loaded and can show dialogs.</summary>
+        public static bool ShellReady { get { lock (PendingLock) return _shellReady && !_closedRaised; } }
+
+        /// <summary>
+        /// Native-looking dialog in the shell, above every page (Windows 11 ContentDialog): title, text, primary +
+        /// cancel. An empty <paramref name="cancel"/> shows only the primary button (an alert).
+        /// <paramref name="danger"/> paints the primary button red. False on cancel, Esc or when the window closes.
+        /// </summary>
+        public static Task<bool> ConfirmAsync(string title, string text, string ok, string? cancel, bool danger = false)
+        {
+            long n = Interlocked.Increment(ref _seq);
+            var tcs = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            Confirms[n] = tcs;
+            PostShell(new { t = "dlg", id = n, title, text, ok, cancel, danger });
+            return tcs.Task;
+        }
+
+        /// <summary>The same dialog with a text field (pre-filled with <paramref name="value"/>). The trimmed text, or null on cancel.</summary>
+        public static Task<string?> InputAsync(string title, string? text, string value, string ok, string cancel, string placeholder = "", int max = 0)
+        {
+            long n = Interlocked.Increment(ref _seq);
+            var tcs = new TaskCompletionSource<string?>(TaskCreationOptions.RunContinuationsAsynchronously);
+            Inputs[n] = tcs;
+            PostShell(new { t = "dlg", id = n, title, text = text ?? "", ok, cancel, input = value ?? "", placeholder, max });
+            return tcs.Task;
+        }
+
         // ------------------------------------------------------------------ closing
 
         private static bool OnClosing()
@@ -389,6 +430,8 @@ namespace Nelian.Platform
 
             foreach (var t in Evals.Values) t.TrySetResult("null");
             foreach (var t in Prompts.Values) t.TrySetResult(null);
+            foreach (var t in Confirms.Values) t.TrySetResult(false);
+            foreach (var t in Inputs.Values) t.TrySetResult(null);
         }
     }
 }

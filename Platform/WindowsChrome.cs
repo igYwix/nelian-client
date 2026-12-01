@@ -47,6 +47,7 @@ namespace Nelian.Platform
             }
         }
 
+[System.Runtime.Versioning.SupportedOSPlatform("windows")]
         private static IntPtr Hook(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam)
         {
             if (msg == WM_NCCALCSIZE && wParam != IntPtr.Zero)
@@ -69,7 +70,7 @@ namespace Nelian.Platform
         /// <summary>Starts a native move or resize as if the given non-client area was pressed.</summary>
         public static void BeginDrag(int hitTest)
         {
-            if (_hwnd == IntPtr.Zero)
+            if (!OperatingSystem.IsWindows() || _hwnd == IntPtr.Zero)
                 return;
 
             ReleaseCapture();
@@ -115,6 +116,7 @@ namespace Nelian.Platform
             }
         }
 
+[System.Runtime.Versioning.SupportedOSPlatform("windows")]
         private static IntPtr CallWndHook(int code, IntPtr wParam, IntPtr lParam)
         {
             if (code >= 0 && _cloaked == IntPtr.Zero)
@@ -143,7 +145,7 @@ namespace Nelian.Platform
         /// <summary>Removes the startup hook once the window exists (cloaked or not).</summary>
         public static void StopHiding()
         {
-            if (_hook == IntPtr.Zero)
+            if (!OperatingSystem.IsWindows() || _hook == IntPtr.Zero)
                 return;
 
             UnhookWindowsHookEx(_hook);
@@ -156,7 +158,7 @@ namespace Nelian.Platform
             StopHiding();
 
             IntPtr hwnd = _cloaked;
-            if (hwnd == IntPtr.Zero)
+            if (!OperatingSystem.IsWindows() || hwnd == IntPtr.Zero)
                 return;
 
             _cloaked = IntPtr.Zero;
@@ -169,21 +171,21 @@ namespace Nelian.Platform
             catch { }
         }
 
-        [DllImport("user32.dll", SetLastError = true)] private static extern IntPtr SetWindowsHookEx(int idHook, HookProc fn, IntPtr hMod, uint threadId);
-        [DllImport("user32.dll")] private static extern bool UnhookWindowsHookEx(IntPtr hook);
-        [DllImport("user32.dll")] private static extern IntPtr CallNextHookEx(IntPtr hook, int code, IntPtr wParam, IntPtr lParam);
-        [DllImport("kernel32.dll")] private static extern uint GetCurrentThreadId();
-        [DllImport("user32.dll", EntryPoint = "GetWindowLongPtrW")] private static extern IntPtr GetWindowLongPtr(IntPtr hWnd, int nIndex);
-        [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetClassName(IntPtr hWnd, System.Text.StringBuilder name, int max);
-        [DllImport("user32.dll")] private static extern bool SetForegroundWindow(IntPtr hWnd);
-        [DllImport("dwmapi.dll")] private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int value, int size);
+        [System.Runtime.Versioning.SupportedOSPlatform("windows")] [DllImport("user32.dll", SetLastError = true)] private static extern IntPtr SetWindowsHookEx(int idHook, HookProc fn, IntPtr hMod, uint threadId);
+        [System.Runtime.Versioning.SupportedOSPlatform("windows")] [DllImport("user32.dll")] private static extern bool UnhookWindowsHookEx(IntPtr hook);
+        [System.Runtime.Versioning.SupportedOSPlatform("windows")] [DllImport("user32.dll")] private static extern IntPtr CallNextHookEx(IntPtr hook, int code, IntPtr wParam, IntPtr lParam);
+        [System.Runtime.Versioning.SupportedOSPlatform("windows")] [DllImport("kernel32.dll")] private static extern uint GetCurrentThreadId();
+        [System.Runtime.Versioning.SupportedOSPlatform("windows")] [DllImport("user32.dll", EntryPoint = "GetWindowLongPtrW")] private static extern IntPtr GetWindowLongPtr(IntPtr hWnd, int nIndex);
+        [System.Runtime.Versioning.SupportedOSPlatform("windows")] [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetClassName(IntPtr hWnd, System.Text.StringBuilder name, int max);
+        [System.Runtime.Versioning.SupportedOSPlatform("windows")] [DllImport("user32.dll")] private static extern bool SetForegroundWindow(IntPtr hWnd);
+        [System.Runtime.Versioning.SupportedOSPlatform("windows")] [DllImport("dwmapi.dll")] private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int value, int size);
 
-        [DllImport("user32.dll", EntryPoint = "SetWindowLongPtrW")] private static extern IntPtr SetWindowLongPtr(IntPtr hWnd, int nIndex, IntPtr dwNewLong);
-        [DllImport("user32.dll", EntryPoint = "CallWindowProcW")] private static extern IntPtr CallWindowProc(IntPtr prev, IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam);
-        [DllImport("user32.dll")] private static extern bool SetWindowPos(IntPtr hWnd, IntPtr after, int x, int y, int cx, int cy, uint flags);
-        [DllImport("user32.dll")] private static extern bool IsZoomed(IntPtr hWnd);
-        [DllImport("user32.dll")] private static extern int GetSystemMetrics(int index);
-        [DllImport("user32.dll")] private static extern bool ReleaseCapture();
-        [DllImport("user32.dll", EntryPoint = "SendMessageW")] private static extern IntPtr SendMessage(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam);
+        [System.Runtime.Versioning.SupportedOSPlatform("windows")] [DllImport("user32.dll", EntryPoint = "SetWindowLongPtrW")] private static extern IntPtr SetWindowLongPtr(IntPtr hWnd, int nIndex, IntPtr dwNewLong);
+        [System.Runtime.Versioning.SupportedOSPlatform("windows")] [DllImport("user32.dll", EntryPoint = "CallWindowProcW")] private static extern IntPtr CallWindowProc(IntPtr prev, IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam);
+        [System.Runtime.Versioning.SupportedOSPlatform("windows")] [DllImport("user32.dll")] private static extern bool SetWindowPos(IntPtr hWnd, IntPtr after, int x, int y, int cx, int cy, uint flags);
+        [System.Runtime.Versioning.SupportedOSPlatform("windows")] [DllImport("user32.dll")] private static extern bool IsZoomed(IntPtr hWnd);
+        [System.Runtime.Versioning.SupportedOSPlatform("windows")] [DllImport("user32.dll")] private static extern int GetSystemMetrics(int index);
+        [System.Runtime.Versioning.SupportedOSPlatform("windows")] [DllImport("user32.dll")] private static extern bool ReleaseCapture();
+        [System.Runtime.Versioning.SupportedOSPlatform("windows")] [DllImport("user32.dll", EntryPoint = "SendMessageW")] private static extern IntPtr SendMessage(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam);
     }
 }

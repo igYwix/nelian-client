@@ -78,12 +78,12 @@ namespace Nelian.Platform
             public const int SW_HIDE = 0;
             public const int SW_SHOW = 5;
 
-            [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
-            [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr hWnd);
-            [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern IntPtr LoadImage(IntPtr hInst, string name, uint type, int cx, int cy, uint load);
-            [DllImport("user32.dll", EntryPoint = "SendMessageW")] private static extern IntPtr SendMessage(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam);
-            [DllImport("user32.dll")] private static extern int GetSystemMetrics(int index);
-            [DllImport("user32.dll", EntryPoint = "SetClassLongPtrW")] private static extern IntPtr SetClassLongPtr(IntPtr hWnd, int index, IntPtr value);
+            [System.Runtime.Versioning.SupportedOSPlatform("windows")] [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
+            [System.Runtime.Versioning.SupportedOSPlatform("windows")] [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr hWnd);
+            [System.Runtime.Versioning.SupportedOSPlatform("windows")] [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern IntPtr LoadImage(IntPtr hInst, string name, uint type, int cx, int cy, uint load);
+            [System.Runtime.Versioning.SupportedOSPlatform("windows")] [DllImport("user32.dll", EntryPoint = "SendMessageW")] private static extern IntPtr SendMessage(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam);
+            [System.Runtime.Versioning.SupportedOSPlatform("windows")] [DllImport("user32.dll")] private static extern int GetSystemMetrics(int index);
+            [System.Runtime.Versioning.SupportedOSPlatform("windows")] [DllImport("user32.dll", EntryPoint = "SetClassLongPtrW")] private static extern IntPtr SetClassLongPtr(IntPtr hWnd, int index, IntPtr value);
 
             /// <summary>Sets both the small and the big (taskbar / Alt+Tab) window icon from an .ico file.</summary>
             public static void SetIcon(IntPtr hwnd, string? icoPath)
@@ -117,6 +117,8 @@ namespace Nelian.Platform
             /// </summary>
             public static void SetTaskbarIdentity(IntPtr hwnd, string icoPath)
             {
+                if (!OperatingSystem.IsWindows() || hwnd == IntPtr.Zero)
+                    return;
                 try
                 {
                     var iid = typeof(IPropertyStore).GUID;
@@ -143,7 +145,7 @@ namespace Nelian.Platform
                 }
             }
 
-            [DllImport("shell32.dll")] private static extern int SHGetPropertyStoreForWindow(IntPtr hwnd, ref Guid iid, [MarshalAs(UnmanagedType.Interface)] out IPropertyStore store);
+            [System.Runtime.Versioning.SupportedOSPlatform("windows")] [DllImport("shell32.dll")] private static extern int SHGetPropertyStoreForWindow(IntPtr hwnd, ref Guid iid, [MarshalAs(UnmanagedType.Interface)] out IPropertyStore store);
 
             [ComImport, Guid("886D8EEB-8CF2-4446-8D02-CDBA1DBDCF99"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
             private interface IPropertyStore
@@ -161,7 +163,7 @@ namespace Nelian.Platform
             [StructLayout(LayoutKind.Explicit, Size = 24)]
             private struct PropVariant { [FieldOffset(0)] public ushort vt; [FieldOffset(8)] public IntPtr p; }
 
-            [DllImport("dwmapi.dll")] public static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int value, int size);
+            [System.Runtime.Versioning.SupportedOSPlatform("windows")] [DllImport("dwmapi.dll")] public static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int value, int size);
 
             public const int DWMWA_USE_IMMERSIVE_DARK_MODE = 20;
             public const int DWMWA_CAPTION_COLOR = 35;

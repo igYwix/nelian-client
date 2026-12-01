@@ -109,6 +109,8 @@
         public static bool IsDiscordRpcEnabled() => GetBool("DiscordRPC", true);
         public static bool IsFullscreenEnabled() => GetBool("Fullscreen", false);
         public static bool IsOpenLoggerEnabled() => GetBool("OpenLogger", false);
+        /// <summary>Crash / freeze detection while the game runs (Services/GameWatchdog). Off by default.</summary>
+        public static bool IsCrashWatchdogEnabled() => GetBool("CrashWatchdog", false);
         public static bool IsGpuAccelerationEnabled() => GetBool("GpuAcceleration", true);
         public static bool IsPerformanceModeEnabled() => GetBool("PerformanceMode", false);
         public static string GetServerIp() => Get("ServerIP", "");
@@ -198,6 +200,7 @@
             public int WindowWidth { get; set; } = 1600;
             public int WindowHeight { get; set; } = 900;
             public bool OpenLogger { get; set; } = false;
+            public bool CrashWatchdog { get; set; } = false;
             public bool GpuAcceleration { get; set; } = true;
             public bool PerformanceMode { get; set; } = false;
         }
@@ -224,6 +227,7 @@
             WindowWidth = GetWindowWidth(),
             WindowHeight = GetWindowHeight(),
             OpenLogger = IsOpenLoggerEnabled(),
+            CrashWatchdog = IsCrashWatchdogEnabled(),
             GpuAcceleration = IsGpuAccelerationEnabled(),
             PerformanceMode = IsPerformanceModeEnabled()
         };
@@ -253,6 +257,7 @@
             dict["WindowWidth"] = (s.WindowWidth > 0 ? s.WindowWidth : 1600).ToString();
             dict["WindowHeight"] = (s.WindowHeight > 0 ? s.WindowHeight : 900).ToString();
             dict["OpenLogger"] = s.OpenLogger ? "true" : "false";
+            dict["CrashWatchdog"] = s.CrashWatchdog ? "true" : "false";
             dict["GpuAcceleration"] = s.GpuAcceleration ? "true" : "false";
             dict["PerformanceMode"] = s.PerformanceMode ? "true" : "false";
 

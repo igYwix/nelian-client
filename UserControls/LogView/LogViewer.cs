@@ -220,11 +220,17 @@ namespace Nelian
                                 if (_window != w) return;
                                 // The taskbar button was made while the window still had the host's (.NET) icon and
                                 // keeps it; hiding and showing again rebuilds the button with ours. It is off-screen here.
-                                AppWindow.Native.ShowWindow(w.WindowHandle, AppWindow.Native.SW_HIDE);
-                                AppWindow.Native.SetIcon(w.WindowHandle, AppHost.IconFile);
+                                if (Os.IsWindows)
+                                {
+                                    AppWindow.Native.ShowWindow(w.WindowHandle, AppWindow.Native.SW_HIDE);
+                                    AppWindow.Native.SetIcon(w.WindowHandle, AppHost.IconFile);
+                                }
                                 PlaceOverMain(w);
-                                AppWindow.Native.ShowWindow(w.WindowHandle, AppWindow.Native.SW_SHOW);
-                                AppWindow.Native.SetForegroundWindow(w.WindowHandle);
+                                if (Os.IsWindows)
+                                {
+                                    AppWindow.Native.ShowWindow(w.WindowHandle, AppWindow.Native.SW_SHOW);
+                                    AppWindow.Native.SetForegroundWindow(w.WindowHandle);
+                                }
                             }));
                         }
                         Send(new
@@ -291,7 +297,8 @@ body{display:flex;flex-direction:column}
 .btn.pri{background:rgb(52,152,219);border-color:transparent}.btn.pri:hover{background:rgb(72,170,235)}
 .btn.ok{background:rgb(46,204,113)!important}
 .btn[disabled]{opacity:.45;pointer-events:none}
-#lt{flex:1;margin:10px;overflow:auto;font:13px/1.45 Consolas,"SF Mono",Menlo,"DejaVu Sans Mono","Liberation Mono",monospace;color:rgb(220,220,220);white-space:pre-wrap;word-break:break-word;padding:4px 6px;user-select:text;-webkit-user-select:text;cursor:text}
+#lt{flex:1;margin:10px;overflow:auto;font:13px/1.45 Consolas,"SF Mono",Menlo,"DejaVu Sans Mono","Liberation Mono",monospace;color:rgb(220,220,220);white-space:pre-wrap;word-break:break-word;padding:4px 6px;user-select:text;-webkit-user-select:text;cursor:default}
+#lt>div{cursor:text}
 #lt div{user-select:text;-webkit-user-select:text}
 .e{color:rgb(255,100,100)}.w{color:rgb(255,200,100)}.o{color:rgb(180,210,240)}.c{color:rgb(100,220,255)}.d{color:rgb(200,200,200)}
 </style></head>

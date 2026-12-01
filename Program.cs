@@ -17,12 +17,15 @@ namespace Nelian
             System.Windows.Forms.Application.SetCompatibleTextRenderingDefault(false);
 #endif
             BuildInfo.SendCode();
-            new MainThread().Run();
+            if (Nelian.Platform.SingleInstance.Acquire())
+                new MainThread().Run();
+            else
+                new MainThread().RunSecondary();
             Environment.Exit(0);
         }
 
 #if WINDOWS
-        [System.Runtime.InteropServices.DllImport("shell32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+        [System.Runtime.Versioning.SupportedOSPlatform("windows")] [System.Runtime.InteropServices.DllImport("shell32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
         private static extern int SetCurrentProcessExplicitAppUserModelID(string appId);
 #endif
     }

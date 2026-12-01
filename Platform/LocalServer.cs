@@ -20,7 +20,7 @@ namespace Nelian.Platform
 
         public static string Origin { get; private set; } = "";
 
-        public static void Start(string root)
+        public static void Start(string root, bool bridge = true)
         {
             _root = Path.GetFullPath(root);
             Directory.CreateDirectory(_root);
@@ -49,7 +49,8 @@ namespace Nelian.Platform
                 throw new InvalidOperationException("Could not start the local UI server.");
 
             _ = Task.Run(LoopAsync);
-            ClientBridge.Publish(Origin);
+            if (bridge)
+                ClientBridge.Publish(Origin);
         }
 
         public static void Stop()

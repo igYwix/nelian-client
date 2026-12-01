@@ -25,6 +25,9 @@ namespace Nelian.Services.UI.Backend
         private bool _exiting;
         private bool _killed;
         private bool _confirmed;
+        private bool _closeAsking;
+        /// <summary>Crash/hang watchdog of the running game (null when none runs).</summary>
+        private GameWatchdog? _watch;
         private string _token = "";
         private string _error = "Unknown error";
         private string _walkerSent = "";
@@ -289,6 +292,10 @@ namespace Nelian.Services.UI.Backend
                         _ = WpDelete(Str(root, "name") ?? "");
                         break;
 
+                    case "restart_prompt":
+                        _ = AskRestart();
+                        break;
+
                     case "restart":
                         Os.Restart();
                         Environment.Exit(0);
@@ -472,6 +479,16 @@ namespace Nelian.Services.UI.Backend
             }
         }
 
+        /// <summary>GPU acceleration changed in settings: it only applies after a restart.</summary>
+        private async Task AskRestart()
+        {
+            if (await AppHost.ConfirmAsync(T("Main.RestartNeeded"), T("Main.GpuRestartPrompt"), T("Main.RestartNow"), T("Main.RestartLater")))
+            {
+                Os.Restart();
+                Environment.Exit(0);
+            }
+        }
+
         private async void WarnClose()
         {
             AppWindow? form = FindForm();
@@ -483,27 +500,30 @@ namespace Nelian.Services.UI.Backend
                     form.WindowState = FormWindowState.Normal;
                 form.Activate();
             }
-            bool shown = false;
+
+            // a second click on X while the question is open only brings the window forward
+            if (_closeAsking)
+                return;
+
+            _closeAsking = true;
             try
             {
-                if (_ready && web != null)
+                // shell dialog (above every page, not only the main one), safe choice focused
+                bool close = await AppHost.ConfirmAsync(T("Main.CloseTitle"), T("Main.GameWillClose"),
+                    T("Main.CloseAnyway"), T("Main.CloseCancel"), danger: true);
+                if (close)
                 {
-                    string r = await web.ExecuteScriptAsync("window.nelian&&window.nelian.showCloseWarning?(window.nelian.setCloseWarning(false),window.nelian.showCloseWarning(),true):false");
-                    shown = r == "true";
+                    _confirmed = true;
+                    FindForm()?.Close();
                 }
             }
             catch (Exception ex)
             {
                 Logger.LogError($"WarnClose error: {ex.Message}");
             }
-
-            if (shown)
-                return;
-
-            if (MessageBox.Show(T("Main.GameWillClose"), "Nelian", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) == DialogResult.Yes)
+            finally
             {
-                _confirmed = true;
-                FindForm()?.Close();
+                _closeAsking = false;
             }
         }
 
@@ -592,6 +612,9 @@ namespace Nelian.Services.UI.Backend
 
             if (Bool(r, "openLogger") is bool log)
                 s.OpenLogger = log;
+
+            if (Bool(r, "crashWatchdog") is bool wd)
+                s.CrashWatchdog = wd;
 
             if (Bool(r, "gpuAcceleration") is bool gpu)
                 s.GpuAcceleration = gpu;
@@ -723,6 +746,7 @@ namespace Nelian.Services.UI.Backend
 
             p.EnableRaisingEvents = true;
             p.Start();
+            var watch = Watch(p, instance.Name);
             p.BeginOutputReadLine();
             p.BeginErrorReadLine();
 
@@ -745,6 +769,7 @@ namespace Nelian.Services.UI.Backend
 
                 await p.WaitForExitAsync();
 
+                _watch?.Dispose();
                 SetMainGameRunning(false);
                 DiscordPresence.Launcher();
 
@@ -758,7 +783,7 @@ namespace Nelian.Services.UI.Backend
 
                 RestoreForm(behavior);
 
-                if (code != 0)
+                if (code != 0 && !CrashShown)
                     MessageBox.Show(string.Format(T("Main.CrashMessage"), _error, code), T("Main.ErrorTitle"), MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
             catch (Exception ex)
@@ -780,11 +805,12 @@ namespace Nelian.Services.UI.Backend
 
             try
             {
-                string prevLang = LanguageManager.CurrentLanguage;
                 LanguageManager.SetLanguage(SettingsHelper.GetLanguage());
                 SendMainLanguage();
                 SendMainState();
-                if (prevLang != LanguageManager.CurrentLanguage)
+                // compared with the language the changelog was last sent in: other SettingsChanged handlers
+                // (Tours) switch LanguageManager before this one runs, so "before vs after" here never differed
+                if (_infoLang != LanguageManager.CurrentLanguage)
                     SendInfo();
                 DiscordPresence.Refresh();
             }
@@ -922,6 +948,7 @@ namespace Nelian.Services.UI.Backend
                     language = s.Language,
                     discordRpc = s.DiscordRpc,
                     openLogger = s.OpenLogger,
+                    crashWatchdog = s.CrashWatchdog,
                     gpuAcceleration = s.GpuAcceleration,
                     performanceMode = s.PerformanceMode,
                     uiBlur = s.UiBlurLevel,
@@ -948,17 +975,22 @@ namespace Nelian.Services.UI.Backend
             SendJs("window.nelian?.setVersions(" + JsonSerializer.Serialize(_versions) + ");");
         }
 
+        /// <summary>Language of the changelog on the page (null = not sent yet).</summary>
+        private string? _infoLang;
+
         private async void SendInfo()
         {
             if (!_ready || web == null)
                 return;
 
+            string lang = LanguageManager.CurrentLanguage;
+            _infoLang = lang;
             string changelog = "";
             List<Changelog.Entry> entries = new();
 
             try
             {
-                (entries, changelog) = await UpdateManager.GetChangelogEntriesAsync(LanguageManager.CurrentLanguage, "launcher", 5);
+                (entries, changelog) = await UpdateManager.GetChangelogEntriesAsync(lang, "launcher", 5);
             }
             catch (Exception ex)
             {
@@ -967,6 +999,10 @@ namespace Nelian.Services.UI.Backend
 
             if (entries.Count == 0 && string.IsNullOrWhiteSpace(changelog))
                 changelog = T("Main.NoChangelog");
+
+            // the language changed again while this one was downloading: the newer call sends its own
+            if (_infoLang != lang)
+                return;
 
             string version = "";
             try { version = NelianNetworks.LauncherVersion(); } catch { }
@@ -1164,6 +1200,7 @@ namespace Nelian.Services.UI.Backend
                     return;
 
                 Logger.LogMcOut(line);
+                _watch?.OnLine(line);
 
                 if (line.Contains("Exception", StringComparison.OrdinalIgnoreCase) || line.Contains("Error", StringComparison.OrdinalIgnoreCase))
                     _error = line;
@@ -1176,6 +1213,7 @@ namespace Nelian.Services.UI.Backend
                     return;
 
                 Logger.LogMcError(line);
+                _watch?.OnLine(line);
                 _error = line;
             };
         }
@@ -1262,7 +1300,8 @@ namespace Nelian.Services.UI.Backend
             FindForm()?.Close();
         }
 
-        private async Task<int> Run(Process p, LaunchBehavior behavior, Action? after = null)
+        /// <param name="game">Shown in the crash question ("Nelian Client 1.21", "Minecraft 1.20.1").</param>
+        private async Task<int> Run(Process p, LaunchBehavior behavior, Action? after, string game)
         {
             _killed = false;
 
@@ -1291,6 +1330,7 @@ namespace Nelian.Services.UI.Backend
                     _runningGameProcess = null;
                 throw new InvalidOperationException($"Could not start Java ({exe}): {ex.Message}", ex);
             }
+            var watch = Watch(p, game);
             p.BeginOutputReadLine();
             p.BeginErrorReadLine();
 
@@ -1306,10 +1346,29 @@ namespace Nelian.Services.UI.Backend
             await Task.Delay(700);
             await Task.Run(() => p.WaitForExit());
 
+            watch?.Dispose();
             SetMainGameRunning(false);
 
             return _killed ? 0 : p.ExitCode;
         }
+
+        /// <summary>Starts the crash/hang watchdog for a game that was just started (null when turned off in settings).</summary>
+        private GameWatchdog? Watch(Process p, string game)
+        {
+            _watch?.Dispose();
+            _watch = null;
+            if (!SettingsHelper.IsCrashWatchdogEnabled())
+                return null;
+            string? channel = game.StartsWith("Nelian Client", StringComparison.Ordinal)
+                ? (SettingsHelper.GetNelianVersion() == "1.21" ? "client-1.21" : "client")
+                : null;
+            var w = new GameWatchdog(p, game, channel, KillGame);
+            _watch = w;
+            return w;
+        }
+
+        /// <summary>The crash question was already shown for the game that just ended.</summary>
+        private bool CrashShown => _watch?.Fired == true;
 
         public async Task<bool> CheckJavaPerformance()
         {
@@ -1327,24 +1386,16 @@ namespace Nelian.Services.UI.Backend
                 return true;
             }
 
-            if (!_ready || web == null)
+            if (!AppHost.ShellReady)
                 return true;
 
+            // _javaTcs: blocks another launch while asking; Dispose answers it with false
             var tcs = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
             _javaTcs = tcs;
 
-            try
-            {
-                await web.ExecuteScriptAsync("window.nelian?.setCloseWarning(true);window.nelian?.showCloseWarning();");
-            }
-            catch (Exception ex)
-            {
-                Logger.LogError($"CheckJavaPerformance error: {ex.Message}");
-                _javaTcs = null;
-                return true;
-            }
-
-            bool apply = await tcs.Task;
+            var ask = AppHost.ConfirmAsync(T("Main.NoGPUTitle"), T("Main.NoGPUText"), T("Main.SetHighNow"), T("Main.NotNow"));
+            await Task.WhenAny(ask, tcs.Task);
+            bool apply = ask.IsCompletedSuccessfully && ask.Result;
             _javaTcs = null;
 
             if (apply)
@@ -1477,7 +1528,7 @@ namespace Nelian.Services.UI.Backend
                 {
                     DelToken();
                     DiscordPresence.Playing(DiscordPresence.NelianGame());
-                });
+                }, DiscordPresence.NelianGame());
 
                 sw.Stop();
                 Cleanup();
@@ -1491,7 +1542,11 @@ namespace Nelian.Services.UI.Backend
 
                 RestoreForm(behavior);
                 Unlock();
-                if (code != 0)
+                if (CrashShown)
+                {
+                    Status(T("Main.CrashDetected"));
+                }
+                else if (code != 0)
                 {
                     string msg = LanguageManager.GetFormatted("Main.CrashExitCode", code);
                     Status(msg, true);
@@ -1531,7 +1586,7 @@ namespace Nelian.Services.UI.Backend
                 }
                 catch (Exception ex)
                 {
-                    // offline or GitLab down: an existing jar still launches
+                    // offline or GitHub down: an existing jar still launches
                     Logger.LogError($"Nelian 1.21 update check failed: {ex.Message}");
                     if (!File.Exists(Nelian121.RuntimePath))
                     {
@@ -1581,7 +1636,7 @@ namespace Nelian.Services.UI.Backend
 
                 LaunchBehavior behavior = SettingsHelper.GetLaunchBehavior();
                 Stopwatch sw = Stopwatch.StartNew();
-                int code = await Run(p, behavior, () => DiscordPresence.Playing(DiscordPresence.NelianGame()));
+                int code = await Run(p, behavior, () => DiscordPresence.Playing(DiscordPresence.NelianGame()), DiscordPresence.NelianGame());
                 sw.Stop();
                 DelToken();
 
@@ -1593,7 +1648,11 @@ namespace Nelian.Services.UI.Backend
 
                 RestoreForm(behavior);
                 Unlock();
-                if (code != 0)
+                if (CrashShown)
+                {
+                    Status(T("Main.CrashDetected"));
+                }
+                else if (code != 0)
                 {
                     string msg = LanguageManager.GetFormatted("Main.CrashExitCode", code);
                     Status(msg, true);
@@ -1650,7 +1709,7 @@ namespace Nelian.Services.UI.Backend
                 LaunchBehavior behavior = SettingsHelper.GetLaunchBehavior();
                 Stopwatch sw = Stopwatch.StartNew();
 
-                int code = await Run(p, behavior, () => DiscordPresence.Playing("Minecraft " + version));
+                int code = await Run(p, behavior, () => DiscordPresence.Playing("Minecraft " + version), "Minecraft " + version);
                 sw.Stop();
 
                 if (behavior == LaunchBehavior.Close)
@@ -1662,10 +1721,11 @@ namespace Nelian.Services.UI.Backend
                 RestoreForm(behavior);
                 Unlock();
 
-                if (code != 0)
+                if (code != 0 || CrashShown)
                 {
-                    Status(T("Main.CrashDetected"), true);
-                    MessageBox.Show(string.Format(T("Main.CrashMessage"), _error, code), T("Main.ErrorTitle"), MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    Status(T("Main.CrashDetected"), !CrashShown);
+                    if (!CrashShown)
+                        MessageBox.Show(string.Format(T("Main.CrashMessage"), _error, code), T("Main.ErrorTitle"), MessageBoxButtons.OK, MessageBoxIcon.Error);
                 }
                 else
                 {

@@ -1,4 +1,4 @@
-﻿namespace Nelian.Platform
+namespace Nelian.Platform
 {
     /// <summary>
     /// The top-level document loaded into the Photino window. It hosts every launcher page in a
@@ -267,6 +267,51 @@ button.qli:focus{outline:none}button.qli:focus-visible{border-color:rgba(255,255
 .qns li{position:relative;padding-left:13px;color:rgba(255,255,255,.62);font-size:12px;line-height:1.55;user-select:text;-webkit-user-select:text}
 .qns li::before{content:"";position:absolute;left:0;top:.62em;width:4px;height:4px;border-radius:50%;background:rgba(255,255,255,.35)}
 .qns li b{color:#fff;font-weight:600}
+/* game crashed / not responding (sheet): crash report row + log view */
+#qs.dim{background:rgba(0,0,0,.45);animation:qdim .3s ease both}
+#qs.dim.out{animation:qdimo .45s ease both}
+@keyframes qdim{from{background:rgba(0,0,0,0)}}
+@keyframes qdimo{to{background:rgba(0,0,0,0)}}
+.qb.d{background:#c42b1c;color:#fff}.qb.d:hover{background:#b52a1c}
+.qcr .qli{color:#fff;font:inherit;font-size:12px;text-align:left;cursor:pointer}
+.qcr .qli span small{display:block;margin-top:2px;color:rgba(255,255,255,.45);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qcr .qli:not(.on){opacity:1}
+.qlog{flex:1;min-height:0;margin:16px 0 0;padding:12px 14px;overflow:auto;border-radius:12px;background:rgba(0,0,0,.32);border:1px solid rgba(255,255,255,.06);color:rgba(255,255,255,.78);font:11px/1.55 ui-monospace,"Cascadia Mono",Consolas,monospace;white-space:pre;tab-size:4;cursor:default}
+.qlog code{display:inline-block;min-width:100%;font:inherit;user-select:text;-webkit-user-select:text;cursor:text}
+.qlog::-webkit-scrollbar{width:8px;height:8px}.qlog::-webkit-scrollbar-thumb{background:rgba(255,255,255,.15);border-radius:4px}.qlog::-webkit-scrollbar-corner{background:transparent}
+.qnh .qcp{margin-left:auto;height:30px;padding:0 14px;font-size:11.5px}
+/* second launcher notice (sheet) */
+.qnote .qaq{color:rgba(255,255,255,.62);line-height:1.6}
+/* dialogs (confirmations, Java/GPU questions, errors): Windows 11 ContentDialog (smoke layer, 8px corners, footer band, equal buttons) */
+#dlg{align-items:center;justify-content:center;z-index:35;background:rgba(0,0,0,.4);opacity:0;transition:opacity .17s linear}
+#dlg.in{opacity:1}
+#dlb{width:min(440px,calc(100% - 48px));border-radius:8px;overflow:hidden;background:rgb(var(--bar));border:1px solid rgba(255,255,255,.09);box-shadow:0 32px 64px rgba(0,0,0,.38),0 2px 21px rgba(0,0,0,.3);font-family:"Segoe UI Variable Text","Segoe UI",-apple-system,BlinkMacSystemFont,system-ui,sans-serif;transform:scale(1.05);transition:transform .25s cubic-bezier(0,0,0,1)}
+#dlg.in #dlb{transform:none}
+#dlc{padding:24px;background:rgba(255,255,255,.045)}
+#dlt{font:600 20px/28px "Segoe UI Variable Display","Segoe UI",-apple-system,BlinkMacSystemFont,system-ui,sans-serif;color:#fff}
+#dlx{margin-top:12px;font-size:14px;line-height:20px;color:rgba(255,255,255,.79);white-space:pre-line}
+#dlx:empty{display:none}
+/* WinUI TextBox: 32px, 4px corners, accent underline when focused */
+#dli{display:none;width:100%;height:32px;margin-top:16px;padding:0 11px;border-radius:4px;border:1px solid rgba(255,255,255,.08);border-bottom-color:rgba(255,255,255,.55);background:rgba(255,255,255,.06);color:#fff;font:inherit;font-size:14px;outline:none;user-select:text;-webkit-user-select:text;cursor:text}
+#dli:hover{background:rgba(255,255,255,.084)}
+#dli:focus{background:rgba(0,0,0,.3);border-bottom:2px solid #fff;padding-bottom:1px}
+#dli::placeholder{color:rgba(255,255,255,.45)}
+#dli::selection{background:rgba(255,255,255,.28);color:#fff}
+#dlg.inp #dli{display:block}
+#dlf{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px;padding:24px;border-top:1px solid rgba(0,0,0,.25);background:rgba(0,0,0,.12)}
+.db{height:32px;padding:0 12px;border-radius:4px;border:1px solid rgba(255,255,255,.07);border-bottom-color:rgba(255,255,255,.035);background:rgba(255,255,255,.06);color:#fff;font:inherit;font-size:14px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:background-color .08s linear,color .08s linear}
+.db:hover{background:rgba(255,255,255,.084)}
+.db:disabled{opacity:.45;pointer-events:none}
+.db:active{background:rgba(255,255,255,.03);color:rgba(255,255,255,.79)}
+.db.pri{background:#f2f2f4;color:#111;border-color:rgba(255,255,255,.08);border-bottom-color:rgba(0,0,0,.14)}
+.db.pri:hover{background:#e2e2e6}
+.db.pri:active{background:#d0d0d6;color:rgba(0,0,0,.7)}
+.db.pri.danger{background:#c42b1c;color:#fff}
+.db.pri.danger:hover{background:#b52a1c}
+.db.pri.danger:active{background:#a32617;color:rgba(255,255,255,.8)}
+#dlf.one{grid-template-columns:1fr 1fr;grid-auto-flow:row}#dlf.one #dly{grid-column:2}#dlf.one #dln{display:none}
+.db:focus{outline:none}
+.db:focus-visible{outline:2px solid #fff;outline-offset:1px}
 /* page tours */
 #tour{position:absolute;left:0;right:0;bottom:0;top:var(--tb);z-index:28;opacity:0;visibility:hidden;--ta:182,108,255;--qe:cubic-bezier(.32,.72,0,1);transition:opacity .35s,visibility 0s .35s}
 #tour.show{opacity:1;visibility:visible;transition:opacity .35s,visibility 0s}
@@ -295,6 +340,7 @@ button.qli:focus{outline:none}button.qli:focus-visible{border-color:rgba(255,255
 <div id="qs"><div id="qsp"><div id="qsb"></div><img id="qsl" src="/app/splash-logo.png" alt=""><div id="qsc"></div></div></div>
 <div id="tour"><div id="tor"></div><div id="toc"><div id="tos"></div><div id="tot"></div><div id="tox"></div><div class="tof"><button class="tob g" id="tok"></button><div><button class="tob g" id="tob"></button><button class="tob p" id="ton"></button></div></div></div></div>
 <div id="prompt" class="ov"><div id="pc"><h3 id="ph"></h3><p id="pt"></p><div id="pcode"></div><input id="pi" spellcheck="false" autocomplete="off"><div id="pb"><button class="btn" id="pn">Cancel</button><button class="btn pri" id="py">OK</button></div></div></div>
+<div id="dlg" class="ov"><div id="dlb" role="alertdialog" aria-modal="true" aria-labelledby="dlt" aria-describedby="dlx"><div id="dlc"><div id="dlt"></div><div id="dlx"></div><input id="dli" spellcheck="false" autocomplete="off"></div><div id="dlf"><button class="db" id="dly"></button><button class="db" id="dln"></button></div></div></div>
 <div id="toast"><b id="tt"></b><span id="ts"></span></div>
 <script>
 (function(){
@@ -453,6 +499,10 @@ reveal(){let d=0;const go=()=>{if(!d){d=1;send({t:"painted"})}};requestAnimation
 qs_setup(m){QS.open(m)},
 qs_wp(m){QS.wp(m)},
 qs_ask(m){askOpen(m)},
+qs_note(m){noteOpen(m)},
+qs_crash(m){crashOpen(m)},
+qs_crash_close(m){crashClose(m.id)},
+dlg(m){Dlg.open(m)},
 tours(m){Tour.set(m)},
 toast(m){
 $("tt").textContent=m.title||"";$("ts").textContent=m.text||"";
@@ -581,6 +631,107 @@ const h=t.offsetHeight;t.remove();
 return{w,h:Math.min(h,H-48),r:22}
 }).then(()=>{const b=document.querySelector("#qay");if(b)b.focus()});
 }
+// ---------------------------------------------------------------- the game crashed but its window stayed (GameWatchdog)
+let crashId=null;
+const IC_DOC='<svg viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>';
+function crashOpen(m){
+crashId=m.id;
+// over the pages (no splash behind it) the panel gets a dimmed backdrop
+const R=$("qs");R.classList.remove("out");R.classList.toggle("dim",$("splash").classList.contains("gone"));
+Sheet.open(c=>{
+c.innerHTML=`<div class="qa qcr"><div class="qam"><div class="qah"><img src="/app/splash-logo.png" alt=""><div><div class="qat">${esc(m.title)}</div><div class="qas">${esc(m.sub)}</div></div></div>
+<div class="qal"><div class="qlr"><button type="button" class="qli" id="qcl">${IC_DOC}<span>${esc(m.row||m.log)}</span></button><button type="button" class="qnx" id="qcx" title="${esc(m.row||m.log)}" aria-label="${esc(m.row||m.log)}">${IC.nx}</button></div></div>
+<div class="qab"><button class="qb g" id="qcw">${esc(m.wait)}</button><button class="qb d" id="qcs">${esc(m.stop)}</button></div></div>
+<div class="qan"><div class="qnh"><button type="button" class="qnb" id="qnb" title="${esc(m.back)}" aria-label="${esc(m.back)}">${IC.bk}</button><div style="min-width:0"><div class="qat" id="qnt"></div><div class="qas">${esc(m.note||"")}</div></div><button class="qb g qcp" id="qcc">${esc(m.copy)}</button></div><pre class="qlog" id="qlg"><code id="qlt"></code></pre></div></div>`;
+const qa=c.querySelector(".qa");
+c.querySelector("#qnt").textContent=m.log||"";
+c.querySelector("#qlt").textContent=m.logText||"";
+const logOpen=()=>{qa.classList.add("nv");const l=c.querySelector("#qlg");l.scrollTop=0;l.scrollLeft=0;Sheet.fit().then(()=>{const b=c.querySelector("#qnb");if(b)b.focus()})};
+const logClose=()=>{qa.classList.remove("nv");Sheet.fit().then(()=>{const b=c.querySelector("#qcw");if(b)b.focus()})};
+c.querySelector("#qcl").onclick=logOpen;
+c.querySelector("#qcx").onclick=logOpen;
+c.querySelector("#qnb").onclick=logClose;
+c.querySelector("#qcc").onclick=()=>{try{navigator.clipboard.writeText(m.logText||"")}catch(e){}};
+let sent=false;
+const done=v=>{if(sent)return;sent=true;c.querySelectorAll("button").forEach(b=>b.disabled=true);$("qs").classList.add("out");Sheet.close().then(()=>{$("qs").classList.remove("dim","out");if(crashId===m.id)crashId=null;send({t:"qs",a:"crash",id:m.id,v})})};
+c.querySelector("#qcw").onclick=()=>done("wait");
+c.querySelector("#qcs").onclick=()=>done("stop");
+c.onkeydown=e=>{
+if(qa.classList.contains("nv")){if(e.key==="Escape"||(e.key==="Backspace"&&e.target.id!=="qlg")){e.preventDefault();logClose()}return}
+if(e.key==="Escape")done("wait")};
+},(W,H)=>{
+const nv=!!document.querySelector("#qsc .qa.nv");
+// the log gets a big panel; the question fits its content
+if(nv){const w=Math.min(760,W-48);return{w,h:Math.min(560,H-48),r:22}}
+const w=Math.min(480,W-48);
+const t=document.createElement("div");t.style.cssText="position:absolute;visibility:hidden;width:"+w+"px";t.innerHTML=$("qsc").innerHTML;$("qs").appendChild(t);
+const h=t.offsetHeight;t.remove();
+return{w,h:Math.min(h,H-48),r:22}
+}).then(()=>{const b=document.querySelector("#qcw");if(b)b.focus()});
+}
+// the game exited by itself while the question was open
+function crashClose(id){if(crashId!==id)return;crashId=null;$("qs").classList.add("out");Sheet.close().then(()=>$("qs").classList.remove("dim","out"))}
+// ---------------------------------------------------------------- another launcher is already open (splash)
+function noteOpen(m){
+Sheet.open(c=>{
+c.innerHTML=`<div class="qa qnote"><div class="qah"><img src="/app/splash-logo.png" alt=""><div><div class="qat">${esc(m.title)}</div><div class="qas">${esc(m.sub)}</div></div></div>
+<div class="qaq">${esc(m.text)}</div><div class="qab"><button class="qb g" id="qan">${esc(m.no)}</button><button class="qb p" id="qay">${esc(m.yes)}</button></div></div>`;
+let sent=false;
+const done=v=>{if(sent)return;sent=true;c.querySelectorAll("button").forEach(b=>b.disabled=true);Sheet.close().then(()=>send({t:"qs",a:"note",v}))};
+c.querySelector("#qay").onclick=()=>done(true);
+c.querySelector("#qan").onclick=()=>done(false);
+c.onkeydown=e=>{if(e.key==="Escape")done(false);else if(e.key==="Enter"&&!e.target.closest("button"))done(true)};
+},(W,H)=>{
+const w=Math.min(420,W-48);
+const t=document.createElement("div");t.style.cssText="position:absolute;visibility:hidden;width:"+w+"px";t.innerHTML=$("qsc").innerHTML;$("qs").appendChild(t);
+const h=t.offsetHeight;t.remove();
+return{w,h:Math.min(h,H-48),r:22}
+}).then(()=>{const b=document.querySelector("#qay");if(b)b.focus()});
+}
+// ---------------------------------------------------------------- dialog (confirmations and errors)
+// Windows 11 ContentDialog. Two buttons (focus on the safe one) or one OK button when m.cancel is empty.
+// Dialogs that arrive while one is open wait in line.
+const Dlg=(()=>{
+const D=$("dlg"),Y=$("dly"),N=$("dln"),F=$("dlf"),I=$("dli");
+let id=null,one=false,back=null,ht=0;const q=[];
+function show(m){
+id=m.id;one=!m.cancel;
+$("dlt").textContent=m.title||"";$("dlx").textContent=m.text||"";
+Y.textContent=m.ok||"OK";N.textContent=m.cancel||"";
+Y.className="db pri"+(m.danger?" danger":"");F.classList.toggle("one",one);
+// text field (rename): Enter confirms, the primary button needs a non-empty value
+const inp=m.input!=null;D.classList.toggle("inp",inp);
+if(inp){I.value=m.input||"";I.placeholder=m.placeholder||"";I.maxLength=m.max>0?m.max:256;Y.disabled=!I.value.trim()}else Y.disabled=false;
+clearTimeout(ht);D.classList.add("show");
+requestAnimationFrame(()=>requestAnimationFrame(()=>D.classList.add("in")));
+// a question focuses the safe choice, so Enter / Space never confirms by accident
+setTimeout(()=>{if(inp){I.focus();I.select()}else(one?Y:N).focus()},30);
+}
+function answer(v){
+if(id==null)return;
+const i=id;id=null;
+const value=D.classList.contains("inp")&&v?I.value.trim():null;
+send({t:"dlg",id:i,v,value});
+if(q.length){D.classList.remove("in");setTimeout(()=>show(q.shift()),RM?0:120);return}
+D.classList.remove("in");clearTimeout(ht);ht=setTimeout(()=>{if(id==null)D.classList.remove("show")},RM?0:170);
+try{if(back&&back.focus)back.focus()}catch(e){}back=null;
+}
+Y.onclick=()=>{if(!Y.disabled)answer(true)};
+N.onclick=()=>answer(false);
+I.addEventListener("input",()=>{Y.disabled=!I.value.trim()});
+I.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();if(!Y.disabled)answer(true)}});
+D.addEventListener("mousedown",e=>{if(e.target===D)e.preventDefault()});
+D.addEventListener("keydown",e=>{
+if(e.key==="Escape"){e.preventDefault();answer(one)}
+else if(e.target===I&&e.key!=="Tab")return;
+else if(!one&&(e.key==="Tab"||e.key==="ArrowLeft"||e.key==="ArrowRight")){e.preventDefault();const o=D.classList.contains("inp")?[I,Y,N].filter(x=>!x.disabled):[Y,N],k=o.indexOf(document.activeElement);o[(k+(e.shiftKey||e.key==="ArrowLeft"?o.length-1:1))%o.length].focus()}
+else if(one&&e.key==="Tab")e.preventDefault();
+});
+return{
+open(m){if(id!=null){q.push(m);return}back=document.activeElement;show(m)},
+isOpen:()=>id!=null
+}
+})();
 // ---------------------------------------------------------------- quick setup (first launch)
 const QS=(()=>{
 const STEPS=["lang","ver","mem","look","prefs","done"];
@@ -697,7 +848,7 @@ const cx=r.left+r.width/2,cy=r.top+r.height/2,vw=dc.documentElement.clientWidth,
 if(cx>=0&&cy>=0&&cx<vw&&cy<vh){const h=dc.elementFromPoint(cx,cy);if(h&&!el.contains(h)&&!h.contains(el))return null}
 return el
 }
-function blocked(){return $("prompt").classList.contains("show")||$("qs").classList.contains("on")||!$("splash").classList.contains("gone")}
+function blocked(){return $("prompt").classList.contains("show")||$("dlg").classList.contains("show")||$("qs").classList.contains("on")||!$("splash").classList.contains("gone")}
 function maybe(k,force,delay){
 if(!ready||on||!defs[k])return;
 if(!force&&seen.has(k))return;

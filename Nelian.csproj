@@ -12,6 +12,9 @@
     <OutputType>WinExe</OutputType>
     <TargetFrameworks>net8.0;net8.0-windows10.0.19041.0</TargetFrameworks>
     <Nullable>enable</Nullable>
+    <!-- A Windows-only API (DllImport marked SupportedOSPlatform("windows"), Registry, WinForms...) called outside an
+         OperatingSystem.IsWindows() / Os.IsWindows check crashes on macOS/Linux: fail the build instead. -->
+    <WarningsAsErrors>$(WarningsAsErrors);CA1416</WarningsAsErrors>
     <ImplicitUsings>enable</ImplicitUsings>
     <StartupObject>Nelian.Program</StartupObject>
     <ApplicationIcon>icon.ico</ApplicationIcon>

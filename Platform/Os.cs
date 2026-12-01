@@ -7,6 +7,7 @@ namespace Nelian.Platform
     /// <summary>Operating-system specific paths and helpers.</summary>
     public static class Os
     {
+        [System.Runtime.Versioning.SupportedOSPlatformGuard("windows")]
         public static bool IsWindows => OperatingSystem.IsWindows();
         public static bool IsMac => OperatingSystem.IsMacOS();
         public static bool IsLinux => OperatingSystem.IsLinux();
@@ -146,6 +147,8 @@ namespace Nelian.Platform
                         if (!string.IsNullOrEmpty(dll))
                             psi.ArgumentList.Add(dll);
                     }
+                    // the new process waits for this one to release the single-instance lock
+                    psi.ArgumentList.Add("--restart");
                     Process.Start(psi);
                 }
             }
@@ -211,7 +214,7 @@ namespace Nelian.Platform
             public int BatteryFullLifeTime;
         }
 
-        [DllImport("kernel32.dll")]
+        [System.Runtime.Versioning.SupportedOSPlatform("windows")] [DllImport("kernel32.dll")]
         private static extern bool GetSystemPowerStatus(out SystemPowerStatus status);
     }
 }
