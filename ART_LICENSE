@@ -1,1 +1,31 @@
+Copyright (c) 2026 7csx (https://github.com/vyrnexx7)
 
+I, 7csx, am the author and copyright holder of the following artwork in
+this repository, and I license it under the Creative Commons
+Attribution-NonCommercial-NoDerivatives 4.0 International License
+(CC BY-NC-ND 4.0): https://creativecommons.org/licenses/by-nc-nd/4.0/
+
+  client-1.8.9 branch:
+    src/resources/assets/minecraft/nelian/icons/*.png      (mod icons)
+    src/resources/assets/minecraft/textures/gui/logo.png
+    src/resources/assets/minecraft/textures/gui/Loading_background.png
+    src/resources/assets/minecraft/textures/gui/client_16x16.png
+    src/resources/assets/minecraft/textures/gui/client_32x32.png
+
+  client-1.21 branch:
+    src/nelian/resources/assets/minecraft/nelian/icons/*.png   (mod icons)
+    src/nelian/resources/assets/minecraft/textures/nelian/logo.png
+    src/nelian/resources/assets/minecraft/textures/nelian/loading_background.png
+
+  launcher branch:
+    Resources/bg.webp   (default launcher wallpaper)
+
+The full license text is in the LICENSE file next to each of these.
+
+I grant igYwix / Nelian Client (https://nelianclient.com) permission to use
+and distribute this artwork unmodified as part of Nelian Client.
+
+This artwork is NOT covered by the PolyForm Noncommercial License in the
+LICENSE file of this repository.
+
+Attribution: "Art by 7csx - CC BY-NC-ND 4.0"
