@@ -110,7 +110,7 @@
  import net.minecraft.world.EnumDifficulty;
  import net.minecraft.world.WorldProviderEnd;
  import net.minecraft.world.WorldProviderHell;
-@@ -185,2918 +220,3020 @@
+@@ -185,2918 +220,3022 @@
  import org.lwjgl.opengl.PixelFormat;
  import org.lwjgl.util.glu.GLU;
  
@@ -1345,6 +1345,7 @@
 -        this.displayHeight = displaymode.getHeight();
 -    }
 +		if (this.renderGlobal != null) {
++			client.Nelian.loading.ReloadWatchdog.step("RenderGlobal.loadRenderers");
 +			this.renderGlobal.loadRenderers();
 +		}
 +	}
@@ -1391,6 +1392,7 @@
 +	            if (generation == resourceReloadGeneration.get()) {
 +	                refreshResources();
 +	            }
++	            client.Nelian.loading.ReloadWatchdog.step("TextureManager.tick / updateAnimations");
 +	            if (renderEngine != null) renderEngine.tick();
 +	            if (textureMapBlocks != null) textureMapBlocks.updateAnimations();
 +	        } catch (Throwable t) {

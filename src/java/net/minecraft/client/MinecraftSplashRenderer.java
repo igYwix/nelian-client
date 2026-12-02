@@ -102,12 +102,14 @@ final class MinecraftSplashRenderer {
         	                scale, intro, pointerX, pointerY, showLogo, System.currentTimeMillis() - reloadStartedAt));
         	        try {
         	            client.Nelian.StartupTimer.mark("splash first frames");
+        	            client.Nelian.loading.ReloadWatchdog.begin("resource reload");
         	            reloadTask.run();
         	        } finally {
         	            client.Nelian.loading.SplashPump.end();
         	            client.Nelian.loading.ImagePrefetch.clear();
         	        }
         	        client.Nelian.StartupTimer.mark("resource reload");
+        	        client.Nelian.loading.ReloadWatchdog.step("splash after reload (menu warm-up, transition)");
         	    }
         	    frames++;
         	    boolean ready = reloadStarted && (preparationReady == null || preparationReady.get());
@@ -234,6 +236,7 @@ final class MinecraftSplashRenderer {
                 minecraft.mouseHelper.grabMouseCursor();
             }
             framebuffer.deleteFramebuffer();
+            client.Nelian.loading.ReloadWatchdog.end();
         }
     }
 

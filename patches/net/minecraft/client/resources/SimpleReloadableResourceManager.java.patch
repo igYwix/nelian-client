@@ -1,6 +1,6 @@
 --- a/net/minecraft/client/resources/SimpleReloadableResourceManager.java
 +++ b/net/minecraft/client/resources/SimpleReloadableResourceManager.java
-@@ -111,12 +111,37 @@
+@@ -111,12 +111,38 @@
          reloadListener.onResourceManagerReload(this);
      }
  
@@ -26,6 +26,7 @@
          for (IResourceManagerReloadListener iresourcemanagerreloadlistener : this.reloadListeners)
          {
 +            long nelianT0 = System.currentTimeMillis();
++            client.Nelian.loading.ReloadWatchdog.step("reload listener " + iresourcemanagerreloadlistener.getClass().getName());
              iresourcemanagerreloadlistener.onResourceManagerReload(this);
 +            long nelianDt = System.currentTimeMillis() - nelianT0;
 +            if (nelianDt >= 30L) logger.info("Reload " + iresourcemanagerreloadlistener.getClass().getSimpleName() + ": " + nelianDt + " ms");

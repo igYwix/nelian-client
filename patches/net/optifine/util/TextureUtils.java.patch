@@ -1,54 +1,77 @@
 --- a/net/optifine/util/TextureUtils.java
 +++ b/net/optifine/util/TextureUtils.java
-@@ -253,26 +253,47 @@
+@@ -252,27 +252,70 @@
+         if (getTextureMapBlocks() != null)
          {
              Config.dbg("*** Reloading custom textures ***");
++            client.Nelian.loading.ReloadWatchdog.step("OptiFine CustomSky.reset");
              CustomSky.reset();
 +            client.Nelian.loading.SplashPump.tick();
++            client.Nelian.loading.ReloadWatchdog.step("OptiFine TextureAnimations.reset");
              TextureAnimations.reset();
 +            client.Nelian.loading.SplashPump.tick();
++            client.Nelian.loading.ReloadWatchdog.step("OptiFine TextureUtils.update");
              update();
 +            client.Nelian.loading.SplashPump.tick();
++            client.Nelian.loading.ReloadWatchdog.step("OptiFine NaturalTextures.update");
              NaturalTextures.update();
 +            client.Nelian.loading.SplashPump.tick();
++            client.Nelian.loading.ReloadWatchdog.step("OptiFine BetterGrass.update");
              BetterGrass.update();
 +            client.Nelian.loading.SplashPump.tick();
++            client.Nelian.loading.ReloadWatchdog.step("OptiFine BetterSnow.update");
              BetterSnow.update();
 +            client.Nelian.loading.SplashPump.tick();
++            client.Nelian.loading.ReloadWatchdog.step("OptiFine TextureAnimations.update");
              TextureAnimations.update();
 +            client.Nelian.loading.SplashPump.tick();
++            client.Nelian.loading.ReloadWatchdog.step("OptiFine CustomColors.update");
              CustomColors.update();
 +            client.Nelian.loading.SplashPump.tick();
++            client.Nelian.loading.ReloadWatchdog.step("OptiFine CustomSky.update");
              CustomSky.update();
 +            client.Nelian.loading.SplashPump.tick();
++            client.Nelian.loading.ReloadWatchdog.step("OptiFine RandomEntities.update");
              RandomEntities.update();
 +            client.Nelian.loading.SplashPump.tick();
++            client.Nelian.loading.ReloadWatchdog.step("OptiFine CustomItems.updateModels");
              CustomItems.updateModels();
 +            client.Nelian.loading.SplashPump.tick();
++            client.Nelian.loading.ReloadWatchdog.step("OptiFine CustomEntityModels.update");
              CustomEntityModels.update();
 +            client.Nelian.loading.SplashPump.tick();
++            client.Nelian.loading.ReloadWatchdog.step("OptiFine Shaders.resourcesReloaded");
              Shaders.resourcesReloaded();
 +            client.Nelian.loading.SplashPump.tick();
++            client.Nelian.loading.ReloadWatchdog.step("OptiFine Lang.resourcesReloaded");
              Lang.resourcesReloaded();
 +            client.Nelian.loading.SplashPump.tick();
++            client.Nelian.loading.ReloadWatchdog.step("OptiFine Config.updateTexturePackClouds");
              Config.updateTexturePackClouds();
 +            client.Nelian.loading.SplashPump.tick();
++            client.Nelian.loading.ReloadWatchdog.step("OptiFine SmartLeaves.updateLeavesModels");
              SmartLeaves.updateLeavesModels();
 +            client.Nelian.loading.SplashPump.tick();
++            client.Nelian.loading.ReloadWatchdog.step("OptiFine CustomPanorama.update");
              CustomPanorama.update();
 +            client.Nelian.loading.SplashPump.tick();
++            client.Nelian.loading.ReloadWatchdog.step("OptiFine CustomGuis.update");
              CustomGuis.update();
 +            client.Nelian.loading.SplashPump.tick();
++            client.Nelian.loading.ReloadWatchdog.step("OptiFine LayerMooshroomMushroom.update");
              LayerMooshroomMushroom.update();
 +            client.Nelian.loading.SplashPump.tick();
++            client.Nelian.loading.ReloadWatchdog.step("OptiFine CustomLoadingScreens.update");
              CustomLoadingScreens.update();
 +            client.Nelian.loading.SplashPump.tick();
++            client.Nelian.loading.ReloadWatchdog.step("OptiFine CustomBlockLayers.update");
              CustomBlockLayers.update();
 +            client.Nelian.loading.SplashPump.tick();
++            client.Nelian.loading.ReloadWatchdog.step("OptiFine TextureManager.tick");
              Config.getTextureManager().tick();
          }
      }
-@@ -284,6 +305,16 @@
+@@ -284,6 +327,16 @@
  
      public static void registerResourceListener()
      {
@@ -65,7 +88,7 @@
          IResourceManager iresourcemanager = Config.getResourceManager();
  
          if (iresourcemanager instanceof IReloadableResourceManager)
-@@ -296,7 +327,15 @@
+@@ -296,7 +349,15 @@
                      TextureUtils.resourcesReloaded(var1);
                  }
              };
