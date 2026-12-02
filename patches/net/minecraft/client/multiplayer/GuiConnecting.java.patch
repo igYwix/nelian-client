@@ -66,7 +66,7 @@
          this.connect(serveraddress.getIP(), serveraddress.getPort());
      }
  
-@@ -41,13 +67,36 @@
+@@ -41,13 +67,39 @@
      {
          this.mc = mcIn;
          this.previousGuiScreen = p_i1182_1_;
@@ -77,6 +77,9 @@
 +        }
 +
          mcIn.loadWorld((WorldClient)null);
++        // launched with --server (Quick Join) or reconnecting by address: keep a ServerData so the
++        // rest of the client (launcher status / Discord RPC, server IP HUD) knows which server this is
++        mcIn.setServerData(new ServerData("Server", port > 0 && port != 25565 ? hostName + ":" + port : hostName, false));
 +
          this.connect(hostName, port);
      }
@@ -103,7 +106,7 @@
          (new Thread("Server Connector #" + CONNECTION_ID.incrementAndGet())
          {
              public void run()
-@@ -62,10 +111,36 @@
+@@ -62,10 +114,36 @@
                      }
  
                      inetaddress = InetAddress.getByName(ip);
@@ -144,7 +147,7 @@
                  }
                  catch (UnknownHostException unknownhostexception)
                  {
-@@ -74,8 +149,25 @@
+@@ -74,8 +152,25 @@
                          return;
                      }
  
@@ -172,7 +175,7 @@
                  }
                  catch (Exception exception)
                  {
-@@ -84,7 +176,11 @@
+@@ -84,7 +179,11 @@
                          return;
                      }
  
@@ -185,7 +188,7 @@
                      String s = exception.toString();
  
                      if (inetaddress != null)
-@@ -92,8 +188,22 @@
+@@ -92,8 +191,22 @@
                          String s1 = inetaddress.toString() + ":" + port;
                          s = s.replaceAll(s1, "");
                      }
@@ -209,7 +212,7 @@
                  }
              }
          }).start();
-@@ -101,6 +211,15 @@
+@@ -101,6 +214,15 @@
  
      public void updateScreen()
      {
@@ -225,7 +228,7 @@
          if (this.networkManager != null)
          {
              if (this.networkManager.isChannelOpen())
-@@ -121,7 +240,10 @@
+@@ -121,7 +243,10 @@
      public void initGui()
      {
          this.buttonList.clear();
@@ -237,7 +240,7 @@
      }
  
      protected void actionPerformed(GuiButton button) throws IOException
-@@ -132,7 +254,9 @@
+@@ -132,7 +257,9 @@
  
              if (this.networkManager != null)
              {
@@ -248,7 +251,7 @@
              }
  
              this.mc.displayGuiScreen(this.previousGuiScreen);
-@@ -141,17 +265,93 @@
+@@ -141,17 +268,93 @@
  
      public void drawScreen(int mouseX, int mouseY, float partialTicks)
      {
