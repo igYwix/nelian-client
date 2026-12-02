@@ -246,6 +246,8 @@ namespace Nelian.Services.UI.Backend
                 type = "microsoft",
                 identifier = account.Identifier,
                 username = GetAccountUsername(account),
+                // the face is looked up by UUID (like the client); a name lookup can return a stale or default skin
+                uuid = (account.Profile?.UUID ?? account.Identifier ?? "").Replace("-", ""),
                 active = account.Identifier == Properties.Settings.Default.LastAccountId
             };
         }

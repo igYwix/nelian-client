@@ -234,7 +234,8 @@ function row(a,i,order){
 const off=isOff(a);
 const n=String(a.username||a.name||a.identifier||"Unknown");
 const fresh=i>=shown,busyHere=acBusy&&acBusy===keyOf(a),act=!off&&!!a.active;
-const url=esc("https://mc-heads.net/avatar/"+encodeURIComponent(n)+"/64");
+const id=!off&&/^[0-9a-f]{32}$/i.test(String(a.uuid||""))?a.uuid:n;
+const url=esc("https://mc-heads.net/avatar/"+encodeURIComponent(id)+"/64");
 return `<div class="ar${fresh?" new":""}${busyHere?" busy":""}${act?" act":""}" id="a${i}" style="--i:${fresh?order:0}">
 <div class="hv"><img src="${url}" alt="" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"><b>${esc(n.charAt(0).toUpperCase())}</b><span class="tb">${off?ICON_OFF:ICON_MS}</span></div>
 <div class="inf"><div class="nm">${esc(n)}</div><div class="st"><span class="tp">${esc(off?T("offlineAccount","Offline account"):T("microsoftAccount","Microsoft account"))}</span>${act?`<span class="bdg">${esc(T("lastUsed","Last used"))}</span>`:""}</div></div>
