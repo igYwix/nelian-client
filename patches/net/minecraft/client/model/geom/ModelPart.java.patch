@@ -1,6 +1,25 @@
 --- a/net/minecraft/client/model/geom/ModelPart.java
 +++ b/net/minecraft/client/model/geom/ModelPart.java
-@@ -163,9 +163,11 @@
+@@ -37,6 +37,8 @@
+     public float zScale = 1.0F;
+     public boolean visible = true;
+     public boolean skipDraw;
++    /** Nelian 3D Skin Layers: quads written instead of this part's cubes while set. */
++    public float @org.jspecify.annotations.Nullable [] nelianMesh;
+     private final List<ModelPart.Cube> cubes;
+     private final Map<String, ModelPart> children;
+     private PartPose initialPose = PartPose.ZERO;
+@@ -109,7 +111,8 @@
+                 p_104307_.pushPose();
+                 this.translateAndRotate(p_104307_);
+                 if (!this.skipDraw) {
+-                    this.compile(p_104307_.last(), p_104308_, p_104309_, p_104310_, p_343158_);
++                    if (this.nelianMesh != null) client.Nelian.mods.SkinLayers3D.emit(this.nelianMesh, p_104307_.last(), p_104308_, p_104309_, p_104310_, p_343158_); // Nelian 3D Skin Layers
++                    else this.compile(p_104307_.last(), p_104308_, p_104309_, p_104310_, p_343158_);
+                 }
+ 
+                 for (ModelPart modelpart : this.children.values()) {
+@@ -163,9 +166,11 @@
      }
  
      public void translateAndRotate(PoseStack p_104300_) {
@@ -14,7 +33,7 @@
          }
  
          if (this.xScale != 1.0F || this.yScale != 1.0F || this.zScale != 1.0F) {
-@@ -476,4 +478,6 @@
+@@ -476,4 +481,6 @@
      public interface Visitor {
          void visit(PoseStack.Pose p_171342_, String p_171343_, int p_171344_, ModelPart.Cube p_171345_);
      }

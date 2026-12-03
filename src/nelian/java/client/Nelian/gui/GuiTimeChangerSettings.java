@@ -111,17 +111,9 @@ public class GuiTimeChangerSettings extends SettingsPage {
         int x = rx(), y = ry() + 170, w = LW, h = PREVIEW_H;
         Minecraft mc = Minecraft.getInstance();
         float pixelScale = (float) mc.getWindow().getGuiScale() * fit();
-        Draw.roundRect(g, x - 4, y - 4, w + 8, h + 8, 12, 0xFF16171C);
         g.enableScissor(x, y, x + w, y + h);
         NelianSky.drawPreview(g, x, y, w, h, pixelScale);
         g.disableScissor();
-        Draw.roundRing(g, x, y, w, h, 8, 1, 0xFF3A3A3A, 0xFF3A3A3A);
-        Draw.roundRect(g, x + 8, y + 8, 78, 16, 8, 0x99000000);
-        Draw.text(g, "Live preview", x + 14, y + 12, 0xFFFFFFFF);
-        String name = SkyStyles.STYLE_NAMES[Nelianoptions.skyStyle];
-        int nw = Draw.width(name) + 14;
-        Draw.roundRect(g, x + w - 8 - nw, y + 8, nw, 16, 8, 0x99000000);
-        Draw.text(g, name, x + w - 8 - nw + 7, y + 12, 0xFFFFFFFF);
     }
 
     private static int getColor(int i) {

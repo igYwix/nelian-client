@@ -39,6 +39,7 @@ public abstract class SettingsPage extends FittedScreen {
     private final List<Control> controls = new ArrayList<>();
     private final java.util.Map<String, GuiSlider> sliders = new java.util.HashMap<>();
     private float scrollOffset, targetScroll, maxScroll;
+    private boolean devScroll = true;
     private ColorPicker colorPicker;
     private Control dragging;
     /** Text setting being edited and its uncommitted text (only valid text is stored). */
@@ -321,6 +322,27 @@ public abstract class SettingsPage extends FittedScreen {
         controls.add(new Mode(label, x, y, w, get, next, previous));
     }
 
+    /** Background of the two-option switches (translucent, like the cards). */
+    private static final int SEGMENT_BG = 0x40000000;
+    private long frameClock;
+    private float frameDt;
+    /** Hover/selection fades, keyed by control position (controls are rebuilt every frame). */
+    private final java.util.Map<Long, float[]> fades = new java.util.HashMap<>();
+
+    /** 0..1 fade (~150 ms) of a control's hover ({@code channel} 0) or selected (1) state. */
+    private float fade(Control c, int channel, boolean on) {
+        long key = ((long) c.x << 36) ^ ((long) c.y << 8) ^ channel;
+        float target = on ? 1.0F : 0.0F;
+        float[] f = fades.get(key);
+        if (f == null) {
+            fades.put(key, new float[]{target});
+            return target;
+        }
+        f[0] += (target - f[0]) * (1.0F - (float) Math.exp(-frameDt * 18.0F));
+        if (Math.abs(target - f[0]) < 0.002F) f[0] = target;
+        return f[0];
+    }
+
     private void rebuild() {
         controls.clear();
         build();
@@ -337,8 +359,17 @@ public abstract class SettingsPage extends FittedScreen {
         float sc = 0.97f + 0.03f * ease;
         int px = panelX(), py = panelY();
         maxScroll = Math.max(0, contentHeight() - (PANEL_H - 75));
-        scrollOffset += (targetScroll - scrollOffset) * 0.2f;
-        if (Math.abs(targetScroll - scrollOffset) < 0.1f) scrollOffset = targetScroll;
+        if (devScroll && client.Nelian.Nelianinfo.devLaunchAllowed()) {
+            devScroll = false;
+            String ds = System.getenv("NELIAN_DEV_SCROLL"); // dev screenshots of the lower part of a page
+            if (ds != null) targetScroll = Math.min(maxScroll, Float.parseFloat(ds));
+        }
+        long now = System.nanoTime();
+        frameDt = frameClock == 0L ? 0.0F : Math.min(0.1F, (now - frameClock) / 1.0E9F);
+        frameClock = now;
+        // frame-rate independent: the same glide at 30 and 300 FPS
+        scrollOffset += (targetScroll - scrollOffset) * (1.0F - (float) Math.exp(-frameDt * 16.0F));
+        if (Math.abs(targetScroll - scrollOffset) < 0.05f) scrollOffset = targetScroll;
         scrollOffset = Math.max(0, Math.min(maxScroll, scrollOffset));
 
         g.pose().pushMatrix();
@@ -384,25 +415,30 @@ public abstract class SettingsPage extends FittedScreen {
         boolean hover = c.contains(mouseX, mouseY);
         if (c instanceof Chip ch) {
             boolean on = ch.active.getAsBoolean();
-            Draw.roundRect(g, c.x, c.y, c.w, c.h, 8, on ? GuiStyle.Theme.TOGGLE_ON : hover ? GuiStyle.Theme.CARD_HOVER : GuiStyle.Theme.CARD);
-            Draw.textCentered(g, c.label, c.x + c.w / 2.0F, c.y + (c.h - 8) / 2, on ? GuiStyle.Theme.TEXT : 0xFFCCCCCC);
+            float a = fade(c, 1, on);
+            Draw.roundRect(g, c.x, c.y, c.w, c.h, 8, Draw.mix(Draw.mix(GuiStyle.Theme.CARD, GuiStyle.Theme.CARD_HOVER, fade(c, 0, hover)), GuiStyle.Theme.TOGGLE_ON, a));
+            Draw.textCentered(g, c.label, c.x + c.w / 2.0F, c.y + (c.h - 8) / 2, Draw.mix(0xFFCCCCCC, GuiStyle.Theme.TEXT, a));
             return;
         }
         if (c instanceof SwatchCard sw) {
-            Draw.roundRect(g, c.x, c.y, c.w, c.h, 8, hover ? GuiStyle.Theme.CARD_HOVER : GuiStyle.Theme.CARD);
+            Draw.roundRect(g, c.x, c.y, c.w, c.h, 8, Draw.mix(GuiStyle.Theme.CARD, GuiStyle.Theme.CARD_HOVER, fade(c, 0, hover)));
             int rgb = sw.color.getAsInt() & 0xFFFFFF;
             Draw.roundRect(g, c.x + 10, c.y + (c.h - 22) / 2.0F, 22, 22, 6, 0xFF000000 | rgb);
             Draw.text(g, Draw.ellipsize(c.label, c.w - 46), c.x + 40, c.y + c.h / 2.0F - 11, GuiStyle.Theme.TEXT);
             Draw.text(g, String.format("#%06X", rgb), c.x + 40, c.y + c.h / 2.0F + 2, GuiStyle.Theme.DESC);
-            if (sw.selected.getAsBoolean()) Draw.roundRing(g, c.x, c.y, c.w, c.h, 8, 2, GuiStyle.Theme.TOGGLE_ON, GuiStyle.Theme.TOGGLE_ON);
+            float sel = fade(c, 1, sw.selected.getAsBoolean());
+            if (sel > 0.01F) {
+                int ring = (Math.round(255 * sel) << 24) | (GuiStyle.Theme.TOGGLE_ON & 0xFFFFFF);
+                Draw.roundRing(g, c.x, c.y, c.w, c.h, 8, 2, ring, ring);
+            }
             return;
         }
         if (c instanceof CardSegment cs) {
-            Draw.roundRect(g, c.x, c.y, c.w, c.h, 8, hover ? GuiStyle.Theme.CARD_HOVER : GuiStyle.Theme.CARD);
+            Draw.roundRect(g, c.x, c.y, c.w, c.h, 8, Draw.mix(GuiStyle.Theme.CARD, GuiStyle.Theme.CARD_HOVER, fade(c, 0, hover)));
             Draw.text(g, c.label, c.x + 14, c.y + 8, GuiStyle.Theme.TEXT);
             Draw.text(g, cs.desc, c.x + 14, c.y + 29, GuiStyle.Theme.DESC);
             int bx = cs.segX(), by = c.y + 12;
-            Draw.roundRect(g, bx, by, 132, 28, 8, 0xFF16171C);
+            Draw.roundRect(g, bx, by, 132, 28, 8, SEGMENT_BG);
             float p = cardAnim(cs.key, cs.isRight.getAsBoolean());
             Draw.roundRect(g, bx + 3 + Math.round(64.0F * p), by + 3, 62, 22, 7, GuiStyle.Theme.TOGGLE_ON);
             Draw.textCentered(g, cs.left, bx + 34, by + 10, Draw.mix(0xFFAAAAAA, 0xFFFFFFFF, 1.0F - p));
@@ -410,7 +446,7 @@ public abstract class SettingsPage extends FittedScreen {
             return;
         }
         if (c instanceof CardToggle ct) {
-            Draw.roundRect(g, c.x, c.y, c.w, c.h, 8, hover ? GuiStyle.Theme.CARD_HOVER : GuiStyle.Theme.CARD);
+            Draw.roundRect(g, c.x, c.y, c.w, c.h, 8, Draw.mix(GuiStyle.Theme.CARD, GuiStyle.Theme.CARD_HOVER, fade(c, 0, hover)));
             int ty0 = c.h >= 52 ? 8 : 7;
             Draw.text(g, c.label, c.x + 14, c.y + ty0, GuiStyle.Theme.TEXT);
             Draw.text(g, ct.desc, c.x + 14, c.y + ty0 + 20 + (c.h >= 52 ? 1 : 0), GuiStyle.Theme.DESC);
@@ -421,7 +457,7 @@ public abstract class SettingsPage extends FittedScreen {
             return;
         }
         if (c instanceof CardColor cc) {
-            Draw.roundRect(g, c.x, c.y, c.w, c.h, 8, hover ? GuiStyle.Theme.CARD_HOVER : GuiStyle.Theme.CARD);
+            Draw.roundRect(g, c.x, c.y, c.w, c.h, 8, Draw.mix(GuiStyle.Theme.CARD, GuiStyle.Theme.CARD_HOVER, fade(c, 0, hover)));
             int rgb = cc.get.getAsInt() & 0xFFFFFF;
             int ty0 = c.h >= 52 ? 8 : 7;
             Draw.text(g, c.label, c.x + 14, c.y + ty0, GuiStyle.Theme.TEXT);
@@ -436,7 +472,7 @@ public abstract class SettingsPage extends FittedScreen {
             drawTextRow(g, tr, hover, mouseX, mouseY);
             return;
         }
-        card(g, c.x, c.y, c.w, CARD_H, hover ? GuiStyle.Theme.CARD_HOVER : GuiStyle.Theme.CARD);
+        card(g, c.x, c.y, c.w, CARD_H, Draw.mix(GuiStyle.Theme.CARD, GuiStyle.Theme.CARD_HOVER, fade(c, 0, hover)));
         Draw.text(g, c.label, c.x + 12, c.y + (CARD_H - 8) / 2, GuiStyle.Theme.TEXT);
         if (c instanceof Toggle tg) {
             toggles.draw(g, tg.key, c.x + c.w - ToggleRenderer.getWidth() - 10, c.y + (CARD_H - ToggleRenderer.getHeight()) / 2,
@@ -470,7 +506,7 @@ public abstract class SettingsPage extends FittedScreen {
 
     private void drawTextRow(GuiGraphics g, TextRow c, boolean hover, int mouseX, int mouseY) {
         client.Nelian.mods.core.Setting.Text s = c.setting;
-        card(g, c.x, c.y, c.w, c.h, hover ? GuiStyle.Theme.CARD_HOVER : GuiStyle.Theme.CARD);
+        card(g, c.x, c.y, c.w, c.h, Draw.mix(GuiStyle.Theme.CARD, GuiStyle.Theme.CARD_HOVER, fade(c, 0, hover)));
         Draw.text(g, c.label, c.x + 12, c.y + (CARD_H - 8) / 2, GuiStyle.Theme.TEXT);
         boolean active = editing == s;
         String text = active ? draft : s.get();

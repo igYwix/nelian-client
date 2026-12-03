@@ -83,8 +83,8 @@ public class GuiCrosshairSettings extends FittedScreen {
         int x = px(), y = py();
         maxScroll = Math.max(0, (customTab ? CONTENT_CUSTOM : CONTENT_STATIC) + 11F - (PANEL_H - 65F));
         targetScroll = Math.max(0, Math.min(maxScroll, targetScroll));
-        scrollOffset += (targetScroll - scrollOffset) * 0.2F;
-        if (Math.abs(targetScroll - scrollOffset) < 0.1F) scrollOffset = targetScroll;
+        scrollOffset += (targetScroll - scrollOffset) * (1.0F - (float) Math.exp(-frameDt * 16.0F));
+        if (Math.abs(targetScroll - scrollOffset) < 0.05F) scrollOffset = targetScroll;
         int cmy = mouseY == Integer.MIN_VALUE ? mouseY : (int) (mouseY + scrollOffset);
 
         hits.clear();
@@ -165,12 +165,12 @@ public class GuiCrosshairSettings extends FittedScreen {
 
     private void drawModeSelector(GuiGraphics g, int x, int y, int w, int mx, int my) {
         boolean hover = mx >= x && mx < x + w && my >= y && my < y + 52;
-        Draw.roundRect(g, x, y, w, 52, 8, hover ? CARD_HOVER : CARD);
+        Draw.roundRect(g, x, y, w, 52, 8, Draw.mix(CARD, CARD_HOVER, fade(x, y, 0, hover)));
         Draw.text(g, "Crosshair Type", x + 14, y + 8, TITLE);
         Draw.text(g, "Choose Static or Custom.", x + 14, y + 29, DESC);
         int bw = Math.min(132, Math.max(110, w - 170));
         int bh = 28, bx = x + w - bw - 12, by = y + 12, half = (bw - 6) / 2;
-        Draw.roundRect(g, bx, by, bw, bh, 8, 0xFF1D1D20);
+        Draw.roundRect(g, bx, by, bw, bh, 8, 0x40000000);
         float p = anim(5, customTab);
         Draw.roundRect(g, bx + 3 + Math.round((half + 3) * p), by + 3, half, 22, 7, ON);
         Draw.text(g, "Static", bx + 10, by + 10, Draw.mix(0xFFAAAAAA, 0xFFFFFFFF, 1.0F - p));
@@ -212,11 +212,9 @@ public class GuiCrosshairSettings extends FittedScreen {
         int cx = Math.round(cx0 + crossOffX), cy = Math.round(cy0 + crossOffY);
 
         boolean world = previewBg == 0 && CrosshairPreviewView.hasWorld();
-        Draw.roundRect(g, x - 4, y - 4, w + 8, h + 8, 12, 0xFF1A1A1A);
         g.fill(x, y, x + w, y + h, 0xFF000000);
         if (world) CrosshairPreviewView.drawWorld(g, x, y, w, h);
         else CrosshairPreviewView.drawPanorama(g, x, y, w, h);
-        Draw.roundRing(g, x, y, w, h, 8, 1, hover ? 0xFF8A2BE2 : 0xFF3A3A3A, hover ? 0xFF8A2BE2 : 0xFF3A3A3A);
 
         int color = Nelianoptions.getCrosshairARGB();
         if (Nelianoptions.crosshairRainbow) {
@@ -231,33 +229,31 @@ public class GuiCrosshairSettings extends FittedScreen {
                     Nelianoptions.crosshairThickness, Nelianoptions.crosshairDot, color);
         }
 
-        Draw.roundRect(g, x + 8, y + 8, 78, 16, 8, 0x99000000);
-        Draw.text(g, "Live preview", x + 14, y + 12, 0xFFFFFFFF);
-        String tag = world ? "In game" : previewBg == 0 ? "No world loaded" : "Panorama";
-        int tw = Draw.width(tag) + 14;
-        Draw.roundRect(g, x + w - 8 - tw, y + 8, tw, 16, 8, 0x99000000);
-        Draw.text(g, tag, x + w - 8 - tw + 7, y + 12, 0xFFFFFFFF);
-        String info = "Gap " + Nelianoptions.crosshairGap + "  Length " + Nelianoptions.crosshairLength + "  Thickness " + Nelianoptions.crosshairThickness;
-        int iw = Draw.width(info) + 12;
-        Draw.roundRect(g, x + 8, y + h - 24, iw, 16, 8, 0x99000000);
-        Draw.text(g, info, x + 14, y + h - 20, 0xFFCCCCCC);
-        if (followOn && hoverAmt < 0.5F) {
-            String hint = "Hover to move";
-            int hw = Draw.width(hint) + 12;
-            if (x + 8 + iw + 4 + hw <= x + w - 8) {
-                Draw.roundRect(g, x + w - 8 - hw, y + h - 24, hw, 16, 8, 0x99000000);
-                Draw.text(g, hint, x + w - 8 - hw + 6, y + h - 20, 0xFFAAAAAA);
-            }
-        }
     }
 
     private static void label(GuiGraphics g, String text, int x, int y) {
         Draw.text(g, text, x, y, DESC);
     }
 
-    private static void card(GuiGraphics g, int x, int y, int w, int h, int mx, int my) {
+    private void card(GuiGraphics g, int x, int y, int w, int h, int mx, int my) {
         boolean hover = mx >= x && mx < x + w && my >= y && my < y + h;
-        Draw.roundRect(g, x, y, w, h, 8, hover ? CARD_HOVER : CARD);
+        Draw.roundRect(g, x, y, w, h, 8, Draw.mix(CARD, CARD_HOVER, fade(x, y, 0, hover)));
+    }
+
+    private final Map<Long, float[]> fades = new HashMap<>();
+
+    /** 0..1 fade (~150 ms) of the hover (channel 0) or active (1) state of the control at x, y. */
+    private float fade(int x, int y, int channel, boolean on) {
+        long key = ((long) x << 36) ^ ((long) y << 8) ^ channel;
+        float target = on ? 1.0F : 0.0F;
+        float[] f = fades.get(key);
+        if (f == null) {
+            fades.put(key, new float[] {target});
+            return target;
+        }
+        f[0] += (target - f[0]) * (1.0F - (float) Math.exp(-frameDt * 18.0F));
+        if (Math.abs(target - f[0]) < 0.002F) f[0] = target;
+        return f[0];
     }
 
     private float anim(int id, boolean on) {
@@ -283,8 +279,9 @@ public class GuiCrosshairSettings extends FittedScreen {
 
     private void chip(GuiGraphics g, int x, int y, int w, int h, String text, boolean active, int mx, int my, int action, int param) {
         boolean hover = mx >= x && mx < x + w && my >= y && my < y + h;
-        Draw.roundRect(g, x, y, w, h, 8, active ? ON : hover ? CARD_HOVER : CARD);
-        Draw.textCentered(g, text, x + w / 2.0F, y + (h - 8) / 2, active ? TITLE : 0xFFCCCCCC);
+        float a = fade(x, y, 1, active);
+        Draw.roundRect(g, x, y, w, h, 8, Draw.mix(Draw.mix(CARD, CARD_HOVER, fade(x, y, 0, hover)), ON, a));
+        Draw.textCentered(g, text, x + w / 2.0F, y + (h - 8) / 2, Draw.mix(0xFFCCCCCC, TITLE, a));
         hits.add(new int[] {x, y, w, h, action, param});
     }
 

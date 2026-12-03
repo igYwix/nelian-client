@@ -32,16 +32,17 @@
          if (this.minecraft.getCameraEntity() instanceof AbstractClientPlayer abstractclientplayer) {
              ClientAvatarState clientavatarstate = abstractclientplayer.avatarState();
              float $$5 = clientavatarstate.getBackwardsInterpolatedWalkDistance(p_109140_);
-@@ -496,6 +499,8 @@
+@@ -496,6 +499,9 @@
              if (flag && p_109096_ && this.minecraft.level != null) {
                  profilerfiller.push("world");
                  this.renderLevel(p_343467_);
 +                client.Nelian.mods.MotionBlur.apply();
++                client.Nelian.hud.HudBackdrop.capture();
 +                client.Nelian.gui.CrosshairPreviewView.captureWorld();
                  this.tryTakeScreenshotIfNeeded();
                  this.minecraft.levelRenderer.doEntityOutline();
                  if (this.postEffectId != null && this.effectActive) {
-@@ -562,6 +567,7 @@
+@@ -562,6 +568,7 @@
              if (flag) {
                  try (Zone zone = profilerfiller.zone("toasts")) {
                      this.minecraft.getToastManager().render(guigraphics);
@@ -49,7 +50,7 @@
                  }
              }
  
-@@ -752,6 +758,7 @@
+@@ -752,6 +759,7 @@
              matrix4f.rotate(-f7, vector3f);
          }
  

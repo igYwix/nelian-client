@@ -1,12 +1,11 @@
 package client.Nelian.gui;
 
 import client.Nelian.Nelianoptions;
-import client.Nelian.hud.HudGlass;
-import com.mojang.blaze3d.platform.InputConstants;
-import net.minecraft.client.Minecraft;
+import client.Nelian.hud.HudBackdrop;
+import client.Nelian.hud.HudElement;
+import client.Nelian.hud.NelianHud;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
-import org.lwjgl.glfw.GLFW;
 
 /** Keystrokes settings (mod 7), same layout as the 1.8.9 page. */
 public class GuiKeystrokesSettings extends SettingsPage {
@@ -53,33 +52,23 @@ public class GuiKeystrokesSettings extends SettingsPage {
 
     @Override
     protected void drawExtra(GuiGraphics g, int mouseX, int mouseY) {
-        int cx = startX() + contentW() / 2, cy = top() + PREVIEW_Y + 56;
-        int size = Math.min(Nelianoptions.keystrokesKeySize, 20);
-        int gap = Math.min(Nelianoptions.keystrokesGap, 5);
-        int sx = cx - (size * 3 + gap * 2) / 2;
-        int sy = cy - size / 2;
-        key(g, sx + size + gap, sy, size, size, "W", down(GLFW.GLFW_KEY_W));
-        key(g, sx, sy + size + gap, size, size, "A", down(GLFW.GLFW_KEY_A));
-        key(g, sx + size + gap, sy + size + gap, size, size, "S", down(GLFW.GLFW_KEY_S));
-        key(g, sx + (size + gap) * 2, sy + size + gap, size, size, "D", down(GLFW.GLFW_KEY_D));
-        if (Nelianoptions.keystrokesShowLMB) key(g, sx - size - 5, sy, size, size, "LMB", mouse(GLFW.GLFW_MOUSE_BUTTON_LEFT));
-        if (Nelianoptions.keystrokesShowRMB) key(g, sx + (size + gap) * 3 + 5, sy, size, size, "RMB", mouse(GLFW.GLFW_MOUSE_BUTTON_RIGHT));
-        if (Nelianoptions.keystrokesShowSpace) key(g, sx, sy + (size + gap) * 2, size * 3 + gap * 2, size, "SPACE", down(GLFW.GLFW_KEY_SPACE));
-    }
-
-    private static boolean down(int key) {
-        return InputConstants.isKeyDown(Minecraft.getInstance().getWindow(), key);
-    }
-
-    private static boolean mouse(int button) {
-        return GLFW.glfwGetMouseButton(Minecraft.getInstance().getWindow().handle(), button) == GLFW.GLFW_PRESS;
-    }
-
-    private static void key(GuiGraphics g, int x, int y, int w, int h, String text, boolean pressed) {
-        int color = pressed ? Nelianoptions.keystrokesColorPressed : Nelianoptions.keystrokesColorNormal;
-        if (Nelianoptions.keystrokesBackground) {
-            HudGlass.surface(g, x, y, w, h, Nelianoptions.keystrokesRoundedCorners ? Nelianoptions.keystrokesCornerRadius : 0, color);
+        // the in-game widget itself, so the preview always matches the HUD
+        HudElement e = null;
+        for (HudElement h : NelianHud.ELEMENTS) if (h.name.equals("Keystrokes")) e = h;
+        if (e == null) return;
+        int w = e.width(true), h = e.height(true);
+        if (w <= 0 || h <= 0) return;
+        float s = Math.min(1.0F, Math.min(contentW() * 0.8F / w, 86.0F / h));
+        float x = startX() + (contentW() - w * s) / 2.0F, y = top() + PREVIEW_Y + 14 + (86 - h * s) / 2.0F;
+        g.pose().pushMatrix();
+        g.pose().translate(x, y);
+        g.pose().scale(s, s);
+        HudBackdrop.suppressed = true;
+        try {
+            e.draw(g, true);
+        } finally {
+            HudBackdrop.suppressed = false;
+            g.pose().popMatrix();
         }
-        Draw.text(g, text, x + (w - Draw.width(text)) / 2, y + (h - 9) / 2, Nelianoptions.keystrokesColorText);
     }
 }

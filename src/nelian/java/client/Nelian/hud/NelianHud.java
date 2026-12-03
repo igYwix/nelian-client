@@ -15,6 +15,7 @@ import java.util.Collection;
 import java.util.List;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
+import org.lwjgl.glfw.GLFW;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.client.renderer.RenderPipelines;
@@ -91,13 +92,23 @@ public final class NelianHud {
             if (mc.options.rawMouseInput().get() != Nelianoptions.rawInputEnabled) LegacyMods.applyRawInput(Nelianoptions.rawInputEnabled);
         }
         float speed = Math.max(0.05F, Math.min(1.0F, Nelianoptions.keystrokesAnimationSpeed * 2.5F));
-        wA = anim(wA, mc.options.keyUp.isDown(), speed);
-        aA = anim(aA, mc.options.keyLeft.isDown(), speed);
-        sA = anim(sA, mc.options.keyDown.isDown(), speed);
-        dA = anim(dA, mc.options.keyRight.isDown(), speed);
-        spaceA = anim(spaceA, mc.options.keyJump.isDown(), speed);
-        lmbA = anim(lmbA, mc.options.keyAttack.isDown(), speed);
-        rmbA = anim(rmbA, mc.options.keyUse.isDown(), speed);
+        // the keystrokes settings page previews the widget: key mappings do not see input there
+        boolean raw = mc.screen instanceof client.Nelian.gui.GuiKeystrokesSettings;
+        wA = anim(wA, raw ? rawKey(mc, GLFW.GLFW_KEY_W) : mc.options.keyUp.isDown(), speed);
+        aA = anim(aA, raw ? rawKey(mc, GLFW.GLFW_KEY_A) : mc.options.keyLeft.isDown(), speed);
+        sA = anim(sA, raw ? rawKey(mc, GLFW.GLFW_KEY_S) : mc.options.keyDown.isDown(), speed);
+        dA = anim(dA, raw ? rawKey(mc, GLFW.GLFW_KEY_D) : mc.options.keyRight.isDown(), speed);
+        spaceA = anim(spaceA, raw ? rawKey(mc, GLFW.GLFW_KEY_SPACE) : mc.options.keyJump.isDown(), speed);
+        lmbA = anim(lmbA, raw ? rawMouse(mc, GLFW.GLFW_MOUSE_BUTTON_LEFT) : mc.options.keyAttack.isDown(), speed);
+        rmbA = anim(rmbA, raw ? rawMouse(mc, GLFW.GLFW_MOUSE_BUTTON_RIGHT) : mc.options.keyUse.isDown(), speed);
+    }
+
+    private static boolean rawKey(Minecraft mc, int key) {
+        return com.mojang.blaze3d.platform.InputConstants.isKeyDown(mc.getWindow(), key);
+    }
+
+    private static boolean rawMouse(Minecraft mc, int button) {
+        return GLFW.glfwGetMouseButton(mc.getWindow().handle(), button) == GLFW.GLFW_PRESS;
     }
 
     private static float anim(float v, boolean on, float speed) {

@@ -6,8 +6,8 @@ import net.minecraft.client.gui.GuiGraphics;
 
 /**
  * Shared look for HUD widgets, same colours and shapes as the 1.8.9 {@code HudGlass}. "Glass HUD"
- * (mod 26) on: translucent surface with a top-lit rim (1.21 cannot blur parts of the screen, so
- * there is no blur behind it). Off: the flat, denser fill with a hairline border of 1.8.9.
+ * (mod 26) on: shadow, blurred game frame behind ({@link HudBackdrop}), tint and a top-lit rim.
+ * Off: the flat, denser fill with a hairline border of 1.8.9.
  */
 public final class HudGlass {
     public static final int TEXT = 0xFFF2F2F5;
@@ -33,10 +33,13 @@ public final class HudGlass {
     public static void surface(GuiGraphics g, float x, float y, float w, float h, float radius, int tint) {
         if (w <= 0 || h <= 0 || (tint >>> 24) == 0) return;
         if (glassEnabled()) {
-            // no backdrop blur in 1.21: a little denser than the 1.8.9 glass so text stays readable
-            int a = Math.min(255, (tint >>> 24) + 30);
+            // 1.8.9 LiquidGlass look: soft shadow, blurred frame behind, tint, top-lit rim
+            Draw.shadow(g, x, y, w, h, radius, 3.0F, 0.6F);
+            boolean blurred = HudBackdrop.draw(g, x, y, w, h, radius, Draw.fade(0xFFFFFFFF));
+            // without the blur (first frame, previews in screens) a little denser so text stays readable
+            int a = blurred ? (tint >>> 24) : Math.min(255, (tint >>> 24) + 30);
             Draw.roundRect(g, x, y, w, h, radius, (a << 24) | (tint & 0xFFFFFF));
-            Draw.roundRing(g, x, y, w, h, radius, 1, 0x30FFFFFF, 0x0AFFFFFF);
+            Draw.roundRing(g, x, y, w, h, radius, 1, 0x46FFFFFF, 0x0CFFFFFF);
         } else {
             int a = Math.min(255, (tint >>> 24) + 70);
             Draw.roundRect(g, x, y, w, h, radius, (a << 24) | (tint & 0xFFFFFF));

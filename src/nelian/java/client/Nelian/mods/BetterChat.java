@@ -14,7 +14,8 @@ import net.minecraft.client.gui.components.EditBox;
  *
  * 1.21's {@code ChatComponent.render} also does the click/hover hit-testing, so its layout is kept
  * and only the drawing changes; the hooks there and in {@code ChatScreen} call this class.
- * Not ported yet: smooth scrolling, centred input.
+ * Smooth scrolling: {@link #smoothScroll} (drawn between two lines, clipped to the panel).
+ * Not ported yet: centred input.
  */
 public final class BetterChat {
     private static final Animation OPEN = new Animation(Easing.LINEAR, 350L);
@@ -38,6 +39,26 @@ public final class BetterChat {
     /** Light theme: chat text without a colour of its own is dark and has no shadow (1.8.9). */
     public static boolean lightText() {
         return drawingChat && Nelianoptions.betterChatEnabled && Nelianoptions.betterChatLightTheme;
+    }
+
+    private static double scrollShown;
+    private static long scrollClock;
+
+    /**
+     * Shown scroll position (in lines) gliding towards vanilla's {@code chatScrollbarPos}; frame-rate
+     * independent. Closed chat (or Better Chat off) follows immediately.
+     */
+    public static double smoothScroll(int target, boolean focused) {
+        long now = System.nanoTime();
+        float dt = scrollClock == 0L ? 0.0F : Math.min(0.1F, (now - scrollClock) / 1.0E9F);
+        scrollClock = now;
+        if (!focused || !on()) {
+            scrollShown = target;
+            return target;
+        }
+        scrollShown += (target - scrollShown) * (1.0 - Math.exp(-dt * 18.0F));
+        if (Math.abs(target - scrollShown) < 0.01) scrollShown = target;
+        return scrollShown;
     }
 
     /** Called once per chat render: advances the open fade. */

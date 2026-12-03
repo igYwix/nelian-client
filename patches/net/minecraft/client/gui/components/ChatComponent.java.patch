@@ -1,5 +1,14 @@
 --- a/net/minecraft/client/gui/components/ChatComponent.java
 +++ b/net/minecraft/client/gui/components/ChatComponent.java
+@@ -75,7 +75,7 @@
+     }
+ 
+     private int forEachLine(ChatComponent.AlphaCalculator p_454794_, ChatComponent.LineConsumer p_406479_) {
+-        int i = this.getLinesPerPage();
++        int i = this.getLinesPerPage() + this.nelianExtraRows;
+         int j = 0;
+ 
+         for (int k = Math.min(this.trimmedMessages.size() - this.chatScrollbarPos, i) - 1; k >= 0; k--) {
 @@ -92,6 +92,7 @@
      }
  
@@ -8,7 +17,7 @@
          p_453098_.pose().pushMatrix();
          this.render(
              (ChatComponent.ChatGraphicsAccess)(p_454503_
-@@ -102,6 +103,7 @@
+@@ -102,13 +103,31 @@
              p_454503_
          );
          p_453098_.pose().popMatrix();
@@ -16,7 +25,31 @@
      }
  
      public void captureClickableText(ActiveTextCollector p_459682_, int p_450155_, int p_458921_, boolean p_450711_) {
-@@ -132,6 +134,15 @@
+         this.render(new ChatComponent.ClickableTextOnlyGraphicsAccess(p_459682_), p_450155_, p_458921_, p_450711_);
+     }
+ 
++    private int nelianExtraRows;
++
+     private void render(final ChatComponent.ChatGraphicsAccess p_454435_, int p_283491_, int p_282406_, boolean p_328818_) {
++        // Nelian Better Chat: smooth scrolling, drawn at the in-between position
++        int nelianScrollTarget = this.chatScrollbarPos;
++        double nelianScroll = client.Nelian.mods.BetterChat.smoothScroll(nelianScrollTarget, p_328818_);
++        int nelianBase = Math.max(0, (int)Math.floor(nelianScroll));
++        float nelianFrac = (float)(nelianScroll - nelianBase);
++        this.chatScrollbarPos = nelianBase;
++        try {
++            this.nelianRender(p_454435_, p_283491_, p_282406_, p_328818_, nelianFrac);
++        } finally {
++            this.chatScrollbarPos = nelianScrollTarget;
++            this.nelianExtraRows = 0;
++        }
++    }
++
++    private void nelianRender(final ChatComponent.ChatGraphicsAccess p_454435_, int p_283491_, int p_282406_, boolean p_328818_, float nelianFrac) {
+         if (!this.isChatHidden()) {
+             int i = this.trimmedMessages.size();
+             if (i > 0) {
+@@ -132,6 +151,15 @@
                      p_447966_.scale(f, f);
                      p_447966_.translate(4.0F, 0.0F);
                  });
@@ -32,7 +65,23 @@
                  this.forEachLine(chatcomponent$alphacalculator, (p_447962_, p_447963_, p_447964_) -> {
                      int j4 = k - p_447963_ * j1;
                      int k4 = j4 - j1;
-@@ -149,7 +160,14 @@
+@@ -141,6 +169,15 @@
+                     p_454435_.fill(-2, k, j + 4, k + l, ARGB.black(f2));
+                 }
+ 
++                final boolean nelianSliding = nelianChat && p_328818_ && nelianFrac > 0.001F;
++                net.minecraft.client.gui.GuiGraphics nelianClip = nelianSliding ? p_454435_.nelianGraphics() : null;
++                if (nelianSliding) {
++                    int nelianShown = Math.min(this.trimmedMessages.size() - this.chatScrollbarPos, this.getLinesPerPage());
++                    if (nelianClip != null) nelianClip.enableScissor(-4, k + 4 - (nelianShown * j1 + 7), j + 8, k + 4);
++                    this.nelianExtraRows = 1;
++                    final float nelianShift = nelianFrac * j1;
++                    p_454435_.updatePose(p_m -> p_m.translate(0.0F, nelianShift));
++                }
+                 int i2 = this.forEachLine(chatcomponent$alphacalculator, new ChatComponent.LineConsumer() {
+                     boolean hoveredOverCurrentMessage;
+ 
+@@ -149,7 +186,14 @@
                          int j4 = k - p_459782_ * j1;
                          int k4 = j4 - j1;
                          int l4 = j4 - k1;
@@ -48,7 +97,21 @@
                          this.hoveredOverCurrentMessage |= flag;
                          boolean flag1;
                          if (p_458643_.endOfEntry()) {
-@@ -181,7 +199,9 @@
+@@ -170,6 +214,13 @@
+                         }
+                     }
+                 });
++                if (nelianSliding) {
++                    final float nelianShift = nelianFrac * j1;
++                    p_454435_.updatePose(p_m -> p_m.translate(0.0F, -nelianShift));
++                    this.nelianExtraRows = 0;
++                    if (i2 > this.getLinesPerPage()) i2 = this.getLinesPerPage();
++                    if (nelianClip != null) nelianClip.disableScissor();
++                }
+                 if (l1 > 0L) {
+                     int j2 = k + l;
+                     Component component = Component.translatable("chat.queue", l1).setStyle(QUEUE_EXPAND_TEXT_STYLE);
+@@ -181,7 +232,9 @@
                      int i4 = i2 * j1;
                      int k2 = this.chatScrollbarPos * i4 / i - k;
                      int l2 = i4 * i4 / l3;
@@ -59,7 +122,7 @@
                          int i3 = k2 > 0 ? 170 : 96;
                          int j3 = this.newMessageSinceScroll ? 13382451 : 3355562;
                          int k3 = j + 4;
-@@ -215,6 +235,7 @@
+@@ -215,6 +268,7 @@
      }
  
      public void addMessage(Component p_241484_, @Nullable MessageSignature p_241323_, @Nullable GuiMessageTag p_241297_) {
@@ -67,7 +130,7 @@
          GuiMessage guimessage = new GuiMessage(this.minecraft.gui.getGuiTicks(), p_241484_, p_241323_, p_241297_);
          this.logChatMessage(guimessage);
          this.addMessageToDisplayQueue(guimessage);
-@@ -244,7 +265,9 @@
+@@ -244,7 +298,9 @@
              }
  
              boolean flag1 = j == list.size() - 1;
@@ -78,7 +141,7 @@
          }
  
          while (this.trimmedMessages.size() > 100) {
-@@ -351,10 +374,12 @@
+@@ -351,10 +407,12 @@
      }
  
      private int getWidth() {
@@ -91,7 +154,7 @@
          return getHeight(this.isChatFocused() ? this.minecraft.options.chatHeightFocused().get() : this.minecraft.options.chatHeightUnfocused().get());
      }
  
-@@ -457,6 +482,11 @@
+@@ -457,6 +515,11 @@
      public interface ChatGraphicsAccess {
          void updatePose(Consumer<Matrix3x2f> p_455782_);
  
@@ -103,7 +166,7 @@
          void fill(int p_452381_, int p_458815_, int p_451503_, int p_460623_, int p_454261_);
  
          boolean handleMessage(int p_453219_, float p_456455_, FormattedCharSequence p_453883_);
-@@ -539,6 +569,11 @@
+@@ -539,6 +602,11 @@
  
      @OnlyIn(Dist.CLIENT)
      static class DrawingBackgroundGraphicsAccess implements ChatComponent.ChatGraphicsAccess {
@@ -115,7 +178,7 @@
          private final GuiGraphics graphics;
          private final ActiveTextCollector textRenderer;
          private ActiveTextCollector.Parameters parameters;
-@@ -579,6 +614,11 @@
+@@ -579,6 +647,11 @@
  
      @OnlyIn(Dist.CLIENT)
      static class DrawingFocusedGraphicsAccess implements ChatComponent.ChatGraphicsAccess, Consumer<Style> {

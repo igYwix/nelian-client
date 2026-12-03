@@ -40,7 +40,15 @@
          if (p_426303_.distanceToCameraSq < 100.0) {
              p_426303_.scoreText = p_431243_.belowNameDisplay();
          } else {
-@@ -293,6 +302,7 @@
+@@ -267,6 +276,7 @@
+         playermodel.rightSleeve.visible = p_423600_;
+         playermodel.leftArm.zRot = -0.1F;
+         playermodel.rightArm.zRot = 0.1F;
++        client.Nelian.mods.SkinLayers3D.applyHand(playermodel, p_452067_, playermodel.nelianSlim()); // Nelian 3D Skin Layers
+         p_424874_.submitModelPart(p_423467_, p_428166_, RenderTypes.entityTranslucent(p_452067_), p_425901_, OverlayTexture.NO_OVERLAY, null);
+     }
+ 
+@@ -293,6 +303,7 @@
              }
          } else {
              super.setupRotations(p_431675_, p_424697_, p_430322_, p_430544_);

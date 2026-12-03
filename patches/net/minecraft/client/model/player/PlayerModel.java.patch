@@ -1,0 +1,21 @@
+--- a/net/minecraft/client/model/player/PlayerModel.java
++++ b/net/minecraft/client/model/player/PlayerModel.java
+@@ -142,6 +142,7 @@
+         this.rightPants.visible = p_451323_.showRightPants;
+         this.leftSleeve.visible = p_451323_.showLeftSleeve;
+         this.rightSleeve.visible = p_451323_.showRightSleeve;
++        client.Nelian.mods.SkinLayers3D.apply(this, p_451323_, this.slim); // Nelian 3D Skin Layers
+         super.setupAnim(p_451323_);
+     }
+ 
+@@ -168,6 +169,10 @@
+         }
+     }
+ 
++    public boolean nelianSlim() {
++        return this.slim;
++    }
++
+     public ModelPart getRandomBodyPart(RandomSource p_456405_) {
+         return Util.getRandom(this.bodyParts, p_456405_);
+     }
