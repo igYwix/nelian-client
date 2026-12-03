@@ -49,6 +49,7 @@ public class GuiTabListSettings extends FittedScreen {
     private long openTime;
     private int dragging = -1;
     private float scrollOffset = 0F, targetScroll = 0F, maxScroll = 0F;
+    private final long[] scrollClock = new long[1];
 
     private final GuiSlider[] sliders = new GuiSlider[MIN.length];
     private final Map<Integer, Animation> toggleAnimations = new HashMap<Integer, Animation>();
@@ -93,7 +94,7 @@ public class GuiTabListSettings extends FittedScreen {
 
         maxScroll = Math.max(0, ch - (panelheight - 65F));
         targetScroll = Math.max(0, Math.min(maxScroll, targetScroll));
-        scrollOffset += (targetScroll - scrollOffset) * 0.2F;
+        scrollOffset = SmoothScroll.follow(scrollOffset, targetScroll, scrollClock);
         if (Math.abs(targetScroll - scrollOffset) < 0.1F) scrollOffset = targetScroll;
         scrollOffset = Math.max(0, Math.min(maxScroll, scrollOffset));
         int cmy = (int) (mouseY + scrollOffset);

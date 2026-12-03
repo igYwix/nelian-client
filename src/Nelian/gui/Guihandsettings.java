@@ -34,6 +34,7 @@ public class Guihandsettings extends FittedScreen {
 	private static final int[] max = { 300, 300, 50, 50 };
 
 	private float scrollOffset = 0f;
+	private final long[] scrollClock = new long[1];
 	private float targetScroll = 0f;
 	private float maxScroll = 0f;
 
@@ -143,7 +144,7 @@ public class Guihandsettings extends FittedScreen {
 		int viewH = panelheight - 75;
 
 		maxScroll = Math.max(0, computeContentHeight() - viewH);
-		scrollOffset += (targetScroll - scrollOffset) * 0.2f;
+		scrollOffset = SmoothScroll.follow(scrollOffset, targetScroll, scrollClock);
 		if (Math.abs(targetScroll - scrollOffset) < 0.1f) scrollOffset = targetScroll;
 		scrollOffset = Math.max(0, Math.min(maxScroll, scrollOffset));
 

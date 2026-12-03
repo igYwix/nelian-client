@@ -184,6 +184,8 @@ public class Nelianoptions {
     public static boolean nickHiderEnabled = false;
     /** Screenshot mod (id 52): preview toast + chat buttons after F2. */
     public static boolean screenshotModEnabled = true;
+    /** 3D Skin Layers (id 53): outer skin layer as voxels; settings in SkinLayers3D / nelian_mods.properties. */
+    public static boolean skinLayers3dEnabled = false;
     public static boolean tntTimerShowProgress = true; 
     public static boolean tntTimerShowSeconds = true;
     public static int tntTimerPosition = 1;
@@ -380,6 +382,7 @@ public class Nelianoptions {
                 pw.println("badgeSharingEnabled:" + b(badgeSharingEnabled));
                 pw.println("nickHider:" + b(nickHiderEnabled));
                 pw.println("screenshotMod:" + b(screenshotModEnabled));
+                pw.println("skinLayers3d:" + b(skinLayers3dEnabled));
                 pw.println("backgroundFps:" + b(backgroundFpsEnabled));
                 pw.println("chunkUpdateLimit:" + b(chunkUpdateLimitEnabled));
                 pw.println("renderLimits:" + b(renderLimitsEnabled));
@@ -695,6 +698,7 @@ public class Nelianoptions {
                 case "badgeSharingEnabled":     badgeSharingEnabled = parseBool(val); break;
                 case "nickHider":               nickHiderEnabled = parseBool(val); break;
                 case "screenshotMod":           screenshotModEnabled = parseBool(val); break;
+                case "skinLayers3d":            skinLayers3dEnabled = parseBool(val); break;
                 case "tntTimerShowProgress":    tntTimerShowProgress = parseBool(val); break;
                 case "tntTimerShowSeconds":     tntTimerShowSeconds = parseBool(val); break;
                 case "tntTimerPosition":        tntTimerPosition = Integer.parseInt(val); break;

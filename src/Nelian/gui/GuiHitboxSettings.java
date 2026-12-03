@@ -32,6 +32,7 @@ public class GuiHitboxSettings extends FittedScreen {
 	private static final int THICKNESS_MAX = 5;
 
 	private float scrollOffset = 0f;
+	private final long[] scrollClock = new long[1];
 	private float targetScroll = 0f;
 	private float maxScroll = 0f;
 
@@ -87,7 +88,7 @@ public class GuiHitboxSettings extends FittedScreen {
 		float totalH = computeContentHeight();
 		maxScroll = Math.max(0, totalH - contentHeight);
 
-		scrollOffset += (targetScroll - scrollOffset) * 0.2f;
+		scrollOffset = SmoothScroll.follow(scrollOffset, targetScroll, scrollClock);
 		if (Math.abs(targetScroll - scrollOffset) < 0.1f) scrollOffset = targetScroll;
 		scrollOffset = Math.max(0, Math.min(maxScroll, scrollOffset));
 

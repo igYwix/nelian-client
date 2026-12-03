@@ -347,6 +347,23 @@ public final class LegacyMods {
                 .section("Preview", client.Nelian.mods.ScreenshotMod.SHOW_PREVIEW, client.Nelian.mods.ScreenshotMod.DURATION)
                 .section("Chat", client.Nelian.mods.ScreenshotMod.CHAT_BUTTONS));
 
+        NelianMod skinLayers = reg(53, "3D Skin Layers", "The outer layer of player skins (hat, jacket, sleeves, pants) as real 3D pixels.", ModCategory.VISUALS,
+                () -> Nelianoptions.skinLayers3dEnabled,
+                v -> Nelianoptions.skinLayers3dEnabled = v);
+        skinLayers.add(client.Nelian.mods.SkinLayers3D.HEAD);
+        skinLayers.add(client.Nelian.mods.SkinLayers3D.BODY);
+        skinLayers.add(client.Nelian.mods.SkinLayers3D.ARMS);
+        skinLayers.add(client.Nelian.mods.SkinLayers3D.LEGS);
+        skinLayers.add(client.Nelian.mods.SkinLayers3D.FIRST_PERSON);
+        skinLayers.add(client.Nelian.mods.SkinLayers3D.THICKNESS);
+        skinLayers.add(client.Nelian.mods.SkinLayers3D.DISTANCE);
+        skinLayers.settingsScreen(parent -> new GuiSettingGrid(parent, "3D Skin Layers")
+                .section("Parts", client.Nelian.mods.SkinLayers3D.HEAD, client.Nelian.mods.SkinLayers3D.BODY,
+                        client.Nelian.mods.SkinLayers3D.ARMS, client.Nelian.mods.SkinLayers3D.LEGS,
+                        client.Nelian.mods.SkinLayers3D.FIRST_PERSON)
+                .section("Shape", client.Nelian.mods.SkinLayers3D.THICKNESS)
+                .section("Range", client.Nelian.mods.SkinLayers3D.DISTANCE));
+
         // sliders/colours of the mods above (their on/off state stays in Nelianoptions)
         ModManager.init(new java.io.File(NelianPlatform.minecraftDir(), "nelian_mods.properties"));
     }

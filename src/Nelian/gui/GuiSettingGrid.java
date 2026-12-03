@@ -79,6 +79,7 @@ public class GuiSettingGrid extends FittedScreen {
 	private int contentBottom;
 
 	private float scrollOffset = 0f, targetScroll = 0f, maxScroll = 0f;
+	private final long[] scrollClock = new long[1];
 	private long openTime;
 
 	private Setting.Slider dragging;
@@ -156,8 +157,7 @@ public class GuiSettingGrid extends FittedScreen {
 		layout();
 		int px = panelX(), py = panelY();
 		maxScroll = Math.max(0, (contentBottom - (py + 55)) + 10 - (screenheight - 75));
-		scrollOffset += (targetScroll - scrollOffset) * 0.2f;
-		if (Math.abs(targetScroll - scrollOffset) < 0.1f) scrollOffset = targetScroll;
+		scrollOffset = SmoothScroll.follow(scrollOffset, targetScroll, scrollClock);
 		scrollOffset = Math.max(0, Math.min(maxScroll, scrollOffset));
 
 		if (dragging != null) setSlider(dragging, mouseX == Integer.MIN_VALUE ? pickerMouseX : mouseX, draggingX, draggingW);

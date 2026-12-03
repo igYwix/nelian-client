@@ -43,6 +43,7 @@ public class GuiNametagSettings extends FittedScreen {
 	private final long openTime = System.currentTimeMillis();
 
 	private float scrollOffset, targetScroll, maxScroll;
+	private final long[] scrollClock = new long[1];
 	private int dragging = DRAG_NONE;
 
 	private boolean colorPickerOpen;
@@ -78,7 +79,7 @@ public class GuiNametagSettings extends FittedScreen {
 
 		int px = panelX(), py = panelY();
 		maxScroll = Math.max(0, CONTENT_H - (screenheight - 75));
-		scrollOffset += (targetScroll - scrollOffset) * 0.2f;
+		scrollOffset = SmoothScroll.follow(scrollOffset, targetScroll, scrollClock);
 		if (Math.abs(targetScroll - scrollOffset) < 0.1f) scrollOffset = targetScroll;
 		scrollOffset = Math.max(0, Math.min(maxScroll, scrollOffset));
 

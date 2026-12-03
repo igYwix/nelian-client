@@ -1,0 +1,15 @@
+--- a/net/minecraft/client/renderer/ThreadDownloadImageData.java
++++ b/net/minecraft/client/renderer/ThreadDownloadImageData.java
+@@ -263,6 +263,12 @@
+         }
+     }
+ 
++    /** The downloaded (and parsed) image, null until it arrives. Read by SkinLayers3D. */
++    public BufferedImage nelianImage()
++    {
++        return this.bufferedImage;
++    }
++
+     public IImageBuffer getImageBuffer()
+     {
+         return this.imageBuffer;

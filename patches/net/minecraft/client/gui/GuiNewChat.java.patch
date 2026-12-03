@@ -1,6 +1,6 @@
 --- a/net/minecraft/client/gui/GuiNewChat.java
 +++ b/net/minecraft/client/gui/GuiNewChat.java
-@@ -1,344 +1,566 @@
+@@ -1,344 +1,581 @@
  package net.minecraft.client.gui;
  
 +import client.Nelian.Render.RenderUtil;
@@ -158,7 +158,20 @@
 -                {
 -                    flag = true;
 -                }
-+				for (int i1 = 0; i1 + firstLineIndex < this.drawnChatLines.size() && i1 < i; ++i1) {
++				// While the scroll animation is between two lines, one more line slides in at the
++				// top; the rows are clipped to the panel so nothing pokes out above or below it.
++				boolean sliding = chatOpen && fractionalScroll > 0.001D;
++				int rows = sliding ? i + 1 : i;
++				if (sliding) {
++					ScaledResolution clipRes = new ScaledResolution(this.mc);
++					int csf = clipRes.getScaleFactor();
++					float clipTop = clipRes.getScaledHeight() - 48 + 20 + panelTop * f1;
++					float clipBottom = clipRes.getScaledHeight() - 48 + 20 + panelBottom * f1;
++					GL11.glEnable(GL11.GL_SCISSOR_TEST);
++					GL11.glScissor(0, this.mc.displayHeight - Math.round(clipBottom * csf), this.mc.displayWidth,
++							Math.max(0, Math.round((clipBottom - clipTop) * csf)));
++				}
++				for (int i1 = 0; i1 + firstLineIndex < this.drawnChatLines.size() && i1 < rows; ++i1) {
 +					ChatLine chatline = (ChatLine) this.drawnChatLines.get(i1 + firstLineIndex);
  
 -                float f1 = this.getChatScale();
@@ -224,27 +237,14 @@
 -                            {
 -                                l1 = 255;
 -                            }
++				if (sliding) GL11.glDisable(GL11.GL_SCISSOR_TEST);
+ 
+-                            l1 = (int)((float)l1 * f);
+-                            ++j;
 +				if (flag) {
 +					if (k > i && panelHeightPx > 0) {
 +						float maxScroll = Math.max(1.0F, (float)(k - i));
 +						double animatedProgress = Math.max(0.0, Math.min(1.0, renderedScrollPosition / maxScroll));
- 
--                            l1 = (int)((float)l1 * f);
--                            ++j;
-+						double requestedCorner = Math.max(0.0, Math.min(cornerRadius,
-+								Math.min(panelWidth / 2.0, panelHeightPx / 2.0)));
-+						double maxThumbHeight = Math.max(5.0, panelHeightPx - requestedCorner * 2.0);
-+						double thumbHeight = Math.max(5.0, panelHeightPx * Math.min(1.0, (double)i / (double)k));
-+						thumbHeight = Math.min(thumbHeight, maxThumbHeight);
-+						thumbHeight = Math.min(thumbHeight, panelHeightPx);
-+						double travel = Math.max(0.0, panelHeightPx - thumbHeight);
-+						double thumbTop = panelTop + travel * (1.0 - animatedProgress);
-+						double thumbBottom = thumbTop + thumbHeight;
-+						int thumbColor = this.isScrolled ? 0xCC8A2BE2 : 0xAAFFFFFF;
-+						drawRoundedScrollbar(thumbTop, thumbBottom, panelTop, panelBottom, panelWidth,
-+								panelHeightPx, cornerRadius, thumbColor);
-+					}
-+				}
  
 -                            if (l1 > 3)
 -                            {
@@ -260,10 +260,20 @@
 -                        }
 -                    }
 -                }
-+				GlStateManager.popMatrix();
-+			}
-+		}
-+	}
++						double requestedCorner = Math.max(0.0, Math.min(cornerRadius,
++								Math.min(panelWidth / 2.0, panelHeightPx / 2.0)));
++						double maxThumbHeight = Math.max(5.0, panelHeightPx - requestedCorner * 2.0);
++						double thumbHeight = Math.max(5.0, panelHeightPx * Math.min(1.0, (double)i / (double)k));
++						thumbHeight = Math.min(thumbHeight, maxThumbHeight);
++						thumbHeight = Math.min(thumbHeight, panelHeightPx);
++						double travel = Math.max(0.0, panelHeightPx - thumbHeight);
++						double thumbTop = panelTop + travel * (1.0 - animatedProgress);
++						double thumbBottom = thumbTop + thumbHeight;
++						int thumbColor = this.isScrolled ? 0xCC6F5FD0 : 0xAAFFFFFF;
++						drawRoundedScrollbar(thumbTop, thumbBottom, panelTop, panelBottom, panelWidth,
++								panelHeightPx, cornerRadius, thumbColor);
++					}
++				}
  
 -                if (flag)
 -                {
@@ -273,6 +283,19 @@
 -                    int i3 = j * k2 + j;
 -                    int j3 = this.scrollPos * i3 / k;
 -                    int k1 = i3 * i3 / l2;
++				GlStateManager.popMatrix();
++			}
++		}
++	}
+ 
+-                    if (l2 != i3)
+-                    {
+-                        int k3 = j3 > 0 ? 170 : 96;
+-                        int l3 = this.isScrolled ? 13382451 : 3355562;
+-                        drawRect(0, -j3, 2, -j3 - k1, l3 + (k3 << 24));
+-                        drawRect(2, -j3, 1, -j3 - k1, 13421772 + (k3 << 24));
+-                    }
+-                }
 +	private static void drawRoundedScrollbar(double thumbTop, double thumbBottom, int panelTop, int panelBottom,
 +			int panelWidth, int panelHeight, double requestedRadius, int color) {
 +		final double x = 1.0;
@@ -299,14 +322,10 @@
 +		}
 +	}
  
--                    if (l2 != i3)
--                    {
--                        int k3 = j3 > 0 ? 170 : 96;
--                        int l3 = this.isScrolled ? 13382451 : 3355562;
--                        drawRect(0, -j3, 2, -j3 - k1, l3 + (k3 << 24));
--                        drawRect(2, -j3, 1, -j3 - k1, 13421772 + (k3 << 24));
--                    }
--                }
+-                GlStateManager.popMatrix();
+-            }
+-        }
+-    }
 +	private NetworkPlayerInfo findPlayerForChatLine(ChatLine line) {
 +		if (!client.Nelian.Nelianoptions.betterChatPlayerHeads || this.mc.getNetHandler() == null) return null;
 +		String[] names = this.headCandidates.get(line);
@@ -318,9 +337,11 @@
 +		return null;
 +	}
  
--                GlStateManager.popMatrix();
--            }
--        }
+-    public void clearChatMessages()
+-    {
+-        this.drawnChatLines.clear();
+-        this.chatLines.clear();
+-        this.sentMessages.clear();
 -    }
 +	private static String[] extractNameCandidates(String text) {
 +		text = EnumChatFormatting.getTextWithoutFormattingCodes(text);
@@ -336,20 +357,19 @@
 +		return result.toArray(new String[0]);
 +	}
  
--    public void clearChatMessages()
+-    public void printChatMessage(IChatComponent chatComponent)
 -    {
--        this.drawnChatLines.clear();
--        this.chatLines.clear();
--        this.sentMessages.clear();
+-        this.printChatMessageWithOptionalDeletion(chatComponent, 0);
 -    }
 +	private static void addNameCandidate(java.util.Set<String> set, String word) {
 +		String name = word.replaceAll("[^A-Za-z0-9_]", "");
 +		if (name.length() >= 3 && name.length() <= 16) set.add(name);
 +	}
  
--    public void printChatMessage(IChatComponent chatComponent)
+-    public void printChatMessageWithOptionalDeletion(IChatComponent chatComponent, int chatLineId)
 -    {
--        this.printChatMessageWithOptionalDeletion(chatComponent, 0);
+-        this.setChatLine(chatComponent, chatLineId, this.mc.ingameGUI.getUpdateCounter(), false);
+-        logger.info("[CHAT] " + chatComponent.getUnformattedText());
 -    }
 +	private void drawChatPlayerHead(NetworkPlayerInfo info, int x, float y, float alpha) {
 +		GlStateManager.enableTexture2D();
@@ -364,11 +384,12 @@
 +		GlStateManager.disableBlend();
 +	}
  
--    public void printChatMessageWithOptionalDeletion(IChatComponent chatComponent, int chatLineId)
+-    private void setChatLine(IChatComponent chatComponent, int chatLineId, int updateCounter, boolean displayOnly)
 -    {
--        this.setChatLine(chatComponent, chatLineId, this.mc.ingameGUI.getUpdateCounter(), false);
--        logger.info("[CHAT] " + chatComponent.getUnformattedText());
--    }
+-        if (chatLineId != 0)
+-        {
+-            this.deleteChatLine(chatLineId);
+-        }
 +	private static void drawScrollbarArc(double centerX, double centerY, double radius,
 +			double startAngle, double endAngle, int color, double tail) {
 +		if (radius <= 0.0) return;
@@ -395,12 +416,9 @@
 +		}
 +		GL11.glEnd();
  
--    private void setChatLine(IChatComponent chatComponent, int chatLineId, int updateCounter, boolean displayOnly)
--    {
--        if (chatLineId != 0)
--        {
--            this.deleteChatLine(chatLineId);
--        }
+-        int i = MathHelper.floor_float((float)this.getChatWidth() / this.getChatScale());
+-        List<IChatComponent> list = GuiUtilRenderComponents.splitText(chatComponent, i, this.mc.fontRendererObj, false, false);
+-        boolean flag = this.getChatOpen();
 +		double dir = Math.signum(endAngle - startAngle);
 +		if (dir != 0.0) {
 +			double cos = Math.cos(endAngle);
@@ -411,9 +429,13 @@
 +			double tx = -sin * dir * len;
 +			double ty = cos * dir * len;
  
--        int i = MathHelper.floor_float((float)this.getChatWidth() / this.getChatScale());
--        List<IChatComponent> list = GuiUtilRenderComponents.splitText(chatComponent, i, this.mc.fontRendererObj, false, false);
--        boolean flag = this.getChatOpen();
+-        for (IChatComponent ichatcomponent : list)
+-        {
+-            if (flag && this.scrollPos > 0)
+-            {
+-                this.isScrolled = true;
+-                this.scroll(1);
+-            }
 +			if (len > 0.05) {
 +				double nx = cos * halfWidth;
 +				double ny = sin * halfWidth;
@@ -425,13 +447,8 @@
 +				GL11.glEnd();
 +			}
  
--        for (IChatComponent ichatcomponent : list)
--        {
--            if (flag && this.scrollPos > 0)
--            {
--                this.isScrolled = true;
--                this.scroll(1);
--            }
+-            this.drawnChatLines.add(0, new ChatLine(updateCounter, ichatcomponent, chatLineId));
+-        }
 +			double capX = px + tx;
 +			double capY = py + ty;
 +			GL11.glBegin(GL11.GL_TRIANGLE_FAN);
@@ -449,7 +466,9 @@
 +		GlStateManager.enableCull();
 +	}
  
--            this.drawnChatLines.add(0, new ChatLine(updateCounter, ichatcomponent, chatLineId));
+-        while (this.drawnChatLines.size() > 100)
+-        {
+-            this.drawnChatLines.remove(this.drawnChatLines.size() - 1);
 -        }
 +	private void drawVanillaStyleChat(int updateCounter) {
 +		boolean chatOpen = this.getChatOpen();
@@ -493,21 +512,13 @@
 +		GlStateManager.popMatrix();
 +	}
  
--        while (this.drawnChatLines.size() > 100)
+-        if (!displayOnly)
 -        {
--            this.drawnChatLines.remove(this.drawnChatLines.size() - 1);
--        }
+-            this.chatLines.add(0, new ChatLine(updateCounter, chatComponent, chatLineId));
 +	public void clearChatMessages() {
 +		this.drawnChatLines.clear();
 +		this.chatLines.clear();
 +		this.sentMessages.clear();
-+	}
- 
--        if (!displayOnly)
--        {
--            this.chatLines.add(0, new ChatLine(updateCounter, chatComponent, chatLineId));
-+	public void printChatMessage(IChatComponent chatComponent) {
-+		this.printChatMessageWithOptionalDeletion(chatComponent, 0);
 +	}
  
 -            while (this.chatLines.size() > 100)
@@ -516,25 +527,33 @@
 -            }
 -        }
 -    }
-+	public void printChatMessageWithOptionalDeletion(IChatComponent chatComponent, int chatLineId) {
-+		this.setChatLine(chatComponent, chatLineId, this.mc.ingameGUI.getUpdateCounter(), false);
-+		logger.info("[CHAT] " + chatComponent.getUnformattedText());
++	public void printChatMessage(IChatComponent chatComponent) {
++		this.printChatMessageWithOptionalDeletion(chatComponent, 0);
 +	}
  
 -    public void refreshChat()
 -    {
 -        this.drawnChatLines.clear();
 -        this.resetScroll();
-+	private void setChatLine(IChatComponent chatComponent, int chatLineId, int updateCounter, boolean displayOnly) {
-+		if (chatLineId != 0) {
-+			this.deleteChatLine(chatLineId);
-+		}
++	public void printChatMessageWithOptionalDeletion(IChatComponent chatComponent, int chatLineId) {
++		this.setChatLine(chatComponent, chatLineId, this.mc.ingameGUI.getUpdateCounter(), false);
++		logger.info("[CHAT] " + chatComponent.getUnformattedText());
++	}
  
 -        for (int i = this.chatLines.size() - 1; i >= 0; --i)
 -        {
 -            ChatLine chatline = (ChatLine)this.chatLines.get(i);
 -            this.setChatLine(chatline.getChatComponent(), chatline.getChatLineID(), chatline.getUpdatedCounter(), true);
 -        }
+-    }
++	private void setChatLine(IChatComponent chatComponent, int chatLineId, int updateCounter, boolean displayOnly) {
++		if (chatLineId != 0) {
++			this.deleteChatLine(chatLineId);
++		}
+ 
+-    public List<String> getSentMessages()
+-    {
+-        return this.sentMessages;
 -    }
 +		int i = MathHelper.floor_float((float) this.getChatWidth() / this.getChatScale());
 +		List<IChatComponent> list = GuiUtilRenderComponents.splitText(chatComponent, i, this.mc.fontRendererObj, false,
@@ -547,9 +566,12 @@
 +				this.scroll(1);
 +			}
  
--    public List<String> getSentMessages()
+-    public void addToSentMessages(String message)
 -    {
--        return this.sentMessages;
+-        if (this.sentMessages.isEmpty() || !((String)this.sentMessages.get(this.sentMessages.size() - 1)).equals(message))
+-        {
+-            this.sentMessages.add(message);
+-        }
 -    }
 +			ChatLine newLine = new ChatLine(updateCounter, ichatcomponent, chatLineId);
 +			if (firstLine) {
@@ -559,42 +581,31 @@
 +			this.drawnChatLines.add(0, newLine);
 +		}
  
--    public void addToSentMessages(String message)
--    {
--        if (this.sentMessages.isEmpty() || !((String)this.sentMessages.get(this.sentMessages.size() - 1)).equals(message))
--        {
--            this.sentMessages.add(message);
--        }
--    }
-+		while (this.drawnChatLines.size() > 100) {
-+			this.drawnChatLines.remove(this.drawnChatLines.size() - 1);
-+		}
- 
 -    public void resetScroll()
 -    {
 -        this.scrollPos = 0;
 -        this.isScrolled = false;
 -    }
-+		if (!displayOnly) {
-+			this.chatLines.add(0, new ChatLine(updateCounter, chatComponent, chatLineId));
++		while (this.drawnChatLines.size() > 100) {
++			this.drawnChatLines.remove(this.drawnChatLines.size() - 1);
++		}
  
 -    public void scroll(int amount)
 -    {
 -        this.scrollPos += amount;
 -        int i = this.drawnChatLines.size();
-+			while (this.chatLines.size() > 100) {
-+				this.chatLines.remove(this.chatLines.size() - 1);
-+			}
-+		}
-+	}
++		if (!displayOnly) {
++			this.chatLines.add(0, new ChatLine(updateCounter, chatComponent, chatLineId));
  
 -        if (this.scrollPos > i - this.getLineCount())
 -        {
 -            this.scrollPos = i - this.getLineCount();
 -        }
-+	public void refreshChat() {
-+		this.drawnChatLines.clear();
-+		this.resetScroll();
++			while (this.chatLines.size() > 100) {
++				this.chatLines.remove(this.chatLines.size() - 1);
++			}
++		}
++	}
  
 -        if (this.scrollPos <= 0)
 -        {
@@ -602,11 +613,9 @@
 -            this.isScrolled = false;
 -        }
 -    }
-+		for (int i = this.chatLines.size() - 1; i >= 0; --i) {
-+			ChatLine chatline = (ChatLine) this.chatLines.get(i);
-+			this.setChatLine(chatline.getChatComponent(), chatline.getChatLineID(), chatline.getUpdatedCounter(), true);
-+		}
-+	}
++	public void refreshChat() {
++		this.drawnChatLines.clear();
++		this.resetScroll();
  
 -    public IChatComponent getChatComponent(int mouseX, int mouseY)
 -    {
@@ -623,13 +632,22 @@
 -            int k = mouseY / i - 27;
 -            j = MathHelper.floor_float((float)j / f);
 -            k = MathHelper.floor_float((float)k / f);
-+	public List<String> getSentMessages() {
-+		return this.sentMessages;
++		for (int i = this.chatLines.size() - 1; i >= 0; --i) {
++			ChatLine chatline = (ChatLine) this.chatLines.get(i);
++			this.setChatLine(chatline.getChatComponent(), chatline.getChatLineID(), chatline.getUpdatedCounter(), true);
++		}
 +	}
  
 -            if (j >= 0 && k >= 0)
 -            {
 -                int l = Math.min(this.getLineCount(), this.drawnChatLines.size());
++	public List<String> getSentMessages() {
++		return this.sentMessages;
++	}
+ 
+-                if (j <= MathHelper.floor_float((float)this.getChatWidth() / this.getChatScale()) && k < this.mc.fontRendererObj.FONT_HEIGHT * l + l)
+-                {
+-                    int i1 = k / this.mc.fontRendererObj.FONT_HEIGHT + this.scrollPos;
 +	public void addToSentMessages(String message) {
 +		if (this.sentMessages.isEmpty()
 +				|| !((String) this.sentMessages.get(this.sentMessages.size() - 1)).equals(message)) {
@@ -637,30 +655,23 @@
 +		}
 +	}
  
--                if (j <= MathHelper.floor_float((float)this.getChatWidth() / this.getChatScale()) && k < this.mc.fontRendererObj.FONT_HEIGHT * l + l)
--                {
--                    int i1 = k / this.mc.fontRendererObj.FONT_HEIGHT + this.scrollPos;
-+	public void resetScroll() {
-+		this.scrollPos = 0;
-+		this.isScrolled = false;
-+	}
- 
 -                    if (i1 >= 0 && i1 < this.drawnChatLines.size())
 -                    {
 -                        ChatLine chatline = (ChatLine)this.drawnChatLines.get(i1);
 -                        int j1 = 0;
-+	public void scroll(int amount) {
-+		this.scrollPos += amount;
-+		int i = this.drawnChatLines.size();
++	public void resetScroll() {
++		this.scrollPos = 0;
++		this.isScrolled = false;
++	}
  
 -                        for (IChatComponent ichatcomponent : chatline.getChatComponent())
 -                        {
 -                            if (ichatcomponent instanceof ChatComponentText)
 -                            {
 -                                j1 += this.mc.fontRendererObj.getStringWidth(GuiUtilRenderComponents.func_178909_a(((ChatComponentText)ichatcomponent).getChatComponentText_TextValue(), false));
-+		if (this.scrollPos > i - this.getLineCount()) {
-+			this.scrollPos = i - this.getLineCount();
-+		}
++	public void scroll(int amount) {
++		this.scrollPos += amount;
++		int i = this.drawnChatLines.size();
  
 -                                if (j1 > j)
 -                                {
@@ -669,11 +680,9 @@
 -                            }
 -                        }
 -                    }
-+		if (this.scrollPos <= 0) {
-+			this.scrollPos = 0;
-+			this.isScrolled = false;
++		if (this.scrollPos > i - this.getLineCount()) {
++			this.scrollPos = i - this.getLineCount();
 +		}
-+	}
  
 -                    return null;
 -                }
@@ -688,6 +697,16 @@
 -            }
 -        }
 -    }
++		if (this.scrollPos <= 0) {
++			this.scrollPos = 0;
++			this.isScrolled = false;
++		}
++	}
+ 
+-    public boolean getChatOpen()
+-    {
+-        return this.mc.currentScreen instanceof GuiChat;
+-    }
 +	public IChatComponent getChatComponent(int mouseX, int mouseY) {
 +		if (!this.getChatOpen()) {
 +			return null;
@@ -700,38 +719,37 @@
 +			j = MathHelper.floor_float((float) j / f);
 +			k = MathHelper.floor_float((float) k / f);
  
--    public boolean getChatOpen()
--    {
--        return this.mc.currentScreen instanceof GuiChat;
--    }
-+			if (j >= 0 && k >= 0) {
-+				int l = Math.min(this.getLineCount(), this.drawnChatLines.size());
- 
 -    public void deleteChatLine(int id)
 -    {
 -        Iterator<ChatLine> iterator = this.drawnChatLines.iterator();
-+				if (j <= MathHelper.floor_float((float) this.getChatWidth() / this.getChatScale())
-+						&& k < this.mc.fontRendererObj.FONT_HEIGHT * l + l) {
-+					int i1 = k / this.mc.fontRendererObj.FONT_HEIGHT + this.scrollPos;
++			if (j >= 0 && k >= 0) {
++				int l = Math.min(this.getLineCount(), this.drawnChatLines.size());
  
 -        while (iterator.hasNext())
 -        {
 -            ChatLine chatline = (ChatLine)iterator.next();
-+					if (i1 >= 0 && i1 < this.drawnChatLines.size()) {
-+						ChatLine chatline = (ChatLine) this.drawnChatLines.get(i1);
-+						int j1 = 0;
++				if (j <= MathHelper.floor_float((float) this.getChatWidth() / this.getChatScale())
++						&& k < this.mc.fontRendererObj.FONT_HEIGHT * l + l) {
++					int i1 = k / this.mc.fontRendererObj.FONT_HEIGHT + this.scrollPos;
  
 -            if (chatline.getChatLineID() == id)
 -            {
 -                iterator.remove();
 -            }
 -        }
++					if (i1 >= 0 && i1 < this.drawnChatLines.size()) {
++						ChatLine chatline = (ChatLine) this.drawnChatLines.get(i1);
++						int j1 = 0;
+ 
+-        iterator = this.chatLines.iterator();
 +						for (IChatComponent ichatcomponent : chatline.getChatComponent()) {
 +							if (ichatcomponent instanceof ChatComponentText) {
 +								j1 += this.mc.fontRendererObj.getStringWidth(GuiUtilRenderComponents.func_178909_a(
 +										((ChatComponentText) ichatcomponent).getChatComponentText_TextValue(), false));
  
--        iterator = this.chatLines.iterator();
+-        while (iterator.hasNext())
+-        {
+-            ChatLine chatline1 = (ChatLine)iterator.next();
 +								if (j1 > j) {
 +									return ichatcomponent;
 +								}
@@ -739,9 +757,13 @@
 +						}
 +					}
  
--        while (iterator.hasNext())
--        {
--            ChatLine chatline1 = (ChatLine)iterator.next();
+-            if (chatline1.getChatLineID() == id)
+-            {
+-                iterator.remove();
+-                break;
+-            }
+-        }
+-    }
 +					return null;
 +				} else {
 +					return null;
@@ -752,39 +774,27 @@
 +		}
 +	}
  
--            if (chatline1.getChatLineID() == id)
--            {
--                iterator.remove();
--                break;
--            }
--        }
+-    public int getChatWidth()
+-    {
+-        return calculateChatboxWidth(this.mc.gameSettings.chatWidth);
 -    }
 +	public boolean getChatOpen() {
 +		return this.mc.currentScreen instanceof GuiChat;
 +	}
  
--    public int getChatWidth()
--    {
--        return calculateChatboxWidth(this.mc.gameSettings.chatWidth);
--    }
-+	public void deleteChatLine(int id) {
-+		Iterator<ChatLine> iterator = this.drawnChatLines.iterator();
- 
 -    public int getChatHeight()
 -    {
 -        return calculateChatboxHeight(this.getChatOpen() ? this.mc.gameSettings.chatHeightFocused : this.mc.gameSettings.chatHeightUnfocused);
 -    }
-+		while (iterator.hasNext()) {
-+			ChatLine chatline = (ChatLine) iterator.next();
++	public void deleteChatLine(int id) {
++		Iterator<ChatLine> iterator = this.drawnChatLines.iterator();
  
 -    public float getChatScale()
 -    {
 -        return this.mc.gameSettings.chatScale;
 -    }
-+			if (chatline.getChatLineID() == id) {
-+				iterator.remove();
-+			}
-+		}
++		while (iterator.hasNext()) {
++			ChatLine chatline = (ChatLine) iterator.next();
  
 -    public static int calculateChatboxWidth(float scale)
 -    {
@@ -792,7 +802,10 @@
 -        int j = 40;
 -        return MathHelper.floor_float(scale * (float)(i - j) + (float)j);
 -    }
-+		iterator = this.chatLines.iterator();
++			if (chatline.getChatLineID() == id) {
++				iterator.remove();
++			}
++		}
  
 -    public static int calculateChatboxHeight(float scale)
 -    {
@@ -800,13 +813,15 @@
 -        int j = 20;
 -        return MathHelper.floor_float(scale * (float)(i - j) + (float)j);
 -    }
-+		while (iterator.hasNext()) {
-+			ChatLine chatline1 = (ChatLine) iterator.next();
++		iterator = this.chatLines.iterator();
  
 -    public int getLineCount()
 -    {
 -        return this.getChatHeight() / 9;
 -    }
++		while (iterator.hasNext()) {
++			ChatLine chatline1 = (ChatLine) iterator.next();
++
 +			if (chatline1.getChatLineID() == id) {
 +				iterator.remove();
 +				break;

@@ -27,6 +27,7 @@ public class GuiCpsSettings extends FittedScreen {
     private static final int cardh = 34;
     private static final int gap = NelianInterface.gap;
     private float scrollOffset = 0f;
+    private final long[] scrollClock = new long[1];
     private float targetScroll = 0f;
     private float maxScroll = 0f;
     private long openTime;
@@ -98,7 +99,7 @@ public class GuiCpsSettings extends FittedScreen {
         float totalH = computeContentHeight();
         maxScroll = Math.max(0, totalH - contentHeight);
 
-        scrollOffset += (targetScroll - scrollOffset) * 0.2f;
+        scrollOffset = SmoothScroll.follow(scrollOffset, targetScroll, scrollClock);
         if (Math.abs(targetScroll - scrollOffset) < 0.1f) {
             scrollOffset = targetScroll;
         }

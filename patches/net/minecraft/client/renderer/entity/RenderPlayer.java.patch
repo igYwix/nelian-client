@@ -20,7 +20,7 @@
  import net.minecraft.client.renderer.entity.layers.LayerDeadmau5Head;
  import net.minecraft.client.renderer.entity.layers.LayerHeldItem;
  import net.minecraft.entity.player.EnumPlayerModelParts;
-@@ -17,10 +23,19 @@
+@@ -17,10 +23,21 @@
  import net.minecraft.scoreboard.ScoreObjective;
  import net.minecraft.scoreboard.Scoreboard;
  import net.minecraft.util.ResourceLocation;
@@ -35,12 +35,14 @@
 +    private Capesimulation currentCapeSim;
 +    private final Map<UUID, Integer> lastCapeTick = new HashMap<UUID, Integer>();
 +    private float currentCapeLateral = 0.0f;
++    /** Squared camera distance for SkinLayers3D; negative while the first-person arm is drawn. */
++    private double layerDistSq = -1.0D;
 +    private static final float STEP = 0.02F;
 +    private static final float RATE = 0.7F;
  
      public RenderPlayer(RenderManager renderManager)
      {
-@@ -37,29 +52,90 @@
+@@ -37,29 +54,91 @@
          this.addLayer(new LayerDeadmau5Head(this));
          this.addLayer(new LayerCape(this));
          this.addLayer(new LayerCustomHead(this.getMainModel().bipedHead));
@@ -119,6 +121,7 @@
 +            ModelPlayer modelplayer = this.getMainModel();
 +            modelplayer.setSneakProgress(progress);
 +
++            this.layerDistSq = x * x + y * y + z * z;
              this.setModelVisibilities(entity);
              super.doRender(entity, x, d0, z, entityYaw, partialTicks);
          }
@@ -133,7 +136,16 @@
      private void setModelVisibilities(AbstractClientPlayer clientPlayer)
      {
          ModelPlayer modelplayer = this.getMainModel();
-@@ -127,6 +203,8 @@
+@@ -107,6 +186,8 @@
+                 }
+             }
+         }
++
++        client.Nelian.mods.SkinLayers3D.apply(modelplayer, clientPlayer, this.smallArms, this.layerDistSq);
+     }
+ 
+     protected ResourceLocation getEntityTexture(AbstractClientPlayer entity)
+@@ -127,6 +208,8 @@
  
      protected void renderOffsetLivingLabel(AbstractClientPlayer entityIn, double x, double y, double z, String str, float p_177069_9_, double p_177069_10_)
      {
@@ -142,7 +154,11 @@
          if (p_177069_10_ < 100.0D)
          {
              Scoreboard scoreboard = entityIn.getWorldScoreboard();
-@@ -151,6 +229,7 @@
+@@ -148,9 +231,11 @@
+         float f = 1.0F;
+         GlStateManager.color(f, f, f);
+         ModelPlayer modelplayer = this.getMainModel();
++        this.layerDistSq = -1.0D;
          this.setModelVisibilities(clientPlayer);
          modelplayer.swingProgress = 0.0F;
          modelplayer.isSneak = false;
@@ -150,7 +166,11 @@
          modelplayer.setRotationAngles(0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0625F, clientPlayer);
          modelplayer.renderRightArm();
      }
-@@ -163,6 +242,7 @@
+@@ -160,9 +245,11 @@
+         float f = 1.0F;
+         GlStateManager.color(f, f, f);
+         ModelPlayer modelplayer = this.getMainModel();
++        this.layerDistSq = -1.0D;
          this.setModelVisibilities(clientPlayer);
          modelplayer.isSneak = false;
          modelplayer.swingProgress = 0.0F;
@@ -158,7 +178,7 @@
          modelplayer.setRotationAngles(0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0625F, clientPlayer);
          modelplayer.renderLeftArm();
      }
-@@ -190,7 +270,22 @@
+@@ -190,7 +277,22 @@
          else
          {
              super.rotateCorpse(bat, p_77043_2_, p_77043_3_, partialTicks);

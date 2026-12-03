@@ -19,7 +19,7 @@ public class GuiBetterChatSettings extends FittedScreen {
     private final GuiScreen parent;
     private long openTime;
     private int dragging = -1;
-    private float scrollOffset = 0F, targetScroll = 0F, maxScroll = 0F;
+    private final SmoothScroll scroll = new SmoothScroll();
     private final GuiSlider[] sliders = {new GuiSlider(), new GuiSlider(), new GuiSlider(), new GuiSlider(), new GuiSlider()};
     private static final int[] min = {160, 45, 0, 0, 100};
     private static final int[] max = {500, 250, 220, 16, 1000};
@@ -43,11 +43,7 @@ public class GuiBetterChatSettings extends FittedScreen {
 
     @Override public void handleMouseInput() throws IOException {
         super.handleMouseInput();
-        int wheel = Mouse.getEventDWheel();
-        if (wheel != 0) {
-            targetScroll -= Math.signum(wheel) * 30;
-            targetScroll = Math.max(0, Math.min(maxScroll, targetScroll));
-        }
+        scroll.wheel(Mouse.getEventDWheel(), 30);
     }
 
     @Override public void drawScreen(int mx, int my, float partialTicks) {
@@ -55,10 +51,8 @@ public class GuiBetterChatSettings extends FittedScreen {
         float ease = 1 - (1 - t) * (1 - t) * (1 - t), scale = 0.97F + 0.03F * ease;
         int x = px(), y = py();
 
-        maxScroll = Math.max(0, contentheight - (panelheight - 65));
-        scrollOffset += (targetScroll - scrollOffset) * 0.2F;
-        if (Math.abs(targetScroll - scrollOffset) < 0.1F) scrollOffset = targetScroll;
-        scrollOffset = Math.max(0, Math.min(maxScroll, scrollOffset));
+        scroll.setMax(contentheight - (panelheight - 65));
+        float scrollOffset = scroll.update();
         int cmy = (int)(my + scrollOffset);
 	    BlurManager.drawblur(BlurManager.radious);
         GlStateManager.pushMatrix();
@@ -91,9 +85,9 @@ public class GuiBetterChatSettings extends FittedScreen {
 
     private void toggleRow(int x, int y, int w, String title, String desc, boolean on, int mx, int my, int id) {
         boolean hover = mx >= x && mx < x + w && my >= y && my < y + 52;
-        RenderUtil.roundedRectangle(x, y, w, 52, 8, hover ? 0xFF36363A : 0xFF2A2A2A);
-        fontRendererObj.drawString(title, x + 14, y + 8, 0xFFFFFFFF);
-        fontRendererObj.drawString(desc, x + 14, y + 29, 0xFFAAAAAA);
+        GuiStyle.card(x, y, w, 52, anim(100 + id, hover));
+        fontRendererObj.drawString(title, x + 14, y + 8, GuiStyle.Theme.TEXT);
+        fontRendererObj.drawString(desc, x + 14, y + 29, GuiStyle.Theme.DESC);
         int tx = x + w - 52, ty = y + 16;
 
         Animation anim = toggleAnimations.get(id);
@@ -105,22 +99,19 @@ public class GuiBetterChatSettings extends FittedScreen {
         anim.animateTo(on ? 1.0 : 0.0);
         float progress = (float) anim.getValue();
 
-        int trackColor = interpolateColor(0xFF555555, 0xFF8A2BE2, progress);
-        RenderUtil.roundedRectangle(tx, ty, 38, 20, 10, trackColor);
-
-        int thumbX = tx + 2 + Math.round(18 * progress);
-        RenderUtil.roundedRectangle(thumbX, ty + 2, 16, 16, 8, 0xFFFFFFFF);
+        GuiStyle.rect(tx, ty, 38, 20, 10, interpolateColor(GuiStyle.Theme.TOGGLE_OFF, GuiStyle.Theme.TOGGLE_ON, progress));
+        GuiStyle.rect(tx + 2 + 18 * progress, ty + 2, 16, 16, 8, 0xFFFFFFFF);
     }
 
     private void alignmentRow(int x, int y, int w, int mx, int my) {
         boolean hover = mx >= x && mx < x + w && my >= y && my < y + 52;
-        RenderUtil.roundedRectangle(x, y, w, 52, 8, hover ? 0xFF36363A : 0xFF2A2A2A);
-        fontRendererObj.drawString("Textbox Alignment", x + 14, y + 8, 0xFFFFFFFF);
-        fontRendererObj.drawString("Align chat input text.", x + 14, y + 29, 0xFFAAAAAA);
+        GuiStyle.card(x, y, w, 52, anim(110, hover));
+        fontRendererObj.drawString("Textbox Alignment", x + 14, y + 8, GuiStyle.Theme.TEXT);
+        fontRendererObj.drawString("Align chat input text.", x + 14, y + 29, GuiStyle.Theme.DESC);
 
         int buttonWidth = 132, buttonHeight = 28;
         int buttonX = x + w - buttonWidth - 12, buttonY = y + 12;
-        RenderUtil.roundedRectangle(buttonX, buttonY, buttonWidth, buttonHeight, 8, 0xFF1D1D20);
+        GuiStyle.rect(buttonX, buttonY, buttonWidth, buttonHeight, 8, GuiStyle.SEGMENT_BG);
         Animation alignment = toggleAnimations.get(2);
         if (alignment == null) {
             alignment = new Animation(Easing.EASE_OUT_CUBIC, 180L);
@@ -129,21 +120,20 @@ public class GuiBetterChatSettings extends FittedScreen {
         }
         alignment.animateTo(Nelianoptions.betterChatInputCentered ? 1.0 : 0.0);
         float progress = (float)alignment.getValue();
-        int selectedX = buttonX + 3 + Math.round(64.0F * progress);
-        RenderUtil.roundedRectangle(selectedX, buttonY + 3, 62, 22, 7, 0xFF8A2BE2);
+        GuiStyle.rect(buttonX + 3 + 64.0F * progress, buttonY + 3, 62, 22, 7, GuiStyle.Theme.TOGGLE_ON);
         fontRendererObj.drawString("Left", buttonX + 17, buttonY + 10, interpolateColor(0xFFAAAAAA, 0xFFFFFFFF, 1.0F - progress));
         fontRendererObj.drawString("Center", buttonX + 75, buttonY + 10, interpolateColor(0xFFAAAAAA, 0xFFFFFFFF, progress));
     }
 
     private void themeRow(int x, int y, int w, int mx, int my) {
         boolean hover = mx >= x && mx < x + w && my >= y && my < y + 52;
-        RenderUtil.roundedRectangle(x, y, w, 52, 8, hover ? 0xFF36363A : 0xFF2A2A2A);
-        fontRendererObj.drawString("Chat Theme", x + 14, y + 8, 0xFFFFFFFF);
-        fontRendererObj.drawString("Light or dark background.", x + 14, y + 29, 0xFFAAAAAA);
+        GuiStyle.card(x, y, w, 52, anim(111, hover));
+        fontRendererObj.drawString("Chat Theme", x + 14, y + 8, GuiStyle.Theme.TEXT);
+        fontRendererObj.drawString("Light or dark background.", x + 14, y + 29, GuiStyle.Theme.DESC);
 
         int buttonWidth = 132, buttonHeight = 28;
         int buttonX = x + w - buttonWidth - 12, buttonY = y + 12;
-        RenderUtil.roundedRectangle(buttonX, buttonY, buttonWidth, buttonHeight, 8, 0xFF1D1D20);
+        GuiStyle.rect(buttonX, buttonY, buttonWidth, buttonHeight, 8, GuiStyle.SEGMENT_BG);
         Animation theme = toggleAnimations.get(3);
         if (theme == null) {
             theme = new Animation(Easing.EASE_OUT_CUBIC, 180L);
@@ -152,10 +142,22 @@ public class GuiBetterChatSettings extends FittedScreen {
         }
         theme.animateTo(Nelianoptions.betterChatLightTheme ? 1.0 : 0.0);
         float progress = (float)theme.getValue();
-        RenderUtil.roundedRectangle(buttonX + 3 + Math.round(64.0F * progress), buttonY + 3, 62, 22, 7, 0xFF8A2BE2);
+        GuiStyle.rect(buttonX + 3 + 64.0F * progress, buttonY + 3, 62, 22, 7, GuiStyle.Theme.TOGGLE_ON);
         fontRendererObj.drawString("Dark", buttonX + 17, buttonY + 10, interpolateColor(0xFFAAAAAA, 0xFFFFFFFF, 1.0F - progress));
         fontRendererObj.drawString("Light", buttonX + 78, buttonY + 10, interpolateColor(0xFFAAAAAA, 0xFFFFFFFF, progress));
     }
+    /** 0..1 fade for a hover/selection state, eased over 150 ms. */
+    private float anim(int id, boolean on) {
+        Animation a = toggleAnimations.get(id);
+        if (a == null) {
+            a = new Animation(Easing.EASE_OUT_CUBIC, 150L);
+            a.setValue(on ? 1.0 : 0.0);
+            toggleAnimations.put(id, a);
+        }
+        a.animateTo(on ? 1.0 : 0.0);
+        return (float) a.getValue();
+    }
+
     private static int interpolateColor(int from, int to, float progress) {
         float amount = Math.max(0.0F, Math.min(1.0F, progress));
         int a = Math.round(((from >>> 24) & 255) + (((to >>> 24) & 255) - ((from >>> 24) & 255)) * amount);
@@ -193,7 +195,7 @@ public class GuiBetterChatSettings extends FittedScreen {
         if (button == 0) {
             int x = px(), y = py(), bs = 35, bx = x + panelwidth - bs - 15, by = y + 10;
             if (mx >= bx && mx <= bx + bs && rawMy >= by && rawMy <= by + bs) { Nelianoptions.save(); mc.displayGuiScreen(parent); return; }
-            int my = (int)(rawMy + scrollOffset);
+            int my = (int)(rawMy + scroll.offset());
             int rx = x + 20, ry = y + 58, rw = panelwidth - 40;
             if (mx >= rx && mx < rx + rw && my >= ry && my < ry + 52) {
                 Nelianoptions.chatBackgroundWhenClosed = !Nelianoptions.chatBackgroundWhenClosed;

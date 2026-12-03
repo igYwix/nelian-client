@@ -32,6 +32,7 @@ public class GuiKeystrokesSettings extends FittedScreen {
     private static final int GAP = 15;
 
     private float scrollOffset = 0f;
+    private final long[] scrollClock = new long[1];
     private float targetScroll = 0f;
     private float maxScroll = 0f;
 
@@ -98,7 +99,7 @@ public class GuiKeystrokesSettings extends FittedScreen {
         float totalH = computeContentHeight();
         maxScroll = Math.max(0, totalH - contentHeight);
 
-        scrollOffset += (targetScroll - scrollOffset) * 0.2f;
+        scrollOffset = SmoothScroll.follow(scrollOffset, targetScroll, scrollClock);
         if (Math.abs(targetScroll - scrollOffset) < 0.1f) {
             scrollOffset = targetScroll;
         }
@@ -196,58 +197,17 @@ public class GuiKeystrokesSettings extends FittedScreen {
         mc.fontRendererObj.drawString(text.toUpperCase(), x, y, C_TEXT_DESC);
     }
 
+    /** The in-game widget itself (same renderer as the HUD), scaled down to fit when the keys are large. */
     private void drawKeystrokesPreview(int cx, int cy, int mouseX, int mouseY) {
-        int size = Math.min(Nelianoptions.keystrokesKeySize, 20);
-        int gap = Math.min(Nelianoptions.keystrokesGap, 5);
-        int startX = cx - (size * 3 + gap * 2) / 2;
-        int startY = cy - size / 2;
-
-        int previewW = size * 3 + gap * 2 + 30;
-        int previewH = size * 3 + gap * 2 + 20;
-        int bgX = cx - previewW / 2;
-        int bgY = cy - previewH / 2 - 10;
-
-
-        drawPreviewKey(startX + size + gap, startY, size, size, "W");
-        drawPreviewKey(startX, startY + size + gap, size, size, "A");
-        drawPreviewKey(startX + size + gap, startY + size + gap, size, size, "S");
-        drawPreviewKey(startX + (size + gap) * 2, startY + size + gap, size, size, "D");
-
-        if (Nelianoptions.keystrokesShowLMB) {
-            drawPreviewKey(startX - size - 5, startY, size, size, "LMB");
-        }
-        if (Nelianoptions.keystrokesShowRMB) {
-            drawPreviewKey(startX + (size + gap) * 3 + 5, startY, size, size, "RMB");
-        }
-        if (Nelianoptions.keystrokesShowSpace) {
-            drawPreviewKey(startX, startY + (size + gap) * 2, size * 3 + gap * 2, size, "SPACE");
-        }
-
-
-    }
-
-    private void drawPreviewKey(int x, int y, int width, int height, String text) {
-        int normalColor = Nelianoptions.keystrokesColorNormal;
-        int pressedColor = Nelianoptions.keystrokesColorPressed;
-        
-        int color = normalColor;
-        if (text.equals("W") && Keyboard.isKeyDown(Keyboard.KEY_W)) color = pressedColor;
-        else if (text.equals("A") && Keyboard.isKeyDown(Keyboard.KEY_A)) color = pressedColor;
-        else if (text.equals("S") && Keyboard.isKeyDown(Keyboard.KEY_S)) color = pressedColor;
-        else if (text.equals("D") && Keyboard.isKeyDown(Keyboard.KEY_D)) color = pressedColor;
-        else if (text.equals("SPACE") && Keyboard.isKeyDown(Keyboard.KEY_SPACE)) color = pressedColor;
-        else if (text.equals("LMB") && Mouse.isButtonDown(0)) color = pressedColor;
-        else if (text.equals("RMB") && Mouse.isButtonDown(1)) color = pressedColor;
-
-        if (Nelianoptions.keystrokesBackground) {
-            HudGlass.surface(x, y, width, height, Nelianoptions.keystrokesRoundedCorners ? Nelianoptions.keystrokesCornerRadius : 0, color);
-        }
-
-        int textWidth = mc.fontRendererObj.getStringWidth(text);
-        int textX = x + (width - textWidth) / 2;
-        int textY = y + (height - mc.fontRendererObj.FONT_HEIGHT) / 2;
-
-        mc.fontRendererObj.drawString(text, textX, textY, Nelianoptions.keystrokesColorText);
+        int w = client.Nelian.Render.KeystrokeRenderer.width(), h = client.Nelian.Render.KeystrokeRenderer.height();
+        if (w <= 0 || h <= 0) return;
+        float s = Math.min(1.0F, Math.min(contentW() * 0.8F / w, 86.0F / h));
+        GlStateManager.pushMatrix();
+        GlStateManager.translate(cx - w * s / 2.0F, cy - h * s / 2.0F, 0.0F);
+        GlStateManager.scale(s, s, 1.0F);
+        client.Nelian.Render.KeystrokeRenderer.renderAt(0, 0);
+        GlStateManager.popMatrix();
+        GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
     }
 
     private void drawRoundedRect(int left, int top, int right, int bottom, int radius, int color) {

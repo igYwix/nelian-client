@@ -86,6 +86,24 @@ public final class GuiStyle {
         restore();
     }
 
+    /** Linear ARGB mix, {@code t} clamped to 0..1. */
+    public static int mix(int from, int to, float t) {
+        float a = Math.max(0.0F, Math.min(1.0F, t));
+        int ra = Math.round(((from >>> 24) & 255) + (((to >>> 24) & 255) - ((from >>> 24) & 255)) * a);
+        int rr = Math.round(((from >>> 16) & 255) + (((to >>> 16) & 255) - ((from >>> 16) & 255)) * a);
+        int rg = Math.round(((from >>> 8) & 255) + (((to >>> 8) & 255) - ((from >>> 8) & 255)) * a);
+        int rb = Math.round((from & 255) + ((to & 255) - (from & 255)) * a);
+        return (ra << 24) | (rr << 16) | (rg << 8) | rb;
+    }
+
+    /** Theme card; {@code hover} 0..1 fades it to the hover colour. */
+    public static void card(float x, float y, float w, float h, float hover) {
+        rect(x, y, w, h, 8, mix(Theme.CARD, Theme.CARD_HOVER, hover));
+    }
+
+    /** Background of a segmented (two/three option) switch. */
+    public static final int SEGMENT_BG = 0x40000000;
+
     /** Thin rounded rect helper used by the toggle/slider. */
     static void pill(float x, float y, float w, float h, int color) {
         ShaderRect.draw(x, y, w, h, h / 2.0F, h / 2.0F, color, color, 0, 0.0F, 0.0F);

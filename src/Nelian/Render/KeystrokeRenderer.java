@@ -28,10 +28,23 @@ public class KeystrokeRenderer {
         if (mc.gameSettings.showDebugInfo) {
             return;
         }
+        renderAt(Nelianoptions.keystrokesX, Nelianoptions.keystrokesY);
+    }
+
+    /** Width of the widget at its configured key size and gap. */
+    public static int width() {
+        return Nelianoptions.keystrokesKeySize * 3 + Nelianoptions.keystrokesGap * 2;
+    }
+
+    public static int height() {
+        int k = Nelianoptions.keystrokesKeySize, g = Nelianoptions.keystrokesGap;
+        return Nelianoptions.keystrokesShowSpace ? k * 3 + g * 2 : k * 2 + g;
+    }
+
+    /** Draws the widget with its top left corner at (X, Y); also used by the settings preview. */
+    public static void renderAt(int X, int Y) {
         int KEY_SIZE = Nelianoptions.keystrokesKeySize;
         int GAP = Nelianoptions.keystrokesGap;
-        int X = Nelianoptions.keystrokesX;
-        int Y = Nelianoptions.keystrokesY;
         int COLOR_NORMAL = Nelianoptions.keystrokesColorNormal;
         int COLOR_PRESSED = Nelianoptions.keystrokesColorPressed;
         int COLOR_TEXT = Nelianoptions.keystrokesColorText;

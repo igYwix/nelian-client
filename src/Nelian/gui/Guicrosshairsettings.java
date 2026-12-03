@@ -56,6 +56,7 @@ public class Guicrosshairsettings extends FittedScreen {
     private float crossOffX = 0F, crossOffY = 0F, hoverAmt = 0F;
     private int dragging = -1;
     private float scrollOffset = 0F, targetScroll = 0F, maxScroll = 0F;
+    private final long[] scrollClock = new long[1];
     private boolean colorPickerOpen = false;
     private ColorPicker colorPicker;
     private int colorPickerX = 0, colorPickerY = 0;
@@ -122,8 +123,7 @@ public class Guicrosshairsettings extends FittedScreen {
 
         maxScroll = Math.max(0, (customTab ? CONTENT_CUSTOM : CONTENT_STATIC) + 11F - (panelheight - 65F));
         targetScroll = Math.max(0, Math.min(maxScroll, targetScroll));
-        scrollOffset += (targetScroll - scrollOffset) * 0.2F;
-        if (Math.abs(targetScroll - scrollOffset) < 0.1F) scrollOffset = targetScroll;
+        scrollOffset = SmoothScroll.follow(scrollOffset, targetScroll, scrollClock);
         scrollOffset = Math.max(0, Math.min(maxScroll, scrollOffset));
         int cmy = (int) (mouseY + scrollOffset);
 
@@ -225,7 +225,7 @@ public class Guicrosshairsettings extends FittedScreen {
         fontRendererObj.drawString("Choose Static or Custom.", x + 14, y + 29, desccolor);
         int bw = Math.min(132, Math.max(110, w - 170));
         int bh = 28, bx = x + w - bw - 12, by = y + 12, half = (bw - 6) / 2;
-        RenderUtil.roundedRectangle(bx, by, bw, bh, 8, 0xFF1D1D20);
+        GuiStyle.rect(bx, by, bw, bh, 8, GuiStyle.SEGMENT_BG);
         Animation mode = toggleAnimations.get(5);
         if (mode == null) {
             mode = new Animation(Easing.EASE_OUT_CUBIC, 180L);
@@ -290,10 +290,6 @@ public class Guicrosshairsettings extends FittedScreen {
         GlStateManager.enableBlend();
         GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
 
-        RenderUtil.roundedOutlineRectangle(x - 4, y - 4, w + 8, h + 8, 12, 4.0, new Color(0x1A, 0x1A, 0x1A));
-        RenderUtil.roundedOutlineRectangle(x, y, w, h, 8, 1.0,
-                hover ? new Color(0x8A, 0x2B, 0xE2) : new Color(0x3A, 0x3A, 0x3A));
-
         int color = Nelianoptions.getCrosshairARGB();
         if (Nelianoptions.crosshairRainbow) {
             int rgb = Color.HSBtoRGB((System.currentTimeMillis() % 3000L) / 3000.0F, 1.0F, 1.0F) & 0xFFFFFF;
@@ -309,28 +305,6 @@ public class Guicrosshairsettings extends FittedScreen {
         }
         GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
 
-        RenderUtil.roundedRectangle(x + 8, y + 8, 78, 16, 8, 0x99000000);
-        fontRendererObj.drawString("Live preview", x + 14, y + 12, 0xFFFFFFFF);
-
-        String tag = world ? "In game" : previewBg == 0 ? "No world loaded" : "Panorama";
-        int tw = fontRendererObj.getStringWidth(tag) + 14;
-        RenderUtil.roundedRectangle(x + w - 8 - tw, y + 8, tw, 16, 8, 0x99000000);
-        fontRendererObj.drawString(tag, x + w - 8 - tw + 7, y + 12, 0xFFFFFFFF);
-
-        String info = "Gap " + Nelianoptions.crosshairGap + "  Length " + Nelianoptions.crosshairLength
-                + "  Thickness " + Nelianoptions.crosshairThickness;
-        int iw = fontRendererObj.getStringWidth(info) + 12;
-        RenderUtil.roundedRectangle(x + 8, y + h - 24, iw, 16, 8, 0x99000000);
-        fontRendererObj.drawString(info, x + 14, y + h - 20, 0xFFCCCCCC);
-
-        if (followOn && hoverAmt < 0.5F) {
-            String hint = "Hover to move";
-            int hw = fontRendererObj.getStringWidth(hint) + 12;
-            if (x + 8 + iw + 4 + hw <= x + w - 8) {
-                RenderUtil.roundedRectangle(x + w - 8 - hw, y + h - 24, hw, 16, 8, 0x99000000);
-                fontRendererObj.drawString(hint, x + w - 8 - hw + 6, y + h - 20, 0xFFAAAAAA);
-            }
-        }
     }
 
     private void label(String text, int x, int y) {
