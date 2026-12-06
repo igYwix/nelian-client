@@ -87,7 +87,7 @@ public class GuiTimeChangerSettings extends FittedScreen {
 
         hits.clear();
         Arrays.fill(sliderOn, false);
-        BlurManager.drawblur(BlurManager.radious);
+        client.Nelian.gui.BlurManager.backdrop();
         GlStateManager.pushMatrix();
         GlStateManager.translate(x + panelwidth / 2F, y + panelheight / 2F, 0);
         GlStateManager.scale(scale, scale, 1);
@@ -326,7 +326,7 @@ public class GuiTimeChangerSettings extends FittedScreen {
             int x = px(), y = py(), bs = 35, bx = x + panelwidth - bs - 15, by = y + 10;
             if (mx >= bx && mx <= bx + bs && rawMy >= by && rawMy <= by + bs) {
                 Nelianoptions.save();
-                mc.displayGuiScreen(parent);
+                goBack(parent);
                 return;
             }
             if (rawMy >= y + 55 && rawMy <= y + panelheight - 10) {
@@ -375,7 +375,7 @@ public class GuiTimeChangerSettings extends FittedScreen {
     @Override protected void keyTyped(char typedChar, int keyCode) throws IOException {
         if (keyCode == 1) {
             Nelianoptions.save();
-            mc.displayGuiScreen(parent);
+            goBack(parent);
             return;
         }
         super.keyTyped(typedChar, keyCode);

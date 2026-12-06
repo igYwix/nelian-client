@@ -163,7 +163,7 @@
 +    {
 +        if (this.mc.theWorld != null)
 +        {
-+            BlurManager.drawblur(BlurManager.radious);
++            client.Nelian.gui.BlurManager.backdrop();
 +        }
 +        else
 +        {

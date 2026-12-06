@@ -44,12 +44,15 @@ public final class HudWidgets {
     private static final ResourceLocation UNKNOWN_SERVER = new ResourceLocation("textures/misc/unknown_server.png");
     private static ResourceLocation serverIconLoc;
     private static String serverIconKey = "";
-    public static final int POTION_W = 125, ARMOR_W = 92, ARMOR_H = 38, RES_W = 116, RES_H = 58;
+    public static final int POTION_W = 90, ARMOR_W = 92, ARMOR_H = 38, RES_W = 116, RES_H = 58;
     public static final int MEDIA_W = 190, MEDIA_H = 50, SERVER_W = 170, SERVER_H = 36, PACK_W = 170, PACK_H = 36;
+
+    private static final int POTION_ROW = 20;
+    private static final net.minecraft.util.ResourceLocation POTION_ICONS = new net.minecraft.util.ResourceLocation("textures/gui/container/inventory.png");
 
     public static int potionHeight() {
         int n = MC.thePlayer == null ? 0 : MC.thePlayer.getActivePotionEffects().size();
-        return 15 + Math.max(1, n) * 11;
+        return n == 0 ? 26 : 16 + n * POTION_ROW;
     }
     public static void render() {
         if (MC.thePlayer == null || MC.gameSettings.showDebugInfo) return;
@@ -89,11 +92,11 @@ public final class HudWidgets {
         Collection effects = MC.thePlayer.getActivePotionEffects();
         if (effects.isEmpty() && !(MC.currentScreen instanceof NelianHudEditor)) return;
         int x = Nelianoptions.potionHudX, y = Nelianoptions.potionHudY;
-        int width = POTION_W, row = 11;
+        int width = POTION_W;
         begin(x, y, Nelianoptions.potionHudScale);
         panel(0, 0, width, potionHeight(), "Effects");
         if (effects.isEmpty()) {
-            t("No active effects", 5, 17, HudGlass.TEXT_FAINT);
+            t("No active effects", 5, 15, HudGlass.TEXT_FAINT);
             end();
             return;
         }
@@ -102,14 +105,24 @@ public final class HudWidgets {
             PotionEffect effect = (PotionEffect)object;
             Potion potion = Potion.potionTypes[effect.getPotionID()];
             if (potion == null) continue;
-            String name = MC.fontRendererObj.trimStringToWidth(net.minecraft.client.resources.I18n.format(potion.getName()), 70);
+            int ry = 15 + i * POTION_ROW;
+            // vanilla status icon (18x18) instead of the effect's name
+            if (potion.hasStatusIcon()) {
+                int idx = potion.getStatusIconIndex();
+                GlStateManager.enableBlend();
+                GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
+                MC.getTextureManager().bindTexture(POTION_ICONS);
+                net.minecraft.client.gui.Gui.drawModalRectWithCustomSizedTexture(4, ry, idx % 8 * 18, 198 + idx / 8 * 18, 18, 18, 256.0F, 256.0F);
+            } else {
+                HudGlass.dot(13.0F, ry + 9.0F, 3.0F, potion.isBadEffect() ? HudGlass.BAD : HudGlass.GOOD);
+            }
             int seconds = effect.getDuration() / 20;
-            String time = seconds / 60 + ":" + String.format("%02d", seconds % 60);
-            String level = effect.getAmplifier() > 0 ? " " + (effect.getAmplifier() + 1) : "";
-            int ry = 17 + i * row;
-            HudGlass.dot(7.0F, ry + 3.5F, 2.0F, potion.isBadEffect() ? HudGlass.BAD : HudGlass.GOOD);
-            t(name + level, 12, ry, HudGlass.TEXT);
-            t(time, width - MC.fontRendererObj.getStringWidth(time) - 5, ry, HudGlass.TEXT_DIM);
+            String time = effect.getIsPotionDurationMax() ? "**:**" : seconds / 60 + ":" + String.format("%02d", seconds % 60);
+            t(time, 26, ry + 5, HudGlass.TEXT);
+            if (effect.getAmplifier() > 0) {
+                String level = net.minecraft.client.resources.I18n.format("enchantment.level." + (effect.getAmplifier() + 1));
+                t(level, width - MC.fontRendererObj.getStringWidth(level) - 5, ry + 5, potion.isBadEffect() ? HudGlass.BAD : HudGlass.TEXT_DIM);
+            }
             i++;
         }
         end();

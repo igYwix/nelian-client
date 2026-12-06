@@ -1,0 +1,59 @@
+--- a/net/minecraft/client/settings/KeyBinding.java
++++ b/net/minecraft/client/settings/KeyBinding.java
+@@ -19,15 +19,18 @@
+     private boolean pressed;
+     private int pressTime;
+ 
++    // Nelian: every binding on the key gets the event (vanilla's hash keeps only one per key, so a
++    // later binding such as Freelook silently stole the key from e.g. a hotbar slot).
+     public static void onTick(int keyCode)
+     {
+         if (keyCode != 0)
+         {
+-            KeyBinding keybinding = (KeyBinding)hash.lookup(keyCode);
+-
+-            if (keybinding != null)
++            for (KeyBinding keybinding : keybindArray)
+             {
+-                ++keybinding.pressTime;
++                if (keybinding.keyCode == keyCode)
++                {
++                    ++keybinding.pressTime;
++                }
+             }
+         }
+     }
+@@ -36,13 +39,30 @@
+     {
+         if (keyCode != 0)
+         {
+-            KeyBinding keybinding = (KeyBinding)hash.lookup(keyCode);
++            for (KeyBinding keybinding : keybindArray)
++            {
++                if (keybinding.keyCode == keyCode)
++                {
++                    keybinding.pressed = pressed;
++                }
++            }
++        }
++    }
+ 
+-            if (keybinding != null)
++    /** True when another binding uses the same key as {@code kb}. */
++    public static boolean isShared(KeyBinding kb)
++    {
++        if (kb.keyCode == 0) return false;
++
++        for (KeyBinding other : keybindArray)
++        {
++            if (other != kb && other.keyCode == kb.keyCode)
+             {
+-                keybinding.pressed = pressed;
++                return true;
+             }
+         }
++
++        return false;
+     }
+ 
+     public static void unPressAllKeys()

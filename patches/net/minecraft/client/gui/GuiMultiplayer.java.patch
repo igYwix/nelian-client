@@ -1041,7 +1041,7 @@
 +    {
 +        if (this.mc.theWorld != null)
 +        {
-+            this.drawGradientRect(0, 0, this.width, this.height, -1072689136, -804253680);
++            client.Nelian.gui.BlurManager.backdrop();
 +        }
 +        else
 +        {
@@ -1251,7 +1251,7 @@
 +            float content = total * ROW - (ROW - CARD_H);
 +            int bh = Math.max(16, (int)(viewH * viewH / content));
 +            int by = this.viewTop + (int)((viewH - bh) * (this.scrollCur / max));
-+            client.Nelian.gui.MenuStyle.scrollbar(lx + this.cw + 5, this.viewTop, this.viewBottom, by, bh);
++            client.Nelian.gui.MenuStyle.scrollbar(lx + this.cw + 5, this.viewTop, this.viewBottom, by, bh, this.gt);
 +        }
 +
 +        super.drawScreen(mouseX, mouseY, partialTicks);

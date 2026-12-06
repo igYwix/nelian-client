@@ -98,8 +98,51 @@ public final class HudFade {
         GlStateManager.hudPremultipliedAlpha = false;
         Minecraft mc = Minecraft.getMinecraft();
         mc.getFramebuffer().bindFramebuffer(true);
-        composite(capturingAlpha);
+        composite(fbo, capturingAlpha);
         capturingAlpha = -1.0F;
+    }
+
+    // ------------------------------------------------------------------ generic layer
+
+    private static Framebuffer layer;
+    private static boolean layerOn;
+    private static float layerAlpha;
+
+    /**
+     * Starts drawing into an offscreen layer that {@link #endLayer()} composites with {@code alpha}
+     * (used by the mod menu to fade a hosted settings page as one picture). Returns false when no
+     * layer is used (fully opaque, no framebuffers, or a layer is already open).
+     */
+    public static boolean beginLayer(float alpha) {
+        if (alpha >= 0.999F || layerOn || capturing || !OpenGlHelper.isFramebufferEnabled()) return false;
+        Minecraft mc = Minecraft.getMinecraft();
+        if (layer == null) {
+            layer = new Framebuffer(mc.displayWidth, mc.displayHeight, true);
+        } else if (layer.framebufferWidth != mc.displayWidth || layer.framebufferHeight != mc.displayHeight) {
+            layer.createBindFramebuffer(mc.displayWidth, mc.displayHeight);
+        }
+        layer.setFramebufferColor(0.0F, 0.0F, 0.0F, 0.0F);
+        layer.framebufferClear();
+        layer.bindFramebuffer(true);
+        GlStateManager.hudPremultipliedAlpha = true;
+        GlStateManager.tryBlendFuncSeparate(770, 771, 1, 771);
+        layerOn = true;
+        layerAlpha = Math.max(0.0F, alpha);
+        return true;
+    }
+
+    public static void endLayer() {
+        if (!layerOn) return;
+        layerOn = false;
+        GlStateManager.hudPremultipliedAlpha = false;
+        Minecraft mc = Minecraft.getMinecraft();
+        mc.getFramebuffer().bindFramebuffer(true);
+        GlStateManager.matrixMode(GL11.GL_MODELVIEW);
+        GlStateManager.pushMatrix();
+        GlStateManager.loadIdentity();
+        GlStateManager.translate(0.0F, 0.0F, -2000.0F);
+        composite(layer, layerAlpha);
+        GlStateManager.popMatrix();
     }
 
     private static float update(int id) {
@@ -130,7 +173,7 @@ public final class HudFade {
         return x0 < tabX1 && x1 > tabX0 && y0 < tabY1 && y1 > tabY0;
     }
 
-    private static void composite(float alpha) {
+    private static void composite(Framebuffer fbo, float alpha) {
         Minecraft mc = Minecraft.getMinecraft();
         ScaledResolution sr = new ScaledResolution(mc);
         double w = sr.getScaledWidth_double(), h = sr.getScaledHeight_double();

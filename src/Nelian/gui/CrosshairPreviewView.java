@@ -36,6 +36,9 @@ public final class CrosshairPreviewView {
 
     /** Preview box size in GUI units, set by the settings screen every frame. */
     private static int boxW = 300, boxH = 170;
+    private static float boxScale = 1.0F;
+    /** Last time a settings page asked for the preview (the world is only copied while one is shown). */
+    private static long requestedAt;
 
     private static int worldTex = -1, worldTexW, worldTexH;
     private static boolean worldFresh, worldThisFrame;
@@ -47,14 +50,17 @@ public final class CrosshairPreviewView {
 
     private CrosshairPreviewView() { }
 
+    /** Called every frame by a page that shows the preview (crosshair, scoreboard), from its drawScreen. */
     public static void setBox(int w, int h) {
         boxW = w;
         boxH = h;
+        boxScale = FittedScreen.drawScale();
+        requestedAt = Minecraft.getSystemTime();
     }
 
     /** Preview size in real pixels (GUI scale and the FittedScreen shrink applied). */
     private static int[] pixelSize(Minecraft mc) {
-        float fit = GuiStyle.fit(mc.currentScreen);
+        float fit = boxScale;
         int sf = new ScaledResolution(mc).getScaleFactor();
         int w = Math.max(16, Math.min(mc.displayWidth, Math.round(boxW * fit * sf)));
         int h = Math.max(16, Math.min(mc.displayHeight, Math.round(boxH * fit * sf)));
@@ -66,7 +72,8 @@ public final class CrosshairPreviewView {
     /** Called by EntityRenderer after the world (and motion blur) is drawn, before the HUD. */
     public static void captureWorld() {
         Minecraft mc = Minecraft.getMinecraft();
-        if (worldFailed || !(mc.currentScreen instanceof Guicrosshairsettings) || mc.theWorld == null) return;
+        if (worldFailed || mc.currentScreen == null || mc.theWorld == null) return;
+        if (Minecraft.getSystemTime() - requestedAt > 250L) return;
         try {
             int[] size = pixelSize(mc);
             int w = size[0], h = size[1];
@@ -121,6 +128,8 @@ public final class CrosshairPreviewView {
         VIEWPORT.clear();
         GL11.glGetInteger(GL11.GL_VIEWPORT, VIEWPORT);
         boolean pushed = false;
+        boolean scissor = GL11.glIsEnabled(GL11.GL_SCISSOR_TEST);
+        if (scissor) GL11.glDisable(GL11.GL_SCISSOR_TEST);
         try {
             if (pano == null || pano.framebufferWidth != size[0] || pano.framebufferHeight != size[1]) {
                 if (pano != null) pano.deleteFramebuffer();
@@ -158,6 +167,7 @@ public final class CrosshairPreviewView {
             GlStateManager.enableCull();
             GlStateManager.enableAlpha();
             GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
+            if (scissor) GL11.glEnable(GL11.GL_SCISSOR_TEST);
         }
     }
 

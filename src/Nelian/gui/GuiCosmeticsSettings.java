@@ -88,7 +88,7 @@ public class GuiCosmeticsSettings extends FittedScreen {
         tabSpring.target(tab).update(dt);
         yawSpring.target(yawTarget).update(dt);
 
-        BlurManager.drawblur(BlurManager.radious);
+        client.Nelian.gui.BlurManager.backdrop();
         float t = Math.min(1.0F, (System.currentTimeMillis() - openTime) / (float) OPEN_MS);
         float ease = 1.0F - (1.0F - t) * (1.0F - t) * (1.0F - t);
         float sc = 0.97F + 0.03F * ease;

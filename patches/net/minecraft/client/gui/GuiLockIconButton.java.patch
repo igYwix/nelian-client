@@ -1,26 +1,18 @@
 --- a/net/minecraft/client/gui/GuiLockIconButton.java
 +++ b/net/minecraft/client/gui/GuiLockIconButton.java
-@@ -22,44 +22,26 @@
-         this.field_175231_o = p_175229_1_;
-     }
- 
-+    private float hover;
-+
-     public void drawButton(Minecraft mc, int mouseX, int mouseY)
+@@ -26,40 +26,22 @@
      {
          if (this.visible)
          {
--            mc.getTextureManager().bindTexture(GuiButton.buttonTextures);
--            GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
--            boolean flag = mouseX >= this.xPosition && mouseY >= this.yPosition && mouseX < this.xPosition + this.width && mouseY < this.yPosition + this.height;
++            // vanilla padlock texture from widgets.png
+             mc.getTextureManager().bindTexture(GuiButton.buttonTextures);
+             GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
+             boolean flag = mouseX >= this.xPosition && mouseY >= this.yPosition && mouseX < this.xPosition + this.width && mouseY < this.yPosition + this.height;
 -            GuiLockIconButton.Icon guilockiconbutton$icon;
-+            boolean flag = this.enabled && mouseX >= this.xPosition && mouseY >= this.yPosition && mouseX < this.xPosition + this.width && mouseY < this.yPosition + this.height;
-+            this.hover = Math.max(0.0F, Math.min(1.0F, this.hover + (flag ? 0.15F : -0.15F)));
-+            client.Nelian.gui.MenuStyle.button(this.xPosition, this.yPosition, this.width, this.height, null,
-+                    client.Nelian.gui.MenuStyle.Kind.NEUTRAL, this.enabled, this.hover);
++            GuiLockIconButton.Icon icon;
  
--            if (this.field_175231_o)
--            {
+             if (this.field_175231_o)
+             {
 -                if (!this.enabled)
 -                {
 -                    guilockiconbutton$icon = GuiLockIconButton.Icon.LOCKED_DISABLED;
@@ -33,7 +25,8 @@
 -                {
 -                    guilockiconbutton$icon = GuiLockIconButton.Icon.LOCKED;
 -                }
--            }
++                icon = !this.enabled ? GuiLockIconButton.Icon.LOCKED_DISABLED : (flag ? GuiLockIconButton.Icon.LOCKED_HOVER : GuiLockIconButton.Icon.LOCKED);
+             }
 -            else if (!this.enabled)
 -            {
 -                guilockiconbutton$icon = GuiLockIconButton.Icon.UNLOCKED_DISABLED;
@@ -42,21 +35,14 @@
 -            {
 -                guilockiconbutton$icon = GuiLockIconButton.Icon.UNLOCKED_HOVER;
 -            }
--            else
--            {
+             else
+             {
 -                guilockiconbutton$icon = GuiLockIconButton.Icon.UNLOCKED;
--            }
--
++                icon = !this.enabled ? GuiLockIconButton.Icon.UNLOCKED_DISABLED : (flag ? GuiLockIconButton.Icon.UNLOCKED_HOVER : GuiLockIconButton.Icon.UNLOCKED);
+             }
+ 
 -            this.drawTexturedModalRect(this.xPosition, this.yPosition, guilockiconbutton$icon.func_178910_a(), guilockiconbutton$icon.func_178912_b(), this.width, this.height);
-+            // small padlock: body plus a shackle that opens when unlocked
-+            int c = client.Nelian.gui.MenuStyle.buttonText(this.enabled, this.hover);
-+            float cx = this.xPosition + this.width / 2.0F;
-+            float cy = this.yPosition + this.height / 2.0F;
-+            client.Nelian.gui.GuiStyle.rect(cx - 4.0F, cy - 1.0F, 8.0F, 6.0F, 1.5F, c);
-+            float sx = this.field_175231_o ? cx - 3.0F : cx - 1.0F;
-+            client.Nelian.gui.GuiStyle.rect(sx, cy - 6.0F, 1.5F, 5.0F, 0.75F, c);
-+            client.Nelian.gui.GuiStyle.rect(sx + 4.5F, cy - (this.field_175231_o ? 6.0F : 8.0F), 1.5F, this.field_175231_o ? 5.0F : 3.0F, 0.75F, c);
-+            client.Nelian.gui.GuiStyle.rect(sx, this.field_175231_o ? cy - 6.5F : cy - 8.5F, 6.0F, 1.5F, 0.75F, c);
++            this.drawTexturedModalRect(this.xPosition, this.yPosition, icon.func_178910_a(), icon.func_178912_b(), this.width, this.height);
          }
      }
  

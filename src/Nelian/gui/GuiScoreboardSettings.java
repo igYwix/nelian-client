@@ -6,7 +6,6 @@ import client.Nelian.Render.animation.Animation;
 import client.Nelian.Render.animation.Easing;
 import client.Nelian.mods.ScoreboardHud;
 
-import java.awt.Color;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -33,15 +32,17 @@ public class GuiScoreboardSettings extends FittedScreen {
     private static final int LW = 300;
     private static final int apick = 0, anums = 1, abgon = 2, around = 3, ashadow = 4, atitle = 5, apbg = 6;
 
-    private static final String[] bgn = {"Sky", "Sunset", "Night", "Grass", "Dark", "Light"};
+    private static final String[] bgn = {"World", "Panorama"};
+    private static final int PREVIEW_H = 120;
     private static final String[] strings = {"Corner Radius", "Background Opacity", "Scale"};
     private static final int[] MIN = {0, 0, 50};
     private static final int[] MAX = {12, 100, 300};
 
-    private static int previewBg = 0;
+    private static int previewBg = 0; // 0 = World, 1 = Panorama
 
     private final GuiScreen parent;
     private long openTime;
+    private long lastFrame = System.nanoTime();
     private int dragging = -1;
     private boolean colorPickerOpen = false;
     private ColorPicker colorPicker;
@@ -73,12 +74,19 @@ public class GuiScoreboardSettings extends FittedScreen {
             mouseY = Integer.MIN_VALUE;
         }
 
+        // same picture as the crosshair preview: the game behind the menu, or the panorama
+        long now = System.nanoTime();
+        float frameDt = Math.min(0.1F, (now - lastFrame) / 1.0E9F);
+        lastFrame = now;
+        CrosshairPreviewView.setBox(LW, PREVIEW_H);
+        CrosshairPreviewView.preparePanorama(frameDt, 4.0F);
+
         float t = Math.min(1, (System.currentTimeMillis() - openTime) / 200.0F);
         float ease = 1 - (1 - t) * (1 - t) * (1 - t), scale = 0.97F + 0.03F * ease;
         int x = px(), y = py();
 
         hits.clear();
-        BlurManager.drawblur(BlurManager.radious);
+        client.Nelian.gui.BlurManager.backdrop();
         GlStateManager.pushMatrix();
         GlStateManager.translate(x + panelwidth / 2F, y + panelheight / 2F, 0);
         GlStateManager.scale(scale, scale, 1);
@@ -92,8 +100,8 @@ public class GuiScoreboardSettings extends FittedScreen {
         int rx = x + 20, ry = y + 58, rw = panelwidth - 40;
         int rx2 = rx + LW + 14, rw2 = rw - LW - 14;
         label("PREVIEW", rx, ry);
-        drawPreview(rx, ry + 16, LW, 120);
-        int cw = (LW - 5 * 4) / 6;
+        drawPreview(rx, ry + 16, LW, PREVIEW_H);
+        int cw = (LW - 4 * (bgn.length - 1)) / bgn.length;
         for (int i = 0; i < bgn.length; i++) {
             chip(rx + i * (cw + 4), ry + 144, cw, 28, bgn[i], previewBg == i, mouseX, mouseY, apbg, i);
         }
@@ -127,9 +135,12 @@ public class GuiScoreboardSettings extends FittedScreen {
     }
 
     private void drawPreview(int x, int y, int w, int h) {
-        drawFlatBackground(x, y, w, h, previewBg);
-        RenderUtil.roundedOutlineRectangle(x - 4, y - 4, w + 8, h + 8, 12, 4.0, new Color(0x1A, 0x1A, 0x1A));
-        RenderUtil.roundedOutlineRectangle(x, y, w, h, 8, 1.0, new Color(0x3A, 0x3A, 0x3A));
+        boolean world = previewBg == 0 && CrosshairPreviewView.hasWorld();
+        Gui.drawRect(x, y, x + w, y + h, 0xFF000000);
+        if (world) CrosshairPreviewView.drawWorld(x, y, w, h);
+        else CrosshairPreviewView.drawPanorama(x, y, w, h);
+        GlStateManager.enableBlend();
+        GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
 
         ScoreboardHud.Layout l = ScoreboardHud.buildLayout(null, true);
         float s = Math.min(Nelianoptions.scoreboardHudScale,
@@ -137,47 +148,7 @@ public class GuiScoreboardSettings extends FittedScreen {
         int sx = Math.round(x + w - 12 - l.width * s);
         int sy = Math.round(y + (h - l.height * s) / 2F);
         ScoreboardHud.draw(l, sx, sy, s);
-
-        RenderUtil.roundedRectangle(x + 8, y + 8, 78, 16, 8, 0x99000000);
-        fontRendererObj.drawString("Live preview", x + 14, y + 12, 0xFFFFFFFF);
-    }
-
-    private void drawFlatBackground(int x, int y, int w, int h, int mode) {
-        int horizon = y + (int) (h * 0.62F);
-        switch (mode) {
-            case 0:
-                drawGradientRect(x, y, x + w, horizon, 0xFF5AA9FF, 0xFFBFE3FF);
-                drawChecker(x, horizon, w, y + h - horizon, 0xFF4C8C2B, 0x14000000);
-                break;
-            case 1:
-                drawGradientRect(x, y, x + w, horizon, 0xFF2B1055, 0xFFFF8A3D);
-                drawChecker(x, horizon, w, y + h - horizon, 0xFF1F1233, 0x14000000);
-                break;
-            case 2:
-                drawGradientRect(x, y, x + w, horizon, 0xFF05060F, 0xFF141B3A);
-                drawChecker(x, horizon, w, y + h - horizon, 0xFF0B1A1F, 0x14000000);
-                break;
-            case 3:
-                drawChecker(x, y, w, h, 0xFF5BA82F, 0x1A000000);
-                break;
-            case 4:
-                drawGradientRect(x, y, x + w, y + h, 0xFF0B0B10, 0xFF1C1C26);
-                break;
-            default:
-                drawGradientRect(x, y, x + w, y + h, 0xFFE6E6E6, 0xFFFFFFFF);
-                break;
-        }
-    }
-
-    private void drawChecker(int x, int y, int w, int h, int base, int shade) {
-        Gui.drawRect(x, y, x + w, y + h, base);
-        for (int gx = 0; gx < w; gx += 24) {
-            for (int gy = 0; gy < h; gy += 24) {
-                if (((gx / 24) + (gy / 24)) % 2 == 0) {
-                    Gui.drawRect(x + gx, y + gy, Math.min(x + gx + 24, x + w), Math.min(y + gy + 24, y + h), shade);
-                }
-            }
-        }
+        GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
     }
 
     private void label(String text, int x, int y) {
@@ -285,7 +256,7 @@ public class GuiScoreboardSettings extends FittedScreen {
             case around: Nelianoptions.scoreboardHudRounded = !Nelianoptions.scoreboardHudRounded; break;
             case ashadow: Nelianoptions.scoreboardHudShadow = !Nelianoptions.scoreboardHudShadow; break;
             case atitle: Nelianoptions.scoreboardHudShowTitle = !Nelianoptions.scoreboardHudShowTitle; break;
-            case apbg: previewBg = param; break;
+            case apbg: previewBg = Math.max(0, Math.min(bgn.length - 1, param)); break;
             default: break;
         }
     }
@@ -310,7 +281,7 @@ public class GuiScoreboardSettings extends FittedScreen {
         int x = px(), y = py(), bs = 35, bx = x + panelwidth - bs - 15, by = y + 10;
         if (mx >= bx && mx <= bx + bs && my >= by && my <= by + bs) {
             Nelianoptions.save();
-            Minecraft.getMinecraft().displayGuiScreen(parent);
+            goBack(parent);
             return;
         }
 
@@ -348,7 +319,7 @@ public class GuiScoreboardSettings extends FittedScreen {
                 return;
             }
             Nelianoptions.save();
-            Minecraft.getMinecraft().displayGuiScreen(parent);
+            goBack(parent);
             return;
         }
         super.keyTyped(typedChar, keyCode);

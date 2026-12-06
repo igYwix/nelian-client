@@ -1,6 +1,6 @@
 --- a/net/minecraft/client/gui/GuiControls.java
 +++ b/net/minecraft/client/gui/GuiControls.java
-@@ -1,62 +1,406 @@
+@@ -1,62 +1,407 @@
  package net.minecraft.client.gui;
  
  import java.io.IOException;
@@ -72,6 +72,7 @@
 +    private int curMouseY;
 +    private float scrollCur;
 +    private float scrollTarget;
++    private long lastScrollFrame;
 +    private float[] cardHover = new float[0];
 +
 +    private long open;
@@ -426,7 +427,7 @@
          }
          else if (button.id == 201)
          {
-@@ -74,73 +418,389 @@
+@@ -74,73 +419,391 @@
          }
      }
  
@@ -501,7 +502,7 @@
 +
 +        if (w != 0 && !this.closing)
 +        {
-+            this.scrollTarget -= Integer.signum(w) * ROW * 1.2F;
++            this.scrollTarget -= Integer.signum(w) * ROW * 0.8F;
 +            this.clampScroll();
 +        }
 +    }
@@ -612,7 +613,7 @@
 +        if (this.mc.theWorld != null)
          {
 -            if (keyCode == 1)
-+            this.drawGradientRect(0, 0, this.width, this.height, -1072689136, -804253680);
++            client.Nelian.gui.BlurManager.backdrop();
 +        }
 +        else
 +        {
@@ -689,7 +690,7 @@
 +            int resetBg = canReset ? client.Nelian.gui.MenuStyle.mix(0x14FFFFFF, 0x24FFFFFF, hv) : client.Nelian.gui.MenuStyle.FILL_OFF;
 +            client.Nelian.gui.GuiStyle.rect(btnResetX, btnY, btnW, btnH, client.Nelian.gui.MenuStyle.RADIUS, client.Nelian.gui.MenuStyle.alpha(resetBg, p));
 +            String resetText = I18n.format("controls.reset", new Object[0]);
-+            this.fontRendererObj.drawString(resetText, btnResetX + (btnW - this.fontRendererObj.getStringWidth(resetText)) / 2, btnY + (btnH - 8) / 2, al(canReset ? titlecolor : 0xFF666666, p));
++            this.fontRendererObj.drawString(resetText, btnResetX + (btnW - this.fontRendererObj.getStringWidth(resetText)) / 2, btnY + (btnH - 8) / 2, al(canReset ? titlecolor : client.Nelian.gui.MenuStyle.TEXT_DIM, p));
          }
 -        else
 -        {
@@ -703,7 +704,6 @@
 -        this.keyBindingList.drawScreen(mouseX, mouseY, partialTicks);
 -        this.drawCenteredString(this.fontRendererObj, this.screenTitle, this.width / 2, 8, 16777215);
 -        boolean flag = true;
-+        GlStateManager.clear(16640);
  
 -        for (KeyBinding keybinding : this.options.keyBindings)
 +        long now = System.currentTimeMillis();
@@ -718,8 +718,11 @@
 +        this.drawBackdrop();
 +
 +        this.clampScroll();
++        // frame-rate independent easing (same curve as SmoothScroll)
++        float dt = this.lastScrollFrame == 0L ? 0.0F : Math.min(0.1F, (now - this.lastScrollFrame) / 1000.0F);
++        this.lastScrollFrame = now;
 +        float diff = this.scrollTarget - this.scrollCur;
-+        this.scrollCur = Math.abs(diff) < 0.05F ? this.scrollTarget : this.scrollCur + diff * 0.22F;
++        this.scrollCur = Math.abs(diff) < 0.05F ? this.scrollTarget : this.scrollCur + diff * (1.0F - (float)Math.exp(-dt * 12.0F));
 +
 +        int lx = this.listX;
 +        int total = this.rows.size();
@@ -795,7 +798,7 @@
 +            float content = total * ROW - (ROW - CARD_H);
 +            int bh = Math.max(16, (int)(viewH * viewH / content));
 +            int by = this.viewTop + (int)((viewH - bh) * (this.scrollCur / max));
-+            client.Nelian.gui.MenuStyle.scrollbar(lx + this.cw + 5, this.viewTop, this.viewBottom, by, bh);
++            client.Nelian.gui.MenuStyle.scrollbar(lx + this.cw + 5, this.viewTop, this.viewBottom, by, bh, this.gt);
 +        }
 +
          super.drawScreen(mouseX, mouseY, partialTicks);

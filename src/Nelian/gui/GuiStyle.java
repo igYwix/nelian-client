@@ -17,6 +17,7 @@ public final class GuiStyle {
 
     /** Settings window. Keeps the old signature; the colour's alpha still controls density. */
     public static void drawBlurredPanel(int x, int y, int width, int height, double radius, int color) {
+        if (FittedScreen.drawingHosted()) return; // the mod menu draws the window
         int a = Math.max(0x60, Math.min(0xA0, (color >>> 24) & 255));
         LiquidGlass.captureBackdrop();
         LiquidGlass.draw(x, y, width, height, (float) Math.max(radius, 14.0), WINDOW.tint((a << 24) | 0x0A0910).noHover());
@@ -25,6 +26,7 @@ public final class GuiStyle {
 
     /** Round glass back button with a chevron. */
     public static void drawBackButton(FontRenderer font, int x, int y, int size, boolean hovered) {
+        if (FittedScreen.drawingHosted()) return;
         float s = size - 8.0F;
         float bx = x + 4.0F, by = y + 4.0F;
         LiquidGlass.draw(bx, by, s, s, s / 2.0F, BACK.tint(hovered ? 0x34FFFFFF : 0x1CFFFFFF).noHover());
@@ -34,6 +36,7 @@ public final class GuiStyle {
 
     /** Page title, same size as the mod menu header. */
     public static void drawTitle(String text, int x, int y) {
+        if (FittedScreen.drawingHosted()) return;
         FontRenderer fr = Minecraft.getMinecraft().fontRendererObj;
         GlStateManager.pushMatrix();
         GlStateManager.translate(x, y - 2, 0.0F);
@@ -73,6 +76,7 @@ public final class GuiStyle {
      * the bottom. Applies the FittedScreen shrink (which is anchored at the top-left).
      */
     public static void scissor(net.minecraft.client.gui.GuiScreen screen, int x, int y, int w, int h) {
+        if (FittedScreen.hostScissor(x, y, w, h)) return;
         float f = fit(screen);
         int dh = Minecraft.getMinecraft().displayHeight;
         org.lwjgl.opengl.GL11.glScissor(Math.round(x * f), Math.round(dh - (dh - y) * f),

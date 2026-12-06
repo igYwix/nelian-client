@@ -27,6 +27,12 @@ public class Nelianoptions {
     public static boolean nametagsEnabled   = true;
     public static boolean fpsEnabled        = true;
     public static boolean hudGlassEnabled   = true;
+    // Interface (mod menu -> Interface): see client.Nelian.gui.UiPrefs
+    public static boolean uiReduceMotion = false;
+    public static boolean uiGlass = false;        // glassmorphism, off by default
+    public static int uiBlurLevel = 40;           // 0..200 %, 0 = off
+    public static int uiTransparencyLevel = 100;  // 0..100 %, 100 = current glass look
+    public static String uiTheme = "Default";     // Default / OLED / Graphite
     public static boolean entityCullingEnabled = true;
     public static boolean particleCullingEnabled = true;
     public static boolean rawInputEnabled = true;
@@ -215,6 +221,8 @@ public class Nelianoptions {
     private static final Logger LOGGER = LogManager.getLogger();
     public static boolean scoreboardHudEnabled = false;
     public static int scoreboardHudX = -1, scoreboardHudY = -1;
+    /** Unscaled size of the scoreboard when it was placed (its position keeps the nearest edge when the size changes). */
+    public static int scoreboardHudBoxW = 0, scoreboardHudBoxH = 0;
     public static boolean customHotbarEnabled = false;
     public static int customHotbarX = -1, customHotbarY = -1;
     public static float customHotbarScale = 1.0F;
@@ -273,6 +281,11 @@ public class Nelianoptions {
                 pw.println("nametags:"   + b(nametagsEnabled));
                 pw.println("fps:"        + b(fpsEnabled));
                 pw.println("hudGlass:"   + b(hudGlassEnabled));
+                pw.println("uiReduceMotion:" + b(uiReduceMotion));
+                pw.println("uiGlass:" + b(uiGlass));
+                pw.println("uiBlurLevel:" + uiBlurLevel);
+                pw.println("uiTransparencyLevel:" + uiTransparencyLevel);
+                pw.println("uiTheme:" + uiTheme);
                 pw.println("entityCulling:" + b(entityCullingEnabled));
                 pw.println("particleCulling:" + b(particleCullingEnabled));
                 pw.println("rawInput:" + b(rawInputEnabled));
@@ -454,6 +467,8 @@ public class Nelianoptions {
                 pw.println("customHotbarScale:" + customHotbarScale);
                 pw.println("scoreboardHudX:" + scoreboardHudX);
                 pw.println("scoreboardHudY:" + scoreboardHudY);
+                pw.println("scoreboardHudBoxW:" + scoreboardHudBoxW);
+                pw.println("scoreboardHudBoxH:" + scoreboardHudBoxH);
                 pw.println("scoreboardHudScale:" + scoreboardHudScale);
                 pw.println("scoreboardHudNumbers:" + b(scoreboardHudNumbers));
                 pw.println("scoreboardHudBackground:" + b(scoreboardHudBackground));
@@ -515,6 +530,11 @@ public class Nelianoptions {
                 case "nametags":            nametagsEnabled   = parseBool(val); break;
                 case "fps":                 fpsEnabled        = parseBool(val); break;
                 case "hudGlass":            hudGlassEnabled   = parseBool(val); break;
+                case "uiReduceMotion":      uiReduceMotion = parseBool(val); break;
+                case "uiGlass":             uiGlass = parseBool(val); break;
+                case "uiBlurLevel":         uiBlurLevel = Math.max(0, Math.min(200, Integer.parseInt(val.trim()))); break;
+                case "uiTransparencyLevel": uiTransparencyLevel = Math.max(0, Math.min(100, Integer.parseInt(val.trim()))); break;
+                case "uiTheme":             uiTheme = val.trim(); break;
                 case "entityCulling":       entityCullingEnabled = parseBool(val); break;
                 case "particleCulling":     particleCullingEnabled = parseBool(val); break;
                 case "rawInput":            rawInputEnabled = parseBool(val); break;
@@ -587,6 +607,8 @@ public class Nelianoptions {
                 case "customHotbarScale": customHotbarScale = clampF(Float.parseFloat(val), 0.5F, 4.0F); break;
                 case "scoreboardHudX":          scoreboardHudX = Integer.parseInt(val); break;
                 case "scoreboardHudY":          scoreboardHudY = Integer.parseInt(val); break;
+                case "scoreboardHudBoxW":       scoreboardHudBoxW = Integer.parseInt(val); break;
+                case "scoreboardHudBoxH":       scoreboardHudBoxH = Integer.parseInt(val); break;
                 case "scoreboardHudScale":      scoreboardHudScale = clampF(Float.parseFloat(val), 0.5F, 4.0F); break;
                 case "scoreboardHudNumbers":    scoreboardHudNumbers = parseBool(val); break;
                 case "scoreboardHudBackground": scoreboardHudBackground = parseBool(val); break;

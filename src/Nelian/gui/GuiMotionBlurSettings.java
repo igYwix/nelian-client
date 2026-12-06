@@ -41,7 +41,7 @@ public class GuiMotionBlurSettings extends FittedScreen {
         float scale = 0.97F + 0.03F * ease;
         int x = px(), y = py();
 
-        BlurManager.drawblur(BlurManager.radious);
+        client.Nelian.gui.BlurManager.backdrop();
 
         GlStateManager.pushMatrix();
         GlStateManager.translate(x + panelwidth / 2F, y + panelheight / 2F, 0);
@@ -104,7 +104,7 @@ public class GuiMotionBlurSettings extends FittedScreen {
             int x = px(), y = py(), bs = 35, bx = x + panelwidth - bs - 15, by = y + 10;
             if (mx >= bx && mx <= bx + bs && my >= by && my <= by + bs) {
                 Nelianoptions.save();
-                mc.displayGuiScreen(parent);
+                goBack(parent);
                 return;
             }
 

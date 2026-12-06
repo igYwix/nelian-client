@@ -65,7 +65,7 @@ public final class LauncherGate {
             body.addProperty("pid", pid());
             body.addProperty("challenge", challenge);
 
-            HttpURLConnection c = (HttpURLConnection) new URL("http://localhost:" + bridge.get("port").getAsString()
+            HttpURLConnection c = (HttpURLConnection) new URL("http://" + (bridge.has("host") ? bridge.get("host").getAsString() : "localhost") + ":" + bridge.get("port").getAsString()
                     + "/bridge/launch/verify").openConnection();
             c.setRequestMethod("POST");
             c.setConnectTimeout(3000);

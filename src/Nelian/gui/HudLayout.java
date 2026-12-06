@@ -140,7 +140,7 @@ public final class HudLayout {
             boolean isAuto() { return Nelianoptions.scoreboardHudX < 0 || Nelianoptions.scoreboardHudY < 0; }
             int getX() { return ScoreboardHud.getX(); }
             int getY() { return ScoreboardHud.getY(); }
-            void setPos(int x, int y) { Nelianoptions.scoreboardHudX = x; Nelianoptions.scoreboardHudY = y; }
+            void setPos(int x, int y) { ScoreboardHud.setPos(x, y); }
             float getScale() { return Nelianoptions.scoreboardHudScale; }
             void setScale(float s) { Nelianoptions.scoreboardHudScale = s; }
             int baseW() { return ScoreboardHud.baseWidth(); }

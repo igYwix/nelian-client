@@ -37,6 +37,12 @@ public final class Spring
 
     public float update(float dt)
     {
+        if (client.Nelian.gui.UiPrefs.reduceMotion())
+        {
+            this.value = this.target;
+            this.velocity = 0.0F;
+            return this.value;
+        }
         if (dt <= 0.0F) return this.value;
         dt = Math.min(dt, 0.1F);
         int steps = Math.max(1, (int) Math.ceil(dt / STEP));

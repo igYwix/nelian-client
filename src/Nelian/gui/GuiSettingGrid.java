@@ -91,6 +91,38 @@ public class GuiSettingGrid extends FittedScreen {
 	private Setting.Text editing;
 	private String draft = "";
 
+	// Embedded in the mod menu (GuiNelianOverlay): drawn into a content rect, no window/title/back.
+	private boolean embedded;
+	private int ex, ey, ew, eh;
+	private float fade = 1.0F;
+	private Runnable onClose;
+
+	/** Draw inside the given rect of another screen instead of as a full screen. */
+	GuiSettingGrid embed(int x, int y, int w, int h, Runnable onClose) {
+		this.embedded = true;
+		this.ex = x; this.ey = y; this.ew = w; this.eh = h;
+		this.onClose = onClose;
+		return this;
+	}
+
+	String getTitle() { return title; }
+
+	/** True while a text field or the colour picker wants the keyboard / all clicks. */
+	boolean isCapturingInput() { return editing != null || colorPickerOpen; }
+
+	boolean isColorPickerOpen() { return colorPickerOpen; }
+
+	private int c(int argb) {
+		if (fade >= 1.0F) return argb;
+		return (Math.round((argb >>> 24) * Math.max(0.0F, fade)) << 24) | (argb & 0xFFFFFF);
+	}
+
+	private void str(String text, float x, float y, int color) {
+		int col = c(color | (color >>> 24 == 0 ? 0xFF000000 : 0));
+		if ((col >>> 24) < 5) return; // the font renderer draws alpha < 4 as opaque
+		mc.fontRendererObj.drawString(text, x, y, col, false);
+	}
+
 	public GuiSettingGrid(GuiScreen parent, String title) {
 		this.parent = parent;
 		this.title = title;
@@ -110,7 +142,7 @@ public class GuiSettingGrid extends FittedScreen {
 
 	private int panelX() { return (width - screenwidth) / 2; }
 	private int panelY() { return (height - screenheight) / 2; }
-	private int contentW() { return cardwidth * 3 + gap * 2; }
+	private int contentW() { return embedded ? ew - 10 : cardwidth * 3 + gap * 2; }
 	private int colW() { return (contentW() - ROW_GAP) / 2; }
 	private static int sliderX(int x) { return x + 110; }
 	private static int sliderW(int w) { return w - 110 - 46; }
@@ -119,8 +151,8 @@ public class GuiSettingGrid extends FittedScreen {
 	private void layout() {
 		rows.clear();
 		labels.clear();
-		int startX = panelX() + 20;
-		int y = panelY() + 55 + 5 - 10;
+		int startX = embedded ? ex : panelX() + 20;
+		int y = embedded ? ey - 10 : panelY() + 55 + 5 - 10;
 		int index = 0;
 		for (Section s : sections) {
 			labels.add(new Label(s.label, y + 10));
@@ -198,13 +230,55 @@ public class GuiSettingGrid extends FittedScreen {
 		super.drawScreen(mouseX, mouseY, partialTicks);
 	}
 
+	/** Draws the rows into the embed rect; {@code alpha} fades everything (tab transitions). */
+	void drawEmbedded(int mouseX, int mouseY, float alpha) {
+		this.fade = alpha;
+		toggleRenderer.alpha = alpha;
+		int pickerMouseX = mouseX, pickerMouseY = mouseY;
+		if (colorPickerOpen) {
+			mouseX = Integer.MIN_VALUE;
+			mouseY = Integer.MIN_VALUE;
+		}
+		layout();
+		maxScroll = Math.max(0, contentBottom - (ey + eh) + 4);
+		scrollOffset = SmoothScroll.follow(scrollOffset, targetScroll, scrollClock);
+		scrollOffset = Math.max(0, Math.min(maxScroll, scrollOffset));
+		if (dragging != null) setSlider(dragging, mouseX == Integer.MIN_VALUE ? pickerMouseX : mouseX, draggingX, draggingW);
+
+		int scale = new ScaledResolution(this.mc).getScaleFactor();
+		GL11.glEnable(GL11.GL_SCISSOR_TEST);
+		GL11.glScissor(ex * scale, this.mc.displayHeight - (ey + eh) * scale, ew * scale, eh * scale);
+		GlStateManager.pushMatrix();
+		GlStateManager.translate(0, -scrollOffset, 0);
+		int cmy = mouseY == Integer.MIN_VALUE ? mouseY : (int) (mouseY + scrollOffset);
+		for (Label l : labels) str(l.text.toUpperCase(Locale.ROOT), ex, l.y, colordesc);
+		for (Row r : rows) drawRow(r, mouseX, cmy);
+		GlStateManager.popMatrix();
+		GL11.glDisable(GL11.GL_SCISSOR_TEST);
+		GlStateManager.color(1.0f, 1.0f, 1.0f, 1.0f);
+
+		if (colorPickerOpen && colorPicker != null) {
+			colorPicker.setPosition(colorPickerX, colorPickerY);
+			colorPicker.render(pickerMouseX, pickerMouseY);
+		}
+		GlStateManager.color(1.0f, 1.0f, 1.0f, 1.0f);
+		toggleRenderer.alpha = 1.0F;
+		this.fade = 1.0F;
+	}
+
+	void embeddedWheel(int wheel) {
+		if (wheel == 0 || colorPickerOpen) return;
+		targetScroll -= Math.signum(wheel) * 30;
+		targetScroll = Math.max(0, Math.min(maxScroll, targetScroll));
+	}
+
 	// ------------------------------------------------------------------ rows
 
 	private void drawRow(Row r, int mouseX, int mouseY) {
 		int x = r.x, y = r.y, w = r.w;
 		boolean hover = inside(mouseX, mouseY, r);
-		drawSettingsRect(x, y, x + w, y + r.h, hover ? cardhover : cardbackground);
-		mc.fontRendererObj.drawString(r.setting.name, x + 12, y + (cardheight - 8) / 2, colortext);
+		drawSettingsRect(x, y, x + w, y + r.h, c(hover ? cardhover : cardbackground));
+		str(r.setting.name, x + 12, y + (cardheight - 8) / 2, colortext);
 
 		if (r.setting instanceof Setting.Text) {
 			drawTextRow(r, (Setting.Text) r.setting, mouseX, mouseY);
@@ -215,30 +289,30 @@ public class GuiSettingGrid extends FittedScreen {
 		} else if (r.setting instanceof Setting.Slider) {
 			Setting.Slider s = (Setting.Slider) r.setting;
 			int sx = sliderX(x), sw = sliderW(w), trackY = y + cardheight / 2 - 2, trackH = 4;
-			drawSettingsRect(sx, trackY, sx + sw, trackY + trackH, 0x44FFFFFF);
+			drawSettingsRect(sx, trackY, sx + sw, trackY + trackH, c(0x44FFFFFF));
 			int filled = Math.round(sw * s.progress());
-			if (filled > 0) drawSettingsRect(sx, trackY, sx + filled, trackY + trackH, toggleoncolor);
+			if (filled > 0) drawSettingsRect(sx, trackY, sx + filled, trackY + trackH, c(toggleoncolor));
 			int knobX = sx + filled - 4;
-			drawSettingsRect(knobX, trackY - 4, knobX + 8, trackY + trackH + 4, 0xFFFFFFFF);
+			drawSettingsRect(knobX, trackY - 4, knobX + 8, trackY + trackH + 4, c(0xFFFFFFFF));
 			String text = s.step >= 1f ? String.valueOf(s.getInt()) : String.format(Locale.ROOT, "%.1f", s.getFloat());
 			if (s.max == 100f && s.step >= 1f) text += "%";
-			mc.fontRendererObj.drawString(text, x + w - 12 - mc.fontRendererObj.getStringWidth(text), y + (cardheight - 8) / 2, colordesc);
+			str(text, x + w - 12 - mc.fontRendererObj.getStringWidth(text), y + (cardheight - 8) / 2, colordesc);
 		} else if (r.setting instanceof Setting.Color) {
 			int c = ((Setting.Color) r.setting).argb();
 			int box = cardheight - 14, bx = x + w - box - 24, by = y + 7;
-			drawSettingsRect(bx - 2, by - 2, bx + box + 2, by + box + 2, 0x33FFFFFF);
-			drawSettingsRect(bx, by, bx + box, by + box, c | ((c >>> 24) < 0x40 ? 0x40000000 : 0));
-			mc.fontRendererObj.drawString("▾", bx + box + 8, by + 4, colordesc);
+			drawSettingsRect(bx - 2, by - 2, bx + box + 2, by + box + 2, c(0x33FFFFFF));
+			drawSettingsRect(bx, by, bx + box, by + box, c(c | ((c >>> 24) < 0x40 ? 0x40000000 : 0)));
+			str("▾", bx + box + 8, by + 4, colordesc);
 		} else if (r.setting instanceof Setting.Mode) {
 			Setting.Mode m = (Setting.Mode) r.setting;
 			String value = m.get();
 			int vw = mc.fontRendererObj.getStringWidth(value);
 			int chipW = Math.max(70, vw + 34), chipX = x + w - chipW - 8, chipY = y + 7, chipH = cardheight - 14;
-			drawSettingsRect(chipX, chipY, chipX + chipW, chipY + chipH, 0x22FFFFFF);
+			drawSettingsRect(chipX, chipY, chipX + chipW, chipY + chipH, c(0x22FFFFFF));
 			int ty = y + (cardheight - 8) / 2;
-			mc.fontRendererObj.drawString("‹", chipX + 6, ty, colordesc);
-			mc.fontRendererObj.drawString("›", chipX + chipW - 10, ty, colordesc);
-			mc.fontRendererObj.drawString(value, chipX + (chipW - vw) / 2, ty, colortext);
+			str("‹", chipX + 6, ty, colordesc);
+			str("›", chipX + chipW - 10, ty, colordesc);
+			str(value, chipX + (chipW - vw) / 2, ty, colortext);
 		}
 	}
 
@@ -251,19 +325,19 @@ public class GuiSettingGrid extends FittedScreen {
 		String error = active ? s.error(draft.trim()) : null;
 		int fx = fieldX(r), fw = fieldW(r), fy = r.y + 7, fh = 20;
 		boolean hover = mouseX >= fx && mouseX <= fx + fw && mouseY >= fy && mouseY <= fy + fh;
-		if (active) drawSettingsRect(fx - 1, fy - 1, fx + fw + 1, fy + fh + 1, error != null ? ERROR_COLOR : toggleoncolor);
-		drawSettingsRect(fx, fy, fx + fw, fy + fh, active ? 0xFF1A1B21 : hover ? 0x33FFFFFF : 0x22FFFFFF);
+		if (active) drawSettingsRect(fx - 1, fy - 1, fx + fw + 1, fy + fh + 1, c(error != null ? ERROR_COLOR : toggleoncolor));
+		drawSettingsRect(fx, fy, fx + fw, fy + fh, c(active ? 0xFF1A1B21 : hover ? 0x33FFFFFF : 0x22FFFFFF));
 		String shown = mc.fontRendererObj.trimStringToWidth(text, fw - 14, true);
 		int tx = fx + 7, ty = fy + (fh - 8) / 2;
-		mc.fontRendererObj.drawString(shown, tx, ty, colortext);
+		str(shown, tx, ty, colortext);
 		if (active && (System.currentTimeMillis() / 500) % 2 == 0) {
 			int cx = tx + mc.fontRendererObj.getStringWidth(shown) + 1;
-			drawSettingsRect(cx, ty - 1, cx + 1, ty + 9, colortext);
+			drawSettingsRect(cx, ty - 1, cx + 1, ty + 9, c(colortext));
 		}
 		String hint = error != null ? error
 				: active ? text.length() + "/" + s.maxLength + "  ·  Enter to finish"
 				: s.hint();
-		mc.fontRendererObj.drawString(hint, fx, fy + fh + 6, error != null ? ERROR_COLOR : colordesc);
+		str(hint, fx, fy + fh + 6, error != null ? ERROR_COLOR : colordesc);
 	}
 
 	private void startEditing(Setting.Text s) {
@@ -319,18 +393,19 @@ public class GuiSettingGrid extends FittedScreen {
 		}
 		stopEditing();
 		if (mouseButton != 0 && mouseButton != 1) {
-			super.mouseClicked(mouseX, mouseY, mouseButton);
+			if (!embedded) super.mouseClicked(mouseX, mouseY, mouseButton);
 			return;
 		}
 
 		int px = panelX(), py = panelY();
 		int backSize = 35, backX = px + screenwidth - backSize - 15, backY = py + 10;
-		if (mouseButton == 0 && mouseX >= backX && mouseX <= backX + backSize && mouseY >= backY && mouseY <= backY + backSize) {
+		if (!embedded && mouseButton == 0 && mouseX >= backX && mouseX <= backX + backSize && mouseY >= backY && mouseY <= backY + backSize) {
 			close();
 			return;
 		}
-		if (mouseY < py + 55 || mouseY > py + screenheight - 10) {
-			super.mouseClicked(mouseX, mouseY, mouseButton);
+		if (embedded ? (mouseX < ex || mouseX > ex + ew || mouseY < ey || mouseY > ey + eh)
+				: (mouseY < py + 55 || mouseY > py + screenheight - 10)) {
+			if (!embedded) super.mouseClicked(mouseX, mouseY, mouseButton);
 			return;
 		}
 
@@ -357,8 +432,8 @@ public class GuiSettingGrid extends FittedScreen {
 				return;
 			} else if (s instanceof Setting.Color) {
 				final Setting.Color c = (Setting.Color) s;
-				colorPickerX = px + screenwidth / 2 - 150;
-				colorPickerY = py + screenheight / 2 - 140;
+				colorPickerX = embedded ? ex + ew / 2 - 150 : px + screenwidth / 2 - 150;
+				colorPickerY = embedded ? Math.max(4, ey + eh / 2 - 140) : py + screenheight / 2 - 140;
 				colorPicker = new ColorPicker(colorPickerX, colorPickerY, c.argb());
 				colorPicker.setListener(new ColorPicker.ColorChangeListener() {
 					@Override
@@ -372,13 +447,13 @@ public class GuiSettingGrid extends FittedScreen {
 			ModManager.save();
 			return;
 		}
-		super.mouseClicked(mouseX, mouseY, mouseButton);
+		if (!embedded) super.mouseClicked(mouseX, mouseY, mouseButton);
 	}
 
 	@Override
 	protected void mouseClickMove(int mouseX, int mouseY, int clickedMouseButton, long timeSinceLastClick) {
 		if (dragging != null) setSlider(dragging, mouseX, draggingX, draggingW);
-		super.mouseClickMove(mouseX, mouseY, clickedMouseButton, timeSinceLastClick);
+		if (!embedded) super.mouseClickMove(mouseX, mouseY, clickedMouseButton, timeSinceLastClick);
 	}
 
 	@Override
@@ -387,7 +462,7 @@ public class GuiSettingGrid extends FittedScreen {
 			dragging = null;
 			ModManager.save();
 		}
-		super.mouseReleased(mouseX, mouseY, state);
+		if (!embedded) super.mouseReleased(mouseX, mouseY, state);
 	}
 
 	@Override
@@ -414,12 +489,17 @@ public class GuiSettingGrid extends FittedScreen {
 			close();
 			return;
 		}
-		super.keyTyped(typedChar, keyCode);
+		if (!embedded) super.keyTyped(typedChar, keyCode);
 	}
 
 	private void close() {
 		ModManager.save();
 		Nelianoptions.save();
+		if (embedded) {
+			editing = null;
+			if (onClose != null) onClose.run();
+			return;
+		}
 		Minecraft.getMinecraft().displayGuiScreen(parent);
 	}
 
@@ -448,8 +528,7 @@ public class GuiSettingGrid extends FittedScreen {
 
 	private void drawSettingsRect(int x1, int y1, int x2, int y2, int color) {
 		if (x1 == 0 && y1 == 0 && x2 == this.width && y2 == this.height) {
-			net.minecraft.client.gui.Gui.drawRect(x1, y1, x2, y2, color);
-			BlurManager.drawblur(BlurManager.radious);
+			client.Nelian.gui.BlurManager.backdrop();
 			return;
 		}
 		int left = Math.min(x1, x2), top = Math.min(y1, y2);

@@ -19,7 +19,7 @@ public final class RenderUtil
 
     public static void roundedRectangle(double x, double y, double width, double height, double radius, int color)
     {
-        roundedRectangle(x, y, width, height, radius, new Color(color, true));
+        roundedRectangle(x, y, width, height, radius, new Color(client.Nelian.gui.UiPrefs.surface(color), true));
     }
 
     public static void rectangle(double x, double y, double width, double height, Color color)

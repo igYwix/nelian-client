@@ -88,8 +88,14 @@ public final class MenuStyle {
     }
 
     public static void scrollbar(int x, int top, int bottom, int thumbY, int thumbH) {
-        GuiStyle.rect(x, top, 3, bottom - top, 1.5F, 0x14FFFFFF);
-        GuiStyle.rect(x, thumbY, 3, thumbH, 1.5F, 0x66FFFFFF);
+        scrollbar(x, top, bottom, thumbY, thumbH, 1.0F);
+    }
+
+    /** Scrollbar that fades with the screen's open/close animation. */
+    public static void scrollbar(int x, int top, int bottom, int thumbY, int thumbH, float alpha) {
+        if (alpha <= 0.01F) return;
+        GuiStyle.rect(x, top, 3, bottom - top, 1.5F, alpha(0x14FFFFFF, alpha));
+        GuiStyle.rect(x, thumbY, 3, thumbH, 1.5F, alpha(0x66FFFFFF, alpha));
     }
 
     // -------------------------------------------------------------------- text

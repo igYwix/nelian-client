@@ -361,7 +361,7 @@ public class GuiNametagSettings extends FittedScreen {
 
 	private void close() {
 		Nelianoptions.save();
-		Minecraft.getMinecraft().displayGuiScreen(parent);
+		goBack(parent);
 	}
 
 	@Override
@@ -383,8 +383,7 @@ public class GuiNametagSettings extends FittedScreen {
 
 	private void rect(int x1, int y1, int x2, int y2, int color) {
 		if (x1 == 0 && y1 == 0 && x2 == width && y2 == height) {
-			net.minecraft.client.gui.Gui.drawRect(x1, y1, x2, y2, color);
-			BlurManager.drawblur(BlurManager.radious);
+			client.Nelian.gui.BlurManager.backdrop();
 			return;
 		}
 		int w = Math.abs(x2 - x1), h = Math.abs(y2 - y1);

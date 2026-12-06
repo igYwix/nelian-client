@@ -187,7 +187,7 @@ public abstract class NelianSettingsScreen extends GuiScreenOF
     {
         if (this.mc.theWorld != null)
         {
-            this.drawGradientRect(0, 0, this.width, this.height, -1072689136, -804253680);
+            client.Nelian.gui.BlurManager.backdrop();
         }
         else
         {
@@ -639,7 +639,6 @@ public abstract class NelianSettingsScreen extends GuiScreenOF
 
         this.drawBackdrop();
 
-        if (this.mc.theWorld != null) drawRect(0, 0, this.width, this.height, ((int)(80.0F * open)) << 24);
 
         this.scroll += (this.targetScroll - this.scroll) * 0.25F;
         float scale = 1.0F;
@@ -742,7 +741,7 @@ public abstract class NelianSettingsScreen extends GuiScreenOF
             int contentH = (int)(viewH + this.maxScroll);
             int thumb = Math.max(16, viewH * viewH / contentH);
             int ty = this.viewTop + (int)((viewH - thumb) * (this.scroll / this.maxScroll));
-            client.Nelian.gui.MenuStyle.scrollbar(this.px + pw - 10, this.viewTop, this.viewBottom, ty, thumb);
+            client.Nelian.gui.MenuStyle.scrollbar(this.px + pw - 10, this.viewTop, this.viewBottom, ty, thumb, open);
         }
 
         super.drawScreen(mouseX, mouseY, partialTicks);

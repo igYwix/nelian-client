@@ -324,7 +324,8 @@ public final class PremiumAccounts {
             File f = new File(NelianPlatform.nelianDir(), "bridge.json");
             if (!f.isFile()) return null;
             JsonObject o = read(f);
-            return new String[] { o.get("port").getAsString(), o.get("token").getAsString() };
+            return new String[] { o.get("port").getAsString(), o.get("token").getAsString(),
+                    o.has("host") ? o.get("host").getAsString() : "localhost" };
         } catch (Exception ex) {
             return null;
         }
@@ -386,7 +387,7 @@ public final class PremiumAccounts {
 
     /** POST to the launcher's client bridge. ConnectException = no launcher listening. */
     private static JsonObject bridgePost(String[] bridge, String path, JsonObject body, int readTimeout) throws Exception {
-        HttpURLConnection c = (HttpURLConnection) new URL("http://localhost:" + bridge[0] + path).openConnection();
+        HttpURLConnection c = (HttpURLConnection) new URL("http://" + bridge[2] + ":" + bridge[0] + path).openConnection();
         c.setRequestMethod("POST");
         c.setConnectTimeout(3000);
         c.setReadTimeout(readTimeout);

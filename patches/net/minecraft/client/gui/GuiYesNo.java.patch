@@ -87,7 +87,7 @@
          {
 -            this.drawCenteredString(this.fontRendererObj, s, this.width / 2, i, 16777215);
 -            i += this.fontRendererObj.FONT_HEIGHT;
-+            this.drawGradientRect(0, 0, this.width, this.height, -1072689136, -804253680);
++            client.Nelian.gui.BlurManager.backdrop();
          }
 +        else
 +        {

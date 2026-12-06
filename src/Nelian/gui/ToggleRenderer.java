@@ -20,6 +20,8 @@ public class ToggleRenderer {
 	private static final long animMS = 180L;
 
 	private final Map<Integer, Animation> animations = new HashMap<>();
+	/** Opacity multiplier for fading pages in and out. */
+	public float alpha = 1.0F;
 	public boolean draw(int key, int x, int y, boolean enabled, boolean disabled, int mouseX, int mouseY) {
 		return draw(key, x, y, enabled, disabled, mouseX, mouseY, C_TOGGLE_OFF, C_TOGGLE_ON);
 	}
@@ -37,17 +39,23 @@ public class ToggleRenderer {
 		boolean hovered = mouseX >= x && mouseX <= x + renderwidth && mouseY >= y && mouseY <= y + renderheight;
 		int track = disabled ? disabledtoggle : interpolateColor(offColor, onColor, progress);
 		if (hovered && !disabled) track = interpolateColor(track, 0xFFFFFFFF, 0.08F);
+		track = mul(track);
 		ShaderRect.draw(x, y, renderwidth, renderheight, renderheight / 2.0F, renderheight / 2.0F,
-				track, track, 0x14FFFFFF, 1.0F, 0.0F);
+				track, track, mul(0x14FFFFFF), 1.0F, 0.0F);
 		float knob = renderheight - 6.0F;
 		float kx = x + 3.0F + (renderwidth - knob - 6.0F) * (disabled ? 0.0F : progress);
-		int kc = disabled ? disabledthumb : onthumb;
+		int kc = mul(disabled ? disabledthumb : onthumb);
 		ShaderRect.draw(kx, y + 3.0F, knob, knob, knob / 2.0F, knob / 2.0F, kc, kc, 0, 0.0F, 1.5F);
 		GlStateManager.enableBlend();
 		GlStateManager.enableTexture2D();
 
 		return hovered;
 	}
+	private int mul(int argb) {
+		if (alpha >= 1.0F) return argb;
+		return (Math.round((argb >>> 24) * Math.max(0.0F, alpha)) << 24) | (argb & 0xFFFFFF);
+	}
+
 	public static int getWidth() {
 		return renderwidth;
 	}

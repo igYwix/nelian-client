@@ -98,6 +98,8 @@ public final class ShaderRect {
     public static void draw(float x, float y, float w, float h, float rTop, float rBot,
                             int c1, int c2, int border, float bw, float shadow,
                             float hover, float mx, float my, float aurora) {
+        c1 = client.Nelian.gui.UiPrefs.surface(c1);
+        c2 = client.Nelian.gui.UiPrefs.surface(c2);
         if (!inited) init();
         if (failed) { 
             RenderUtil.roundedRectangle((int) x, (int) y, (int) w, (int) h, (int) Math.max(rTop, rBot), c1);

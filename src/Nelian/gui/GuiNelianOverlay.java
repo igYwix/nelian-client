@@ -94,8 +94,8 @@ public class GuiNelianOverlay extends GuiScreen {
 	private static final int allfilter = 0, hudfilter = 1, visualfilter = 2, worldfilter = 3, miscfilter = 4;
 	private int selectedFilter = allfilter;
 	/** Tab ids are also the sidebar positions. */
-	private static final int TAB_MODS = 0, TAB_OPTIMIZATIONS = 1, TAB_KEYS = 2, TAB_CAMERA = 3, TAB_NETWORK = 4;
-	private static final int NAV_HUD = 5, NAV_CLOSE = 6;
+	private static final int TAB_MODS = 0, TAB_OPTIMIZATIONS = 1, TAB_KEYS = 2, TAB_CAMERA = 3, TAB_NETWORK = 4, TAB_INTERFACE = 6;
+	private static final int NAV_HUD = 5, NAV_INTERFACE = 6, NAV_CLOSE = 7;
 	private static final int KEY_ROW_H = 40;
 
 	/** Key Shortcuts tab: rebindable Nelian keys (KeyBindings in GameSettings, saved in options.txt). */
@@ -244,6 +244,12 @@ public class GuiNelianOverlay extends GuiScreen {
 	}
 
 	private void calculateMaxScroll() {
+		if (tab == TAB_INTERFACE && !isSearching()) {
+			maxScroll = Math.max(0, IF_ROWS * (KEY_ROW_H + GRID_GAP) - GRID_GAP - listH);
+			targetScrollY = Math.min(targetScrollY, maxScroll);
+			scrollY = Math.min(scrollY, maxScroll);
+			return;
+		}
 		if (tab == TAB_KEYS && !isSearching()) {
 			maxScroll = Math.max(0, shortcuts.size() * (KEY_ROW_H + GRID_GAP) - GRID_GAP - listH);
 			targetScrollY = Math.min(targetScrollY, maxScroll);
@@ -343,18 +349,122 @@ public class GuiNelianOverlay extends GuiScreen {
 
 	private int navX() { return panelX + 16; }
 	private int navW() { return SIDEBAR_W - 12; }
-	private int modsItemY() { return panelY + 62; }
+	private int modsItemY() { return panelY + 46; }
 	private int optimizationsItemY() { return modsItemY() + ITEM_H + 4; }
 	private int keysItemY() { return optimizationsItemY() + ITEM_H + 4; }
 	private int cameraItemY() { return keysItemY() + ITEM_H + 4; }
 	private int networkItemY() { return cameraItemY() + ITEM_H + 4; }
 	private int hudItemY() { return networkItemY() + ITEM_H + 4; }
+	private int interfaceItemY() { return hudItemY() + ITEM_H + 4; }
 	/** The segmented filter only applies to the Mods tab and needs room next to the search field. */
-	private boolean showFilter() { return tab == TAB_MODS && !isSearching() && segStartX() > contentX + 70; }
+	private boolean showFilter() { return !pageOpen() && tab == TAB_MODS && !isSearching() && segStartX() > contentX + 70; }
 	private boolean isSearching() { return !searchQuery.trim().isEmpty(); }
 
+	// tab change: the old content fades out, then the new one fades in
+	private static final long TAB_FADE_OUT = 110L, TAB_FADE_IN = 170L;
+	private int pendingTab = -1;
+	private Runnable pendingAction;
+	private long tabSwitchAt, tabShownAt;
+	/** Mod settings page shown in the content area instead of a separate screen. */
+	private GuiSettingGrid page;
+	/** Hand-written settings page (own preview) shown in the content area, scaled to fit. */
+	private FittedScreen custom;
+	private String customTitle = "";
+
+	private boolean pageOpen() { return page != null || custom != null; }
+
+	private String pageTitle() { return page != null ? page.getTitle() : customTitle; }
+
+	private void dropCustom() {
+		if (custom != null) {
+			custom.onGuiClosed(); // saves its options
+			custom = null;
+		}
+	}
+
 	private void selectTab(int newTab) {
-		if (tab == newTab && !isSearching()) return;
+		if (!pageOpen() && (pendingTab >= 0 ? pendingTab : tab) == newTab && !isSearching()) return;
+		pendingTab = newTab;
+		switchContent(() -> { page = null; dropCustom(); pageSearch = ""; applyTab(newTab); });
+	}
+
+	/** Fades the current content out, runs {@code action}, then fades the new content in. */
+	private void switchContent(Runnable action) {
+		if (UiPrefs.reduceMotion()) {
+			pendingAction = null;
+			action.run();
+			pendingTab = -1;
+			return;
+		}
+		pendingAction = action;
+		tabSwitchAt = System.currentTimeMillis();
+	}
+
+	/** Runs a pending content change once the old content has faded out. */
+	private void updateTabSwitch() {
+		if (pendingAction != null && System.currentTimeMillis() - tabSwitchAt >= TAB_FADE_OUT) {
+			Runnable r = pendingAction;
+			pendingAction = null;
+			r.run();
+			pendingTab = -1;
+			tabShownAt = System.currentTimeMillis();
+		}
+	}
+
+	/** Search text set aside while a settings page opened from the results is shown. */
+	private String pageSearch = "";
+
+	private void openPage(GuiSettingGrid grid) {
+		grid.setWorldAndResolution(mc, this.width, this.height);
+		switchContent(() -> {
+			pageSearch = searchQuery;
+			searchQuery = "";
+			searchFocused = false;
+			page = grid;
+		});
+	}
+
+	private void openCustom(FittedScreen screen, String title) {
+		screen.hostAttach(mc, this::closePage);
+		switchContent(() -> {
+			pageSearch = searchQuery;
+			searchQuery = "";
+			searchFocused = false;
+			page = null;
+			dropCustom();
+			custom = screen;
+			customTitle = title;
+		});
+	}
+
+	private void closePage() {
+		if (!pageOpen() || pendingAction != null) return;
+		switchContent(() -> {
+			page = null;
+			dropCustom();
+			// back to the search results the page was opened from
+			searchQuery = pageSearch;
+			pageSearch = "";
+			scrollY = targetScrollY = 0.0F;
+			calculateMaxScroll();
+			restartFilteredCardAnimations();
+		});
+	}
+
+	private int pageBackX() { return contentX; }
+	private int pageBackY() { return headerY() + 1; }
+	private static final int PAGE_BACK = 18;
+
+	/** Opacity of the content area (header + list) during a tab change. */
+	private float contentAlpha() {
+		if (UiPrefs.reduceMotion()) return 1.0F;
+		long now = System.currentTimeMillis();
+		if (pendingAction != null) return 1.0F - clamp01((now - tabSwitchAt) / (float) TAB_FADE_OUT);
+		float t = clamp01((now - tabShownAt) / (float) TAB_FADE_IN);
+		return 1.0F - (1.0F - t) * (1.0F - t) * (1.0F - t);
+	}
+
+	private void applyTab(int newTab) {
 		tab = newTab;
 		capturing = -1;
 		searchQuery = ""; // picking a tab ends an all-tabs search
@@ -384,6 +494,7 @@ public class GuiNelianOverlay extends GuiScreen {
 
 	@Override
 	public void onGuiClosed() {
+		dropCustom();
 		Keyboard.enableRepeatEvents(false);
 		super.onGuiClosed();
 	}
@@ -441,17 +552,35 @@ public class GuiNelianOverlay extends GuiScreen {
 		LiquidGlass.draw(panelX, panelY, panelW, panelH, 18, windowStyle);
 		LiquidGlass.captureBackdrop();
 
+		updateTabSwitch();
+		if (pageOpen() && isSearching() && pendingAction == null) { page = null; dropCustom(); pageSearch = ""; } // typing a new search leaves the page
 		drawSidebar(mx, my, dt, bg);
-		drawHeader(mx, my, dt, bg);
+		float ca = bg * contentAlpha();
+		drawHeader(mx, my, dt, ca);
 
 		scrollY += (targetScrollY - scrollY) * smooth(14.0F, dt);
 		enableScissor(contentX - 6, listY - 2, contentW + 12, listH + 4);
 		hoveredMod = null;
 		hoveredSettingsIndex = -1;
 		boolean mouseInList = inBox(mx, my, contentX, listY, contentW, listH);
-		boolean keysTab = tab == TAB_KEYS && !isSearching();
-		List<NelianMod> visibleMods = keysTab ? new ArrayList<NelianMod>() : getFilteredMods();
-		if (keysTab) drawShortcuts(mx, my, dt, bg);
+		boolean pageShown = pageOpen();
+		boolean keysTab = !pageShown && tab == TAB_KEYS && !isSearching();
+		boolean interfaceTab = !pageShown && tab == TAB_INTERFACE && !isSearching();
+		List<NelianMod> visibleMods = keysTab || interfaceTab || pageShown ? new ArrayList<NelianMod>() : getFilteredMods();
+		if (keysTab) drawShortcuts(mx, my, dt, ca);
+		if (interfaceTab) drawInterface(mx, my, dt, ca);
+		if (page != null) {
+			page.embed(contentX, listY, contentW, listH, this::closePage);
+			page.drawEmbedded(live ? mouseX : -10000, live ? mouseY : -10000, ca);
+		} else if (custom != null) {
+			// the page draws with its own colours: fade it as one layer
+			GL11.glDisable(GL11.GL_SCISSOR_TEST);
+			boolean layer = ca < 0.999F && HudFade.beginLayer(ca);
+			if (layer || ca > 0.5F) {
+				custom.hostDraw(contentX, listY, contentW, listH, live ? mouseX : -10000, live ? mouseY : -10000, partialTicks);
+			}
+			if (layer) HudFade.endLayer();
+		}
 		for (int i = 0; i < visibleMods.size(); i++) {
 			NelianMod mod = visibleMods.get(i);
 			CardState cs = state(mod);
@@ -478,17 +607,17 @@ public class GuiNelianOverlay extends GuiScreen {
 			if (hovNow) hoveredMod = mod;
 
 			if (cardY + CARD_H >= listY - 12 && cardY <= listY + listH + 12) {
-				drawModCard(mod, cs, cardX, cardY, mx, my, i, dt, bg);
+				drawModCard(mod, cs, cardX, cardY, mx, my, i, dt, ca);
 			}
 		}
-		if (visibleMods.isEmpty() && !keysTab) drawEmptyState(contentX, listY, contentW, listH, bg);
+		if (visibleMods.isEmpty() && !keysTab && !interfaceTab && !pageShown) drawEmptyState(contentX, listY, contentW, listH, ca);
 		disableScissor();
 
 		// edge fades so cards melt into the glass while scrolling
-		if (scrollY > 1.0F) this.drawGradientRect(contentX - 6, listY - 2, contentX + contentW + 6, listY + 8, argb(0x0A0910, 0.35F * bg), 0);
+		if (scrollY > 1.0F && !pageShown) this.drawGradientRect(contentX - 6, listY - 2, contentX + contentW + 6, listY + 8, argb(0x0A0910, 0.35F * bg), 0);
 
 		float sbA = scrollbarA.target(maxScroll > 0 ? (inBox(mx, my, contentX, listY, contentW + 14, listH) ? 1.0F : 0.45F) : 0.0F).update(dt);
-		if (maxScroll > 0 && sbA > 0.01F) {
+		if (maxScroll > 0 && sbA > 0.01F && !pageShown) {
 			float viewH = listH;
 			float thumbH = Math.max(22f, viewH * viewH / (viewH + maxScroll));
 			float thumbY = listY + (scrollY / maxScroll) * (viewH - thumbH);
@@ -511,8 +640,8 @@ public class GuiNelianOverlay extends GuiScreen {
 
 	private void drawSidebar(int mx, int my, float dt, float a) {
 		int sx = panelX + 10, sy = panelY + 10, sw = SIDEBAR_W, sh = panelH - 20;
-		sideStyle.alpha(a);
-		LiquidGlass.draw(sx, sy, sw, sh, 12, sideStyle);
+		// no separate sidebar panel: a thin divider between the navigation and the content
+		ShaderRect.draw(sx + sw + 4, sy + 6, 1, sh - 12, 0.5F, 0.5F, argb(0xFFFFFF, 0.07F * a), argb(0xFFFFFF, 0.07F * a), 0, 0, 0F);
 
 		// brand
 		GlStateManager.pushMatrix();
@@ -520,11 +649,10 @@ public class GuiNelianOverlay extends GuiScreen {
 		GlStateManager.scale(1.5F, 1.5F, 1.0F);
 		mc.fontRendererObj.drawString("Nelian", 0, 0, argb(0xFFFFFF, a), false);
 		GlStateManager.popMatrix();
-		text("Mods & settings", sx + 12, sy + 29, 0x8A8796, a);
 
 		int ix = navX(), iw = navW();
-		int[] ys = { modsItemY(), optimizationsItemY(), keysItemY(), cameraItemY(), networkItemY(), hudItemY(), closeItemY() };
-		int active = tab;
+		int[] ys = { modsItemY(), optimizationsItemY(), keysItemY(), cameraItemY(), networkItemY(), hudItemY(), interfaceItemY(), closeItemY() };
+		int active = pendingTab >= 0 ? pendingTab : tab;
 		int hovered = -1;
 		for (int i = 0; i < ys.length; i++) if (inBox(mx, my, ix, ys[i], iw, ITEM_H)) hovered = i;
 
@@ -548,7 +676,7 @@ public class GuiNelianOverlay extends GuiScreen {
 					argb(danger ? DANGER : 0xFFFFFF, (danger ? 0.12F : 0.05F) * na * a), argb(0xFFFFFF, 0.12F * na * a), 1.0F, 0.0F);
 		}
 
-		String[] labels = { "Mods", "Optimizations", "Key Shortcuts", "Camera", "Network", "Edit HUD", "Close" };
+		String[] labels = { "Mods", "Optimizations", "Key Shortcuts", "Camera", "Network", "Edit HUD", "Interface", "Close" };
 		for (int i = 0; i < labels.length; i++) {
 			boolean act = i == active, hov = hovered == i;
 			int col = act ? 0xFFFFFF : (hov ? (i == NAV_CLOSE ? 0xFF8090 : 0xF0EEF5) : 0xA6A2B0);
@@ -559,6 +687,7 @@ public class GuiNelianOverlay extends GuiScreen {
 			else if (i == TAB_CAMERA) Glyphs.camera(ix + 13, cy, 10, argb(col, a));
 			else if (i == TAB_NETWORK) Glyphs.globe(ix + 13, cy, 10, argb(col, a));
 			else if (i == NAV_HUD) Glyphs.layout(ix + 13, cy, 10, argb(col, a));
+			else if (i == NAV_INTERFACE) Glyphs.gear(ix + 13, cy, 10, argb(col, a));
 			else Glyphs.close(ix + 13, cy, 9, argb(col, a));
 			GlStateManager.enableBlend();
 			text(labels[i], ix + 25 + (hov && !act ? 1.5F : 0.0F), ys[i] + (ITEM_H - 8) / 2.0F + 0.5F, col, a);
@@ -569,26 +698,37 @@ public class GuiNelianOverlay extends GuiScreen {
 		for (NelianMod m : ModManager.all()) { total++; if (m.isEnabled() && !isDisabled(m)) enabled++; }
 		String c = enabled + " / " + total + " enabled";
 		// small windows: skip the count rather than draw it over "Edit HUD"
-		if (closeItemY() - 16 >= hudItemY() + ITEM_H + 2) text(c, ix + 4, closeItemY() - 16, 0x77738A, a);
+		if (closeItemY() - 16 >= interfaceItemY() + ITEM_H + 2) text(c, ix + 4, closeItemY() - 16, 0x77738A, a);
 	}
 
 	private void drawHeader(int mx, int my, float dt, float a) {
 		int hy = headerY();
 		FontRenderer fr = mc.fontRendererObj;
+		int hx = contentX;
+		if (pageOpen()) {
+			boolean bh = inBox(mx, my, pageBackX(), pageBackY(), PAGE_BACK, PAGE_BACK);
+			ShaderRect.draw(pageBackX(), pageBackY(), PAGE_BACK, PAGE_BACK, PAGE_BACK / 2.0F, PAGE_BACK / 2.0F,
+					argb(0xFFFFFF, (bh ? 0.16F : 0.08F) * a), argb(0xFFFFFF, (bh ? 0.12F : 0.06F) * a), 0, 0, 0F);
+			Glyphs.chevronLeft(pageBackX() + PAGE_BACK / 2.0F - 1.0F, pageBackY() + PAGE_BACK / 2.0F, 7.5F, argb(bh ? 0xFFFFFF : 0xC4C2CE, a));
+			GlStateManager.enableBlend();
+			GlStateManager.enableTexture2D();
+			hx += PAGE_BACK + 8;
+		}
 		GlStateManager.pushMatrix();
-		GlStateManager.translate(contentX, hy + 1, 0.0F);
+		GlStateManager.translate(hx, hy + 1, 0.0F);
 		GlStateManager.scale(1.5F, 1.5F, 1.0F);
-		String heading = isSearching() ? "Search" : tab == TAB_OPTIMIZATIONS ? "Optimizations" : tab == TAB_KEYS ? "Key Shortcuts" : tab == TAB_CAMERA ? "Camera"
-				: tab == TAB_NETWORK ? "Network"
+		String heading = pageOpen() ? pageTitle() : isSearching() ? "Search" : tab == TAB_OPTIMIZATIONS ? "Optimizations" : tab == TAB_KEYS ? "Key Shortcuts" : tab == TAB_CAMERA ? "Camera"
+				: tab == TAB_NETWORK ? "Network" : tab == TAB_INTERFACE ? "Interface"
 				: (FILTERS[selectedFilter].equals("All") ? "Mods" : FILTERS[selectedFilter]);
 		fr.drawString(heading, 0, 0, argb(0xFFFFFF, a), false);
 		GlStateManager.popMatrix();
-		text(isSearching() ? getFilteredMods().size() + " results in all tabs"
+		text(pageOpen() ? "Mod settings" : isSearching() ? getFilteredMods().size() + " results in all tabs"
 				: tab == TAB_OPTIMIZATIONS ? "Nelian performance options"
 				: tab == TAB_KEYS ? "Click a key to change it, Backspace clears it"
 				: tab == TAB_CAMERA ? "View, zoom and mouse look"
-				: tab == TAB_NETWORK ? "What Nelian shares with other players" : getFilteredMods().size() + " results",
-				contentX, hy + 15, 0x8A8796, a);
+				: tab == TAB_NETWORK ? "What Nelian shares with other players"
+				: tab == TAB_INTERFACE ? "How Nelian menus look and move" : getFilteredMods().size() + " results",
+				hx, hy + 15, 0x8A8796, a);
 
 		// segmented control with a sliding liquid thumb
 		int sx = segStartX(), sw = segmentTotalW();
@@ -822,6 +962,132 @@ public class GuiNelianOverlay extends GuiScreen {
 		}
 	}
 
+	// ------------------------------------------------------------------- interface tab
+
+	private static final int IF_ROWS = 5;
+	private static final int IF_SEG_W = 58, IF_SLIDER_W = 140, IF_VALUE_W = 34;
+	private static final String[] IF_NAMES = { "Theme", "Blur Level", "Transparency Level", "Enable Glassmorphism", "Reduce Motion" };
+	private static final String[] IF_DESC = { "Colour of menus and panels", "Background blur behind menus",
+			"How see-through menu panels are", "Liquid glass panels with refraction", "Skip menu animations" };
+	private final Spring[] ifHover = { Spring.smooth(0.0F), Spring.smooth(0.0F), Spring.smooth(0.0F), Spring.smooth(0.0F), Spring.smooth(0.0F) };
+	private final Spring ifThemeX = Spring.smooth(-1.0F);
+	private final Spring ifGlass = Spring.smooth(-1.0F);
+	private final Spring ifMotion = Spring.smooth(-1.0F);
+	private int ifDrag = -1; // 1 = blur, 2 = transparency
+
+	private int ifRight() { return contentX + contentW - 12; }
+	private int ifSegX(int i) { return ifRight() - (UiPrefs.THEMES.length - i) * IF_SEG_W; }
+	private int ifSliderX() { return ifRight() - IF_VALUE_W - IF_SLIDER_W; }
+
+	private void drawInterface(int mx, int my, float dt, float a) {
+		FontRenderer fr = mc.fontRendererObj;
+		for (int i = 0; i < IF_ROWS; i++) {
+			int y = keyRowY(i);
+			boolean rowHover = inBox(mx, my, contentX, y, contentW, KEY_ROW_H);
+			float hv = clamp01(ifHover[i].target(rowHover ? 1.0F : 0.0F).update(dt));
+			LiquidGlass.draw(contentX, y, contentW, KEY_ROW_H, 12,
+					cardStyle.alpha(a).tint(UiTheme.mix(0x14FFFFFF, 0x22FFFFFF, hv)).glow(0).shadow(3.0F).hover(hv, mx, my));
+			text(IF_NAMES[i], contentX + 12, y + 9, 0xFFFFFF, a);
+			text(IF_DESC[i], contentX + 12, y + 22, 0x8A8796, a);
+
+			int cy = y + KEY_ROW_H / 2;
+			if (i == 0) {
+				int h = 20, sy = cy - h / 2, sx = ifSegX(0), sw = IF_SEG_W * UiPrefs.THEMES.length;
+				ShaderRect.draw(sx, sy, sw, h, h / 2.0F, h / 2.0F, argb(0x000000, 0.28F * a), argb(0x000000, 0.22F * a), argb(0xFFFFFF, 0.10F * a), 1.0F, 0.0F);
+				int sel = UiPrefs.theme();
+				if (ifThemeX.get() < 0.0F) ifThemeX.snap(ifSegX(sel));
+				float tx = ifThemeX.target(ifSegX(sel)).update(dt);
+				ShaderRect.draw(tx + 2, sy + 2, IF_SEG_W - 4, h - 4, (h - 4) / 2.0F, (h - 4) / 2.0F, argb(0xFFFFFF, 0.20F * a), argb(0xFFFFFF, 0.16F * a), 0, 0, 0F);
+				for (int t = 0; t < UiPrefs.THEMES.length; t++) {
+					boolean hov = inBox(mx, my, ifSegX(t), sy, IF_SEG_W, h);
+					int col = t == sel ? 0xFFFFFF : (hov ? 0xE8E5F0 : 0x9C98A8);
+					String n = UiPrefs.THEMES[t];
+					text(n, ifSegX(t) + (IF_SEG_W - fr.getStringWidth(n)) / 2.0F, sy + 6.5F, col, a);
+				}
+			} else if (i == 1 || i == 2) {
+				int value = i == 1 ? Nelianoptions.uiBlurLevel : Nelianoptions.uiTransparencyLevel;
+				float max = i == 1 ? 200.0F : 100.0F;
+				float p = clamp01(value / max);
+				int tx = ifSliderX();
+				ShaderRect.draw(tx, cy - 2, IF_SLIDER_W, 4, 2, 2, argb(0xFFFFFF, 0.14F * a), argb(0xFFFFFF, 0.14F * a), 0, 0, 0F);
+				if (p > 0.0F) ShaderRect.draw(tx, cy - 2, IF_SLIDER_W * p, 4, 2, 2, argb(ACCENT, a), argb(ACCENT, a), 0, 0, 0F);
+				float kx = tx + IF_SLIDER_W * p - 5;
+				ShaderRect.draw(kx, cy - 5, 10, 10, 5, 5, argb(0xFFFFFF, a), argb(0xE6E4EE, a), 0, 0, 1.0F * a);
+				String v = value + "%";
+				text(v, ifRight() - fr.getStringWidth(v), cy - 4, 0xD8D4E2, a);
+			} else {
+				boolean on = i == 3 ? Nelianoptions.uiGlass : Nelianoptions.uiReduceMotion;
+				Spring sp = i == 3 ? ifGlass : ifMotion;
+				if (sp.get() < -0.5F) sp.snap(on ? 1.0F : 0.0F);
+				float tg = clamp01(sp.target(on ? 1.0F : 0.0F).update(dt));
+				float tw = 28, th = 16;
+				float tx = ifRight() - tw, ty = cy - th / 2;
+				int trackA = UiTheme.mix(0xFF2C2A36, 0xFF000000 | ACCENT, tg);
+				int trackB = UiTheme.mix(0xFF23212C, 0xFF6A4FE0, tg);
+				ShaderRect.draw(tx, ty, tw, th, th / 2, th / 2, argb(trackA, a), argb(trackB, a), argb(0xFFFFFF, 0.10F * a), 1.0F, 0.0F);
+				float knob = th - 4;
+				float kx = tx + 2 + (tw - 4 - knob) * tg;
+				ShaderRect.draw(kx, ty + 2, knob, knob, knob / 2, knob / 2, argb(0xFFFFFF, a), argb(0xE6E4EE, a), 0, 0, 1.0F * a);
+			}
+		}
+		GlStateManager.enableBlend();
+		GlStateManager.enableTexture2D();
+	}
+
+	private boolean interfaceClick(int mx, int my) {
+		for (int i = 0; i < IF_ROWS; i++) {
+			int y = keyRowY(i);
+			if (!inBox(mx, my, contentX, y, contentW, KEY_ROW_H)) continue;
+			int cy = y + KEY_ROW_H / 2;
+			if (i == 0) {
+				for (int t = 0; t < UiPrefs.THEMES.length; t++) {
+					if (inBox(mx, my, ifSegX(t), cy - 10, IF_SEG_W, 20) && UiPrefs.theme() != t) {
+						click();
+						Nelianoptions.uiTheme = UiPrefs.THEMES[t];
+						Nelianoptions.save();
+					}
+				}
+			} else if (i == 1 || i == 2) {
+				if (inBox(mx, my, ifSliderX() - 6, cy - 8, IF_SLIDER_W + 12, 16)) {
+					ifDrag = i;
+					ifSlide(mx);
+				}
+			} else {
+				click();
+				if (i == 3) Nelianoptions.uiGlass = !Nelianoptions.uiGlass;
+				else Nelianoptions.uiReduceMotion = !Nelianoptions.uiReduceMotion;
+				Nelianoptions.save();
+			}
+			return true;
+		}
+		return false;
+	}
+
+	private void ifSlide(int mx) {
+		float p = clamp01((mx - ifSliderX()) / (float) IF_SLIDER_W);
+		if (ifDrag == 1) Nelianoptions.uiBlurLevel = Math.round(p * 200.0F / 5.0F) * 5;
+		else if (ifDrag == 2) Nelianoptions.uiTransparencyLevel = Math.round(p * 100.0F / 5.0F) * 5;
+	}
+
+	@Override
+	protected void mouseClickMove(int mouseX, int mouseY, int clickedMouseButton, long timeSinceLastClick) {
+		super.mouseClickMove(mouseX, mouseY, clickedMouseButton, timeSinceLastClick);
+		if (ifDrag > 0) ifSlide(mouseX);
+		if (page != null) page.mouseClickMove(mouseX, mouseY, clickedMouseButton, timeSinceLastClick);
+		if (custom != null && pendingAction == null) custom.hostDrag(mouseX, mouseY, clickedMouseButton, timeSinceLastClick);
+	}
+
+	@Override
+	protected void mouseReleased(int mouseX, int mouseY, int state) {
+		super.mouseReleased(mouseX, mouseY, state);
+		if (page != null) page.mouseReleased(mouseX, mouseY, state);
+		if (custom != null) custom.hostRelease(mouseX, mouseY, state);
+		if (ifDrag > 0) {
+			ifDrag = -1;
+			Nelianoptions.save();
+		}
+	}
+
 	private static int argbMul(int argb, float a) {
 		return (Math.round((argb >>> 24) * clamp01(a)) << 24) | (argb & 0xFFFFFF);
 	}
@@ -873,11 +1139,40 @@ public class GuiNelianOverlay extends GuiScreen {
 			else capturing = -1;
 			return;
 		}
+		if (page != null && pendingAction == null) {
+			if (page.isColorPickerOpen()) {
+				page.mouseClicked(mouseX, mouseY, mouseButton);
+				return;
+			}
+			if (mouseButton == 0 && inBox(mouseX, mouseY, pageBackX(), pageBackY(), PAGE_BACK, PAGE_BACK)) {
+				click();
+				closePage();
+				return;
+			}
+			page.mouseClicked(mouseX, mouseY, mouseButton);
+			if (inBox(mouseX, mouseY, contentX, listY, contentW, listH)) return;
+		}
+		if (custom != null && pendingAction == null) {
+			if (mouseButton == 0 && inBox(mouseX, mouseY, pageBackX(), pageBackY(), PAGE_BACK, PAGE_BACK)) {
+				click();
+				closePage();
+				return;
+			}
+			if (inBox(mouseX, mouseY, contentX, listY, contentW, listH)) {
+				custom.hostClick(mouseX, mouseY, mouseButton);
+				return;
+			}
+		}
 		if (mouseButton != 0) return;
 
 		if (inBox(mouseX, mouseY, navX(), closeItemY(), navW(), ITEM_H)) {
 			click();
 			startClosing();
+			return;
+		}
+		if (inBox(mouseX, mouseY, navX(), interfaceItemY(), navW(), ITEM_H)) {
+			if (tab != TAB_INTERFACE) click();
+			selectTab(TAB_INTERFACE);
 			return;
 		}
 		if (inBox(mouseX, mouseY, navX(), hudItemY(), navW(), ITEM_H)) {
@@ -931,6 +1226,9 @@ public class GuiNelianOverlay extends GuiScreen {
 		if (!inBox(mouseX, mouseY, contentX, listY, contentW, listH)) {
 			super.mouseClicked(mouseX, mouseY, mouseButton);
 			return;
+		}
+		if (tab == TAB_INTERFACE && !isSearching() && pendingAction == null) {
+			if (interfaceClick(mouseX, mouseY)) return;
 		}
 		if (tab == TAB_KEYS && !isSearching()) {
 			for (int i = 0; i < shortcuts.size(); i++) {
@@ -992,6 +1290,20 @@ public class GuiNelianOverlay extends GuiScreen {
 			else if (typedChar > 0) bindCaptured(typedChar + 256);
 			return;
 		}
+		if (custom != null && pendingAction == null && !searchFocused && keyCode == Keyboard.KEY_ESCAPE) {
+			custom.hostKey(typedChar, keyCode); // closes its colour picker or leaves the page
+			return;
+		}
+		if (page != null && pendingAction == null && !searchFocused) {
+			if (page.isCapturingInput()) {
+				page.keyTyped(typedChar, keyCode);
+				return;
+			}
+			if (keyCode == Keyboard.KEY_ESCAPE) {
+				closePage();
+				return;
+			}
+		}
 		if (keyCode == Keyboard.KEY_ESCAPE) {
 			if (searchFocused) {
 				searchFocused = false;
@@ -999,6 +1311,11 @@ public class GuiNelianOverlay extends GuiScreen {
 			}
 			startClosing();
 			return;
+		}
+		// typing a letter/digit anywhere in the menu starts a search
+		if (!searchFocused && Character.isLetterOrDigit(typedChar) && !isCtrlKeyDown()
+				&& keyCode != mc.gameSettings.keyBindModMenu.getKeyCode()) {
+			searchFocused = true;
 		}
 		if (searchFocused) {
 			if (keyCode == Keyboard.KEY_RETURN || keyCode == Keyboard.KEY_NUMPADENTER || keyCode == Keyboard.KEY_TAB) {
@@ -1031,8 +1348,18 @@ public class GuiNelianOverlay extends GuiScreen {
 
 	private void openModSettings(NelianMod mod) {
 		GuiScreen screen = mod.createSettingsScreen(this);
+		if (screen instanceof GuiSettingGrid) {
+			openPage((GuiSettingGrid) screen);
+			return;
+		}
 		if (screen == null && !mod.getSettings().isEmpty()) {
-			screen = new GuiModSettings(this, mod);
+			openPage(new GuiSettingGrid(this, mod.name).section("Settings",
+					mod.getSettings().toArray(new client.Nelian.mods.core.Setting<?>[0])));
+			return;
+		}
+		if (screen instanceof FittedScreen) {
+			openCustom((FittedScreen) screen, mod.name);
+			return;
 		}
 		if (screen != null) {
 			mc.displayGuiScreen(screen);
@@ -1068,7 +1395,11 @@ public class GuiNelianOverlay extends GuiScreen {
 	public void handleMouseInput() throws IOException {
 		super.handleMouseInput();
 		int scroll = Mouse.getEventDWheel();
-		if (scroll != 0) {
+		if (scroll != 0 && page != null) {
+			page.embeddedWheel(scroll);
+		} else if (scroll != 0 && custom != null) {
+			if (Mouse.getEventButton() == -1) custom.hostWheel();
+		} else if (scroll != 0) {
 			targetScrollY -= Math.signum(scroll) * 36;
 			targetScrollY = Math.max(0, Math.min(targetScrollY, maxScroll));
 		}

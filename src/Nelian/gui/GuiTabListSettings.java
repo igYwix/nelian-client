@@ -100,7 +100,7 @@ public class GuiTabListSettings extends FittedScreen {
         int cmy = (int) (mouseY + scrollOffset);
 
         hits.clear();
-        BlurManager.drawblur(BlurManager.radious);
+        client.Nelian.gui.BlurManager.backdrop();
         GlStateManager.pushMatrix();
         GlStateManager.translate(x + panelwidth / 2F, y + panelheight / 2F, 0);
         GlStateManager.scale(scale, scale, 1);
@@ -303,7 +303,7 @@ public class GuiTabListSettings extends FittedScreen {
         int x = px(), y = py(), bs = 35, bx = x + panelwidth - bs - 15, by = y + 10;
         if (mx >= bx && mx <= bx + bs && rawMy >= by && rawMy <= by + bs) {
             Nelianoptions.save();
-            Minecraft.getMinecraft().displayGuiScreen(parent);
+            goBack(parent);
             return;
         }
 
@@ -341,7 +341,7 @@ public class GuiTabListSettings extends FittedScreen {
     @Override protected void keyTyped(char typedChar, int keyCode) throws IOException {
         if (keyCode == Keyboard.KEY_ESCAPE) {
             Nelianoptions.save();
-            Minecraft.getMinecraft().displayGuiScreen(parent);
+            goBack(parent);
             return;
         }
         super.keyTyped(typedChar, keyCode);

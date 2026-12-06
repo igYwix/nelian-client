@@ -136,7 +136,7 @@ public final class HandOverlay {
     }
 
     private static void trigger(float strength) {
-        impulse = new Animation(Easing.EASE_OUT_ELASTIC, 750L);
+        impulse = new Animation(Easing.EASE_OUT_ELASTIC, 750L).exempt();
         impulse.setValue(strength);
     }
 

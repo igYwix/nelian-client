@@ -17,7 +17,7 @@
 -        this.drawDefaultBackground();
 +    	if (this.mc.theWorld != null)
 +        {
-+            this.drawGradientRect(0, 0, this.width, this.height, -1072689136, -804253680);
++            client.Nelian.gui.BlurManager.backdrop();
 +        }
 +        else
 +        {

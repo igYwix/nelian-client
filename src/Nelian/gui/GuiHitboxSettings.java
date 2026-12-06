@@ -285,7 +285,7 @@ public class GuiHitboxSettings extends FittedScreen {
 		int backY = py + 10;
 		if (mouseX >= backX && mouseX <= backX + backSize && mouseY >= backY && mouseY <= backY + backSize) {
 			Nelianoptions.save();
-			Minecraft.getMinecraft().displayGuiScreen(parent);
+			goBack(parent);
 			return;
 		}
 
@@ -362,7 +362,7 @@ public class GuiHitboxSettings extends FittedScreen {
 				return;
 			}
 			Nelianoptions.save();
-			Minecraft.getMinecraft().displayGuiScreen(parent);
+			goBack(parent);
 			return;
 		}
 		super.keyTyped(typedChar, keyCode);
@@ -381,8 +381,7 @@ public class GuiHitboxSettings extends FittedScreen {
 
 	private void drawSettingsRect(int x1, int y1, int x2, int y2, int color) {
 		if (x1 == 0 && y1 == 0 && x2 == this.width && y2 == this.height) {
-			net.minecraft.client.gui.Gui.drawRect(x1, y1, x2, y2, color);
-			BlurManager.drawblur(BlurManager.radious);
+			client.Nelian.gui.BlurManager.backdrop();
 			return;
 		}
 		int left = Math.min(x1, x2);

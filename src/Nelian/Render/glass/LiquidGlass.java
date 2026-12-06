@@ -197,6 +197,7 @@ public final class LiquidGlass
     {
         backdropReady = false;
         if (!isSupported() || !OpenGlHelper.isFramebufferEnabled()) return;
+        if (client.Nelian.gui.UiPrefs.noGlass() || client.Nelian.gui.UiPrefs.blur() <= 0.0F) return;
         // Over the menu panorama an OptiFine shader pack turns the blurred copy into flat grey; glass then draws without it.
         if (net.minecraft.src.Config.isShaders() && Minecraft.getMinecraft().theWorld == null) return;
         Minecraft mc = Minecraft.getMinecraft();
@@ -289,6 +290,11 @@ public final class LiquidGlass
     {
         if (w <= 0.0F || h <= 0.0F || s.alpha <= 0.003F) return;
         radius = Math.max(0.0F, Math.min(radius, Math.min(w, h) / 2.0F));
+        if (client.Nelian.gui.UiPrefs.noGlass())
+        {
+            flat(x, y, w, h, radius, s);
+            return;
+        }
         if (!isSupported())
         {
             fallback(x, y, w, h, radius, s);
@@ -322,7 +328,7 @@ public final class LiquidGlass
         }
         GL20.glUniform2f(gHalf, hw, hh);
         GL20.glUniform1f(gRadius, radius);
-        col4(gTint, s.tint);
+        col4(gTint, client.Nelian.gui.UiPrefs.surface(s.tint));
         GL20.glUniform1f(gAlpha, Math.min(1.0F, s.alpha));
         GL20.glUniform1f(gRefract, s.refraction);
         GL20.glUniform1f(gEdge, Math.max(1.0F, Math.min(s.edge, Math.min(hw, hh))));
@@ -345,6 +351,25 @@ public final class LiquidGlass
         GlStateManager.bindTexture(prevTex);
         GlStateManager.tryBlendFuncSeparate(770, 771, 1, 0);
         GlStateManager.enableAlpha();
+        GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
+    }
+
+    /** "Remove Glassmorphism": plain rounded rect, no refraction, rim, shadow or backdrop. */
+    private static void flat(float x, float y, float w, float h, float r, GlassStyle s)
+    {
+        int c = client.Nelian.gui.UiPrefs.surface(s.tint);
+        int a = c >>> 24;
+        int rgb = c & 0xFFFFFF;
+        boolean dark = Math.max(rgb >> 16 & 255, Math.max(rgb >> 8 & 255, rgb & 255)) <= 0x40;
+        // big windows stay readable over the world; small dark tints (sidebars, wells) keep their alpha
+        if (dark && a >= 0x60) a = Math.max(a, 0xA8);
+        a = Math.round(a * Math.min(1.0F, s.alpha));
+        if (a <= 0) return;
+        int col = (a << 24) | rgb;
+        ShaderRect.draw(x, y, w, h, r, r, col, col, 0, 0.0F, 0.0F);
+        GlStateManager.enableBlend();
+        GlStateManager.enableTexture2D();
+        GlStateManager.tryBlendFuncSeparate(770, 771, 1, 0);
         GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
     }
 

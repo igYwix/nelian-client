@@ -54,7 +54,7 @@ public class GuiBetterChatSettings extends FittedScreen {
         scroll.setMax(contentheight - (panelheight - 65));
         float scrollOffset = scroll.update();
         int cmy = (int)(my + scrollOffset);
-	    BlurManager.drawblur(BlurManager.radious);
+	    client.Nelian.gui.BlurManager.backdrop();
         GlStateManager.pushMatrix();
         GlStateManager.translate(x + panelwidth / 2F, y + panelheight / 2F, 0);
         GlStateManager.scale(scale, scale, 1);
@@ -194,7 +194,7 @@ public class GuiBetterChatSettings extends FittedScreen {
     @Override protected void mouseClicked(int mx, int rawMy, int button) throws IOException {
         if (button == 0) {
             int x = px(), y = py(), bs = 35, bx = x + panelwidth - bs - 15, by = y + 10;
-            if (mx >= bx && mx <= bx + bs && rawMy >= by && rawMy <= by + bs) { Nelianoptions.save(); mc.displayGuiScreen(parent); return; }
+            if (mx >= bx && mx <= bx + bs && rawMy >= by && rawMy <= by + bs) { Nelianoptions.save(); goBack(parent); return; }
             int my = (int)(rawMy + scroll.offset());
             int rx = x + 20, ry = y + 58, rw = panelwidth - 40;
             if (mx >= rx && mx < rx + rw && my >= ry && my < ry + 52) {

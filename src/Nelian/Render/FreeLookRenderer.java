@@ -28,7 +28,8 @@ public class FreeLookRenderer {
         if (!Nelianoptions.freelookEnabled) {
             if (active) stop();
 
-            if (keyBindFreelook.isPressed()) {
+            // the key does its other job when it is shared; only warn when Freelook is its only use
+            if (keyBindFreelook.isPressed() && !KeyBinding.isShared(keyBindFreelook)) {
                 if (GuiNelianOverlay.isModCardDisabled(5)) {
                 	ToastManager.showmessage("Freelook", "This mod is disabled on Hypixel.");
                 } else {

@@ -80,6 +80,10 @@ public class BlurManager {
             return;
         }
 
+        float level = UiPrefs.blur();
+        if (level <= 0.0F) return;
+        radius *= level;
+
         if (program == -1 && !initShader()) {
             failed = true;
             return;
@@ -208,5 +212,40 @@ public class BlurManager {
             throw new RuntimeException(GL20.glGetShaderInfoLog(s, 1024));
         }
         return s;
+    }
+
+    /**
+     * Shared backdrop for in-game screens: blurred world plus the same dark layer as the
+     * pause menu (GuiIngameMenu). Without a world, drawblur draws the menu background.
+     */
+    public static void backdrop() {
+        if (FittedScreen.drawingHosted()) return; // inside the mod menu: the menu has its own background
+        Minecraft mc = Minecraft.getMinecraft();
+        drawblur(radious);
+        if (mc.theWorld == null || mc.currentScreen == null) return;
+        dim(mc.currentScreen.width, mc.currentScreen.height);
+    }
+
+    /** GuiIngameMenu's dark layer: 0x70 alpha at the top to 0xA0 at the bottom, in the theme's colour. */
+    public static void dim(int w, int h) {
+        net.minecraft.client.renderer.GlStateManager.disableTexture2D();
+        net.minecraft.client.renderer.GlStateManager.enableBlend();
+        net.minecraft.client.renderer.GlStateManager.disableAlpha();
+        net.minecraft.client.renderer.GlStateManager.tryBlendFuncSeparate(770, 771, 1, 0);
+        net.minecraft.client.renderer.GlStateManager.shadeModel(GL11.GL_SMOOTH);
+        GL11.glBegin(GL11.GL_QUADS);
+        int rgb = UiPrefs.dimRgb(), extra = UiPrefs.dimExtraAlpha();
+        float cr = (rgb >> 16 & 255) / 255F, cg = (rgb >> 8 & 255) / 255F, cb = (rgb & 255) / 255F;
+        GL11.glColor4f(cr, cg, cb, (0x70 + extra) / 255F);
+        GL11.glVertex2f(w, 0); GL11.glVertex2f(0, 0);
+        GL11.glColor4f(cr, cg, cb, Math.min(255, 0xA0 + extra) / 255F);
+        GL11.glVertex2f(0, h); GL11.glVertex2f(w, h);
+        GL11.glEnd();
+        net.minecraft.client.renderer.GlStateManager.shadeModel(GL11.GL_FLAT);
+        net.minecraft.client.renderer.GlStateManager.disableBlend();
+        net.minecraft.client.renderer.GlStateManager.enableAlpha();
+        net.minecraft.client.renderer.GlStateManager.enableTexture2D();
+        net.minecraft.client.renderer.GlStateManager.resetColor();
+        net.minecraft.client.renderer.GlStateManager.color(1F, 1F, 1F, 1F);
     }
 }

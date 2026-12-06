@@ -59,15 +59,14 @@
                  this.handleMouseInput();
              }
          }
-@@ -566,24 +584,36 @@
+@@ -566,24 +584,34 @@
  
      public void drawDefaultBackground()
      {
 -        this.drawWorldBackground(0);
 +        if (this.mc.theWorld != null)
 +        {
-+            BlurManager.drawblur(0.0F);
-+            this.drawGradientRect(0, 0, this.width, this.height, -1072689136, -804253680);
++            client.Nelian.gui.BlurManager.backdrop();
 +        }
 +        else
 +        {
@@ -80,8 +79,8 @@
      {
          if (this.mc.theWorld != null)
          {
-+            BlurManager.drawblur(0.0F);
-             this.drawGradientRect(0, 0, this.width, this.height, -1072689136, -804253680);
+-            this.drawGradientRect(0, 0, this.width, this.height, -1072689136, -804253680);
++            client.Nelian.gui.BlurManager.backdrop();
          }
          else
          {
