@@ -62,7 +62,7 @@ body.ingame .lk>#launchButton{opacity:0;visibility:hidden;pointer-events:none;fi
 .vs .dd{width:148px;height:44px;border:0;border-radius:23px;background:none}
 .vs .dd.hid{display:none}
 .ir{display:flex;gap:9px;margin-top:25px;position:relative;z-index:1}
-.ca{min-width:150px;padding:12px 15px;border-radius:16px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.06);backdrop-filter:blur(calc(16px*var(--bk,1)));transition:transform .3s var(--e),background .25s,border-color .25s}
+.ca{min-width:150px;padding:12px 15px;border-radius:16px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.06);-webkit-backdrop-filter:blur(calc(16px*var(--bk,1)));backdrop-filter:blur(calc(16px*var(--bk,1)));transition:transform .3s var(--e),background .25s,border-color .25s}
 .ca:hover{transform:translateY(-3px);background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.1)}
 .il{color:#686868;font-size:8px;text-transform:uppercase;letter-spacing:1px}
 .iv{margin-top:5px;font-size:11px;font-weight:600}
@@ -101,7 +101,7 @@ body.leaving .status{opacity:0}
 .tub.g:hover{background:rgba(255,255,255,.09);color:#fff}
 .tub.p{color:#fff;background:linear-gradient(135deg,var(--pu),var(--pd))}
 .tub.p:hover{filter:brightness(1.15)}
-.walker{position:fixed;left:0;top:0;width:0;height:0;perspective:1400px;z-index:3;pointer-events:none;opacity:0;transition:opacity .6s var(--e)}
+.walker{position:fixed;left:0;top:0;width:0;height:0;z-index:3;pointer-events:none;opacity:0;transition:opacity .6s var(--e)}
 .walker.on{opacity:1}
 body.leaving .walker{opacity:0}
 .rb:focus-visible,.pbtn:focus-visible,.pf:focus-visible,.ca:focus-visible{outline:2px solid rgba(var(--plr),.8);outline-offset:3px}
@@ -109,6 +109,9 @@ body.leaving .walker{opacity:0}
 .rail{position:fixed;left:50%;bottom:24px;z-index:20;padding:4px;display:flex;flex-direction:row;align-items:center;gap:2px;overflow:hidden;border-radius:25px;transform:translateX(-50%);animation:railin .8s var(--e) .2s backwards;transition:opacity .4s var(--e),transform .5s var(--e)}
 @keyframes railin{from{opacity:0;transform:translate(-50%,18px)}}
 body.leaving .rail{opacity:0;transform:translate(-50%,12px)}
+/* WebKitGTK: the rail is centred with translateX(-50%) and changes width while its labels collapse; without its
+   own layer WebKitGTK does not repaint the old, wider area and leaves ghost icons behind. */
+html[data-os=linux] .rail{will-change:transform}
 .rb{height:40px;padding:0 11px;display:flex;align-items:center;flex:none;color:#aaa;white-space:nowrap;border-radius:20px;animation:rbin .45s var(--e) backwards;transition:color .25s,background .25s,transform .3s var(--e)}
 @keyframes rbin{from{opacity:0;transform:scale(.6)}}
 .rb:hover{color:#fff;background:rgba(255,255,255,.07)}
@@ -338,43 +341,50 @@ function renderGreeting(){if(!state.username)return;txt("greeting",(i18n[GREET.k
 const WK={s:8,size:.42,amp:42,end:-12};
 const wk={p:{},m:null,ry:-90,x:0,y:0,sc:1,hy:0,hp:0,k:1,phase:0,stage:-1,ready:false,played:false,key:""};
 function wkImg(s){return new Promise(r=>{if(!s)return r(null);const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=s})}
+/* The 3D skin is drawn into ONE canvas (it used to be 66 CSS-3D canvases, one composited layer per face: WebKitGTK
+   threw those layers away while the page was hidden and repainted all of them on every return to the main page).
+   Same geometry and transforms as the CSS version: perspective 1400px, faces culled like backface-visibility:hidden,
+   painted back to front. */
+const M3={
+mul:(A,B)=>{const r=new Array(12);for(let i=0;i<3;i++){for(let j=0;j<3;j++)r[i*4+j]=A[i*4]*B[j]+A[i*4+1]*B[4+j]+A[i*4+2]*B[8+j];r[i*4+3]=A[i*4]*B[3]+A[i*4+1]*B[7]+A[i*4+2]*B[11]+A[i*4+3]}return r},
+T:(x,y,z)=>[1,0,0,x,0,1,0,y,0,0,1,z],
+RX:d=>{const a=d*Math.PI/180,c=Math.cos(a),s=Math.sin(a);return[1,0,0,0,0,c,-s,0,0,s,c,0]},
+RY:d=>{const a=d*Math.PI/180,c=Math.cos(a),s=Math.sin(a);return[c,0,s,0,0,1,0,0,-s,0,c,0]},
+ap:(M,x,y,z)=>[M[0]*x+M[1]*y+M[2]*z+M[3],M[4]*x+M[5]*y+M[6]*z+M[7],M[8]*x+M[9]*y+M[10]*z+M[11]],
+of:(...l)=>l.reduce((A,B)=>M3.mul(A,B))
+};
+const WKV={l:-170,t:-200,w:340,h:400,persp:1400};
 function wkBox(im,f,u,v,w,h,d,g,s){
-const b=document.createElement("div"),W=w+g,H=h+g,D=d+g;
-b.style.cssText="position:absolute;left:0;top:0;width:0;height:0;transform-style:preserve-3d";
-const fc=(sx,sy,fw,fh,dw,dh,tf)=>{
+const W=w+g,H=h+g,D=d+g,faces=[];
+const fc=(sx,sy,fw,fh,dw,dh,m)=>{
 const c=document.createElement("canvas");
 c.width=fw*f;c.height=fh*f;
 c.getContext("2d").drawImage(im,sx*f,sy*f,fw*f,fh*f,0,0,fw*f,fh*f);
-c.style.cssText=`position:absolute;left:50%;top:50%;width:${dw*s}px;height:${dh*s}px;margin:${-dh*s/2}px 0 0 ${-dw*s/2}px;image-rendering:pixelated;backface-visibility:hidden;transform:${tf}`;
-b.appendChild(c)
+faces.push({c,w:dw*s,h:dh*s,m})
 };
-fc(u+d,v+d,w,h,W,H,`translateZ(${D*s/2}px)`);
-fc(u+2*d+w,v+d,w,h,W,H,`rotateY(180deg) translateZ(${D*s/2}px)`);
-fc(u,v+d,d,h,D,H,`rotateY(-90deg) translateZ(${W*s/2}px)`);
-fc(u+d+w,v+d,d,h,D,H,`rotateY(90deg) translateZ(${W*s/2}px)`);
-fc(u+d,v,w,d,W,D,`rotateX(90deg) translateZ(${H*s/2}px)`);
-fc(u+d+w,v,w,d,W,D,`rotateX(-90deg) translateZ(${H*s/2}px)`);
-return b
+fc(u+d,v+d,w,h,W,H,M3.T(0,0,D*s/2));
+fc(u+2*d+w,v+d,w,h,W,H,M3.of(M3.RY(180),M3.T(0,0,D*s/2)));
+fc(u,v+d,d,h,D,H,M3.of(M3.RY(-90),M3.T(0,0,W*s/2)));
+fc(u+d+w,v+d,d,h,D,H,M3.of(M3.RY(90),M3.T(0,0,W*s/2)));
+fc(u+d,v,w,d,W,D,M3.of(M3.RX(90),M3.T(0,0,H*s/2)));
+fc(u+d+w,v,w,d,W,D,M3.of(M3.RX(-90),M3.T(0,0,H*s/2)));
+return faces
 }
 function wkBuild(sk,cp,slim){
 const s=WK.s,f=Math.max(1,Math.floor(sk.width/64)),nw=sk.height>=sk.width,a=slim?3:4;
 const root=$("walker");
 root.innerHTML="";
-const m=document.createElement("div");
-m.style.cssText="position:absolute;left:0;top:0;width:0;height:0;transform-style:preserve-3d";
+const cv=document.createElement("canvas");
+cv.style.cssText=`position:absolute;left:${WKV.l}px;top:${WKV.t}px;width:${WKV.w}px;height:${WKV.h}px`;
+root.appendChild(cv);
 const P={};
-const limb=(im,F,n,layers,bw,bh,bd,x,y,z,ins)=>{
-const p=document.createElement("div");
-p.style.cssText="position:absolute;left:0;top:0;width:0;height:0;transform-style:preserve-3d";
-p._t=`translate3d(${x*s}px,${(y+ins)*s}px,${z*s}px)`;
-p.style.transform=p._t;
+const limb=(im,F,n,layers,bw,bh,bd,x,y,z,ins,flip)=>{
+const boxes=[];
 for(const[u,v,g]of layers){
-const b=wkBox(im,F,u,v,bw,bh,bd,g,s);
-b.style.transform=`translateY(${(bh/2-ins)*s}px)`;
-p.appendChild(b)
+const b=M3.T(0,(bh/2-ins)*s,0);
+boxes.push({faces:wkBox(im,F,u,v,bw,bh,bd,g,s),m:flip?M3.mul(b,M3.RY(180)):b})
 }
-m.appendChild(p);
-return P[n]=p
+return P[n]={t:M3.T(x*s,(y+ins)*s,z*s),boxes,r:M3.T(0,0,0)}
 };
 limb(sk,f,"hd",[[0,0,0],[32,0,1]],8,8,8,0,-16,0,8);
 limb(sk,f,"bd",nw?[[16,16,0],[16,32,.5]]:[[16,16,0]],8,12,4,0,-8,0,0);
@@ -382,12 +392,61 @@ limb(sk,f,"ra",nw?[[40,16,0],[40,32,.5]]:[[40,16,0]],a,12,4,-4-a/2,-8,0,2);
 limb(sk,f,"la",nw?[[32,48,0],[48,48,.5]]:[[40,16,0]],a,12,4,4+a/2,-8,0,2);
 limb(sk,f,"rl",nw?[[0,16,0],[0,32,.5]]:[[0,16,0]],4,12,4,-2,4,0,0);
 limb(sk,f,"ll",nw?[[16,48,0],[0,48,.5]]:[[0,16,0]],4,12,4,2,4,0,0);
-if(cp&&cp.width>=64){
-const c=limb(cp,Math.floor(cp.width/64),"cape",[[0,0,0]],10,16,1,0,-8,-3,0);
-c.firstChild.style.transform+=" rotateY(180deg)"
+if(cp&&cp.width>=64)limb(cp,Math.floor(cp.width/64),"cape",[[0,0,0]],10,16,1,0,-8,-3,0,true);
+wk.p=P;wk.m=cv;wk.ready=true
 }
-root.appendChild(m);
-wk.p=P;wk.m=m;wk.ready=true
+function wkDraw(){
+const cv=wk.m,P=wk.p;
+if(!cv)return;
+// drawn at 3x and scaled down by the browser: smooth edges and even texels, like the GPU-drawn CSS faces were
+const base=Math.max(.5,wk.sc*(window.devicePixelRatio||1)),R=base*Math.max(1,Math.min(3,2400/(WKV.h*base))),cw=Math.round(WKV.w*R),ch=Math.round(WKV.h*R);
+if(cv.width!==cw||cv.height!==ch){cv.width=cw;cv.height=ch}
+const g=cv.getContext("2d");
+g.setTransform(1,0,0,1,0,0);
+g.clearRect(0,0,cw,ch);
+g.imageSmoothingEnabled=false;
+const root=M3.RY(wk.ry),list=[],d=WKV.persp;
+const pr=(q)=>{const k=d/(d-q[2]);return[(q[0]*k-WKV.l)*R,(q[1]*k-WKV.t)*R]};
+for(const n in P){
+const L=P[n],lm=M3.of(root,L.t,L.r);
+for(const b of L.boxes){
+const bm=M3.mul(lm,b.m);
+for(const fc of b.faces){
+const m=M3.mul(bm,fc.m),hw=fc.w/2,hh=fc.h/2;
+const a=M3.ap(m,-hw,-hh,0),b2=M3.ap(m,hw,-hh,0),c=M3.ap(m,hw,hh,0),e=M3.ap(m,-hw,hh,0);
+const A=pr(a),B=pr(b2),C=pr(c),E=pr(e);
+if((B[0]-A[0])*(C[1]-A[1])-(B[1]-A[1])*(C[0]-A[0])<=0)continue;
+list.push({z:a[2]+b2[2]+c[2]+e[2],fc,A,B,C,E})
+}
+}
+}
+list.sort((x,y)=>x.z-y.z);
+for(const it of list){
+const{fc,A,B,C,E}=it,tw=fc.c.width,th=fc.c.height;
+// Under perspective a face is not a parallelogram, so one affine draw leaves its 4th corner off and opens gaps
+// against the neighbouring face. Two triangles are exact at all their corners: shared edges meet.
+// Every corner also moves out by .75 canvas px so anti-aliased edges that meet leave no hairline.
+const gr=.75,Q=[A,B,C,E].map((p,k,q)=>{const n1=q[(k+3)%4],n2=q[(k+1)%4];
+const d1x=p[0]-n1[0],d1y=p[1]-n1[1],d2x=p[0]-n2[0],d2y=p[1]-n2[1],l1=Math.hypot(d1x,d1y)||1,l2=Math.hypot(d2x,d2y)||1;
+return[p[0]+(d1x/l1+d2x/l2)*gr,p[1]+(d1y/l1+d2y/l2)*gr]});
+const[a0,b0,c0,e0]=Q;
+wkTri(g,fc.c,a0,b0,c0,(b0[0]-a0[0])/tw,(b0[1]-a0[1])/tw,(c0[0]-b0[0])/th,(c0[1]-b0[1])/th);
+wkTri(g,fc.c,a0,c0,e0,(c0[0]-e0[0])/tw,(c0[1]-e0[1])/tw,(e0[0]-a0[0])/th,(e0[1]-a0[1])/th)
+}
+g.setTransform(1,0,0,1,0,0)
+}
+/* One triangle of a face: clip to it (grown by 1px around its centre so the two halves overlap on the diagonal)
+   and draw the face texture with the affine map whose origin is the face's first corner. */
+function wkTri(g,img,p0,p1,p2,ua,ub,va,vb){
+const cx=(p0[0]+p1[0]+p2[0])/3,cy=(p0[1]+p1[1]+p2[1])/3;
+const o=p=>{const dx=p[0]-cx,dy=p[1]-cy,l=Math.hypot(dx,dy)||1;return[p[0]+dx/l,p[1]+dy/l]};
+const q0=o(p0),q1=o(p1),q2=o(p2);
+g.save();
+g.setTransform(1,0,0,1,0,0);
+g.beginPath();g.moveTo(q0[0],q0[1]);g.lineTo(q1[0],q1[1]);g.lineTo(q2[0],q2[1]);g.closePath();g.clip();
+g.setTransform(ua,ub,va,vb,p0[0],p0[1]);
+g.drawImage(img,0,0);
+g.restore()
 }
 function wkTarget(){
 const rc=e=>e.getBoundingClientRect();
@@ -401,12 +460,12 @@ return{x:Math.min((L+R)/2,R-half),y:ir.bottom-16*WK.s*sc,sc}
 }
 function wkPose(){
 const P=wk.p,a=Math.sin(wk.phase)*WK.amp*wk.k;
-const set=(n,d)=>{if(P[n])P[n].style.transform=P[n]._t+` rotateX(${d}deg)`};
+const set=(n,d)=>{if(P[n])P[n].r=M3.RX(d)};
 set("ra",a);set("la",-a);set("rl",-a);set("ll",a);
 set("cape",-(6+10*wk.k+Math.abs(Math.sin(wk.phase))*4*wk.k));
-wk.m.style.transform=`rotateY(${wk.ry}deg)`;
-if(P.hd)P.hd.style.transform=P.hd._t+` rotateY(${wk.hy}deg) rotateX(${wk.hp}deg)`;
-$("walker").style.transform=`translate3d(${wk.x}px,${wk.y}px,0) scale(${wk.sc})`
+if(P.hd)P.hd.r=M3.mul(M3.RY(wk.hy),M3.RX(wk.hp));
+$("walker").style.transform=`translate(${wk.x}px,${wk.y}px) scale(${wk.sc})`;
+wkDraw()
 }
 function wkSettle(keep){
 const t=wkTarget();

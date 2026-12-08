@@ -62,7 +62,7 @@ namespace Nelian.Services.UI.HTML
 .klock{display:none;grid-column:1/-1;align-items:center;justify-content:center;text-align:center;color:#999;font-size:12px}
 .locked .kl,.locked .kr{display:none}
 .locked .klock{display:flex}
-.md{position:fixed;inset:0;z-index:150;display:flex;align-items:center;justify-content:center;background:rgba(10,10,10,.42);backdrop-filter:blur(calc(8px*var(--bk,1)));opacity:0;visibility:hidden;pointer-events:none;transition:opacity .3s,visibility 0s .3s}
+.md{position:fixed;inset:0;z-index:150;display:flex;align-items:center;justify-content:center;background:rgba(10,10,10,.42);-webkit-backdrop-filter:blur(calc(8px*var(--bk,1)));backdrop-filter:blur(calc(8px*var(--bk,1)));opacity:0;visibility:hidden;pointer-events:none;transition:opacity .3s,visibility 0s .3s}
 .md.show{opacity:1;visibility:visible;pointer-events:auto;transition:opacity .3s,visibility 0s}
 .mb{width:330px;padding:22px;border-radius:24px;background:linear-gradient(135deg,rgba(45,45,45,.92),rgba(25,25,25,.86));border:1px solid rgba(255,255,255,.1);box-shadow:0 30px 90px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.06);transform:scale(.9) translateY(10px);transition:transform .5s var(--e)}
 .md.show .mb{transform:none}

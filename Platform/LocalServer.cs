@@ -20,6 +20,9 @@ namespace Nelian.Platform
 
         public static string Origin { get; private set; } = "";
 
+        /// <summary>Host other processes (game client, second launcher) should connect to; written to bridge.json.</summary>
+        public static string BridgeHost => OperatingSystem.IsWindows() ? "localhost" : "127.0.0.1";
+
         public static void Start(string root, bool bridge = true)
         {
             _root = Path.GetFullPath(root);
@@ -32,6 +35,11 @@ namespace Nelian.Platform
             {
                 var l = new HttpListener();
                 l.Prefixes.Add($"http://localhost:{port}/");
+                // Off Windows the managed HttpListener binds "localhost" to its first DNS address, which is
+                // ::1 on many Linux systems; the game client connects over IPv4, so listen there explicitly.
+                // (On Windows http.sys serves "localhost" on both, and an IP prefix would need a URL ACL.)
+                if (!OperatingSystem.IsWindows())
+                    l.Prefixes.Add($"http://127.0.0.1:{port}/");
                 try
                 {
                     l.Start();
@@ -90,7 +98,9 @@ namespace Nelian.Platform
             try
             {
                 // DNS-rebinding guard: only answer requests addressed to localhost.
-                if (!string.Equals(req.Url?.Host, "localhost", StringComparison.OrdinalIgnoreCase))
+                string host = req.Url?.Host ?? "";
+                if (!string.Equals(host, "localhost", StringComparison.OrdinalIgnoreCase)
+                    && !(host == "127.0.0.1" && !OperatingSystem.IsWindows()))
                 {
                     res.StatusCode = 403;
                     return;
@@ -176,6 +186,8 @@ namespace Nelian.Platform
         private static string InjectBridge(string html)
         {
             string tag = "<script>" + Shell.PageBridgeJs + "</script>";
+            // lets page CSS work around engine-specific bugs (html[data-os=linux] = WebKitGTK)
+            if (Os.IsLinux) tag = "<script>document.documentElement.setAttribute('data-os','linux')</script>" + tag;
             int head = html.IndexOf("<head>", StringComparison.OrdinalIgnoreCase);
             return head >= 0 ? html.Insert(head + 6, tag) : tag + html;
         }

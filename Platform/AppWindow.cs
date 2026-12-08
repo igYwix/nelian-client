@@ -130,7 +130,7 @@ namespace Nelian.Platform
                     if (exe.Length > 0)
                         Set(store, 2, "\"" + exe + "\"");       // PKEY_AppUserModel_RelaunchCommand
                     Set(store, 3, icoPath);                   // PKEY_AppUserModel_RelaunchIconResource
-                    Set(store, 4, "Nelian");                  // PKEY_AppUserModel_RelaunchDisplayNameResource
+                    Set(store, 4, "Nelian Launcher");                  // PKEY_AppUserModel_RelaunchDisplayNameResource
                     store.Commit();
                     Marshal.ReleaseComObject(store);
                 }

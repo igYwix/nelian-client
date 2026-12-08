@@ -1,4 +1,5 @@
-﻿using Nelian.Services.UI.LanguageService;
+using System.Security.Cryptography;
+using Nelian.Services.UI.LanguageService;
 using System.IO.Compression;
 using System.Text.Json;
 
@@ -185,7 +186,9 @@ namespace Nelian.Services.Modrinth
 
         private static async Task DownloadFilesAsync(ModrinthIndex index, string root, Action<string, int, int>? onProgress)
         {
-            var files = index.Files?.Where(f => f.Downloads != null && f.Downloads.Count > 0).ToList()
+            // server-only files (env.client "unsupported") are not installed on the client
+            var files = index.Files?.Where(f => f.Downloads != null && f.Downloads.Count > 0
+                            && !string.Equals(f.Env?.Client, "unsupported", StringComparison.OrdinalIgnoreCase)).ToList()
                         ?? new List<ModrinthFile>();
 
             if (files.Count == 0)
@@ -246,10 +249,13 @@ namespace Nelian.Services.Modrinth
                         bool ok = false;
                         foreach (string url in file.Downloads)
                         {
+                            // .mrpack files can come from anywhere: only HTTPS, and only content matching the pack's hash
+                            if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps)
+                                continue;
                             try
                             {
                                 Interlocked.Exchange(ref fileProgress[idx], 0);
-                                await DownloadFileAsync(url, target, n =>
+                                await DownloadFileAsync(uri, target, file.Hashes, n =>
                                 {
                                     Interlocked.Add(ref fileProgress[idx], (long)n);
                                     ReportProgress();
@@ -257,7 +263,10 @@ namespace Nelian.Services.Modrinth
                                 ok = true;
                                 break;
                             }
-                            catch { }
+                            catch
+                            {
+                                try { File.Delete(target); } catch { }
+                            }
                         }
 
                         if (!ok)
@@ -276,22 +285,39 @@ namespace Nelian.Services.Modrinth
             await Task.WhenAll(tasks);
         }
 
-        private static async Task DownloadFileAsync(string url, string target, Action<int> onChunk)
+        private static async Task DownloadFileAsync(Uri url, string target, ModrinthHashes? hashes, Action<int> onChunk)
         {
+            // the format requires sha1 and sha512; prefer the stronger one
+            string? expected = hashes?.Sha512;
+            var algorithm = HashAlgorithmName.SHA512;
+            if (string.IsNullOrWhiteSpace(expected))
+            {
+                expected = hashes?.Sha1;
+                algorithm = HashAlgorithmName.SHA1;
+            }
+            if (string.IsNullOrWhiteSpace(expected))
+                throw new InvalidDataException("missing hash");
+
             using var res = await Http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead);
             res.EnsureSuccessStatusCode();
 
-            await using var src = await res.Content.ReadAsStreamAsync();
-            await using var dst = File.Create(target);
-
-            var buffer = new byte[81920];
-            int n;
-
-            while ((n = await src.ReadAsync(buffer)) > 0)
+            using var hash = IncrementalHash.CreateHash(algorithm);
+            await using (var src = await res.Content.ReadAsStreamAsync())
+            await using (var dst = File.Create(target))
             {
-                await dst.WriteAsync(buffer.AsMemory(0, n));
-                onChunk(n);
+                var buffer = new byte[81920];
+                int n;
+
+                while ((n = await src.ReadAsync(buffer)) > 0)
+                {
+                    hash.AppendData(buffer, 0, n);
+                    await dst.WriteAsync(buffer.AsMemory(0, n));
+                    onChunk(n);
+                }
             }
+
+            if (!Convert.ToHexString(hash.GetHashAndReset()).Equals(expected.Trim(), StringComparison.OrdinalIgnoreCase))
+                throw new InvalidDataException("hash mismatch");
         }
 
         private static int Pct(long bytes, long total, int completed, int count)

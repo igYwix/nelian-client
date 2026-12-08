@@ -48,7 +48,7 @@ namespace Nelian.Services.UI.HTML
 .dot.busy{background:#ffc800}
 .sind{position:absolute;left:0;top:0;z-index:2;width:3px;height:20px;border-radius:2px;background:var(--pl);opacity:0;pointer-events:none;transition:transform .3s var(--e),opacity .2s}
 .sind.on{opacity:1}
-.mc{position:relative;display:flex;flex-direction:column;min-width:0;min-height:0;margin:14px 14px 14px 0;overflow:hidden;border-radius:20px;background:rgba(255,255,255,.025);border:1px solid var(--bd);backdrop-filter:blur(calc(18px*var(--bk,1)))}
+.mc{position:relative;display:flex;flex-direction:column;min-width:0;min-height:0;margin:14px 14px 14px 0;overflow:hidden;border-radius:20px;background:rgba(255,255,255,.025);border:1px solid var(--bd);-webkit-backdrop-filter:blur(calc(18px*var(--bk,1)));backdrop-filter:blur(calc(18px*var(--bk,1)))}
 .ih{display:flex;align-items:center;gap:18px;padding:26px 28px 18px}
 .ih.in{animation:up .45s var(--e) backwards}
 .bic{width:68px;height:68px;flex:none;display:grid;place-items:center;border-radius:20px;color:var(--c);background:color-mix(in srgb,var(--c) 16%,transparent);border:1px solid color-mix(in srgb,var(--c) 22%,transparent)}
@@ -133,7 +133,7 @@ body.game .play{opacity:.45;pointer-events:none}
 .emb .p2{color:#ddd;background:rgba(255,255,255,.06);border:1px solid var(--bd)}
 .emb button:hover{filter:brightness(1.12)}
 .emb button:active{transform:scale(.97)}
-.pg{position:fixed;left:calc(50% + 136px);bottom:30px;z-index:120;width:420px;max-width:calc(100% - 320px);padding:14px 18px;border-radius:22px;background:linear-gradient(135deg,rgba(var(--sf2r),.92),rgba(var(--sfr),.88));backdrop-filter:blur(calc(20px*var(--bk,1)));border:1px solid rgba(255,255,255,.1);box-shadow:0 20px 60px rgba(0,0,0,.45);opacity:0;pointer-events:none;transform:translate(-50%,20px);transition:opacity .3s,transform .5s var(--e)}
+.pg{position:fixed;left:calc(50% + 136px);bottom:30px;z-index:120;width:420px;max-width:calc(100% - 320px);padding:14px 18px;border-radius:22px;background:linear-gradient(135deg,rgba(var(--sf2r),.92),rgba(var(--sfr),.88));-webkit-backdrop-filter:blur(calc(20px*var(--bk,1)));backdrop-filter:blur(calc(20px*var(--bk,1)));border:1px solid rgba(255,255,255,.1);box-shadow:0 20px 60px rgba(0,0,0,.45);opacity:0;pointer-events:none;transform:translate(-50%,20px);transition:opacity .3s,transform .5s var(--e)}
 .pg.show{opacity:1;transform:translate(-50%,0)}
 .pr{display:flex;justify-content:space-between;gap:12px;font-size:12px;font-weight:600}
 .pr span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -183,7 +183,7 @@ body.game .play{opacity:.45;pointer-events:none}
 .di{padding:8px 12px;border-radius:12px;transition:background .15s}
 .di:hover{background:rgba(255,255,255,.07)}
 .di.on{background:rgba(var(--pr),.3)}
-.mn{position:fixed;z-index:240;min-width:200px;padding:6px;border-radius:16px;background:linear-gradient(135deg,rgba(var(--sf2r),.96),rgba(var(--sfr),.94));border:1px solid rgba(255,255,255,.1);box-shadow:0 18px 50px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.06);backdrop-filter:blur(calc(18px*var(--bk,1)));opacity:0;pointer-events:none;transform:scale(.94) translateY(-4px);transform-origin:top right;transition:opacity .18s,transform .35s var(--e)}
+.mn{position:fixed;z-index:240;min-width:200px;padding:6px;border-radius:16px;background:linear-gradient(135deg,rgba(var(--sf2r),.96),rgba(var(--sfr),.94));border:1px solid rgba(255,255,255,.1);box-shadow:0 18px 50px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.06);-webkit-backdrop-filter:blur(calc(18px*var(--bk,1)));backdrop-filter:blur(calc(18px*var(--bk,1)));opacity:0;pointer-events:none;transform:scale(.94) translateY(-4px);transform-origin:top right;transition:opacity .18s,transform .35s var(--e)}
 .mn.show{opacity:1;pointer-events:auto;transform:none}
 .mn button{width:100%;height:36px;display:flex;align-items:center;gap:10px;padding:0 12px;border-radius:10px;color:#ddd;font-size:12px;font-weight:550;text-align:left;transition:background .15s,color .15s}
 .mn button svg{width:15px;height:15px;flex:none}

@@ -67,9 +67,10 @@ namespace Nelian.Platform
                 using var doc = JsonDocument.Parse(await File.ReadAllTextAsync(file).ConfigureAwait(false));
                 int port = doc.RootElement.GetProperty("port").GetInt32();
                 string token = doc.RootElement.GetProperty("token").GetString() ?? "";
+                string host = doc.RootElement.TryGetProperty("host", out var h) && h.GetString() is { Length: > 0 } hs ? hs : "localhost";
 
                 using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(3) };
-                using var req = new HttpRequestMessage(HttpMethod.Post, $"http://localhost:{port}/bridge/window/show")
+                using var req = new HttpRequestMessage(HttpMethod.Post, $"http://{host}:{port}/bridge/window/show")
                 {
                     Content = new StringContent("{}", Encoding.UTF8, "application/json")
                 };

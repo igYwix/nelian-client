@@ -106,6 +106,16 @@ namespace Nelian.Platform
         /// <summary>The GUI-less Java launcher binary name ("javaw.exe" on Windows, "java" elsewhere).</summary>
         public static string JavaBinaryName => IsWindows ? "javaw.exe" : "java";
 
+        /// <summary>macOS/Linux: makes an existing file readable by its owner only (0600). No-op on Windows,
+        /// where per-user AppData is already private.</summary>
+        public static void RestrictToUser(string file)
+        {
+            if (OperatingSystem.IsWindows() || !File.Exists(file))
+                return;
+            try { File.SetUnixFileMode(file, UnixFileMode.UserRead | UnixFileMode.UserWrite); }
+            catch (Exception ex) { Logger.LogError($"chmod '{file}' failed: {ex.Message}"); }
+        }
+
         /// <summary>Opens a folder in the system file manager.</summary>
         public static void OpenFolder(string path) => Open(path);
 

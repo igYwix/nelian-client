@@ -28,7 +28,7 @@
 .addb .dots{display:none;color:#eee}
 .addb.busy .plus{display:none}
 .addb.busy .dots{display:inline-flex}
-.mn{position:absolute;top:56px;right:0;width:292px;padding:6px;border-radius:14px;background:rgba(var(--sf2r),.9);border:1px solid rgba(255,255,255,.1);box-shadow:0 18px 50px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.05);backdrop-filter:blur(calc(30px*var(--bk,1))) saturate(150%);opacity:0;pointer-events:none;transform:translateY(-4px) scale(.98);transform-origin:top right;transition:opacity .16s ease-out,transform .2s var(--e)}
+.mn{position:absolute;top:56px;right:0;width:292px;padding:6px;border-radius:14px;background:rgba(var(--sf2r),.9);border:1px solid rgba(255,255,255,.1);box-shadow:0 18px 50px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.05);-webkit-backdrop-filter:blur(calc(30px*var(--bk,1))) saturate(150%);backdrop-filter:blur(calc(30px*var(--bk,1))) saturate(150%);opacity:0;pointer-events:none;transform:translateY(-4px) scale(.98);transform-origin:top right;transition:opacity .16s ease-out,transform .2s var(--e)}
 .aa.open .mn{opacity:1;pointer-events:auto;transform:none}
 .mh{padding:6px 10px;color:var(--mut);font-size:10.5px;font-weight:600}
 .mo{width:100%;display:flex;align-items:center;gap:12px;padding:9px 10px;border-radius:9px;text-align:left;transition:background .15s}
@@ -81,7 +81,7 @@
 .emd{max-width:300px;margin:6px auto 18px;color:var(--mut);font-size:11.5px;line-height:1.5}
 .em .addb{margin:0 auto}
 /* Offline account dialog */
-.md{position:fixed;inset:0;z-index:150;display:flex;align-items:center;justify-content:center;background:rgba(8,8,12,.5);backdrop-filter:blur(calc(6px*var(--bk,1)));opacity:0;visibility:hidden;pointer-events:none;transition:opacity .2s,visibility 0s .2s}
+.md{position:fixed;inset:0;z-index:150;display:flex;align-items:center;justify-content:center;background:rgba(8,8,12,.5);-webkit-backdrop-filter:blur(calc(6px*var(--bk,1)));backdrop-filter:blur(calc(6px*var(--bk,1)));opacity:0;visibility:hidden;pointer-events:none;transition:opacity .2s,visibility 0s .2s}
 .md.show{opacity:1;visibility:visible;pointer-events:auto;transition:opacity .2s,visibility 0s}
 .mb{width:380px;max-width:calc(100vw - 40px);padding:22px;border-radius:16px;background:rgba(var(--sf2r),.96);border:1px solid rgba(255,255,255,.1);box-shadow:0 30px 80px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.05);transform:scale(.97);transition:transform .25s var(--e)}
 .md.show .mb{transform:none}

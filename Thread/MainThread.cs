@@ -54,7 +54,7 @@ namespace Nelian
                     ((AccountManagerbackend)page).RefreshAccounts();
             };
 
-            AppHost.Run("Nelian", cfg.W, cfg.H, MinWidth, MinHeight, cfg.Pos);
+            AppHost.Run("Nelian Launcher", cfg.W, cfg.H, MinWidth, MinHeight, cfg.Pos);
         }
 
         /// <summary>
@@ -66,7 +66,7 @@ namespace Nelian
             var cfg = LoadWindow();
             Logger.LogInfo("Nelian is already running; showing the second-instance notice.");
             AppHost.Ready += () => _ = SecondaryAsync();
-            AppHost.Run("Nelian", cfg.W, cfg.H, MinWidth, MinHeight, null, bridge: false);
+            AppHost.Run("Nelian Launcher", cfg.W, cfg.H, MinWidth, MinHeight, null, bridge: false);
         }
 
         private static async Task SecondaryAsync()

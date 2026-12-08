@@ -16,6 +16,8 @@ namespace Nelian
             System.Windows.Forms.Application.EnableVisualStyles();
             System.Windows.Forms.Application.SetCompatibleTextRenderingDefault(false);
 #endif
+            // before anything starts GTK/WebKit (blank white window on Wayland otherwise)
+            Nelian.Platform.LinuxWebView.Apply();
             BuildInfo.SendCode();
             if (Nelian.Platform.SingleInstance.Acquire())
                 new MainThread().Run();

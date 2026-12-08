@@ -15,7 +15,7 @@ namespace Nelian.Platform
     /// single writer (CmlLib in the launcher keeps the accounts in memory and rewrites the whole file;
     /// edits made by another process would be lost or undone on its next save).
     ///
-    /// The launcher writes "<c>NelianData/bridge.json</c>" ({port, token}) when its local server starts;
+    /// The launcher writes "<c>NelianData/bridge.json</c>" ({port, token, host}) when its local server starts;
     /// that folder is not served over HTTP. Every call is a POST with the token in <c>X-Nelian-Bridge</c>;
     /// a browser page cannot make it (the custom header forces a CORS preflight that is never answered,
     /// and it does not know the token).
@@ -59,12 +59,34 @@ namespace Nelian.Platform
                 _token = Convert.ToHexString(RandomNumberGenerator.GetBytes(24));
                 int port = new Uri(origin).Port;
                 Directory.CreateDirectory(Os.NelianData);
-                File.WriteAllText(FilePath, JsonSerializer.Serialize(new { port, token = _token }));
+                WritePrivate(FilePath, JsonSerializer.Serialize(new { port, token = _token, host = LocalServer.BridgeHost }));
+                // the accounts file holds refresh tokens; CmlLib creates it with the default (world-readable) mode
+                Os.RestrictToUser(Path.Combine(CmlLib.Core.MinecraftPath.GetOSDefaultPath(), "cml_accounts.json"));
             }
             catch (Exception ex)
             {
                 Logger.LogError($"Client bridge: {ex.Message}");
             }
+        }
+
+        /// <summary>Writes a file only the current user can read: the token gives access to Minecraft sessions.
+        /// (Windows: the per-user AppData ACL already does this.)</summary>
+        private static void WritePrivate(string path, string text)
+        {
+            if (OperatingSystem.IsWindows())
+            {
+                File.WriteAllText(path, text);
+                return;
+            }
+            try { File.Delete(path); } catch { } // UnixCreateMode only applies to a new file
+            var options = new FileStreamOptions
+            {
+                Mode = FileMode.CreateNew,
+                Access = FileAccess.Write,
+                UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite,
+            };
+            using var w = new StreamWriter(path, Encoding.UTF8, options);
+            w.Write(text);
         }
 
         public static void Unpublish()

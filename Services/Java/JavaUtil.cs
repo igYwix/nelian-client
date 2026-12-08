@@ -19,7 +19,9 @@ namespace Nelian.Services.Java
         // that older versions put into "Program Files\Eclipse Adoptium" is still picked up.
         private static readonly string b = Path.Combine(Os.NelianData, "java");
         private static readonly string legacy = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Eclipse Adoptium");
-        private static readonly string c = Path.Combine(Path.GetTempPath(), "j21tmp");
+        // Extracted next to the destination, not in the system temp folder: on Linux /tmp is usually a
+        // tmpfs (another filesystem), where Directory.Move fails with EXDEV "Invalid cross-device link".
+        private static readonly string c = Path.Combine(Os.NelianData, "temp", "j21tmp");
         private static readonly HttpClient _hc = CreateHttpClient();
 
         private const int BufferSize = 81920;
@@ -124,11 +126,26 @@ namespace Nelian.Services.Java
                     try { File.Delete(z); } catch { }
                 }
 
+                // Adoptium publishes a SHA-256 for every package; the JDK is only used if it matches.
+                var (link, sha256) = await ResolveJdkAsync().ConfigureAwait(false);
+                if (sha256 == null)
+                {
+                    Nelian.Services.LogService.Logger.LogError("Java install failed: Adoptium did not return a checksum.");
+                    return false;
+                }
+
+                // a leftover archive from an earlier attempt is reused only if it is that exact package
+                if (File.Exists(z) && !HashMatches(z, sha256))
+                {
+                    try { File.Delete(z); } catch { }
+                }
+
                 if (!File.Exists(z))
                 {
-                    bool ok = await DownloadAsync(NelianNetworks.GetJava21Link(), z).ConfigureAwait(false);
-                    if (!ok || (zip && !IsValidZip(z)))
+                    bool ok = await DownloadAsync(link, z).ConfigureAwait(false);
+                    if (!ok || (zip && !IsValidZip(z)) || !HashMatches(z, sha256))
                     {
+                        if (ok) Nelian.Services.LogService.Logger.LogError("Java install failed: the downloaded JDK does not match Adoptium's checksum.");
                         try { File.Delete(z); } catch { }
                         return false;
                     }
@@ -149,7 +166,7 @@ namespace Nelian.Services.Java
                 Directory.CreateDirectory(b);
                 string dst = Path.Combine(b, Path.GetFileName(j));
                 if (Directory.Exists(dst)) Directory.Delete(dst, true);
-                Directory.Move(j, dst);
+                MoveDirectory(j, dst);
 
                 try { Directory.Delete(c, true); } catch { }
 
@@ -163,6 +180,95 @@ namespace Nelian.Services.Java
                 Nelian.Services.LogService.Logger.LogError($"Java install failed: {ex.Message}");
                 return false;
             }
+        }
+
+        /// <summary>Directory.Move, falling back to copy + delete when the two folders are on different
+        /// filesystems (Directory.Move cannot cross devices; File.Move can).</summary>
+        private static void MoveDirectory(string src, string dst)
+        {
+            try
+            {
+                Directory.Move(src, dst);
+                return;
+            }
+            catch (IOException) when (!Directory.Exists(dst)) { }
+
+            CopyDirectory(src, dst);
+            try { Directory.Delete(src, true); } catch { }
+        }
+
+        private static void CopyDirectory(string src, string dst)
+        {
+            var dir = new DirectoryInfo(src);
+            Directory.CreateDirectory(dst);
+            foreach (var entry in dir.EnumerateFileSystemInfos())
+            {
+                string target = Path.Combine(dst, entry.Name);
+                if (entry.LinkTarget != null)
+                {
+                    // keep symlinks as links (the macOS/Linux JDK has a few)
+                    if (entry is DirectoryInfo) Directory.CreateSymbolicLink(target, entry.LinkTarget);
+                    else File.CreateSymbolicLink(target, entry.LinkTarget);
+                }
+                else if (entry is DirectoryInfo sub)
+                {
+                    CopyDirectory(sub.FullName, target);
+                }
+                else
+                {
+                    File.Copy(entry.FullName, target, true);
+                    if (!OperatingSystem.IsWindows())
+                        File.SetUnixFileMode(target, File.GetUnixFileMode(entry.FullName));
+                }
+            }
+        }
+
+        /// <summary>
+        /// The latest JDK 21 package for this platform and its SHA-256, from Adoptium's assets API (same build as
+        /// <see cref="NelianNetworks.GetJava21Link"/>). Without a checksum the caller does not install.
+        /// </summary>
+        private static async Task<(string Link, string? Sha256)> ResolveJdkAsync()
+        {
+            string binary = NelianNetworks.GetJava21Link();
+            try
+            {
+                // .../v3/binary/latest/21/ga/{os}/{arch}/jdk/hotspot/normal/eclipse → the assets query for the same build
+                string[] p = new Uri(binary).AbsolutePath.Trim('/').Split('/');
+                string os = p[5], arch = p[6];
+                string url = $"https://api.adoptium.net/v3/assets/latest/21/hotspot?os={os}&architecture={arch}&image_type=jdk&vendor=eclipse";
+                using var cts = new System.Threading.CancellationTokenSource(TimeSpan.FromSeconds(20));
+                using var res = await _hc.GetAsync(url, cts.Token).ConfigureAwait(false);
+                res.EnsureSuccessStatusCode();
+                await using var stream = await res.Content.ReadAsStreamAsync(cts.Token).ConfigureAwait(false);
+                using var doc = await System.Text.Json.JsonDocument.ParseAsync(stream, cancellationToken: cts.Token).ConfigureAwait(false);
+
+                foreach (var asset in doc.RootElement.EnumerateArray())
+                {
+                    if (!asset.TryGetProperty("binary", out var bin) || !bin.TryGetProperty("package", out var pkg))
+                        continue;
+                    string? link = pkg.TryGetProperty("link", out var l) ? l.GetString() : null;
+                    string? sum = pkg.TryGetProperty("checksum", out var c) ? c.GetString() : null;
+                    if (!string.IsNullOrEmpty(link) && !string.IsNullOrEmpty(sum)
+                        && link.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+                        return (link, sum.Trim());
+                }
+            }
+            catch (Exception ex)
+            {
+                Nelian.Services.LogService.Logger.LogError($"Java checksum lookup failed: {ex.Message}");
+            }
+            return (binary, null);
+        }
+
+        private static bool HashMatches(string file, string sha256)
+        {
+            try
+            {
+                using var fs = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.Read, BufferSize, FileOptions.SequentialScan);
+                using var h = System.Security.Cryptography.SHA256.Create();
+                return Convert.ToHexString(h.ComputeHash(fs)).Equals(sha256, StringComparison.OrdinalIgnoreCase);
+            }
+            catch { return false; }
         }
 
         private static bool IsValidZip(string path)

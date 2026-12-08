@@ -19,6 +19,8 @@
     <StartupObject>Nelian.Program</StartupObject>
     <ApplicationIcon>icon.ico</ApplicationIcon>
     <AssemblyName>Nelian</AssemblyName>
+    <Product>Nelian Launcher</Product>
+    <AssemblyTitle>Nelian Launcher</AssemblyTitle>
     <RootNamespace>Nelian</RootNamespace>
     <NuGetAuditMode>direct</NuGetAuditMode>
     <SatelliteResourceLanguages>en;tr</SatelliteResourceLanguages>

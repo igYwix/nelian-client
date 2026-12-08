@@ -42,7 +42,7 @@ document.addEventListener("wheel",function(e){if(e.ctrlKey)e.preventDefault()},{
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Nelian</title>
+<title>Nelian Launcher</title>
 <style>
 :root{--bg:11,6,20;--bar:22,13,38}
 *{box-sizing:border-box;margin:0;padding:0;user-select:none;-webkit-user-select:none;cursor:default}
@@ -83,6 +83,20 @@ body.inactive .wb:not(:hover){color:rgba(255,255,255,.3628)}
 #rz{position:absolute;left:0;right:0;top:0;height:5px;z-index:50;display:none;cursor:n-resize}
 body.cc:not(.max) #rz{display:block}
 #rz i{position:absolute;top:0;width:12px;height:6px}#rz i:first-child{left:0;cursor:nw-resize}#rz i:last-child{right:0;cursor:ne-resize}
+#rzx{display:none}
+body.lx.cc:not(.max) #rzx{display:block}
+#rzx i{position:fixed;z-index:50}
+#rzx .l{left:0;top:6px;bottom:0;width:5px;cursor:w-resize}#rzx .r{right:0;top:6px;bottom:0;width:5px;cursor:e-resize}
+#rzx .b{left:0;right:0;bottom:0;height:5px;cursor:s-resize}
+#rzx .bl{left:0;bottom:0;width:12px;height:12px;cursor:sw-resize}#rzx .br{right:0;bottom:0;width:12px;height:12px;cursor:se-resize}
+.wb svg{display:none;width:10px;height:10px;pointer-events:none;fill:none;stroke:currentColor;stroke-width:1;shape-rendering:geometricPrecision}
+body.lx .wb>i{display:none!important}
+body.lx .wb svg{display:block}
+body.lx .wb svg.rs,body.lx.max .wb svg.mx{display:none}
+body.lx.max .wb svg.rs{display:block}
+body.mac{--tb:28px}
+body.mac #bar{padding-left:78px}
+body.mac #wb,body.mac #rz{display:none!important}
 #pages{position:absolute;left:0;right:0;bottom:0;top:var(--tb);overflow:hidden;background:#000}
 #pages iframe{position:absolute;inset:0;width:100%;height:100%;border:0;visibility:hidden;z-index:0;background:transparent}
 #wpl{position:absolute;inset:-24px;z-index:0;overflow:hidden;pointer-events:none;transform:translateZ(0);contain:strict}
@@ -333,8 +347,8 @@ button.qli:focus{outline:none}button.qli:focus-visible{border-color:rgba(255,255
 </style>
 </head>
 <body>
-<div id="top"><div id="bar"><img id="ico" src="/app/icon.ico" alt=""><span id="title">Nelian</span><button id="upd" class="off" title=""><svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 1v8M3 5.5 7 9.5l4-4M3 13h8"/></svg><i></i></button><div id="wb"><button class="wb" data-a="min" title=""><i>&#xE921;</i></button><button class="wb" data-a="max" title=""><i class="mx">&#xE922;</i><i class="rs">&#xE923;</i></button><button class="wb cl" data-a="close" title=""><i>&#xE8BB;</i></button></div></div></div>
-<div id="rz"><i data-ht="13"></i><i data-ht="14"></i></div>
+<div id="top"><div id="bar"><img id="ico" src="/app/icon.ico" alt=""><span id="title">Nelian Launcher</span><button id="upd" class="off" title=""><svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 1v8M3 5.5 7 9.5l4-4M3 13h8"/></svg><i></i></button><div id="wb"><button class="wb" data-a="min" title=""><i>&#xE921;</i><svg viewBox="0 0 10 10"><path d="M0 5.5h10"/></svg></button><button class="wb" data-a="max" title=""><i class="mx">&#xE922;</i><i class="rs">&#xE923;</i><svg class="mx" viewBox="0 0 10 10"><rect x=".5" y=".5" width="9" height="9" rx="1"/></svg><svg class="rs" viewBox="0 0 10 10"><path d="M2.5 2.5v-1a1 1 0 0 1 1-1h5a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1h-1"/><rect x=".5" y="2.5" width="7" height="7" rx="1"/></svg></button><button class="wb cl" data-a="close" title=""><i>&#xE8BB;</i><svg viewBox="0 0 10 10"><path d="M.5.5l9 9M9.5.5l-9 9"/></svg></button></div></div></div>
+<div id="rz"><i data-ht="13"></i><i data-ht="14"></i></div><div id="rzx"><i class="l" data-ht="10"></i><i class="r" data-ht="11"></i><i class="b" data-ht="15"></i><i class="bl" data-ht="16"></i><i class="br" data-ht="17"></i></div>
 <div id="pages"><div id="wpl"></div><button id="bk" class="hid" title=""><svg class="ic-back" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg><svg class="ic-acc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4.5 20c.8-3.6 3.9-6 7.5-6s6.7 2.4 7.5 6"/></svg></button></div>
 <div id="splash"><div id="qsbg"></div><img src="/app/splash-logo.png" alt=""><div id="sbot"><div id="sst"></div><div id="spb"><div id="spf"></div></div></div></div>
 <div id="qs"><div id="qsp"><div id="qsb"></div><img id="qsl" src="/app/splash-logo.png" alt=""><div id="qsc"></div></div></div>
@@ -491,7 +505,7 @@ const p=$("prompt");p.classList.toggle("code",!!m.code);p.classList.toggle("nook
 p.classList.add("show");if(!m.code)setTimeout(()=>i.focus(),30);
 },
 prompt_close(m){if(pid===m.id){$("prompt").classList.remove("show");pid=null}},
-chrome(m){document.body.classList.toggle("cc",!!m.custom);document.body.classList.toggle("nc",!m.custom);document.body.classList.toggle("max",!!m.max)},
+chrome(m){const b=document.body.classList;b.toggle("cc",!!m.custom);b.toggle("nc",!m.custom);b.toggle("max",!!m.max);b.toggle("mac",!!m.custom&&m.os==="mac");b.toggle("lx",!!m.custom&&m.os==="linux")},
 back(m){$("bk").classList.toggle("hid",!m.visible);$("bk").classList.toggle("acc",m.icon==="account");if("tip" in m)$("bk").title=m.tip||""},
 winstate(m){document.body.classList.toggle("max",!!m.max)},
 focus(m){document.body.classList.toggle("inactive",!m.on)},
@@ -918,7 +932,7 @@ $("upd").onclick=()=>send({t:"upd_click"});
 document.querySelectorAll("#wb .wb").forEach(b=>b.onclick=()=>send({t:"win",a:b.dataset.a}));
 $("bk").onclick=()=>send({t:"back"});
 $("bar").addEventListener("mousedown",e=>{if(e.button!==0||!document.body.classList.contains("cc")||e.target.closest("button"))return;if(e.detail===2){send({t:"win",a:"max"});return}send({t:"win",a:"drag",ht:2})});
-$("rz").addEventListener("mousedown",e=>{if(e.button!==0)return;e.preventDefault();send({t:"win",a:"drag",ht:+(e.target.dataset.ht||12)})});
+["rz","rzx"].forEach(id=>$(id).addEventListener("mousedown",e=>{if(e.button!==0)return;e.preventDefault();send({t:"win",a:"drag",ht:+(e.target.dataset.ht||12)})}));
 document.addEventListener("contextmenu",e=>{if(!e.target.closest||!e.target.closest("#pi"))e.preventDefault()});
 document.addEventListener("keydown",e=>{const k=(e.key||"").toLowerCase(),c=e.ctrlKey||e.metaKey;if(k==="f5"||k==="f12"||(c&&k.length===1&&"rpfgjus+-=0".includes(k)))e.preventDefault()},true);
 ext.receiveMessage(raw=>{let m;try{m=JSON.parse(raw)}catch(e){return}const h=H[m.t];if(h){try{h(m)}catch(e){console.error(e)}}});

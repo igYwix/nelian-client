@@ -276,6 +276,8 @@ namespace Nelian.Api.NelianAPI
                         catch (Exception ex) { Debug.WriteLine(ex.Message); }
                     }
                 }
+                // LWJGL 2's Linux natives need libjawt's old symbol version (Java 8); make them load on JDK 21
+                if (Os.IsLinux) ElfNatives.FixLwjgl2(nd);
             }
             catch (Exception ex) { throw new InvalidOperationException(ex.Message, ex); }
         }

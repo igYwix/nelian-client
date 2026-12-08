@@ -89,6 +89,10 @@ namespace Nelian.Platform
                 .SetDevToolsEnabled(BuildInfo.isbeta)
                 .SetZoom(100);
 
+            // Linux: the shell's bar replaces the system title bar (decided before the window exists)
+            if (UnixChrome.WantChromeless())
+                w.SetChromeless(true);
+
             if (location is Point p)
                 w.SetLocation(p);
             else
@@ -126,6 +130,10 @@ namespace Nelian.Platform
                     AppWindow.Native.StyleTitleBar(w.WindowHandle, Color.FromArgb(22, 13, 38));
                     WindowsChrome.Apply(w.WindowHandle);
                     AppWindow.Native.SetIcon(w.WindowHandle, IconFile);
+                }
+                else
+                {
+                    UnixChrome.Apply(title);
                 }
             });
             w.RegisterWebMessageReceivedHandler((s, msg) => OnShellMessage(msg));
@@ -195,7 +203,7 @@ namespace Nelian.Platform
                             NativeWindow?.SendWebMessage(q);
                         if (OperatingSystem.IsWindows() && NativeWindow != null)
                             AppWindow.Native.SetIcon(NativeWindow.WindowHandle, IconFile);
-                        NativeWindow?.SendWebMessage(JsonSerializer.Serialize(new { t = "chrome", custom = WindowsChrome.Active, max = NativeWindow.Maximized }, Json));
+                        NativeWindow?.SendWebMessage(JsonSerializer.Serialize(new { t = "chrome", custom = WindowsChrome.Active || UnixChrome.Active, os = Os.IsWindows ? "win" : Os.IsMac ? "mac" : "linux", max = NativeWindow.Maximized }, Json));
                         Ready?.Invoke();
                         // Queued behind everything Ready posted, so the first painted frame already has it.
                         PostShell(new { t = "reveal" });
@@ -268,7 +276,10 @@ namespace Nelian.Platform
             switch (action)
             {
                 case "drag":
-                    WindowsChrome.BeginDrag(hitTest);
+                    if (OperatingSystem.IsWindows())
+                        WindowsChrome.BeginDrag(hitTest);
+                    else
+                        UnixChrome.BeginDrag(hitTest);
                     break;
                 case "min":
                     w.SetMinimized(true);

@@ -42,9 +42,13 @@ namespace Nelian.Api.NelianAPI
         public static string GameDir => Path.Combine(Os.NelianData, "minecraft-1.21");
 
         /// <summary>Downloads the 1.21 jar and the Celeritas jar when missing or when their SHA-256 differs from the server's.</summary>
+        // shared: a new HttpClient per call opens new connections (and TLS handshakes) every time
+        private static readonly HttpClient Http = new();
+        private static readonly HttpClient QuickHttp = new() { Timeout = TimeSpan.FromSeconds(10) };
+
         public static async Task EnsureClientAsync(IProgress<string>? status = null)
         {
-            using var http = new HttpClient();
+            var http = Http;
             await EnsureFileAsync(http, RuntimePath, NelianNetworks.GetClient121Link(), NelianNetworks.GetClient121HashLink(),
                 LanguageManager.Get("Main.DownloadingClient121"), status);
             await EnsureFileAsync(http, CeleritasPath, NelianNetworks.GetCeleritas121Link(), NelianNetworks.GetCeleritas121HashLink(),
@@ -62,7 +66,7 @@ namespace Nelian.Api.NelianAPI
 
             try
             {
-                using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(10) };
+                var http = QuickHttp;
                 foreach (var (path, hashLink) in new[] { (RuntimePath, NelianNetworks.GetClient121HashLink()), (CeleritasPath, NelianNetworks.GetCeleritas121HashLink()) })
                 {
                     if (!File.Exists(path))
