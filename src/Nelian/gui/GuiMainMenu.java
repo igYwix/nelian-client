@@ -49,7 +49,15 @@ public class GuiMainMenu extends GuiScreen implements GuiYesNoCallback {
 	private static final Logger logger = LogManager.getLogger();
 	public static final String field_96138_a = "Please click " + EnumChatFormatting.UNDERLINE + "here" + EnumChatFormatting.RESET + " for more information.";
 
-	private static final ResourceLocation LOGO = new ResourceLocation("textures/gui/logo.png");
+	private static final ResourceLocation LOGO_NORMAL = new ResourceLocation("textures/gui/logo.png");
+	/** Cheren in a santa hat, used in December when the jar has it ({@link client.Nelian.Seasonal}). */
+	private static final ResourceLocation LOGO_XMAS = new ResourceLocation("textures/gui/logo_xmas.png");
+	private static ResourceLocation logo;
+
+	private static ResourceLocation logo() {
+		if (logo == null) logo = client.Nelian.Seasonal.pick(LOGO_NORMAL, LOGO_XMAS);
+		return logo;
+	}
 	private static final ResourceLocation CLICK = new ResourceLocation("gui.button.press");
 	public static final int MENU_LOGO_H = 48;
 	public static boolean splashOwnsLogo = false;
@@ -120,7 +128,7 @@ public class GuiMainMenu extends GuiScreen implements GuiYesNoCallback {
 
 	public static float getLogoAspect() {
 		if (logoAspect > 0.0F) return logoAspect;
-		try (InputStream in = Minecraft.getMinecraft().getResourceManager().getResource(LOGO).getInputStream()) {
+		try (InputStream in = Minecraft.getMinecraft().getResourceManager().getResource(logo()).getInputStream()) {
 			BufferedImage img = ImageIO.read(in);
 			logoAspect = img.getWidth() / (float) img.getHeight();
 		} catch (Exception e) {
@@ -132,7 +140,7 @@ public class GuiMainMenu extends GuiScreen implements GuiYesNoCallback {
 
 	public static void drawLogo(Minecraft mc, float x, float y, float w, float h, float alpha) {
 		if (alpha <= 0.0F) return;
-		mc.getTextureManager().bindTexture(LOGO);
+		mc.getTextureManager().bindTexture(logo());
 		GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR);
 		GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_LINEAR);
 		GlStateManager.enableTexture2D();

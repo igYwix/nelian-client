@@ -14,7 +14,7 @@ import org.lwjgl.opengl.GL11;
 /** 3D previews for the cosmetics page: small item icons and the turntable player. */
 public final class CosmeticPreview {
     /** Item kinds besides the hat ids 0..6. */
-    public static final int WINGS = 100, HALO = 101, EARS = 102;
+    public static final int WINGS = 100, HALO = 101, EARS = 102, SCARF = 103;
 
     private static ModelPlayer headModel;
 
@@ -56,11 +56,23 @@ public final class CosmeticPreview {
                 Minecraft.getMinecraft().getTextureManager().bindTexture(skin);
                 headModel.bipedHead.render(0.0625F);
                 headModel.bipedHeadwear.render(0.0625F);
+                if (kind == SCARF) {
+                    // head and shoulders, so the scarf has a neck to go round
+                    headModel.bipedBody.render(0.0625F);
+                    headModel.bipedBodyWear.render(0.0625F);
+                    headModel.bipedRightArm.render(0.0625F);
+                    headModel.bipedLeftArm.render(0.0625F);
+                    headModel.bipedRightArmwear.render(0.0625F);
+                    headModel.bipedLeftArmwear.render(0.0625F);
+                }
                 GlStateManager.popMatrix();
             }
             if (kind == HALO) CosmeticDraw.halo(colors.haloColor, time);
             else if (kind == EARS) CosmeticDraw.ears(colors.earColor);
-            else CosmeticDraw.hat(kind, colors.hatColor);
+            else if (kind == SCARF) {
+                GlStateManager.translate(0.0F, 8.0F, 0.0F);
+                CosmeticDraw.scarf(colors.scarfColor, 0.0F);
+            } else CosmeticDraw.hat(kind, colors.hatColor);
         }
 
         RenderHelper.disableStandardItemLighting();

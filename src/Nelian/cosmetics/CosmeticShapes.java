@@ -94,6 +94,33 @@ final class CosmeticShapes {
         end();
     }
 
+    // ---- body ------------------------------------------------------------------------------
+
+    /**
+     * Knitted scarf, in body pixel space: origin at the neck (top centre of the body), -y up, -z front.
+     * It wraps the neck and one end hangs down the chest, striped, with a fringe.
+     * {@code grow} pushes it out over a chestplate (armour is 1 pixel bigger than the body).
+     */
+    static void scarf(int color, float grow) {
+        int stripe = mix(color, 0xFFFFFFFF, 0.8F), fringe = shade(color, 0.78F);
+        float x = 4.45F + grow, z = 2.7F + grow, f = -z;
+        begin(color);
+        box(-x, -0.5F, -z, x, 1.7F, z);                     // around the neck
+        box(0.8F, 0.2F, f - 0.6F, 3.4F, 2.6F, f + 0.1F);    // knot
+        box(1.2F, 2.6F, f - 0.45F, 3.0F, 8.3F, f + 0.05F);  // the hanging end
+        end();
+        begin(stripe);
+        box(1.17F, 4.4F, f - 0.48F, 3.03F, 5.1F, f + 0.02F);
+        box(1.17F, 6.3F, f - 0.48F, 3.03F, 7.0F, f + 0.02F);
+        end();
+        begin(fringe);
+        for (int i = 0; i < 4; i++) {
+            float fx = 1.25F + i * 0.47F;
+            box(fx, 8.3F, f - 0.38F, fx + 0.3F, 9.2F, f - 0.02F);
+        }
+        end();
+    }
+
     // ---- extras ----------------------------------------------------------------------------
 
     static void catEars(int color) {

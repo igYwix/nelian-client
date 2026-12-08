@@ -143,6 +143,8 @@ public class Nelianoptions {
     public static boolean cosmeticHalo = false;
     public static int cosmeticHaloColor = 0xFFFFC94A;
     public static int cosmeticEarColor = 0xFF242424;
+    public static boolean cosmeticScarf = false;
+    public static int cosmeticScarfColor = 0xFFE53935;
     public static int handHeight = 0;
     public static int handDistance = 0;
     public static int     crosshairColor     = 0xFFFFFFFF;
@@ -337,6 +339,8 @@ public class Nelianoptions {
                 pw.println("cosmeticHalo:" + b(cosmeticHalo));
                 pw.println("cosmeticHaloColor:" + cosmeticHaloColor);
                 pw.println("cosmeticEarColor:" + cosmeticEarColor);
+                pw.println("cosmeticScarf:" + b(cosmeticScarf));
+                pw.println("cosmeticScarfColor:" + cosmeticScarfColor);
                 pw.println("Fullbright:" + b(fullbrightEnabled));
                 pw.println();
 
@@ -649,6 +653,8 @@ public class Nelianoptions {
                 case "cosmeticHalo": cosmeticHalo = parseBool(val); break;
                 case "cosmeticHaloColor": cosmeticHaloColor = Integer.parseInt(val); break;
                 case "cosmeticEarColor": cosmeticEarColor = Integer.parseInt(val); break;
+                case "cosmeticScarf": cosmeticScarf = parseBool(val); break;
+                case "cosmeticScarfColor": cosmeticScarfColor = Integer.parseInt(val); break;
                 case "Fullbright" : fullbrightEnabled = parseBool(val); break;
                 case "timeChanger":         timeChangerEnabled  = parseBool(val); break;
                 case "hudRefW": hudRefW = Integer.parseInt(val); break;

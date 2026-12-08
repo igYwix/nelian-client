@@ -28,7 +28,8 @@ import java.util.Random;
  *     a "QR code" pattern up close.)
  *
  * Without framebuffer support the panorama is drawn directly (sharp) under a stronger wash.
- * Panorama images: assets/minecraft/textures/gui/title/background/panorama_0..5.png.
+ * Panorama images: assets/minecraft/textures/gui/title/background/panorama_0..5.png (December: winter/panorama_0..5.png).
+ * In December snow falls over the whole background ({@link Snowfall}).
  */
 public class GlobalMenuBackground {
 
@@ -38,11 +39,20 @@ public class GlobalMenuBackground {
         return INSTANCE;
     }
 
-    private static final ResourceLocation[] FACES = new ResourceLocation[6];
-    static {
-        for (int i = 0; i < 6; i++) {
-            FACES[i] = new ResourceLocation("textures/gui/title/background/panorama_" + i + ".png");
+    private static ResourceLocation[] faces;
+
+    /** The six faces; in December the winter set ({@code background/winter/}) when the jar has it. */
+    private static ResourceLocation[] faces() {
+        if (faces == null) {
+            boolean winter = client.Nelian.Seasonal.winter()
+                    && client.Nelian.Seasonal.exists(new ResourceLocation("textures/gui/title/background/winter/panorama_0.png"));
+            ResourceLocation[] f = new ResourceLocation[6];
+            for (int i = 0; i < 6; i++) {
+                f[i] = new ResourceLocation("textures/gui/title/background/" + (winter ? "winter/" : "") + "panorama_" + i + ".png");
+            }
+            faces = f;
         }
+        return faces;
     }
 
     private static final int DOWNSCALE = 3;
@@ -64,6 +74,7 @@ public class GlobalMenuBackground {
     private boolean fboFailed;
 
     private int vignetteTexture;
+    private int snowTexture;
     private boolean texturesInitialized;
 
     private GlobalMenuBackground() { }
@@ -131,6 +142,8 @@ public class GlobalMenuBackground {
 
         GlStateManager.bindTexture(vignetteTexture);
         texQuad(0, 0, width, height, 0, 0, 1, 1, 0.0F, 0.0F, 0.0F, 1.0F);
+
+        if (client.Nelian.Seasonal.winter() && !client.Nelian.Nelianoptions.uiReduceMotion) drawSnow(mc, width, height, ease);
 
         GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
         GlStateManager.blendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
@@ -247,7 +260,7 @@ public class GlobalMenuBackground {
             else if (k == 3) GlStateManager.rotate(-90.0F, 0.0F, 1.0F, 0.0F);
             else if (k == 4) GlStateManager.rotate(90.0F, 1.0F, 0.0F, 0.0F);
             else if (k == 5) GlStateManager.rotate(-90.0F, 1.0F, 0.0F, 0.0F);
-            mc.getTextureManager().bindTexture(FACES[k]);
+            mc.getTextureManager().bindTexture(faces()[k]);
             // Faces are far larger than the small blur buffer: sample a mip level instead of
             // skipping texels, otherwise the downscale aliases into blocky "QR code" squares.
             boolean mips = !shadersOn() && ensureMipmaps(k);
@@ -349,6 +362,32 @@ public class GlobalMenuBackground {
         }
     }
 
+    // ---------------------------------------------------------------------- snow (December)
+
+    /** {@link Snowfall} in window pixels, drawn as soft dots in one batch over the wash and vignette. */
+    private void drawSnow(Minecraft mc, int width, int height, float fade) {
+        Snowfall snow = Snowfall.MENU;
+        int n = snow.update(mc.displayWidth, mc.displayHeight);
+        if (n == 0 || fade <= 0.0F) return;
+        float sx = width / (float) mc.displayWidth, sy = height / (float) mc.displayHeight;
+        GlStateManager.bindTexture(snowTexture);
+        GlStateManager.tryBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, 1, 0);
+        Tessellator t = Tessellator.getInstance();
+        WorldRenderer wr = t.getWorldRenderer();
+        wr.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX_COLOR);
+        for (int i = 0; i < n; i++) {
+            float r = snow.size[i] * 0.5F;
+            float x0 = (snow.x[i] - r) * sx, x1 = (snow.x[i] + r) * sx;
+            float y0 = (snow.y[i] - r) * sy, y1 = (snow.y[i] + r) * sy;
+            float a = snow.alpha[i] * fade;
+            wr.pos(x0, y1, 0).tex(0, 1).color(1.0F, 1.0F, 1.0F, a).endVertex();
+            wr.pos(x1, y1, 0).tex(1, 1).color(1.0F, 1.0F, 1.0F, a).endVertex();
+            wr.pos(x1, y0, 0).tex(1, 0).color(1.0F, 1.0F, 1.0F, a).endVertex();
+            wr.pos(x0, y0, 0).tex(0, 0).color(1.0F, 1.0F, 1.0F, a).endVertex();
+        }
+        t.draw();
+    }
+
     // ---------------------------------------------------------------------- helpers
 
     private static void solid(int width, int height, int rgb, float topAlpha, float bottomAlpha) {
@@ -386,6 +425,18 @@ public class GlobalMenuBackground {
                 return clampByte(t * t * (3.0F - 2.0F * t) * 0.55F) << 24;
             }
         });
+        snowTexture = upload(32, false, new Pixel() {
+            public int argb(float nx, float ny) {
+                return snowDot(nx, ny);
+            }
+        });
+    }
+
+    /** Round flake: solid core, soft edge (white, coverage in alpha). */
+    static int snowDot(float nx, float ny) {
+        float d = (float) Math.sqrt(nx * nx + ny * ny);
+        float t = Math.max(0.0F, Math.min(1.0F, (1.0F - d) / 0.55F));
+        return clampByte(t * t * (3.0F - 2.0F * t)) << 24 | 0xFFFFFF;
     }
 
     private interface Pixel {

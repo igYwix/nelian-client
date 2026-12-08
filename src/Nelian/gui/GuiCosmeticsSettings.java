@@ -26,8 +26,8 @@ public class GuiCosmeticsSettings extends FittedScreen {
     private static final int[] COLORS = {0xFFFFFFFF, 0xFF2A2A2E, 0xFFE53935, 0xFFFF8F00, 0xFFFFC94A, 0xFF43A047,
             0xFF00BCD4, 0xFF2196F3, 0xFF3F51B5, 0xFF6F5FD0, 0xFFE91E63, 0xFF795548};
     private static final String[] TABS = {"Hats", "Extras"};
-    private static final String[] EXTRAS = {"Dragon Wings", "Halo", "Cat Ears"};
-    private static final int[] EXTRA_KINDS = {CosmeticPreview.WINGS, CosmeticPreview.HALO, CosmeticPreview.EARS};
+    private static final String[] EXTRAS = {"Dragon Wings", "Halo", "Cat Ears", "Scarf"};
+    private static final int[] EXTRA_KINDS = {CosmeticPreview.WINGS, CosmeticPreview.HALO, CosmeticPreview.EARS, CosmeticPreview.SCARF};
     private static final String[] POSES = {"Normal", "Upside Down", "Spin"};
 
     // layout, relative to the panel
@@ -35,7 +35,7 @@ public class GuiCosmeticsSettings extends FittedScreen {
     private static final int RX = 272, RW = W - RX - 20;
     private static final int TABS_Y = 56, TABS_W = 200, TABS_H = 24;
     private static final int GRID_Y = 96, GAP = 10, TILE_H = 100;
-    private static final int HAT_W = (RW - 3 * GAP) / 4, EXTRA_W = (RW - 2 * GAP) / 3;
+    private static final int HAT_W = (RW - 3 * GAP) / 4, EXTRA_W = (RW - 3 * GAP) / 4;
     private static final int POSE_Y = GRID_Y + TILE_H + GAP, POSE_H = 34, POSE_SEG_W = 246;
     private static final int COLOR_Y = H - 96, SWATCH = 20, SWATCH_GAP = 10, ROW_LABEL_W = 44;
     private static final long OPEN_MS = 200L;
@@ -44,6 +44,8 @@ public class GuiCosmeticsSettings extends FittedScreen {
     private final GuiScreen parent;
     private final ToggleRenderer toggles = new ToggleRenderer();
     private final Spring tabSpring = Spring.smooth(0.0F);
+    /** The pose pill slides between Normal / Upside Down / Spin like the Hats / Extras switch. */
+    private final Spring poseSpring = Spring.smooth(Nelianoptions.cosmeticFlip);
     private final Spring yawSpring = Spring.smooth(-25.0F);
     private final float[] hatYaw = new float[CosmeticProfile.HAT_COUNT], extraYaw = new float[EXTRAS.length];
     private final long openTime = System.currentTimeMillis();
@@ -157,10 +159,11 @@ public class GuiCosmeticsSettings extends FittedScreen {
         fr.drawString("Pose", rx + 12, ry + (POSE_H - 8) / 2, GuiStyle.Theme.TEXT);
         int sx = poseSegX(), sy = poseSegY(), segW = POSE_SEG_W / POSES.length;
         rect(sx, sy, POSE_SEG_W, 22, 11, 0x14FFFFFF, 0x14FFFFFF, 0);
+        poseSpring.target(Nelianoptions.cosmeticFlip).update(dt);
+        rect(sx + 2 + poseSpring.get() * segW, sy + 2, segW - 4, 18, 9, ACCENT, ACCENT, 0);
         for (int i = 0; i < POSES.length; i++) {
             boolean active = Nelianoptions.cosmeticFlip == i;
             int bx = sx + i * segW;
-            if (active) rect(bx + 2, sy + 2, segW - 4, 18, 9, ACCENT, ACCENT, 0);
             boolean hover = in(mx, my, bx, sy, segW, 22);
             fr.drawString(POSES[i], bx + (segW - fr.getStringWidth(POSES[i])) / 2, sy + 7,
                     active ? 0xFFFFFFFF : hover ? 0xFFE2E0EA : GuiStyle.Theme.DESC);
@@ -169,9 +172,11 @@ public class GuiCosmeticsSettings extends FittedScreen {
         CosmeticProfile colors = CosmeticProfile.local();
         float time = ticks(partialTicks);
         for (int i = 0; i < EXTRAS.length; i++) {
-            boolean wings = EXTRA_KINDS[i] == CosmeticPreview.WINGS;
-            CosmeticPreview.item(EXTRA_KINDS[i], extraX(i) + EXTRA_W / 2.0F, extraY() + (wings ? 40 : 38),
-                    wings ? 2.0F : 2.8F, extraYaw[i], time, colors, skin());
+            int kind = EXTRA_KINDS[i];
+            // wings are wider, the scarf needs the shoulders below the head
+            float k = kind == CosmeticPreview.WINGS ? 2.0F : kind == CosmeticPreview.SCARF ? 2.1F : 2.8F;
+            int top = kind == CosmeticPreview.WINGS ? 40 : kind == CosmeticPreview.SCARF ? 32 : 38;
+            CosmeticPreview.item(kind, extraX(i) + EXTRA_W / 2.0F, extraY() + top, k, extraYaw[i], time, colors, skin());
         }
     }
 
@@ -179,7 +184,7 @@ public class GuiCosmeticsSettings extends FittedScreen {
         FontRenderer fr = fontRendererObj;
         int x = px() + RX, y = py() + COLOR_Y;
         int target = colorTarget();
-        String name = target < 0 ? null : target == 4 ? "Beanie" : target <= 1 ? "Dragon Wings" : target == 2 ? "Halo" : "Cat Ears";
+        String name = target < 0 ? null : target == 4 ? CosmeticProfile.HAT_NAMES[Nelianoptions.cosmeticHat] : target <= 1 ? "Dragon Wings" : target == 2 ? "Halo" : target == 3 ? "Cat Ears" : "Scarf";
         caption(name == null ? "Color" : "Color: " + name, x, y);
         if (target < 0) {
             fr.drawString(tab == 0 && Nelianoptions.cosmeticHat == 0 ? "Pick a hat to see its options."
@@ -299,7 +304,8 @@ public class GuiCosmeticsSettings extends FittedScreen {
         switch (i) {
             case 0: return Nelianoptions.cosmeticWings;
             case 1: return Nelianoptions.cosmeticHalo;
-            default: return Nelianoptions.cosmeticEars;
+            case 2: return Nelianoptions.cosmeticEars;
+            default: return Nelianoptions.cosmeticScarf;
         }
     }
 
@@ -307,14 +313,15 @@ public class GuiCosmeticsSettings extends FittedScreen {
         switch (i) {
             case 0: Nelianoptions.cosmeticWings = on; break;
             case 1: Nelianoptions.cosmeticHalo = on; break;
-            default: Nelianoptions.cosmeticEars = on; break;
+            case 2: Nelianoptions.cosmeticEars = on; break;
+            default: Nelianoptions.cosmeticScarf = on; break;
         }
     }
 
-    /** Colour slot shown in the colour row: 0/1 wings, 2 halo, 3 ears, 4 beanie, -1 none. */
+    /** Colour slot shown in the colour row: 0/1 wings, 2 halo, 3 ears, 4 beanie, 5 scarf, -1 none. */
     private int colorTarget() {
         if (tab == 0) return Nelianoptions.cosmeticHat == CosmeticProfile.HAT_BEANIE ? 4 : -1;
-        return focusedExtra == 0 ? 0 : focusedExtra == 1 ? 2 : 3;
+        return focusedExtra == 0 ? 0 : focusedExtra == 1 ? 2 : focusedExtra == 2 ? 3 : 5;
     }
 
     private static int colorOf(int t) {
@@ -323,6 +330,7 @@ public class GuiCosmeticsSettings extends FittedScreen {
             case 1: return Nelianoptions.cosmeticWingRightColor;
             case 2: return Nelianoptions.cosmeticHaloColor;
             case 3: return Nelianoptions.cosmeticEarColor;
+            case 5: return Nelianoptions.cosmeticScarfColor;
             default: return Nelianoptions.cosmeticHatColor;
         }
     }
@@ -333,6 +341,7 @@ public class GuiCosmeticsSettings extends FittedScreen {
             case 1: Nelianoptions.cosmeticWingRightColor = c; break;
             case 2: Nelianoptions.cosmeticHaloColor = c; break;
             case 3: Nelianoptions.cosmeticEarColor = c; break;
+            case 5: Nelianoptions.cosmeticScarfColor = c; break;
             default: Nelianoptions.cosmeticHatColor = c; break;
         }
     }
@@ -354,7 +363,11 @@ public class GuiCosmeticsSettings extends FittedScreen {
         }
         if (tab == 0) {
             for (int i = 0; i < CosmeticProfile.HAT_COUNT; i++) {
-                if (in(mx, my, hatX(i), hatY(i), HAT_W, TILE_H)) { Nelianoptions.cosmeticHat = i; Nelianoptions.save(); return true; }
+                if (in(mx, my, hatX(i), hatY(i), HAT_W, TILE_H)) {
+                    Nelianoptions.cosmeticHat = i;
+                    Nelianoptions.save();
+                    return true;
+                }
             }
         } else {
             for (int i = 0; i < EXTRAS.length; i++) {

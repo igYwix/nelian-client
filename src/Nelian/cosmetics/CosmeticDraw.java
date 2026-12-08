@@ -116,6 +116,12 @@ public final class CosmeticDraw {
         CosmeticShapes.halo(color, time);
     }
 
+    /** Scarf, from the body's model space in pixels (origin at the neck); {@code grow} 1 over a chestplate. */
+    public static void scarf(int color, float grow) {
+        CosmeticShapes.scarf(color, grow);
+        GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
+    }
+
     /** Both wings, from the body's model space (after {@code bipedBody.postRender}). */
     public static void wings(int left, int right, float time) {
         load();

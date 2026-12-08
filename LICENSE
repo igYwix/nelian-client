@@ -5,6 +5,7 @@ next to that artwork and ART_LICENSE on the main branch.
 
   src/resources/assets/minecraft/nelian/icons/*.png
   src/resources/assets/minecraft/textures/gui/logo.png
+  src/resources/assets/minecraft/textures/gui/logo_xmas.png
   src/resources/assets/minecraft/textures/gui/Loading_background.png
   src/resources/assets/minecraft/textures/gui/client_16x16.png
   src/resources/assets/minecraft/textures/gui/client_32x32.png

@@ -46,6 +46,14 @@ public class NelianCosmeticLayer implements LayerRenderer<AbstractClientPlayer> 
             CosmeticDraw.halo(profile.haloColor, time);
             endHead();
         }
+        if (profile.scarf) {
+            GlStateManager.pushMatrix();
+            GlStateManager.translate(0.0F, sneak * 0.2F, 0.0F);
+            playerModel.bipedBody.postRender(0.0625F);
+            GlStateManager.scale(0.0625F, 0.0625F, 0.0625F);
+            CosmeticDraw.scarf(profile.scarfColor, player.getCurrentArmor(2) != null ? 1.0F : 0.0F);
+            GlStateManager.popMatrix();
+        }
         if (profile.wings) {
             GlStateManager.pushMatrix();
             GlStateManager.translate(0.0F, sneak * 0.2F, 0.0F);
