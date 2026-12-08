@@ -24,7 +24,7 @@ import org.lwjgl.opengl.GL11;
 public final class HudFade {
     /** Indexes into {@link HudLayout#ELEMENTS}. */
     public static final int FPS = 0, CPS = 1, KEYSTROKES = 2, POTIONS = 3, ARMOR = 4, RESOURCES = 5,
-            MEDIA = 6, SERVER = 7, PACK = 8, SCOREBOARD = 9;
+            MEDIA = 6, SERVER = 7, PACK = 8, SCOREBOARD = 9, FRAMES = 11; // 10 = custom hotbar
 
     private static final float HIDE_MS = 140.0F;
     private static final float SHOW_MS = 200.0F;
@@ -180,7 +180,7 @@ public final class HudFade {
         float u = fbo.framebufferWidth / (float) fbo.framebufferTextureWidth;
         float v = fbo.framebufferHeight / (float) fbo.framebufferTextureHeight;
 
-        boolean depth = GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
+        boolean depth = GlStateManager.isDepthEnabled(); // cached: glIsEnabled is a driver sync
         GlStateManager.disableDepth();
         GlStateManager.depthMask(false);
         GlStateManager.disableAlpha();

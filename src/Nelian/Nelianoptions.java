@@ -183,6 +183,7 @@ public class Nelianoptions {
     public static float nametagRadius = 3.0F;         // 0..5, HUD style only
     public static boolean nametagBorder = true;
     public static float nametagScale = 1.0F;          // 0.5..1.5
+    public static int nametagMaxDistance = 64;        // blocks, 8..64 (64 = vanilla)
     public static boolean tntTimerEnabled = false;
     /** Network tab: share the Nelian badge and cosmetics with other players (Firebase presence). */
     public static boolean badgeSharingEnabled = true;
@@ -192,6 +193,12 @@ public class Nelianoptions {
     public static boolean screenshotModEnabled = true;
     /** 3D Skin Layers (id 53): outer skin layer as voxels; settings in SkinLayers3D / nelian_mods.properties. */
     public static boolean skinLayers3dEnabled = false;
+    /** Frame Time Graph (id 54). Position/scale are HUD layout keys (1.21 keeps them in optionsnl_hud.txt). */
+    public static boolean frameGraphEnabled = false;
+    /** Fast Text (id 55, 1.8.9 only): batched letters + display list cache of repeated strings. */
+    public static boolean fastTextEnabled = true;
+    public static int frameGraphX = 5, frameGraphY = 250;
+    public static float frameGraphScale = 1.0F;
     public static boolean tntTimerShowProgress = true; 
     public static boolean tntTimerShowSeconds = true;
     public static int tntTimerPosition = 1;
@@ -230,6 +237,11 @@ public class Nelianoptions {
     public static boolean scoreboardHudNumbers = true; 
     public static boolean scoreboardHudBackground = true;
     public static boolean scoreboardHudShadow = true;
+    /** Keys this client read at load (it either writes them or has retired them). */
+    private static final java.util.Set<String> KNOWN_KEYS = new java.util.HashSet<String>();
+    /** Set by applyOption's default branch: the last key belongs to another client (1.21). */
+    private static boolean lastKeyForeign;
+
     public static void load() {
         File file = new File(FILE_PATH);
         if (!file.exists()) {
@@ -247,7 +259,9 @@ public class Nelianoptions {
                 if (sep < 0) continue;
                 String key = line.substring(0, sep).trim();
                 String val = line.substring(sep + 1).trim();
+                lastKeyForeign = false;
                 applyOption(key, val);
+                if (!lastKeyForeign) KNOWN_KEYS.add(key);
             }
         } catch (IOException e) {
         }
@@ -266,8 +280,10 @@ public class Nelianoptions {
             if (!dir.exists()) dir.mkdirs();
 
             File file = new File(FILE_PATH);
-            try (PrintWriter pw = new PrintWriter(
-                    new OutputStreamWriter(new FileOutputStream(file), StandardCharsets.UTF_8))) {
+            // The file is shared with the 1.21 client: written to memory first so keys only the other
+            // client knows (Shield Status, Disable Narrator, ...) can be carried over instead of lost.
+            StringWriter out = new StringWriter();
+            try (PrintWriter pw = new PrintWriter(out)) {
 
                 pw.println("# Nelian Client Options");
                 pw.println("# You can edit your in-game options from here!");
@@ -396,6 +412,10 @@ public class Nelianoptions {
                 pw.println("nickHider:" + b(nickHiderEnabled));
                 pw.println("screenshotMod:" + b(screenshotModEnabled));
                 pw.println("skinLayers3d:" + b(skinLayers3dEnabled));
+                pw.println("frameGraph:" + b(frameGraphEnabled));
+                pw.println("fastText:" + b(fastTextEnabled));
+                pw.println("frameGraphX:" + frameGraphX); pw.println("frameGraphY:" + frameGraphY);
+                pw.println("frameGraphScale:" + frameGraphScale);
                 pw.println("backgroundFps:" + b(backgroundFpsEnabled));
                 pw.println("chunkUpdateLimit:" + b(chunkUpdateLimitEnabled));
                 pw.println("renderLimits:" + b(renderLimitsEnabled));
@@ -425,6 +445,7 @@ public class Nelianoptions {
                 pw.println("nametagRadius:" + nametagRadius);
                 pw.println("nametagBorder:" + b(nametagBorder));
                 pw.println("nametagScale:" + nametagScale);
+                pw.println("nametagMaxDistance:" + nametagMaxDistance);
                 pw.println();
 
                 pw.println("# === HUD ===");
@@ -516,9 +537,42 @@ public class Nelianoptions {
                 pw.println();
 
             }
+            String text = out.toString();
+            String foreign = foreignLines(file, text);
+            try (Writer w = new OutputStreamWriter(new FileOutputStream(file), StandardCharsets.UTF_8)) {
+                w.write(text);
+                if (!foreign.isEmpty()) w.write(foreign);
+            }
         } catch (IOException e) {
             LOGGER.error("Save Failed!", e);
         }
+    }
+
+    /** Lines of the current file whose key this client neither writes nor knows (another client's settings). */
+    private static String foreignLines(File file, String written) {
+        if (!file.isFile()) return "";
+        java.util.Set<String> keys = new java.util.HashSet<String>();
+        for (String line : written.split("\r?\n")) {
+            int sep = line.indexOf(':');
+            if (sep > 0 && !line.startsWith("#")) keys.add(line.substring(0, sep).trim());
+        }
+        StringBuilder sb = new StringBuilder();
+        try (BufferedReader br = new BufferedReader(
+                new InputStreamReader(new FileInputStream(file), StandardCharsets.UTF_8))) {
+            String line;
+            while ((line = br.readLine()) != null) {
+                String t = line.trim();
+                if (t.isEmpty() || t.startsWith("#")) continue;
+                int sep = t.indexOf(':');
+                if (sep <= 0) continue;
+                String key = t.substring(0, sep).trim();
+                if (keys.contains(key) || KNOWN_KEYS.contains(key)) continue;
+                keys.add(key);
+                sb.append(t).append(System.lineSeparator());
+            }
+        } catch (IOException ignored) {
+        }
+        return sb.toString();
     }
 
     private static void applyOption(String key, String val) {
@@ -715,12 +769,18 @@ public class Nelianoptions {
                 case "nametagRadius":       nametagRadius = clampF(Float.parseFloat(val), 0.0F, 5.0F); break;
                 case "nametagBorder":       nametagBorder = parseBool(val); break;
                 case "nametagScale":        nametagScale = clampF(Float.parseFloat(val), 0.5F, 1.5F); break;
+                case "nametagMaxDistance":  nametagMaxDistance = Math.max(8, Math.min(64, Integer.parseInt(val))); break;
 
                 case "tntTimerEnabled":         tntTimerEnabled = parseBool(val); break;
                 case "badgeSharingEnabled":     badgeSharingEnabled = parseBool(val); break;
                 case "nickHider":               nickHiderEnabled = parseBool(val); break;
                 case "screenshotMod":           screenshotModEnabled = parseBool(val); break;
                 case "skinLayers3d":            skinLayers3dEnabled = parseBool(val); break;
+                case "frameGraph":              frameGraphEnabled = parseBool(val); break;
+                case "fastText":                fastTextEnabled = parseBool(val); break;
+                case "frameGraphX":             frameGraphX = Integer.parseInt(val); break;
+                case "frameGraphY":             frameGraphY = Integer.parseInt(val); break;
+                case "frameGraphScale":         frameGraphScale = clampF(Float.parseFloat(val), 0.5F, 4.0F); break;
                 case "tntTimerShowProgress":    tntTimerShowProgress = parseBool(val); break;
                 case "tntTimerShowSeconds":     tntTimerShowSeconds = parseBool(val); break;
                 case "tntTimerPosition":        tntTimerPosition = Integer.parseInt(val); break;
@@ -746,7 +806,7 @@ public class Nelianoptions {
                 case "handDistance": handDistance = clampI(Integer.parseInt(val), -50, 50); break;
                 case "motionBlur":          motionBlurEnabled  = parseBool(val); break;
                 case "motionBlurStrength":  motionBlurStrength = clampI(Integer.parseInt(val), 10, 95); break;
-                
+                default: lastKeyForeign = true; break;
             }
         } catch (NumberFormatException ignored) {}
     }

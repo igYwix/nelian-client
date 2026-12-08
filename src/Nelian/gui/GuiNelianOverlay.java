@@ -273,7 +273,26 @@ public class GuiNelianOverlay extends GuiScreen {
 		}
 	}
 
+	// getFilteredMods() is asked several times per frame (layout, scroll, header text, clicks);
+	// the result only changes with the tab, the filter, the search text or the mod list.
+	private List<NelianMod> filteredCache;
+	private int filteredTab = -1, filteredFilter = -1, filteredCount = -1;
+	private String filteredQuery;
+
 	private List<NelianMod> getFilteredMods() {
+		int count = ModManager.all().size();
+		if (filteredCache != null && filteredTab == tab && filteredFilter == selectedFilter
+				&& filteredCount == count && searchQuery.equals(filteredQuery)) {
+			return filteredCache;
+		}
+		filteredTab = tab;
+		filteredFilter = selectedFilter;
+		filteredCount = count;
+		filteredQuery = searchQuery;
+		return filteredCache = java.util.Collections.unmodifiableList(computeFilteredMods());
+	}
+
+	private List<NelianMod> computeFilteredMods() {
 		List<NelianMod> filtered = new ArrayList<>();
 		String query = searchQuery.trim().toLowerCase(java.util.Locale.ROOT);
 		// a search looks through every tab; the tab and the segmented filter apply only without one

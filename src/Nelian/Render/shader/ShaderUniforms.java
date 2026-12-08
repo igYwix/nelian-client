@@ -7,19 +7,29 @@ import org.lwjgl.opengl.GL20;
 
 public final class ShaderUniforms
 {
-    /** glGetUniformLocation is a driver round trip; locations never change after linking. */
-    private static final Map<String, Integer> LOCATIONS = new HashMap<String, Integer>();
+    /**
+     * glGetUniformLocation is a driver round trip; locations never change after linking.
+     * One small map per program id, so a lookup does not build a "program:name" string every call.
+     */
+    @SuppressWarnings("unchecked")
+    private static Map<String, Integer>[] LOCATIONS = new Map[16];
 
     private ShaderUniforms() { }
 
-    private static int location(int program, String name)
+    public static int location(int program, String name)
     {
-        String key = program + ":" + name;
-        Integer loc = LOCATIONS.get(key);
+        if (program < 0) return -1;
+        if (program >= LOCATIONS.length)
+        {
+            LOCATIONS = java.util.Arrays.copyOf(LOCATIONS, Math.max(program + 1, LOCATIONS.length * 2));
+        }
+        Map<String, Integer> m = LOCATIONS[program];
+        if (m == null) LOCATIONS[program] = m = new HashMap<String, Integer>();
+        Integer loc = m.get(name);
         if (loc == null)
         {
             loc = GL20.glGetUniformLocation(program, name);
-            LOCATIONS.put(key, loc);
+            m.put(name, loc);
         }
         return loc;
     }

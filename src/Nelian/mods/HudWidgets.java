@@ -31,21 +31,68 @@ import java.awt.image.BufferedImage;
 import net.minecraft.client.gui.FontRenderer;
 import net.minecraft.client.gui.ScaledResolution;
 import org.lwjgl.opengl.GL11;
+import net.minecraft.client.renderer.Tessellator;
+import net.minecraft.client.renderer.WorldRenderer;
+import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 public final class HudWidgets {
     private static final Minecraft MC = Minecraft.getMinecraft();
     private static ResourceLocation defaultPackIcon;
     private HudWidgets() {}
     private static ResourceLocation thumbLoc;
     private static int thumbVersion = Integer.MIN_VALUE;
-    private static String lastTrackKey = "";
+    private static String lastTrackTitle = "", lastTrackArtist = "";
     private static long marqueeStart = 0L;
     private static long basePosMs = -1L, basePosAt = 0L, lastReportedPos = -1L;
     private static boolean wasPaused = false;
     private static final ResourceLocation UNKNOWN_SERVER = new ResourceLocation("textures/misc/unknown_server.png");
     private static ResourceLocation serverIconLoc;
     private static String serverIconKey = "";
+    private static String serverIconRaw, serverIconIp;
+    private static boolean serverIconChecked;
+    private static final Item[] RES_ITEMS = {Items.diamond, Items.emerald, Items.gold_ingot, Items.iron_ingot};
+    private static final String[] RES_LABELS = {"Dia", "Em", "Gold", "Iron"};
+    private static final ItemStack[] RES_STACKS = new ItemStack[RES_ITEMS.length];
+    private static final int[] RES_COUNTS = new int[RES_ITEMS.length];
+    private static final String[] POTION_LEVELS = new String[11];
+    private static String potionLevelLang;
+
+    /** m:ss without String.format (the HUD draws this every frame). */
+    static String clock(int seconds) {
+        int s = seconds % 60;
+        return (seconds / 60) + (s < 10 ? ":0" : ":") + s;
+    }
+
+    private static ItemStack resStack(int i) {
+        ItemStack st = RES_STACKS[i];
+        if (st == null) RES_STACKS[i] = st = new ItemStack(RES_ITEMS[i]);
+        return st;
+    }
+
+    /** "II", "III"...: I18n.format runs String.format, so the names are cached per language. */
+    private static String potionLevel(int level) {
+        String lang = MC.gameSettings.language;
+        if (lang == null ? potionLevelLang != null : !lang.equals(potionLevelLang)) {
+            potionLevelLang = lang;
+            java.util.Arrays.fill(POTION_LEVELS, null);
+        }
+        if (level < 0 || level >= POTION_LEVELS.length) {
+            return net.minecraft.client.resources.I18n.format("enchantment.level." + level);
+        }
+        String s = POTION_LEVELS[level];
+        if (s == null) POTION_LEVELS[level] = s = net.minecraft.client.resources.I18n.format("enchantment.level." + level);
+        return s;
+    }
+
+    private static boolean containsIgnoreCase(String s, String part) {
+        int n = part.length();
+        for (int i = 0, end = s.length() - n; i <= end; i++) {
+            if (s.regionMatches(true, i, part, 0, n)) return true;
+        }
+        return false;
+    }
     public static final int POTION_W = 90, ARMOR_W = 92, ARMOR_H = 38, RES_W = 116, RES_H = 58;
     public static final int MEDIA_W = 190, MEDIA_H = 50, SERVER_W = 170, SERVER_H = 36, PACK_W = 170, PACK_H = 36;
+    public static final int FRAME_W = FrameStats.GRAPH + 10, FRAME_H = 58;
 
     private static final int POTION_ROW = 20;
     private static final net.minecraft.util.ResourceLocation POTION_ICONS = new net.minecraft.util.ResourceLocation("textures/gui/container/inventory.png");
@@ -66,6 +113,7 @@ public final class HudWidgets {
         }
         if (Nelianoptions.serverIpHudEnabled && HudFade.begin(HudFade.SERVER)) { renderServer(); HudFade.end(); }
         if (Nelianoptions.texturePackHudEnabled && HudFade.begin(HudFade.PACK)) { renderPack(); HudFade.end(); }
+        if (Nelianoptions.frameGraphEnabled && HudFade.begin(HudFade.FRAMES)) { renderFrameGraph(); HudFade.end(); }
         // The HUD editor draws its own CPS preview with the editor's counter.
         if (Nelianoptions.cpsEnabled && !(MC.currentScreen instanceof NelianHudEditor)
                 && HudFade.begin(HudFade.CPS)) { CpsRenderer.renderCPS(); HudFade.end(); }
@@ -117,10 +165,10 @@ public final class HudWidgets {
                 HudGlass.dot(13.0F, ry + 9.0F, 3.0F, potion.isBadEffect() ? HudGlass.BAD : HudGlass.GOOD);
             }
             int seconds = effect.getDuration() / 20;
-            String time = effect.getIsPotionDurationMax() ? "**:**" : seconds / 60 + ":" + String.format("%02d", seconds % 60);
+            String time = effect.getIsPotionDurationMax() ? "**:**" : clock(seconds);
             t(time, 26, ry + 5, HudGlass.TEXT);
             if (effect.getAmplifier() > 0) {
-                String level = net.minecraft.client.resources.I18n.format("enchantment.level." + (effect.getAmplifier() + 1));
+                String level = potionLevel(effect.getAmplifier() + 1);
                 t(level, width - MC.fontRendererObj.getStringWidth(level) - 5, ry + 5, potion.isBadEffect() ? HudGlass.BAD : HudGlass.TEXT_DIM);
             }
             i++;
@@ -153,19 +201,23 @@ public final class HudWidgets {
         int x = Nelianoptions.resourcesHudX, y = Nelianoptions.resourcesHudY;
         begin(x, y, Nelianoptions.resourcesHudScale);
         panel(0, 0, RES_W, RES_H, "Resources");
-        Item[] items = {Items.diamond, Items.emerald, Items.gold_ingot, Items.iron_ingot};
-        String[] labels = {"Dia", "Em", "Gold", "Iron"};
-        for (int i = 0; i < items.length; i++) {
-            int count = 0;
-            for (ItemStack stack : MC.thePlayer.inventory.mainInventory) {
-                if (stack != null && stack.getItem() == items[i]) count += stack.stackSize;
+        int[] counts = RES_COUNTS;
+        java.util.Arrays.fill(counts, 0);
+        for (ItemStack stack : MC.thePlayer.inventory.mainInventory) {
+            if (stack == null) continue;
+            Item item = stack.getItem();
+            for (int i = 0; i < RES_ITEMS.length; i++) {
+                if (item == RES_ITEMS[i]) { counts[i] += stack.stackSize; break; }
             }
+        }
+        for (int i = 0; i < RES_ITEMS.length; i++) {
+            int count = counts[i];
             int col = i % 2, row = i / 2;
             int px = 5 + col * 56, py = 17 + row * 20;
-            MC.getRenderItem().renderItemAndEffectIntoGUI(new ItemStack(items[i]), px, py);
+            MC.getRenderItem().renderItemAndEffectIntoGUI(resStack(i), px, py);
             String num = String.valueOf(count);
             t(num, px + 19, py + 4, count > 0 ? HudGlass.TEXT : HudGlass.TEXT_FAINT);
-            t(labels[i], px + 19 + MC.fontRendererObj.getStringWidth(num) + 3, py + 4, HudGlass.TEXT_FAINT);
+            t(RES_LABELS[i], px + 19 + MC.fontRendererObj.getStringWidth(num) + 3, py + 4, HudGlass.TEXT_FAINT);
         }
         end();
     }
@@ -183,7 +235,7 @@ public final class HudWidgets {
         }
         if (title == null || title.length() == 0) title = "No track detected";
         if (artist == null) artist = "";
-        boolean spotify = app != null && app.toLowerCase().contains("spotify");
+        boolean spotify = app != null && containsIgnoreCase(app, "spotify");
         String heading = spotify ? "Spotify" : (app == null || app.length() == 0 ? "Media Player" : "Windows Media");
         boolean paused = "Paused".equalsIgnoreCase(status);
         if (paused) heading += " (Paused)";
@@ -192,9 +244,9 @@ public final class HudWidgets {
         boolean hasTime = duration > 0L;
         long position = hasTime ? currentPosition(paused, duration) : 0L;
 
-        String key = title + "|" + artist;
-        if (!key.equals(lastTrackKey)) {
-            lastTrackKey = key;
+        if (!title.equals(lastTrackTitle) || !artist.equals(lastTrackArtist)) {
+            lastTrackTitle = title;
+            lastTrackArtist = artist;
             marqueeStart = System.currentTimeMillis();
             basePosMs = -1L;
         }
@@ -232,8 +284,7 @@ public final class HudWidgets {
     }
 
     private static String formatTime(long ms) {
-        long s = Math.max(0L, ms / 1000L);
-        return (s / 60L) + ":" + String.format("%02d", s % 60L);
+        return clock((int) Math.min(Integer.MAX_VALUE, Math.max(0L, ms / 1000L)));
     }
 
     private static ResourceLocation getThumb() {
@@ -298,6 +349,50 @@ public final class HudWidgets {
         GL11.glDisable(GL11.GL_SCISSOR_TEST);
     }
 
+    private static void renderFrameGraph() {
+        FrameStats.refresh();
+        begin(Nelianoptions.frameGraphX, Nelianoptions.frameGraphY, Nelianoptions.frameGraphScale);
+        panel(0, 0, FRAME_W, FRAME_H, "Frame Time");
+        FontRenderer fr = MC.fontRendererObj;
+        String avg = FrameStats.averageText();
+        t(avg, FRAME_W - 5 - fr.getStringWidth(avg), 4, HudGlass.TEXT);
+        t(FrameStats.lowText(), 5, 16, HudGlass.TEXT_DIM);
+        String max = FrameStats.maxText();
+        t(max, FRAME_W - 5 - fr.getStringWidth(max), 16, HudGlass.TEXT_DIM);
+
+        // bars, newest on the right; one batch for the whole graph
+        int gx = 5, gy = 28, gh = FRAME_H - gy - 5;
+        float scale = FrameStats.scaleMs();
+        int n = Math.min(FrameStats.GRAPH, FrameStats.count());
+        GlStateManager.enableBlend();
+        GlStateManager.disableTexture2D();
+        GlStateManager.tryBlendFuncSeparate(770, 771, 1, 0);
+        Tessellator tess = Tessellator.getInstance();
+        WorldRenderer wr = tess.getWorldRenderer();
+        wr.begin(7, DefaultVertexFormats.POSITION_COLOR);
+        quad(wr, gx, gy + gh, gx + FrameStats.GRAPH, gy + gh - 1, 0x30FFFFFF);       // baseline
+        float avgY = gy + gh - Math.min(1.0F, FrameStats.averageMs() / scale) * gh;
+        quad(wr, gx, avgY, gx + FrameStats.GRAPH, avgY + 0.5F, 0x40FFFFFF);          // average
+        for (int i = 0; i < n; i++) {
+            float ms = FrameStats.frame(i);
+            float bh = Math.max(1.0F, Math.min(1.0F, ms / scale) * gh);
+            float x = gx + FrameStats.GRAPH - 1 - i;
+            quad(wr, x, gy + gh - bh, x + 1, gy + gh, FrameStats.isSpike(ms) ? HudGlass.BAD : 0xA0B4B6C0);
+        }
+        tess.draw();
+        GlStateManager.enableTexture2D();
+        GlStateManager.disableBlend();
+        end();
+    }
+
+    private static void quad(WorldRenderer wr, float x0, float y0, float x1, float y1, int argb) {
+        int a = argb >>> 24, r = argb >> 16 & 255, g = argb >> 8 & 255, b = argb & 255;
+        wr.pos(x0, y1, 0.0D).color(r, g, b, a).endVertex();
+        wr.pos(x1, y1, 0.0D).color(r, g, b, a).endVertex();
+        wr.pos(x1, y0, 0.0D).color(r, g, b, a).endVertex();
+        wr.pos(x0, y0, 0.0D).color(r, g, b, a).endVertex();
+    }
+
     private static void renderServer() {
         ServerData data = MC.isSingleplayer() ? null : MC.getCurrentServerData();
         String server = MC.isSingleplayer() ? "Singleplayer" : data == null ? "Unknown" : data.serverIP;
@@ -315,6 +410,12 @@ public final class HudWidgets {
 
     private static ResourceLocation getServerIcon(ServerData data) {
         String icon = data == null ? null : data.getBase64EncodedIconData();
+        // Same icon string and address as last frame: nothing to do (no key string built per frame).
+        String ip = data == null ? null : data.serverIP;
+        if (icon == serverIconRaw && ip == serverIconIp && serverIconChecked) return serverIconLoc;
+        serverIconRaw = icon;
+        serverIconIp = ip;
+        serverIconChecked = true;
         String key = icon == null || icon.length() == 0 ? "" : data.serverIP + "|" + icon.hashCode();
         if (!key.equals(serverIconKey)) {
             serverIconKey = key;

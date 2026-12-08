@@ -1,0 +1,14 @@
+--- a/net/minecraft/entity/item/EntityMinecart.java
++++ b/net/minecraft/entity/item/EntityMinecart.java
+@@ -1024,6 +1024,11 @@
+         return this.entityName;
+     }
+ 
++    public String getNameTagText()
++    {
++        return this.hasCustomName() ? this.entityName + "\u00a7r" : this.getDisplayName().getFormattedText();
++    }
++
+     public IChatComponent getDisplayName()
+     {
+         if (this.hasCustomName())

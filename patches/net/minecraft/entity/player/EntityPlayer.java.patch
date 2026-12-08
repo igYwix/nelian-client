@@ -1,0 +1,35 @@
+--- a/net/minecraft/entity/player/EntityPlayer.java
++++ b/net/minecraft/entity/player/EntityPlayer.java
+@@ -2009,6 +2009,32 @@
+         return this.getWorldScoreboard().getPlayersTeam(this.getName());
+     }
+ 
++    private String nelianTagName, nelianTagPrefix, nelianTagSuffix, nelianTagText;
++
++    /** Nelian: getDisplayName().getFormattedText() without the click/hover events (see Entity). */
++    public String getNameTagText()
++    {
++        String name = this.getName();
++        Team team = this.getTeam();
++        String prefix = null, suffix = null;
++
++        if (team instanceof ScorePlayerTeam)
++        {
++            prefix = ((ScorePlayerTeam)team).getColorPrefix();
++            suffix = ((ScorePlayerTeam)team).getColorSuffix();
++        }
++
++        if (this.nelianTagText == null || name != this.nelianTagName || prefix != this.nelianTagPrefix || suffix != this.nelianTagSuffix)
++        {
++            this.nelianTagName = name;
++            this.nelianTagPrefix = prefix;
++            this.nelianTagSuffix = suffix;
++            this.nelianTagText = ScorePlayerTeam.formatPlayerName(team, name) + "\u00a7r";
++        }
++
++        return this.nelianTagText;
++    }
++
+     public IChatComponent getDisplayName()
+     {
+         IChatComponent ichatcomponent = new ChatComponentText(ScorePlayerTeam.formatPlayerName(this.getTeam(), this.getName()));

@@ -116,7 +116,7 @@ final class CosmeticShapes {
     static void halo(int color, float time) {
         float y = -3.4F - (float) Math.sin(time * 0.08F) * 0.35F;
         float lx = OpenGlHelper.lastBrightnessX, ly = OpenGlHelper.lastBrightnessY;
-        boolean blend = GL11.glIsEnabled(GL11.GL_BLEND);
+        boolean blend = GlStateManager.isBlendEnabled(); // cached: glIsEnabled is a driver sync
         GlStateManager.disableLighting();
         GlStateManager.disableTexture2D();
         OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, 240.0F, 240.0F);

@@ -1,0 +1,15 @@
+--- a/net/minecraft/entity/passive/EntityVillager.java
++++ b/net/minecraft/entity/passive/EntityVillager.java
+@@ -556,6 +556,12 @@
+     {
+     }
+ 
++    public String getNameTagText()
++    {
++        String s = this.getCustomNameTag();
++        return s != null && s.length() > 0 ? super.getNameTagText() : this.getDisplayName().getFormattedText();
++    }
++
+     public IChatComponent getDisplayName()
+     {
+         String s = this.getCustomNameTag();

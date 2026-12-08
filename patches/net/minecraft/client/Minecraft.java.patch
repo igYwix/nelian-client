@@ -110,7 +110,7 @@
  import net.minecraft.world.EnumDifficulty;
  import net.minecraft.world.WorldProviderEnd;
  import net.minecraft.world.WorldProviderHell;
-@@ -185,2918 +220,3022 @@
+@@ -185,2918 +220,3051 @@
  import org.lwjgl.opengl.PixelFormat;
  import org.lwjgl.util.glu.GLU;
  
@@ -2028,13 +2028,13 @@
 -                if (profiler$result.field_76331_c.length() > 0)
 -                {
 -                    int i = this.debugProfilerName.lastIndexOf(".");
-+	private void runGameLoop() throws IOException {
-+		long i = System.nanoTime();
-+		this.mcProfiler.startSection("root");
-+		
-+		if (Display.isCreated() && Display.isCloseRequested()) {
-+			this.shutdown();
-+		}
++	/** Dev only (--betaenv): NELIAN_DEV_WORLD=<save folder> opens that world once the main menu is up. */
++	private String devWorld = client.Nelian.Nelianinfo.devLaunchAllowed() ? System.getenv("NELIAN_DEV_WORLD") : null;
++	/** Dev only (--betaenv): NELIAN_DEV_COMMANDS="cmd;cmd" runs server commands (as the server) once in that world. */
++	private String devCommands = client.Nelian.Nelianinfo.devLaunchAllowed() ? System.getenv("NELIAN_DEV_COMMANDS") : null;
++	/** Dev only (--betaenv): NELIAN_DEV_SHOT=<ticks> saves one screenshot after that many ticks in the world. */
++	private int devShotTicks = client.Nelian.Nelianinfo.devLaunchAllowed() && System.getenv("NELIAN_DEV_SHOT") != null
++			? Integer.parseInt(System.getenv("NELIAN_DEV_SHOT").trim()) : 0;
  
 -                    if (i >= 0)
 -                    {
@@ -2045,12 +2045,31 @@
 -            else
 -            {
 -                --keyCount;
-+		if (this.isGamePaused && this.theWorld != null) {
-+			float f = this.timer.renderPartialTicks;
-+			this.timer.updateTimer();
-+			this.timer.renderPartialTicks = f;
-+		} else {
-+			this.timer.updateTimer();
++	private void runGameLoop() throws IOException {
++		if (this.devWorld != null && this.currentScreen instanceof GuiMainMenu && this.theWorld == null) {
++			String world = this.devWorld;
++			this.devWorld = null;
++			this.launchIntegratedServer(world, world, null);
++		}
++		if (this.devShotTicks > 0 && this.thePlayer != null && this.thePlayer.ticksExisted >= this.devShotTicks) {
++			this.devShotTicks = 0;
++			net.minecraft.util.ScreenShotHelper.saveScreenshot(this.mcDataDir, this.displayWidth, this.displayHeight, this.framebufferMc);
++		}
++		if (this.devCommands != null && this.thePlayer != null && this.thePlayer.ticksExisted > 40 && this.theIntegratedServer != null) {
++			final String commands = this.devCommands;
++			this.devCommands = null;
++			final net.minecraft.server.MinecraftServer server = this.theIntegratedServer;
++			server.addScheduledTask(() -> {
++				for (String c : commands.split(";")) {
++					if (!c.trim().isEmpty()) server.getCommandManager().executeCommand(server, c.trim());
++				}
++			});
++		}
++		long i = System.nanoTime();
++		this.mcProfiler.startSection("root");
++		
++		if (Display.isCreated() && Display.isCloseRequested()) {
++			this.shutdown();
 +		}
  
 -                if (keyCount < list.size() && !((Profiler.Result)list.get(keyCount)).field_76331_c.equals("unspecified"))
@@ -2059,14 +2078,20 @@
 -                    {
 -                        this.debugProfilerName = this.debugProfilerName + ".";
 -                    }
-+		this.mcProfiler.startSection("scheduledExecutables");
++		if (this.isGamePaused && this.theWorld != null) {
++			float f = this.timer.renderPartialTicks;
++			this.timer.updateTimer();
++			this.timer.renderPartialTicks = f;
++		} else {
++			this.timer.updateTimer();
++		}
  
 -                    this.debugProfilerName = this.debugProfilerName + ((Profiler.Result)list.get(keyCount)).field_76331_c;
 -                }
 -            }
 -        }
 -    }
-+		this.runScheduledTasksBudgeted();
++		this.mcProfiler.startSection("scheduledExecutables");
  
 -    private void displayDebugInfo(long elapsedTicksTime)
 -    {
@@ -2098,9 +2123,7 @@
 -            tessellator.draw();
 -            GlStateManager.disableBlend();
 -            double d0 = 0.0D;
-+		this.mcProfiler.endSection();
-+		long l = System.nanoTime();
-+		this.mcProfiler.startSection("tick");
++		this.runScheduledTasksBudgeted();
  
 -            for (int l = 0; l < list.size(); ++l)
 -            {
@@ -2112,9 +2135,9 @@
 -                int l1 = j1 >> 8 & 255;
 -                int i2 = j1 & 255;
 -                worldrenderer.pos((double)j, (double)k, 0.0D).color(k1, l1, i2, 255).endVertex();
-+		for (int j = 0; j < this.timer.elapsedTicks; ++j) {
-+			this.runTick();
-+		}
++		this.mcProfiler.endSection();
++		long l = System.nanoTime();
++		this.mcProfiler.startSection("tick");
  
 -                for (int j2 = i1; j2 >= 0; --j2)
 -                {
@@ -2123,6 +2146,12 @@
 -                    float f2 = MathHelper.cos(f) * (float)i * 0.5F;
 -                    worldrenderer.pos((double)((float)j + f1), (double)((float)k - f2), 0.0D).color(k1, l1, i2, 255).endVertex();
 -                }
++		for (int j = 0; j < this.timer.elapsedTicks; ++j) {
++			this.runTick();
++		}
+ 
+-                tessellator.draw();
+-                worldrenderer.begin(5, DefaultVertexFormats.POSITION_COLOR);
 +		this.mcProfiler.endStartSection("preRenderErrors");
 +		long i1 = System.nanoTime() - l;
 +		this.checkGLError("Pre render");
@@ -2136,12 +2165,6 @@
 +		this.mcProfiler.startSection("display");
 +		GlStateManager.enableTexture2D();
  
--                tessellator.draw();
--                worldrenderer.begin(5, DefaultVertexFormats.POSITION_COLOR);
-+		if (this.thePlayer != null && this.thePlayer.isEntityInsideOpaqueBlock()) {
-+			this.gameSettings.thirdPersonView = 0;
-+		}
- 
 -                for (int i3 = i1; i3 >= 0; --i3)
 -                {
 -                    float f3 = (float)((d0 + profiler$result1.field_76332_a * (double)i3 / (double)i1) * Math.PI * 2.0D / 100.0D);
@@ -2150,30 +2173,29 @@
 -                    worldrenderer.pos((double)((float)j + f4), (double)((float)k - f5), 0.0D).color(k1 >> 1, l1 >> 1, i2 >> 1, 255).endVertex();
 -                    worldrenderer.pos((double)((float)j + f4), (double)((float)k - f5 + 10.0F), 0.0D).color(k1 >> 1, l1 >> 1, i2 >> 1, 255).endVertex();
 -                }
-+		this.mcProfiler.endSection();
++		if (this.thePlayer != null && this.thePlayer.isEntityInsideOpaqueBlock()) {
++			this.gameSettings.thirdPersonView = 0;
++		}
  
 -                tessellator.draw();
 -                d0 += profiler$result1.field_76332_a;
 -            }
++		this.mcProfiler.endSection();
+ 
+-            DecimalFormat decimalformat = new DecimalFormat("##0.00");
+-            GlStateManager.enableTexture2D();
+-            String s = "";
 +		if (!this.skipRenderWorld) {
 +			this.mcProfiler.endStartSection("gameRenderer");
 +			this.entityRenderer.updateCameraAndRender(this.timer.renderPartialTicks, i);
 +			this.mcProfiler.endSection();
 +		}
  
--            DecimalFormat decimalformat = new DecimalFormat("##0.00");
--            GlStateManager.enableTexture2D();
--            String s = "";
-+		this.mcProfiler.endSection();
- 
 -            if (!profiler$result.field_76331_c.equals("unspecified"))
 -            {
 -                s = s + "[0] ";
 -            }
-+		if (this.gameSettings.showDebugInfo && this.gameSettings.showDebugProfilerChart && !this.gameSettings.hideGUI) {
-+			if (!this.mcProfiler.profilingEnabled) {
-+				this.mcProfiler.clearProfiling();
-+			}
++		this.mcProfiler.endSection();
  
 -            if (profiler$result.field_76331_c.length() == 0)
 -            {
@@ -2183,6 +2205,14 @@
 -            {
 -                s = s + profiler$result.field_76331_c + " ";
 -            }
++		if (this.gameSettings.showDebugInfo && this.gameSettings.showDebugProfilerChart && !this.gameSettings.hideGUI) {
++			if (!this.mcProfiler.profilingEnabled) {
++				this.mcProfiler.clearProfiling();
++			}
+ 
+-            int l2 = 16777215;
+-            this.fontRendererObj.drawStringWithShadow(s, (float)(j - i), (float)(k - i / 2 - 16), l2);
+-            this.fontRendererObj.drawStringWithShadow(s = decimalformat.format(profiler$result.field_76330_b) + "%", (float)(j + i - this.fontRendererObj.getStringWidth(s)), (float)(k - i / 2 - 16), l2);
 +			this.mcProfiler.profilingEnabled = true;
 +			this.displayDebugInfo(i1);
 +		} else {
@@ -2190,9 +2220,10 @@
 +			this.prevFrameTime = System.nanoTime();
 +		}
  
--            int l2 = 16777215;
--            this.fontRendererObj.drawStringWithShadow(s, (float)(j - i), (float)(k - i / 2 - 16), l2);
--            this.fontRendererObj.drawStringWithShadow(s = decimalformat.format(profiler$result.field_76330_b) + "%", (float)(j + i - this.fontRendererObj.getStringWidth(s)), (float)(k - i / 2 - 16), l2);
+-            for (int k2 = 0; k2 < list.size(); ++k2)
+-            {
+-                Profiler.Result profiler$result2 = (Profiler.Result)list.get(k2);
+-                String s1 = "";
 +		this.guiAchievement.updateAchievementWindow();
 +		this.framebufferMc.unbindFramebuffer();
 +		GlStateManager.popMatrix();
@@ -2217,13 +2248,18 @@
 +		this.isGamePaused = this.isSingleplayer() && this.currentScreen != null && this.currentScreen.doesGuiPauseGame()
 +				&& !this.theIntegratedServer.getPublic();
 +		long k = System.nanoTime();
++		client.Nelian.mods.FrameStats.record(k - this.startNanoTime);
 +		this.frameTimer.addFrame(k - this.startNanoTime);
 +		this.startNanoTime = k;
  
--            for (int k2 = 0; k2 < list.size(); ++k2)
--            {
--                Profiler.Result profiler$result2 = (Profiler.Result)list.get(k2);
--                String s1 = "";
+-                if (profiler$result2.field_76331_c.equals("unspecified"))
+-                {
+-                    s1 = s1 + "[?] ";
+-                }
+-                else
+-                {
+-                    s1 = s1 + "[" + (k2 + 1) + "] ";
+-                }
 +		while (getSystemTime() >= this.debugUpdateTime + 1000L) {
 +			debugFPS = this.fpsCounter;
 +			this.debug = String.format("%d fps (%d chunk update%s) T: %s%s%s%s%s",
@@ -2241,20 +2277,6 @@
 +			this.fpsCounter = 0;
 +			this.usageSnooper.addMemoryStatsToSnooper();
  
--                if (profiler$result2.field_76331_c.equals("unspecified"))
--                {
--                    s1 = s1 + "[?] ";
--                }
--                else
--                {
--                    s1 = s1 + "[" + (k2 + 1) + "] ";
--                }
-+			if (!this.usageSnooper.isSnooperRunning()) {
-+				this.usageSnooper.startSnooper();
-+			}
-+		}
-+		int dynamicFpsLimit;
- 
 -                s1 = s1 + profiler$result2.field_76331_c;
 -                this.fontRendererObj.drawStringWithShadow(s1, (float)(j - i), (float)(k + i / 2 + k2 * 8 + 20), profiler$result2.getColor());
 -                this.fontRendererObj.drawStringWithShadow(s1 = decimalformat.format(profiler$result2.field_76332_a) + "%", (float)(j + i - 50 - this.fontRendererObj.getStringWidth(s1)), (float)(k + i / 2 + k2 * 8 + 20), profiler$result2.getColor());
@@ -2262,22 +2284,22 @@
 -            }
 -        }
 -    }
++			if (!this.usageSnooper.isSnooperRunning()) {
++				this.usageSnooper.startSnooper();
++			}
++		}
++		int dynamicFpsLimit;
+ 
+-    public void shutdown()
+-    {
+-        this.running = false;
+-    }
 +		if (!Display.isActive()) {
 +			dynamicFpsLimit = 15;
 +		} else if (System.currentTimeMillis() - this.lastInputTime >= 300000L) {
 +			dynamicFpsLimit = 30;
 +		} else {
 +			dynamicFpsLimit = this.getLimitFramerate();
-+		}
- 
--    public void shutdown()
--    {
--        this.running = false;
--    }
-+		if (this.isFramerateLimitBelowMax()) {
-+			this.mcProfiler.startSection("fpslimit_wait");
-+			Display.sync(this.getLimitFramerate());
-+			this.mcProfiler.endSection();
 +		}
  
 -    public void setIngameFocus()
@@ -2293,8 +2315,11 @@
 -            }
 -        }
 -    }
-+		this.mcProfiler.endSection();
-+	}
++		if (this.isFramerateLimitBelowMax()) {
++			this.mcProfiler.startSection("fpslimit_wait");
++			Display.sync(this.getLimitFramerate());
++			this.mcProfiler.endSection();
++		}
  
 -    public void setIngameNotInFocus()
 -    {
@@ -2305,16 +2330,25 @@
 -            this.mouseHelper.ungrabMouseCursor();
 -        }
 -    }
-+	/** Frame time the game loop may spend on queued packets/tasks before it draws. */
-+	private static final long SCHEDULED_TASK_BUDGET_NANOS = 8_000_000L;
-+	/** Above this backlog everything is drained at once so the client never falls behind. */
-+	private static final int SCHEDULED_TASK_BACKLOG = 2000;
++		this.mcProfiler.endSection();
++	}
  
 -    public void displayInGameMenu()
 -    {
 -        if (this.currentScreen == null)
 -        {
 -            this.displayGuiScreen(new GuiIngameMenu());
++	/** Frame time the game loop may spend on queued packets/tasks before it draws. */
++	private static final long SCHEDULED_TASK_BUDGET_NANOS = 8_000_000L;
++	/** Above this backlog everything is drained at once so the client never falls behind. */
++	private static final int SCHEDULED_TASK_BACKLOG = 2000;
+ 
+-            if (this.isSingleplayer() && !this.theIntegratedServer.getPublic())
+-            {
+-                this.mcSoundHandler.pauseSounds();
+-            }
+-        }
+-    }
 +	/**
 +	 * Nelian: vanilla ran every queued task in one frame while holding the queue lock (joining a
 +	 * server or a chunk burst froze the frame, and Netty threads blocked on the lock meanwhile).
@@ -2328,12 +2362,12 @@
 +			drainAll = this.scheduledTasks.size() > SCHEDULED_TASK_BACKLOG;
 +		}
  
--            if (this.isSingleplayer() && !this.theIntegratedServer.getPublic())
--            {
--                this.mcSoundHandler.pauseSounds();
--            }
+-    private void sendClickBlockToController(boolean leftClick)
+-    {
+-        if (!leftClick)
+-        {
+-            this.leftClickCounter = 0;
 -        }
--    }
 +		while (true) {
 +			FutureTask<?> task;
 +			synchronized (this.scheduledTasks) {
@@ -2345,30 +2379,17 @@
 +		}
 +	}
  
--    private void sendClickBlockToController(boolean leftClick)
--    {
--        if (!leftClick)
+-        if (this.leftClickCounter <= 0 && !this.thePlayer.isUsingItem())
 -        {
--            this.leftClickCounter = 0;
--        }
+-            if (leftClick && this.objectMouseOver != null && this.objectMouseOver.typeOfHit == MovingObjectPosition.MovingObjectType.BLOCK)
+-            {
+-                BlockPos blockpos = this.objectMouseOver.getBlockPos();
 +	public void updateDisplay() {
 +		this.mcProfiler.startSection("display_update");
 +		Display.update();
 +		this.mcProfiler.endSection();
 +		this.checkWindowResize();
 +	}
- 
--        if (this.leftClickCounter <= 0 && !this.thePlayer.isUsingItem())
--        {
--            if (leftClick && this.objectMouseOver != null && this.objectMouseOver.typeOfHit == MovingObjectPosition.MovingObjectType.BLOCK)
--            {
--                BlockPos blockpos = this.objectMouseOver.getBlockPos();
-+	protected void checkWindowResize() {
-+		if (!this.fullscreen && Display.wasResized()) {
-+			int i = this.displayWidth;
-+			int j = this.displayHeight;
-+			this.displayWidth = Display.getWidth();
-+			this.displayHeight = Display.getHeight();
  
 -                if (this.theWorld.getBlockState(blockpos).getBlock().getMaterial() != Material.air && this.playerController.onPlayerDamageBlock(blockpos, this.objectMouseOver.sideHit))
 -                {
@@ -2382,27 +2403,29 @@
 -            }
 -        }
 -    }
-+			if (this.displayWidth != i || this.displayHeight != j) {
-+				if (this.displayWidth <= 0) {
-+					this.displayWidth = 1;
-+				}
++	protected void checkWindowResize() {
++		if (!this.fullscreen && Display.wasResized()) {
++			int i = this.displayWidth;
++			int j = this.displayHeight;
++			this.displayWidth = Display.getWidth();
++			this.displayHeight = Display.getHeight();
  
 -    private void clickMouse()
 -    {
 -        if (this.leftClickCounter <= 0)
 -        {
 -            this.thePlayer.swingItem();
-+				if (this.displayHeight <= 0) {
-+					this.displayHeight = 1;
++			if (this.displayWidth != i || this.displayHeight != j) {
++				if (this.displayWidth <= 0) {
++					this.displayWidth = 1;
 +				}
  
 -            if (this.objectMouseOver == null)
 -            {
 -                logger.error("Null returned as \'hitResult\', this shouldn\'t happen!");
-+				this.resize(this.displayWidth, this.displayHeight);
-+			}
-+		}
-+	}
++				if (this.displayHeight <= 0) {
++					this.displayHeight = 1;
++				}
  
 -                if (this.playerController.isNotCreative())
 -                {
@@ -2416,17 +2439,17 @@
 -                    case ENTITY:
 -                        this.playerController.attackEntity(this.thePlayer, this.objectMouseOver.entityHit);
 -                        break;
-+	public int getLimitFramerate() {
-+		if (!Display.isActive()) {
-+			return client.Nelian.mods.OptimizationMods.backgroundFps();
++				this.resize(this.displayWidth, this.displayHeight);
++			}
 +		}
++	}
  
 -                    case BLOCK:
 -                        BlockPos blockpos = this.objectMouseOver.getBlockPos();
-+		// Menus without a world stay at 60. Screens over the world (chat, inventory, mod menu)
-+		// used to drop to 60 as well, which felt like lag the moment chat opened.
-+		if (this.currentScreen != null && this.theWorld == null) {
-+			return 60;
++	public int getLimitFramerate() {
++		// dev measurements (NELIAN_DEV_FRAMELOG) keep the normal limit when the window loses focus
++		if (!Display.isActive() && !client.Nelian.mods.FrameStats.measuring()) {
++			return client.Nelian.mods.OptimizationMods.backgroundFps();
 +		}
  
 -                        if (this.theWorld.getBlockState(blockpos).getBlock().getMaterial() != Material.air)
@@ -2434,8 +2457,11 @@
 -                            this.playerController.clickBlock(blockpos, this.objectMouseOver.sideHit);
 -                            break;
 -                        }
-+		return this.gameSettings.limitFramerate;
-+	}
++		// Menus without a world stay at 60. Screens over the world (chat, inventory, mod menu)
++		// used to drop to 60 as well, which felt like lag the moment chat opened.
++		if (this.currentScreen != null && this.theWorld == null) {
++			return 60;
++		}
  
 -                    case MISS:
 -                    default:
@@ -2447,8 +2473,7 @@
 -            }
 -        }
 -    }
-+	public boolean isFramerateLimitBelowMax() {
-+		return (float) this.getLimitFramerate() < GameSettings.Options.FRAMERATE_LIMIT.getValueMax();
++		return this.gameSettings.limitFramerate;
 +	}
  
 -    @SuppressWarnings("incomplete-switch")
@@ -2459,13 +2484,9 @@
 -            this.rightClickDelayTimer = 4;
 -            boolean flag = true;
 -            ItemStack itemstack = this.thePlayer.inventory.getCurrentItem();
-+	public void freeMemory() {
-+		try {
-+			memoryReserve = new byte[0];
-+			this.renderGlobal.deleteAllDisplayLists();
-+		} catch (Throwable var3) {
-+			;
-+		}
++	public boolean isFramerateLimitBelowMax() {
++		return (float) this.getLimitFramerate() < GameSettings.Options.FRAMERATE_LIMIT.getValueMax();
++	}
  
 -            if (this.objectMouseOver == null)
 -            {
@@ -2484,6 +2505,15 @@
 -                        {
 -                            flag = false;
 -                        }
++	public void freeMemory() {
++		try {
++			memoryReserve = new byte[0];
++			this.renderGlobal.deleteAllDisplayLists();
++		} catch (Throwable var3) {
++			;
++		}
+ 
+-                        break;
 +		try {
 +			System.gc();
 +			this.loadWorld((WorldClient) null);
@@ -2491,40 +2521,32 @@
 +			;
 +		}
  
--                        break;
-+		System.gc();
-+	}
- 
 -                    case BLOCK:
 -                        BlockPos blockpos = this.objectMouseOver.getBlockPos();
-+	private void updateDebugProfilerName(int keyCount) {
-+		List<Profiler.Result> list = this.mcProfiler.getProfilingData(this.debugProfilerName);
++		System.gc();
++	}
  
 -                        if (this.theWorld.getBlockState(blockpos).getBlock().getMaterial() != Material.air)
 -                        {
 -                            int i = itemstack != null ? itemstack.stackSize : 0;
-+		if (list != null && !list.isEmpty()) {
-+			Profiler.Result profiler$result = (Profiler.Result) list.remove(0);
++	private void updateDebugProfilerName(int keyCount) {
++		List<Profiler.Result> list = this.mcProfiler.getProfilingData(this.debugProfilerName);
  
 -                            if (this.playerController.onPlayerRightClick(this.thePlayer, this.theWorld, itemstack, blockpos, this.objectMouseOver.sideHit, this.objectMouseOver.hitVec))
 -                            {
 -                                flag = false;
 -                                this.thePlayer.swingItem();
 -                            }
-+			if (keyCount == 0) {
-+				if (profiler$result.field_76331_c.length() > 0) {
-+					int i = this.debugProfilerName.lastIndexOf(".");
++		if (list != null && !list.isEmpty()) {
++			Profiler.Result profiler$result = (Profiler.Result) list.remove(0);
  
 -                            if (itemstack == null)
 -                            {
 -                                return;
 -                            }
-+					if (i >= 0) {
-+						this.debugProfilerName = this.debugProfilerName.substring(0, i);
-+					}
-+				}
-+			} else {
-+				--keyCount;
++			if (keyCount == 0) {
++				if (profiler$result.field_76331_c.length() > 0) {
++					int i = this.debugProfilerName.lastIndexOf(".");
  
 -                            if (itemstack.stackSize == 0)
 -                            {
@@ -2537,21 +2559,21 @@
 -                        }
 -                }
 -            }
++					if (i >= 0) {
++						this.debugProfilerName = this.debugProfilerName.substring(0, i);
++					}
++				}
++			} else {
++				--keyCount;
+ 
+-            if (flag)
+-            {
+-                ItemStack itemstack1 = this.thePlayer.inventory.getCurrentItem();
 +				if (keyCount < list.size()
 +						&& !((Profiler.Result) list.get(keyCount)).field_76331_c.equals("unspecified")) {
 +					if (this.debugProfilerName.length() > 0) {
 +						this.debugProfilerName = this.debugProfilerName + ".";
 +					}
- 
--            if (flag)
--            {
--                ItemStack itemstack1 = this.thePlayer.inventory.getCurrentItem();
-+					this.debugProfilerName = this.debugProfilerName
-+							+ ((Profiler.Result) list.get(keyCount)).field_76331_c;
-+				}
-+			}
-+		}
-+	}
  
 -                if (itemstack1 != null && this.playerController.sendUseItem(this.thePlayer, this.theWorld, itemstack1))
 -                {
@@ -2560,6 +2582,19 @@
 -            }
 -        }
 -    }
++					this.debugProfilerName = this.debugProfilerName
++							+ ((Profiler.Result) list.get(keyCount)).field_76331_c;
++				}
++			}
++		}
++	}
+ 
+-    public void toggleFullscreen()
+-    {
+-        try
+-        {
+-            this.fullscreen = !this.fullscreen;
+-            this.gameSettings.fullScreen = this.fullscreen;
 +	private void displayDebugInfo(long elapsedTicksTime) {
 +		if (this.mcProfiler.profilingEnabled) {
 +			List<Profiler.Result> list = this.mcProfiler.getProfilingData(this.debugProfilerName);
@@ -2595,12 +2630,11 @@
 +			GlStateManager.disableBlend();
 +			double d0 = 0.0D;
  
--    public void toggleFullscreen()
--    {
--        try
--        {
--            this.fullscreen = !this.fullscreen;
--            this.gameSettings.fullScreen = this.fullscreen;
+-            if (this.fullscreen)
+-            {
+-                this.updateDisplayMode();
+-                this.displayWidth = Display.getDisplayMode().getWidth();
+-                this.displayHeight = Display.getDisplayMode().getHeight();
 +			for (int l = 0; l < list.size(); ++l) {
 +				Profiler.Result profiler$result1 = (Profiler.Result) list.get(l);
 +				int i1 = MathHelper.floor_double(profiler$result1.field_76332_a / 4.0D) + 1;
@@ -2611,11 +2645,10 @@
 +				int i2 = j1 & 255;
 +				worldrenderer.pos((double) j, (double) k, 0.0D).color(k1, l1, i2, 255).endVertex();
  
--            if (this.fullscreen)
--            {
--                this.updateDisplayMode();
--                this.displayWidth = Display.getDisplayMode().getWidth();
--                this.displayHeight = Display.getDisplayMode().getHeight();
+-                if (this.displayWidth <= 0)
+-                {
+-                    this.displayWidth = 1;
+-                }
 +				for (int j2 = i1; j2 >= 0; --j2) {
 +					float f = (float) ((d0 + profiler$result1.field_76332_a * (double) j2 / (double) i1) * Math.PI
 +							* 2.0D / 100.0D);
@@ -2624,13 +2657,6 @@
 +					worldrenderer.pos((double) ((float) j + f1), (double) ((float) k - f2), 0.0D).color(k1, l1, i2, 255)
 +							.endVertex();
 +				}
- 
--                if (this.displayWidth <= 0)
--                {
--                    this.displayWidth = 1;
--                }
-+				tessellator.draw();
-+				worldrenderer.begin(5, DefaultVertexFormats.POSITION_COLOR);
  
 -                if (this.displayHeight <= 0)
 -                {
@@ -2642,6 +2668,13 @@
 -                Display.setDisplayMode(new DisplayMode(this.tempDisplayWidth, this.tempDisplayHeight));
 -                this.displayWidth = this.tempDisplayWidth;
 -                this.displayHeight = this.tempDisplayHeight;
++				tessellator.draw();
++				worldrenderer.begin(5, DefaultVertexFormats.POSITION_COLOR);
+ 
+-                if (this.displayWidth <= 0)
+-                {
+-                    this.displayWidth = 1;
+-                }
 +				for (int i3 = i1; i3 >= 0; --i3) {
 +					float f3 = (float) ((d0 + profiler$result1.field_76332_a * (double) i3 / (double) i1) * Math.PI
 +							* 2.0D / 100.0D);
@@ -2653,22 +2686,14 @@
 +							.color(k1 >> 1, l1 >> 1, i2 >> 1, 255).endVertex();
 +				}
  
--                if (this.displayWidth <= 0)
--                {
--                    this.displayWidth = 1;
--                }
-+				tessellator.draw();
-+				d0 += profiler$result1.field_76332_a;
-+			}
- 
 -                if (this.displayHeight <= 0)
 -                {
 -                    this.displayHeight = 1;
 -                }
 -            }
-+			DecimalFormat decimalformat = new DecimalFormat("##0.00");
-+			GlStateManager.enableTexture2D();
-+			String s = "";
++				tessellator.draw();
++				d0 += profiler$result1.field_76332_a;
++			}
  
 -            if (this.currentScreen != null)
 -            {
@@ -2678,9 +2703,9 @@
 -            {
 -                this.updateFramebufferSize();
 -            }
-+			if (!profiler$result.field_76331_c.equals("unspecified")) {
-+				s = s + "[0] ";
-+			}
++			DecimalFormat decimalformat = new DecimalFormat("##0.00");
++			GlStateManager.enableTexture2D();
++			String s = "";
  
 -            Display.setFullscreen(this.fullscreen);
 -            Display.setVSyncEnabled(this.gameSettings.enableVsync);
@@ -2691,42 +2716,51 @@
 -            logger.error((String)"Couldn\'t toggle fullscreen", (Throwable)exception);
 -        }
 -    }
-+			if (profiler$result.field_76331_c.length() == 0) {
-+				s = s + "ROOT ";
-+			} else {
-+				s = s + profiler$result.field_76331_c + " ";
++			if (!profiler$result.field_76331_c.equals("unspecified")) {
++				s = s + "[0] ";
 +			}
  
 -    private void resize(int width, int height)
 -    {
 -        this.displayWidth = Math.max(1, width);
 -        this.displayHeight = Math.max(1, height);
-+			int l2 = 16777215;
-+			this.fontRendererObj.drawStringWithShadow(s, (float) (j - i), (float) (k - i / 2 - 16), l2);
-+			this.fontRendererObj.drawStringWithShadow(s = decimalformat.format(profiler$result.field_76330_b) + "%",
-+					(float) (j + i - this.fontRendererObj.getStringWidth(s)), (float) (k - i / 2 - 16), l2);
++			if (profiler$result.field_76331_c.length() == 0) {
++				s = s + "ROOT ";
++			} else {
++				s = s + profiler$result.field_76331_c + " ";
++			}
  
 -        if (this.currentScreen != null)
 -        {
 -            ScaledResolution scaledresolution = new ScaledResolution(this);
 -            this.currentScreen.onResize(this, scaledresolution.getScaledWidth(), scaledresolution.getScaledHeight());
 -        }
-+			for (int k2 = 0; k2 < list.size(); ++k2) {
-+				Profiler.Result profiler$result2 = (Profiler.Result) list.get(k2);
-+				String s1 = "";
++			int l2 = 16777215;
++			this.fontRendererObj.drawStringWithShadow(s, (float) (j - i), (float) (k - i / 2 - 16), l2);
++			this.fontRendererObj.drawStringWithShadow(s = decimalformat.format(profiler$result.field_76330_b) + "%",
++					(float) (j + i - this.fontRendererObj.getStringWidth(s)), (float) (k - i / 2 - 16), l2);
  
 -        this.loadingScreen = new LoadingScreenRenderer(this);
 -        this.updateFramebufferSize();
 -    }
++			for (int k2 = 0; k2 < list.size(); ++k2) {
++				Profiler.Result profiler$result2 = (Profiler.Result) list.get(k2);
++				String s1 = "";
+ 
+-    private void updateFramebufferSize()
+-    {
+-        this.framebufferMc.createBindFramebuffer(this.displayWidth, this.displayHeight);
 +				if (profiler$result2.field_76331_c.equals("unspecified")) {
 +					s1 = s1 + "[?] ";
 +				} else {
 +					s1 = s1 + "[" + (k2 + 1) + "] ";
 +				}
  
--    private void updateFramebufferSize()
--    {
--        this.framebufferMc.createBindFramebuffer(this.displayWidth, this.displayHeight);
+-        if (this.entityRenderer != null)
+-        {
+-            this.entityRenderer.updateShaderGroupSize(this.displayWidth, this.displayHeight);
+-        }
+-    }
 +				s1 = s1 + profiler$result2.field_76331_c;
 +				this.fontRendererObj.drawStringWithShadow(s1, (float) (j - i), (float) (k + i / 2 + k2 * 8 + 20),
 +						profiler$result2.getColor());
@@ -2742,19 +2776,20 @@
 +		}
 +	}
  
--        if (this.entityRenderer != null)
--        {
--            this.entityRenderer.updateShaderGroupSize(this.displayWidth, this.displayHeight);
--        }
+-    public MusicTicker getMusicTicker()
+-    {
+-        return this.mcMusicTicker;
 -    }
 +	public void shutdown() {
 +		this.running = false;
 +	}
  
--    public MusicTicker getMusicTicker()
+-    public void runTick() throws IOException
 -    {
--        return this.mcMusicTicker;
--    }
+-        if (this.rightClickDelayTimer > 0)
+-        {
+-            --this.rightClickDelayTimer;
+-        }
 +	public void setIngameFocus() {
 +		if (Display.isActive()) {
 +			if (!this.inGameHasFocus) {
@@ -2766,12 +2801,7 @@
 +		}
 +	}
  
--    public void runTick() throws IOException
--    {
--        if (this.rightClickDelayTimer > 0)
--        {
--            --this.rightClickDelayTimer;
--        }
+-        this.mcProfiler.startSection("gui");
 +	public void setIngameNotInFocus() {
 +		if (this.inGameHasFocus) {
 +			KeyBinding.unPressAllKeys();
@@ -2780,39 +2810,42 @@
 +		}
 +	}
  
--        this.mcProfiler.startSection("gui");
-+	public void displayInGameMenu() {
-+		if (this.currentScreen == null) {
-+			this.displayGuiScreen(new GuiIngameMenu());
- 
 -        if (!this.isGamePaused)
 -        {
 -            this.ingameGUI.updateTick();
 -        }
++	public void displayInGameMenu() {
++		if (this.currentScreen == null) {
++			this.displayGuiScreen(new GuiIngameMenu());
+ 
+-        this.mcProfiler.endSection();
+-        this.entityRenderer.getMouseOver(1.0F);
+-        this.mcProfiler.startSection("gameMode");
 +			if (this.isSingleplayer() && !this.theIntegratedServer.getPublic()) {
 +				this.mcSoundHandler.pauseSounds();
 +			}
 +		}
 +	}
  
--        this.mcProfiler.endSection();
--        this.entityRenderer.getMouseOver(1.0F);
--        this.mcProfiler.startSection("gameMode");
+-        if (!this.isGamePaused && this.theWorld != null)
+-        {
+-            this.playerController.updateController();
+-        }
 +	private void sendClickBlockToController(boolean leftClick) {
 +		if (!leftClick) {
 +			this.leftClickCounter = 0;
 +		}
  
--        if (!this.isGamePaused && this.theWorld != null)
--        {
--            this.playerController.updateController();
--        }
+-        this.mcProfiler.endStartSection("textures");
 +		if (this.leftClickCounter <= 0 && !this.thePlayer.isUsingItem()) {
 +			if (leftClick && this.objectMouseOver != null
 +					&& this.objectMouseOver.typeOfHit == MovingObjectPosition.MovingObjectType.BLOCK) {
 +				BlockPos blockpos = this.objectMouseOver.getBlockPos();
  
--        this.mcProfiler.endStartSection("textures");
+-        if (!this.isGamePaused)
+-        {
+-            this.renderEngine.tick();
+-        }
 +				if (this.theWorld.getBlockState(blockpos).getBlock().getMaterial() != Material.air
 +						&& this.playerController.onPlayerDamageBlock(blockpos, this.objectMouseOver.sideHit)) {
 +					this.effectRenderer.addBlockHitEffects(blockpos, this.objectMouseOver.sideHit);
@@ -2823,14 +2856,6 @@
 +			}
 +		}
 +	}
- 
--        if (!this.isGamePaused)
--        {
--            this.renderEngine.tick();
--        }
-+	private void clickMouse() {
-+		if (this.leftClickCounter <= 0) {
-+			this.thePlayer.swingItem();
  
 -        if (this.currentScreen == null && this.thePlayer != null)
 -        {
@@ -2847,22 +2872,16 @@
 -        {
 -            this.displayGuiScreen((GuiScreen)null);
 -        }
-+			if (this.objectMouseOver == null) {
-+				logger.error("Null returned as \'hitResult\', this shouldn\'t happen!");
++	private void clickMouse() {
++		if (this.leftClickCounter <= 0) {
++			this.thePlayer.swingItem();
  
 -        if (this.currentScreen != null)
 -        {
 -            this.leftClickCounter = 10000;
 -        }
-+				if (this.playerController.isNotCreative()) {
-+					this.leftClickCounter = 10;
-+				}
-+			} else {
-+				switch (this.objectMouseOver.typeOfHit) {
-+				case ENTITY:
-+					this.playerController.attackEntity(this.thePlayer, this.objectMouseOver.entityHit);
-+					client.Nelian.mods.VisualMods.onAttack(this.objectMouseOver.entityHit);
-+					break;
++			if (this.objectMouseOver == null) {
++				logger.error("Null returned as \'hitResult\', this shouldn\'t happen!");
  
 -        if (this.currentScreen != null)
 -        {
@@ -2883,8 +2902,15 @@
 -                });
 -                throw new ReportedException(crashreport);
 -            }
-+				case BLOCK:
-+					BlockPos blockpos = this.objectMouseOver.getBlockPos();
++				if (this.playerController.isNotCreative()) {
++					this.leftClickCounter = 10;
++				}
++			} else {
++				switch (this.objectMouseOver.typeOfHit) {
++				case ENTITY:
++					this.playerController.attackEntity(this.thePlayer, this.objectMouseOver.entityHit);
++					client.Nelian.mods.VisualMods.onAttack(this.objectMouseOver.entityHit);
++					break;
  
 -            if (this.currentScreen != null)
 -            {
@@ -2907,14 +2933,21 @@
 -                }
 -            }
 -        }
++				case BLOCK:
++					BlockPos blockpos = this.objectMouseOver.getBlockPos();
+ 
+-        if (this.currentScreen == null || this.currentScreen.allowUserInput)
+-        {
+-            this.mcProfiler.endStartSection("mouse");
 +					if (this.theWorld.getBlockState(blockpos).getBlock().getMaterial() != Material.air) {
 +						this.playerController.clickBlock(blockpos, this.objectMouseOver.sideHit);
 +						break;
 +					}
  
--        if (this.currentScreen == null || this.currentScreen.allowUserInput)
--        {
--            this.mcProfiler.endStartSection("mouse");
+-            while (Mouse.next())
+-            {
+-                int i = Mouse.getEventButton();
+-                KeyBinding.setKeyBindState(i - 100, Mouse.getEventButtonState());
 +				case MISS:
 +				default:
 +					if (this.playerController.isNotCreative()) {
@@ -2924,17 +2957,6 @@
 +			}
 +		}
 +	}
- 
--            while (Mouse.next())
--            {
--                int i = Mouse.getEventButton();
--                KeyBinding.setKeyBindState(i - 100, Mouse.getEventButtonState());
-+	@SuppressWarnings("incomplete-switch")
-+	private void rightClickMouse() {
-+		if (!this.playerController.getIsHittingBlock()) {
-+			this.rightClickDelayTimer = 4;
-+			boolean flag = true;
-+			ItemStack itemstack = this.thePlayer.inventory.getCurrentItem();
  
 -                if (Mouse.getEventButtonState())
 -                {
@@ -2947,6 +2969,14 @@
 -                        KeyBinding.onTick(i - 100);
 -                    }
 -                }
++	@SuppressWarnings("incomplete-switch")
++	private void rightClickMouse() {
++		if (!this.playerController.getIsHittingBlock()) {
++			this.rightClickDelayTimer = 4;
++			boolean flag = true;
++			ItemStack itemstack = this.thePlayer.inventory.getCurrentItem();
+ 
+-                long i1 = getSystemTime() - this.systemTime;
 +			if (this.objectMouseOver == null) {
 +				logger.warn("Null returned as \'hitResult\', this shouldn\'t happen!");
 +			} else {
@@ -2960,22 +2990,18 @@
 +						flag = false;
 +					}
  
--                long i1 = getSystemTime() - this.systemTime;
-+					break;
- 
 -                if (i1 <= 200L)
 -                {
 -                    int j = Mouse.getEventDWheel();
-+				case BLOCK:
-+					BlockPos blockpos = this.objectMouseOver.getBlockPos();
++					break;
  
 -                    if (j != 0)
 -                    {
 -                        if (this.thePlayer.isSpectator())
 -                        {
 -                            j = j < 0 ? -1 : 1;
-+					if (this.theWorld.getBlockState(blockpos).getBlock().getMaterial() != Material.air) {
-+						int i = itemstack != null ? itemstack.stackSize : 0;
++				case BLOCK:
++					BlockPos blockpos = this.objectMouseOver.getBlockPos();
  
 -                            if (this.ingameGUI.getSpectatorGui().func_175262_a())
 -                            {
@@ -2992,11 +3018,8 @@
 -                            this.thePlayer.inventory.changeCurrentItem(j);
 -                        }
 -                    }
-+						if (this.playerController.onPlayerRightClick(this.thePlayer, this.theWorld, itemstack, blockpos,
-+								this.objectMouseOver.sideHit, this.objectMouseOver.hitVec)) {
-+							flag = false;
-+							this.thePlayer.swingItem();
-+						}
++					if (this.theWorld.getBlockState(blockpos).getBlock().getMaterial() != Material.air) {
++						int i = itemstack != null ? itemstack.stackSize : 0;
  
 -                    if (this.currentScreen == null)
 -                    {
@@ -3011,14 +3034,21 @@
 -                    }
 -                }
 -            }
-+						if (itemstack == null) {
-+							return;
++						if (this.playerController.onPlayerRightClick(this.thePlayer, this.theWorld, itemstack, blockpos,
++								this.objectMouseOver.sideHit, this.objectMouseOver.hitVec)) {
++							flag = false;
++							this.thePlayer.swingItem();
 +						}
  
 -            if (this.leftClickCounter > 0)
 -            {
 -                --this.leftClickCounter;
 -            }
++						if (itemstack == null) {
++							return;
++						}
+ 
+-            this.mcProfiler.endStartSection("keyboard");
 +						if (itemstack.stackSize == 0) {
 +							this.thePlayer.inventory.mainInventory[this.thePlayer.inventory.currentItem] = null;
 +						} else if (itemstack.stackSize != i || this.playerController.isInCreativeMode()) {
@@ -3028,14 +3058,17 @@
 +				}
 +			}
  
--            this.mcProfiler.endStartSection("keyboard");
-+			if (flag) {
-+				ItemStack itemstack1 = this.thePlayer.inventory.getCurrentItem();
- 
 -            while (Keyboard.next())
 -            {
 -                int k = Keyboard.getEventKey() == 0 ? Keyboard.getEventCharacter() + 256 : Keyboard.getEventKey();
 -                KeyBinding.setKeyBindState(k, Keyboard.getEventKeyState());
++			if (flag) {
++				ItemStack itemstack1 = this.thePlayer.inventory.getCurrentItem();
+ 
+-                if (Keyboard.getEventKeyState())
+-                {
+-                    KeyBinding.onTick(k);
+-                }
 +				if (itemstack1 != null
 +						&& this.playerController.sendUseItem(this.thePlayer, this.theWorld, itemstack1)) {
 +					this.entityRenderer.itemRenderer.resetEquippedProgress2();
@@ -3044,24 +3077,16 @@
 +		}
 +	}
  
--                if (Keyboard.getEventKeyState())
--                {
--                    KeyBinding.onTick(k);
--                }
-+	public void toggleFullscreen() {
-+		try {
-+			this.fullscreen = !this.fullscreen;
-+			this.gameSettings.fullScreen = this.fullscreen;
- 
 -                if (this.debugCrashKeyPressTime > 0L)
 -                {
 -                    if (getSystemTime() - this.debugCrashKeyPressTime >= 6000L)
 -                    {
 -                        throw new ReportedException(new CrashReport("Manually triggered debug crash", new Throwable()));
 -                    }
-+			// Borderless fullscreen: exclusive fullscreen (Display.setFullscreen) changes the display
-+			// mode and bypasses DWM, which flashes on toggle, breaks OBS capture and flickers on alt-tab.
-+			boolean borderless = useBorderlessFullscreen();
++	public void toggleFullscreen() {
++		try {
++			this.fullscreen = !this.fullscreen;
++			this.gameSettings.fullScreen = this.fullscreen;
  
 -                    if (!Keyboard.isKeyDown(46) || !Keyboard.isKeyDown(61))
 -                    {
@@ -3072,6 +3097,11 @@
 -                {
 -                    this.debugCrashKeyPressTime = getSystemTime();
 -                }
++			// Borderless fullscreen: exclusive fullscreen (Display.setFullscreen) changes the display
++			// mode and bypasses DWM, which flashes on toggle, breaks OBS capture and flickers on alt-tab.
++			boolean borderless = useBorderlessFullscreen();
+ 
+-                this.dispatchKeypresses();
 +			if (this.fullscreen && borderless) {
 +				DisplayMode desktop = Display.getDesktopDisplayMode();
 +				System.setProperty("org.lwjgl.opengl.Window.undecorated", "true");
@@ -3085,17 +3115,26 @@
 +				this.displayWidth = Display.getDisplayMode().getWidth();
 +				this.displayHeight = Display.getDisplayMode().getHeight();
  
--                this.dispatchKeypresses();
-+				if (this.displayWidth <= 0) {
-+					this.displayWidth = 1;
-+				}
- 
 -                if (Keyboard.getEventKeyState())
 -                {
 -                    if (k == 62 && this.entityRenderer != null)
 -                    {
 -                        this.entityRenderer.switchUseShader();
 -                    }
++				if (this.displayWidth <= 0) {
++					this.displayWidth = 1;
++				}
+ 
+-                    if (this.currentScreen != null)
+-                    {
+-                        this.currentScreen.handleKeyboardInput();
+-                    }
+-                    else
+-                    {
+-                        if (k == 1)
+-                        {
+-                            this.displayInGameMenu();
+-                        }
 +				if (this.displayHeight <= 0) {
 +					this.displayHeight = 1;
 +				}
@@ -3111,32 +3150,26 @@
 +				this.displayWidth = this.tempDisplayWidth;
 +				this.displayHeight = this.tempDisplayHeight;
  
--                    if (this.currentScreen != null)
--                    {
--                        this.currentScreen.handleKeyboardInput();
--                    }
--                    else
--                    {
--                        if (k == 1)
+-                        if (k == 32 && Keyboard.isKeyDown(61) && this.ingameGUI != null)
 -                        {
--                            this.displayInGameMenu();
+-                            this.ingameGUI.getChatGUI().clearChatMessages();
 -                        }
 +				if (this.displayWidth <= 0) {
 +					this.displayWidth = 1;
 +				}
  
--                        if (k == 32 && Keyboard.isKeyDown(61) && this.ingameGUI != null)
+-                        if (k == 31 && Keyboard.isKeyDown(61))
 -                        {
--                            this.ingameGUI.getChatGUI().clearChatMessages();
+-                            this.refreshResources();
 -                        }
 +				if (this.displayHeight <= 0) {
 +					this.displayHeight = 1;
 +				}
 +			}
  
--                        if (k == 31 && Keyboard.isKeyDown(61))
+-                        if (k == 17 && Keyboard.isKeyDown(61))
 -                        {
--                            this.refreshResources();
+-                            ;
 -                        }
 +			if (this.currentScreen != null) {
 +				this.resize(this.displayWidth, this.displayHeight);
@@ -3163,7 +3196,7 @@
 +		}
 +	}
  
--                        if (k == 17 && Keyboard.isKeyDown(61))
+-                        if (k == 18 && Keyboard.isKeyDown(61))
 -                        {
 -                            ;
 -                        }
@@ -3171,7 +3204,7 @@
 +		this.displayWidth = Math.max(1, width);
 +		this.displayHeight = Math.max(1, height);
  
--                        if (k == 18 && Keyboard.isKeyDown(61))
+-                        if (k == 47 && Keyboard.isKeyDown(61))
 -                        {
 -                            ;
 -                        }
@@ -3180,7 +3213,7 @@
 +			this.currentScreen.onResize(this, scaledresolution.getScaledWidth(), scaledresolution.getScaledHeight());
 +		}
  
--                        if (k == 47 && Keyboard.isKeyDown(61))
+-                        if (k == 38 && Keyboard.isKeyDown(61))
 -                        {
 -                            ;
 -                        }
@@ -3188,25 +3221,25 @@
 +		this.updateFramebufferSize();
 +	}
  
--                        if (k == 38 && Keyboard.isKeyDown(61))
+-                        if (k == 22 && Keyboard.isKeyDown(61))
 -                        {
 -                            ;
 -                        }
 +	private void updateFramebufferSize() {
 +		this.framebufferMc.createBindFramebuffer(this.displayWidth, this.displayHeight);
  
--                        if (k == 22 && Keyboard.isKeyDown(61))
+-                        if (k == 20 && Keyboard.isKeyDown(61))
 -                        {
--                            ;
+-                            this.refreshResources();
 -                        }
 +		if (this.entityRenderer != null) {
 +			this.entityRenderer.updateShaderGroupSize(this.displayWidth, this.displayHeight);
 +		}
 +	}
  
--                        if (k == 20 && Keyboard.isKeyDown(61))
+-                        if (k == 33 && Keyboard.isKeyDown(61))
 -                        {
--                            this.refreshResources();
+-                            this.gameSettings.setOptionValue(GameSettings.Options.RENDER_DISTANCE, GuiScreen.isShiftKeyDown() ? -1 : 1);
 -                        }
 +	public MusicTicker getMusicTicker() {
 +		return this.mcMusicTicker;
@@ -3219,9 +3252,9 @@
 +			client.Nelian.mods.Fullbright.tick(); 
 +		}
  
--                        if (k == 33 && Keyboard.isKeyDown(61))
+-                        if (k == 30 && Keyboard.isKeyDown(61))
 -                        {
--                            this.gameSettings.setOptionValue(GameSettings.Options.RENDER_DISTANCE, GuiScreen.isShiftKeyDown() ? -1 : 1);
+-                            this.renderGlobal.loadRenderers();
 -                        }
 +		BadgeManager.update();
 +		client.Nelian.cosmetics.CosmeticSync.update();
@@ -3243,45 +3276,37 @@
 +		    rShiftPressed = false;
 +		}
  
--                        if (k == 30 && Keyboard.isKeyDown(61))
--                        {
--                            this.renderGlobal.loadRenderers();
--                        }
-+		if (this.rightClickDelayTimer > 0) {
-+			--this.rightClickDelayTimer;
-+		}
- 
 -                        if (k == 35 && Keyboard.isKeyDown(61))
 -                        {
 -                            this.gameSettings.advancedItemTooltips = !this.gameSettings.advancedItemTooltips;
 -                            this.gameSettings.saveOptions();
 -                        }
-+		this.mcProfiler.startSection("gui");
++		if (this.rightClickDelayTimer > 0) {
++			--this.rightClickDelayTimer;
++		}
  
 -                        if (k == 48 && Keyboard.isKeyDown(61))
 -                        {
 -                            this.renderManager.setDebugBoundingBox(!this.renderManager.isDebugBoundingBox());
 -                        }
-+		if (!this.isGamePaused) {
-+			this.ingameGUI.updateTick();
-+		}
++		this.mcProfiler.startSection("gui");
  
 -                        if (k == 25 && Keyboard.isKeyDown(61))
 -                        {
 -                            this.gameSettings.pauseOnLostFocus = !this.gameSettings.pauseOnLostFocus;
 -                            this.gameSettings.saveOptions();
 -                        }
-+		this.mcProfiler.endSection();
-+		this.entityRenderer.getMouseOver(1.0F);
-+		this.mcProfiler.startSection("gameMode");
++		if (!this.isGamePaused) {
++			this.ingameGUI.updateTick();
++		}
  
 -                        if (k == 59)
 -                        {
 -                            this.gameSettings.hideGUI = !this.gameSettings.hideGUI;
 -                        }
-+		if (!this.isGamePaused && this.theWorld != null) {
-+			this.playerController.updateController();
-+		}
++		this.mcProfiler.endSection();
++		this.entityRenderer.getMouseOver(1.0F);
++		this.mcProfiler.startSection("gameMode");
  
 -                        if (k == 61)
 -                        {
@@ -3289,18 +3314,30 @@
 -                            this.gameSettings.showDebugProfilerChart = GuiScreen.isShiftKeyDown();
 -                            this.gameSettings.showLagometer = GuiScreen.isAltKeyDown();
 -                        }
-+		this.mcProfiler.endStartSection("textures");
++		if (!this.isGamePaused && this.theWorld != null) {
++			this.playerController.updateController();
++		}
  
 -                        if (this.gameSettings.keyBindTogglePerspective.isPressed())
 -                        {
 -                            ++this.gameSettings.thirdPersonView;
-+		if (!this.isGamePaused) {
-+			this.renderEngine.tick();
-+		}
++		this.mcProfiler.endStartSection("textures");
  
 -                            if (this.gameSettings.thirdPersonView > 2)
 -                            {
 -                                this.gameSettings.thirdPersonView = 0;
+-                            }
++		if (!this.isGamePaused) {
++			this.renderEngine.tick();
++		}
+ 
+-                            if (this.gameSettings.thirdPersonView == 0)
+-                            {
+-                                this.entityRenderer.loadEntityShader(this.getRenderViewEntity());
+-                            }
+-                            else if (this.gameSettings.thirdPersonView == 1)
+-                            {
+-                                this.entityRenderer.loadEntityShader((Entity)null);
 -                            }
 +		if (this.currentScreen == null && this.thePlayer != null) {
 +			if (this.thePlayer.getHealth() <= 0.0F) {
@@ -3313,20 +3350,17 @@
 +			this.displayGuiScreen((GuiScreen) null);
 +		}
  
--                            if (this.gameSettings.thirdPersonView == 0)
--                            {
--                                this.entityRenderer.loadEntityShader(this.getRenderViewEntity());
--                            }
--                            else if (this.gameSettings.thirdPersonView == 1)
--                            {
--                                this.entityRenderer.loadEntityShader((Entity)null);
--                            }
+-                            this.renderGlobal.setDisplayListEntitiesDirty();
+-                        }
 +		if (this.currentScreen != null) {
 +			this.leftClickCounter = 10000;
 +		}
  
--                            this.renderGlobal.setDisplayListEntitiesDirty();
+-                        if (this.gameSettings.keyBindSmoothCamera.isPressed())
+-                        {
+-                            this.gameSettings.smoothCamera = !this.gameSettings.smoothCamera;
 -                        }
+-                    }
 +		if (this.currentScreen != null) {
 +			try {
 +				this.currentScreen.handleInput();
@@ -3341,11 +3375,12 @@
 +				throw new ReportedException(crashreport);
 +			}
  
--                        if (this.gameSettings.keyBindSmoothCamera.isPressed())
+-                    if (this.gameSettings.showDebugInfo && this.gameSettings.showDebugProfilerChart)
+-                    {
+-                        if (k == 11)
 -                        {
--                            this.gameSettings.smoothCamera = !this.gameSettings.smoothCamera;
+-                            this.updateDebugProfilerName(0);
 -                        }
--                    }
 +			if (this.currentScreen != null) {
 +				try {
 +					this.currentScreen.updateScreen();
@@ -3362,15 +3397,6 @@
 +			}
 +		}
  
--                    if (this.gameSettings.showDebugInfo && this.gameSettings.showDebugProfilerChart)
--                    {
--                        if (k == 11)
--                        {
--                            this.updateDebugProfilerName(0);
--                        }
-+		if (this.currentScreen == null || this.currentScreen.allowUserInput) {
-+			this.mcProfiler.endStartSection("mouse");
- 
 -                        for (int j1 = 0; j1 < 9; ++j1)
 -                        {
 -                            if (k == 2 + j1)
@@ -3381,9 +3407,8 @@
 -                    }
 -                }
 -            }
-+			while (Mouse.next()) {
-+				int i = Mouse.getEventButton();
-+				boolean pressed = Mouse.getEventButtonState();
++		if (this.currentScreen == null || this.currentScreen.allowUserInput) {
++			this.mcProfiler.endStartSection("mouse");
  
 -            for (int l = 0; l < 9; ++l)
 -            {
@@ -3399,21 +3424,16 @@
 -                    }
 -                }
 -            }
++			while (Mouse.next()) {
++				int i = Mouse.getEventButton();
++				boolean pressed = Mouse.getEventButtonState();
+ 
+-            boolean flag = this.gameSettings.chatVisibility != EntityPlayer.EnumChatVisibility.HIDDEN;
 +				if (pressed) {
 +					if (i == 0) {
 +						KeystrokeRenderer.registerLeftClick();
 +					} else if (i == 1) {
 +						KeystrokeRenderer.registerRightClick();
-+					}
-+				}
- 
--            boolean flag = this.gameSettings.chatVisibility != EntityPlayer.EnumChatVisibility.HIDDEN;
-+				KeyBinding.setKeyBindState(i - 100, pressed);
-+				if (Mouse.getEventButtonState()) {
-+					if (this.thePlayer.isSpectator() && i == 2) {
-+						this.ingameGUI.getSpectatorGui().func_175261_b();
-+					} else {
-+						KeyBinding.onTick(i - 100);
 +					}
 +				}
  
@@ -3429,7 +3449,14 @@
 -                    this.displayGuiScreen(new GuiInventory(this.thePlayer));
 -                }
 -            }
-+				long i1 = getSystemTime() - this.systemTime;
++				KeyBinding.setKeyBindState(i - 100, pressed);
++				if (Mouse.getEventButtonState()) {
++					if (this.thePlayer.isSpectator() && i == 2) {
++						this.ingameGUI.getSpectatorGui().func_175261_b();
++					} else {
++						KeyBinding.onTick(i - 100);
++					}
++				}
  
 -            while (this.gameSettings.keyBindDrop.isPressed())
 -            {
@@ -3438,12 +3465,18 @@
 -                    this.thePlayer.dropOneItem(GuiScreen.isCtrlKeyDown());
 -                }
 -            }
-+				if (i1 <= 200L) {
-+					int j = Mouse.getEventDWheel();
++				long i1 = getSystemTime() - this.systemTime;
  
 -            while (this.gameSettings.keyBindChat.isPressed() && flag)
 -            {
 -                this.displayGuiScreen(new GuiChat());
+-            }
++				if (i1 <= 200L) {
++					int j = Mouse.getEventDWheel();
+ 
+-            if (this.currentScreen == null && this.gameSettings.keyBindCommand.isPressed() && flag)
+-            {
+-                this.displayGuiScreen(new GuiChat("/"));
 -            }
 +					if (j != 0) {
 +						if (net.minecraft.src.Config.zoomMode && Nelianoptions.betterZoomEnabled
@@ -3457,10 +3490,12 @@
 +						} else if (this.thePlayer.isSpectator()) {
 +							j = j < 0 ? -1 : 1;
  
--            if (this.currentScreen == null && this.gameSettings.keyBindCommand.isPressed() && flag)
+-            if (this.thePlayer.isUsingItem())
 -            {
--                this.displayGuiScreen(new GuiChat("/"));
--            }
+-                if (!this.gameSettings.keyBindUseItem.isKeyDown())
+-                {
+-                    this.playerController.onStoppedUsingItem(this.thePlayer);
+-                }
 +							if (this.ingameGUI.getSpectatorGui().func_175262_a()) {
 +								this.ingameGUI.getSpectatorGui().func_175259_b(-j);
 +							} else {
@@ -3473,11 +3508,9 @@
 +						}
 +					}
  
--            if (this.thePlayer.isUsingItem())
--            {
--                if (!this.gameSettings.keyBindUseItem.isKeyDown())
+-                while (this.gameSettings.keyBindAttack.isPressed())
 -                {
--                    this.playerController.onStoppedUsingItem(this.thePlayer);
+-                    ;
 -                }
 +					if (this.currentScreen == null) {
 +						if (!this.inGameHasFocus && Mouse.getEventButtonState()) {
@@ -3489,19 +3522,13 @@
 +				}
 +			}
  
--                while (this.gameSettings.keyBindAttack.isPressed())
+-                while (this.gameSettings.keyBindUseItem.isPressed())
 -                {
 -                    ;
 -                }
 +			if (this.leftClickCounter > 0) {
 +				--this.leftClickCounter;
 +			}
- 
--                while (this.gameSettings.keyBindUseItem.isPressed())
--                {
--                    ;
--                }
-+			this.mcProfiler.endStartSection("keyboard");
  
 -                while (this.gameSettings.keyBindPickBlock.isPressed())
 -                {
@@ -3514,32 +3541,36 @@
 -                {
 -                    this.clickMouse();
 -                }
-+			while (Keyboard.next()) {
-+				int k = Keyboard.getEventKey() == 0 ? Keyboard.getEventCharacter() + 256 : Keyboard.getEventKey();
-+				KeyBinding.setKeyBindState(k, Keyboard.getEventKeyState());
++			this.mcProfiler.endStartSection("keyboard");
  
 -                while (this.gameSettings.keyBindUseItem.isPressed())
 -                {
 -                    this.rightClickMouse();
 -                }
-+				if (Keyboard.getEventKeyState()) {
-+					KeyBinding.onTick(k);
-+				}
++			while (Keyboard.next()) {
++				int k = Keyboard.getEventKey() == 0 ? Keyboard.getEventCharacter() + 256 : Keyboard.getEventKey();
++				KeyBinding.setKeyBindState(k, Keyboard.getEventKeyState());
  
 -                while (this.gameSettings.keyBindPickBlock.isPressed())
 -                {
 -                    this.middleClickMouse();
 -                }
 -            }
-+				if (this.debugCrashKeyPressTime > 0L) {
-+					if (getSystemTime() - this.debugCrashKeyPressTime >= 6000L) {
-+						throw new ReportedException(new CrashReport("Manually triggered debug crash", new Throwable()));
-+					}
++				if (Keyboard.getEventKeyState()) {
++					KeyBinding.onTick(k);
++				}
  
 -            if (this.gameSettings.keyBindUseItem.isKeyDown() && this.rightClickDelayTimer == 0 && !this.thePlayer.isUsingItem())
 -            {
 -                this.rightClickMouse();
 -            }
++				if (this.debugCrashKeyPressTime > 0L) {
++					if (getSystemTime() - this.debugCrashKeyPressTime >= 6000L) {
++						throw new ReportedException(new CrashReport("Manually triggered debug crash", new Throwable()));
++					}
+ 
+-            this.sendClickBlockToController(this.currentScreen == null && this.gameSettings.keyBindAttack.isKeyDown() && this.inGameHasFocus);
+-        }
 +					if (!Keyboard.isKeyDown(46) || !Keyboard.isKeyDown(61)) {
 +						this.debugCrashKeyPressTime = -1L;
 +					}
@@ -3547,19 +3578,12 @@
 +					this.debugCrashKeyPressTime = getSystemTime();
 +				}
  
--            this.sendClickBlockToController(this.currentScreen == null && this.gameSettings.keyBindAttack.isKeyDown() && this.inGameHasFocus);
--        }
-+				this.dispatchKeypresses();
- 
 -        if (this.theWorld != null)
 -        {
 -            if (this.thePlayer != null)
 -            {
 -                ++this.joinPlayerCounter;
-+				if (Keyboard.getEventKeyState()) {
-+					if (k == 62 && this.entityRenderer != null) {
-+						this.entityRenderer.switchUseShader();
-+					}
++				this.dispatchKeypresses();
  
 -                if (this.joinPlayerCounter == 30)
 -                {
@@ -3567,6 +3591,12 @@
 -                    this.theWorld.joinEntityInSurroundings(this.thePlayer);
 -                }
 -            }
++				if (Keyboard.getEventKeyState()) {
++					if (k == 62 && this.entityRenderer != null) {
++						this.entityRenderer.switchUseShader();
++					}
+ 
+-            this.mcProfiler.endStartSection("gameRenderer");
 +					if (this.currentScreen != null) {
 +						this.currentScreen.handleKeyboardInput();
 +					} else {
@@ -3574,34 +3604,29 @@
 +							this.displayInGameMenu();
 +						}
  
--            this.mcProfiler.endStartSection("gameRenderer");
-+						if (k == 32 && Keyboard.isKeyDown(61) && this.ingameGUI != null) {
-+							this.ingameGUI.getChatGUI().clearChatMessages();
-+						}
- 
 -            if (!this.isGamePaused)
 -            {
 -                this.entityRenderer.updateRenderer();
 -            }
-+						if (k == 31 && Keyboard.isKeyDown(61)) {
-+							this.refreshResources();
++						if (k == 32 && Keyboard.isKeyDown(61) && this.ingameGUI != null) {
++							this.ingameGUI.getChatGUI().clearChatMessages();
 +						}
  
 -            this.mcProfiler.endStartSection("levelRenderer");
-+						if (k == 17 && Keyboard.isKeyDown(61)) {
-+							;
++						if (k == 31 && Keyboard.isKeyDown(61)) {
++							this.refreshResources();
 +						}
  
 -            if (!this.isGamePaused)
 -            {
 -                this.renderGlobal.updateClouds();
 -            }
-+						if (k == 18 && Keyboard.isKeyDown(61)) {
++						if (k == 17 && Keyboard.isKeyDown(61)) {
 +							;
 +						}
  
 -            this.mcProfiler.endStartSection("level");
-+						if (k == 47 && Keyboard.isKeyDown(61)) {
++						if (k == 18 && Keyboard.isKeyDown(61)) {
 +							;
 +						}
  
@@ -3611,7 +3636,7 @@
 -                {
 -                    this.theWorld.setLastLightningBolt(this.theWorld.getLastLightningBolt() - 1);
 -                }
-+						if (k == 38 && Keyboard.isKeyDown(61)) {
++						if (k == 47 && Keyboard.isKeyDown(61)) {
 +							;
 +						}
  
@@ -3622,7 +3647,7 @@
 -        {
 -            this.entityRenderer.stopUseShader();
 -        }
-+						if (k == 22 && Keyboard.isKeyDown(61)) {
++						if (k == 38 && Keyboard.isKeyDown(61)) {
 +							;
 +						}
  
@@ -3631,8 +3656,8 @@
 -            this.mcMusicTicker.update();
 -            this.mcSoundHandler.update();
 -        }
-+						if (k == 20 && Keyboard.isKeyDown(61)) {
-+							this.refreshResources();
++						if (k == 22 && Keyboard.isKeyDown(61)) {
++							;
 +						}
  
 -        if (this.theWorld != null)
@@ -3640,9 +3665,8 @@
 -            if (!this.isGamePaused)
 -            {
 -                this.theWorld.setAllowedSpawnTypes(this.theWorld.getDifficulty() != EnumDifficulty.PEACEFUL, true);
-+						if (k == 33 && Keyboard.isKeyDown(61)) {
-+							this.gameSettings.setOptionValue(GameSettings.Options.RENDER_DISTANCE,
-+									GuiScreen.isShiftKeyDown() ? -1 : 1);
++						if (k == 20 && Keyboard.isKeyDown(61)) {
++							this.refreshResources();
 +						}
  
 -                try
@@ -3652,8 +3676,9 @@
 -                catch (Throwable throwable2)
 -                {
 -                    CrashReport crashreport2 = CrashReport.makeCrashReport(throwable2, "Exception in world tick");
-+						if (k == 30 && Keyboard.isKeyDown(61)) {
-+							this.renderGlobal.loadRenderers();
++						if (k == 33 && Keyboard.isKeyDown(61)) {
++							this.gameSettings.setOptionValue(GameSettings.Options.RENDER_DISTANCE,
++									GuiScreen.isShiftKeyDown() ? -1 : 1);
 +						}
  
 -                    if (this.theWorld == null)
@@ -3665,37 +3690,35 @@
 -                    {
 -                        this.theWorld.addWorldInfoToCrashReport(crashreport2);
 -                    }
-+						if (k == 35 && Keyboard.isKeyDown(61)) {
-+							this.gameSettings.advancedItemTooltips = !this.gameSettings.advancedItemTooltips;
-+							this.gameSettings.saveOptions();
++						if (k == 30 && Keyboard.isKeyDown(61)) {
++							this.renderGlobal.loadRenderers();
 +						}
  
 -                    throw new ReportedException(crashreport2);
 -                }
 -            }
-+						if (k == 48 && Keyboard.isKeyDown(61)) {
-+							this.renderManager.setDebugBoundingBox(!this.renderManager.isDebugBoundingBox());
++						if (k == 35 && Keyboard.isKeyDown(61)) {
++							this.gameSettings.advancedItemTooltips = !this.gameSettings.advancedItemTooltips;
++							this.gameSettings.saveOptions();
 +						}
  
 -            this.mcProfiler.endStartSection("animateTick");
-+						if (k == 25 && Keyboard.isKeyDown(61)) {
-+							this.gameSettings.pauseOnLostFocus = !this.gameSettings.pauseOnLostFocus;
-+							this.gameSettings.saveOptions();
++						if (k == 48 && Keyboard.isKeyDown(61)) {
++							this.renderManager.setDebugBoundingBox(!this.renderManager.isDebugBoundingBox());
 +						}
  
 -            if (!this.isGamePaused && this.theWorld != null)
 -            {
 -                this.theWorld.doVoidFogParticles(MathHelper.floor_double(this.thePlayer.posX), MathHelper.floor_double(this.thePlayer.posY), MathHelper.floor_double(this.thePlayer.posZ));
 -            }
-+						if (k == 59) {
-+							this.gameSettings.hideGUI = !this.gameSettings.hideGUI;
++						if (k == 25 && Keyboard.isKeyDown(61)) {
++							this.gameSettings.pauseOnLostFocus = !this.gameSettings.pauseOnLostFocus;
++							this.gameSettings.saveOptions();
 +						}
  
 -            this.mcProfiler.endStartSection("particles");
-+						if (k == 61) {
-+							this.gameSettings.showDebugInfo = !this.gameSettings.showDebugInfo;
-+							this.gameSettings.showDebugProfilerChart = GuiScreen.isShiftKeyDown();
-+							this.gameSettings.showLagometer = GuiScreen.isAltKeyDown();
++						if (k == 59) {
++							this.gameSettings.hideGUI = !this.gameSettings.hideGUI;
 +						}
  
 -            if (!this.isGamePaused)
@@ -3708,15 +3731,17 @@
 -            this.mcProfiler.endStartSection("pendingConnection");
 -            this.myNetworkManager.processReceivedPackets();
 -        }
-+						if (this.gameSettings.keyBindTogglePerspective.isPressed()) {
-+							++this.gameSettings.thirdPersonView;
++						if (k == 61) {
++							this.gameSettings.showDebugInfo = !this.gameSettings.showDebugInfo;
++							this.gameSettings.showDebugProfilerChart = GuiScreen.isShiftKeyDown();
++							this.gameSettings.showLagometer = GuiScreen.isAltKeyDown();
++						}
  
 -        this.mcProfiler.endSection();
 -        this.systemTime = getSystemTime();
 -    }
-+							if (this.gameSettings.thirdPersonView > 2) {
-+								this.gameSettings.thirdPersonView = 0;
-+							}
++						if (this.gameSettings.keyBindTogglePerspective.isPressed()) {
++							++this.gameSettings.thirdPersonView;
  
 -    public void launchIntegratedServer(String folderName, String worldName, WorldSettings worldSettingsIn)
 -    {
@@ -3724,10 +3749,8 @@
 -        System.gc();
 -        ISaveHandler isavehandler = this.saveLoader.getSaveLoader(folderName, false);
 -        WorldInfo worldinfo = isavehandler.loadWorldInfo();
-+							if (this.gameSettings.thirdPersonView == 0) {
-+								this.entityRenderer.loadEntityShader(this.getRenderViewEntity());
-+							} else if (this.gameSettings.thirdPersonView == 1) {
-+								this.entityRenderer.loadEntityShader((Entity) null);
++							if (this.gameSettings.thirdPersonView > 2) {
++								this.gameSettings.thirdPersonView = 0;
 +							}
  
 -        if (worldinfo == null && worldSettingsIn != null)
@@ -3735,17 +3758,18 @@
 -            worldinfo = new WorldInfo(worldSettingsIn, folderName);
 -            isavehandler.saveWorldInfo(worldinfo);
 -        }
-+							this.renderGlobal.setDisplayListEntitiesDirty();
-+						}
++							if (this.gameSettings.thirdPersonView == 0) {
++								this.entityRenderer.loadEntityShader(this.getRenderViewEntity());
++							} else if (this.gameSettings.thirdPersonView == 1) {
++								this.entityRenderer.loadEntityShader((Entity) null);
++							}
  
 -        if (worldSettingsIn == null)
 -        {
 -            worldSettingsIn = new WorldSettings(worldinfo);
 -        }
-+						if (this.gameSettings.keyBindSmoothCamera.isPressed()) {
-+							this.gameSettings.smoothCamera = !this.gameSettings.smoothCamera;
++							this.renderGlobal.setDisplayListEntitiesDirty();
 +						}
-+					}
  
 -        try
 -        {
@@ -3761,30 +3785,25 @@
 -            crashreportcategory.addCrashSection("Level Name", worldName);
 -            throw new ReportedException(crashreport);
 -        }
++						if (this.gameSettings.keyBindSmoothCamera.isPressed()) {
++							this.gameSettings.smoothCamera = !this.gameSettings.smoothCamera;
++						}
++					}
+ 
+-        this.loadingScreen.displaySavingString(I18n.format("menu.loadingLevel", new Object[0]));
 +					if (this.gameSettings.showDebugInfo && this.gameSettings.showDebugProfilerChart) {
 +						if (k == 11) {
 +							this.updateDebugProfilerName(0);
 +						}
  
--        this.loadingScreen.displaySavingString(I18n.format("menu.loadingLevel", new Object[0]));
+-        while (!this.theIntegratedServer.serverIsInRunLoop())
+-        {
+-            String s = this.theIntegratedServer.getUserMessage();
 +						for (int j1 = 0; j1 < 9; ++j1) {
 +							if (k == 2 + j1) {
 +								this.updateDebugProfilerName(j1 + 1);
 +							}
 +						}
-+					}
-+				}
-+			}
- 
--        while (!this.theIntegratedServer.serverIsInRunLoop())
--        {
--            String s = this.theIntegratedServer.getUserMessage();
-+			for (int l = 0; l < 9; ++l) {
-+				if (this.gameSettings.keyBindsHotbar[l].isPressed()) {
-+					if (this.thePlayer.isSpectator()) {
-+						this.ingameGUI.getSpectatorGui().func_175260_a(l);
-+					} else {
-+						this.thePlayer.inventory.currentItem = l;
 +					}
 +				}
 +			}
@@ -3797,7 +3816,15 @@
 -            {
 -                this.loadingScreen.displayLoadingString("");
 -            }
-+			boolean flag = this.gameSettings.chatVisibility != EntityPlayer.EnumChatVisibility.HIDDEN;
++			for (int l = 0; l < 9; ++l) {
++				if (this.gameSettings.keyBindsHotbar[l].isPressed()) {
++					if (this.thePlayer.isSpectator()) {
++						this.ingameGUI.getSpectatorGui().func_175260_a(l);
++					} else {
++						this.thePlayer.inventory.currentItem = l;
++					}
++				}
++			}
  
 -            try
 -            {
@@ -3808,6 +3835,16 @@
 -                ;
 -            }
 -        }
++			boolean flag = this.gameSettings.chatVisibility != EntityPlayer.EnumChatVisibility.HIDDEN;
+ 
+-        this.displayGuiScreen((GuiScreen)null);
+-        SocketAddress socketaddress = this.theIntegratedServer.getNetworkSystem().addLocalEndpoint();
+-        NetworkManager networkmanager = NetworkManager.provideLocalClient(socketaddress);
+-        networkmanager.setNetHandler(new NetHandlerLoginClient(networkmanager, this, (GuiScreen)null));
+-        networkmanager.sendPacket(new C00Handshake(47, socketaddress.toString(), 0, EnumConnectionState.LOGIN));
+-        networkmanager.sendPacket(new C00PacketLoginStart(this.getSession().getProfile()));
+-        this.myNetworkManager = networkmanager;
+-    }
 +			while (this.gameSettings.keyBindInventory.isPressed()) {
 +				if (this.playerController.isRidingHorse()) {
 +					this.thePlayer.sendHorseInventory();
@@ -3818,13 +3855,9 @@
 +				}
 +			}
  
--        this.displayGuiScreen((GuiScreen)null);
--        SocketAddress socketaddress = this.theIntegratedServer.getNetworkSystem().addLocalEndpoint();
--        NetworkManager networkmanager = NetworkManager.provideLocalClient(socketaddress);
--        networkmanager.setNetHandler(new NetHandlerLoginClient(networkmanager, this, (GuiScreen)null));
--        networkmanager.sendPacket(new C00Handshake(47, socketaddress.toString(), 0, EnumConnectionState.LOGIN));
--        networkmanager.sendPacket(new C00PacketLoginStart(this.getSession().getProfile()));
--        this.myNetworkManager = networkmanager;
+-    public void loadWorld(WorldClient worldClientIn)
+-    {
+-        this.loadWorld(worldClientIn, "");
 -    }
 +			while (this.gameSettings.keyBindDrop.isPressed()) {
 +				if (!this.thePlayer.isSpectator()) {
@@ -3832,54 +3865,46 @@
 +				}
 +			}
  
--    public void loadWorld(WorldClient worldClientIn)
--    {
--        this.loadWorld(worldClientIn, "");
--    }
-+			while (this.gameSettings.keyBindChat.isPressed() && flag) {
-+				this.displayGuiScreen(new GuiChat());
-+			}
- 
 -    public void loadWorld(WorldClient worldClientIn, String loadingMessage)
 -    {
 -        if (worldClientIn == null)
 -        {
 -            NetHandlerPlayClient nethandlerplayclient = this.getNetHandler();
-+			if (this.currentScreen == null && this.gameSettings.keyBindCommand.isPressed() && flag) {
-+				this.displayGuiScreen(new GuiChat("/"));
++			while (this.gameSettings.keyBindChat.isPressed() && flag) {
++				this.displayGuiScreen(new GuiChat());
 +			}
  
 -            if (nethandlerplayclient != null)
 -            {
 -                nethandlerplayclient.cleanup();
 -            }
-+			if (this.thePlayer.isUsingItem()) {
-+				if (!this.gameSettings.keyBindUseItem.isKeyDown()) {
-+					this.playerController.onStoppedUsingItem(this.thePlayer);
-+				}
++			if (this.currentScreen == null && this.gameSettings.keyBindCommand.isPressed() && flag) {
++				this.displayGuiScreen(new GuiChat("/"));
++			}
  
 -            if (this.theIntegratedServer != null && this.theIntegratedServer.isAnvilFileSet())
 -            {
 -                this.theIntegratedServer.initiateShutdown();
 -                this.theIntegratedServer.setStaticInstance();
 -            }
-+				while (this.gameSettings.keyBindAttack.isPressed()) {
-+					client.Nelian.mods.VisualMods.localSwing();
++			if (this.thePlayer.isUsingItem()) {
++				if (!this.gameSettings.keyBindUseItem.isKeyDown()) {
++					this.playerController.onStoppedUsingItem(this.thePlayer);
 +				}
  
 -            this.theIntegratedServer = null;
 -            this.guiAchievement.clearAchievements();
 -            this.entityRenderer.getMapItemRenderer().clearLoadedMaps();
 -        }
-+				// 1.7: holding attack while using an item keeps punching (swing + block hit particles)
-+				if (this.gameSettings.keyBindAttack.isKeyDown() && this.inGameHasFocus) {
-+					client.Nelian.mods.VisualMods.holdPunch(this.objectMouseOver);
++				while (this.gameSettings.keyBindAttack.isPressed()) {
++					client.Nelian.mods.VisualMods.localSwing();
 +				}
  
 -        this.renderViewEntity = null;
 -        this.myNetworkManager = null;
-+				while (this.gameSettings.keyBindUseItem.isPressed()) {
-+					;
++				// 1.7: holding attack while using an item keeps punching (swing + block hit particles)
++				if (this.gameSettings.keyBindAttack.isKeyDown() && this.inGameHasFocus) {
++					client.Nelian.mods.VisualMods.holdPunch(this.objectMouseOver);
 +				}
  
 -        if (this.loadingScreen != null)
@@ -3887,12 +3912,8 @@
 -            this.loadingScreen.resetProgressAndMessage(loadingMessage);
 -            this.loadingScreen.displayLoadingString("");
 -        }
-+				while (this.gameSettings.keyBindPickBlock.isPressed()) {
++				while (this.gameSettings.keyBindUseItem.isPressed()) {
 +					;
-+				}
-+			} else {
-+				while (this.gameSettings.keyBindAttack.isPressed()) {
-+					this.clickMouse();
 +				}
  
 -        if (worldClientIn == null && this.theWorld != null)
@@ -3902,16 +3923,19 @@
 -            this.setServerData((ServerData)null);
 -            this.integratedServerIsRunning = false;
 -        }
-+				while (this.gameSettings.keyBindUseItem.isPressed()) {
-+					this.rightClickMouse();
++				while (this.gameSettings.keyBindPickBlock.isPressed()) {
++					;
++				}
++			} else {
++				while (this.gameSettings.keyBindAttack.isPressed()) {
++					this.clickMouse();
 +				}
  
 -        this.mcSoundHandler.stopSounds();
 -        this.theWorld = worldClientIn;
-+				while (this.gameSettings.keyBindPickBlock.isPressed()) {
-+					this.middleClickMouse();
++				while (this.gameSettings.keyBindUseItem.isPressed()) {
++					this.rightClickMouse();
 +				}
-+			}
  
 -        if (worldClientIn != null)
 -        {
@@ -3919,27 +3943,28 @@
 -            {
 -                this.renderGlobal.setWorldAndLoadRenderers(worldClientIn);
 -            }
-+			if (this.gameSettings.keyBindUseItem.isKeyDown() && this.rightClickDelayTimer == 0
-+					&& !this.thePlayer.isUsingItem()) {
-+				this.rightClickMouse();
++				while (this.gameSettings.keyBindPickBlock.isPressed()) {
++					this.middleClickMouse();
++				}
 +			}
  
 -            if (this.effectRenderer != null)
 -            {
 -                this.effectRenderer.clearEffects(worldClientIn);
 -            }
-+			this.sendClickBlockToController(
-+					this.currentScreen == null && this.gameSettings.keyBindAttack.isKeyDown() && this.inGameHasFocus);
-+		}
++			if (this.gameSettings.keyBindUseItem.isKeyDown() && this.rightClickDelayTimer == 0
++					&& !this.thePlayer.isUsingItem()) {
++				this.rightClickMouse();
++			}
  
 -            if (this.thePlayer == null)
 -            {
 -                this.thePlayer = this.playerController.func_178892_a(worldClientIn, new StatFileWriter());
 -                this.playerController.flipPlayer(this.thePlayer);
 -            }
-+		if (this.theWorld != null) {
-+			if (this.thePlayer != null) {
-+				++this.joinPlayerCounter;
++			this.sendClickBlockToController(
++					this.currentScreen == null && this.gameSettings.keyBindAttack.isKeyDown() && this.inGameHasFocus);
++		}
  
 -            this.thePlayer.preparePlayerToSpawn();
 -            worldClientIn.spawnEntityInWorld(this.thePlayer);
@@ -3952,16 +3977,18 @@
 -            this.saveLoader.flushCache();
 -            this.thePlayer = null;
 -        }
++		if (this.theWorld != null) {
++			if (this.thePlayer != null) {
++				++this.joinPlayerCounter;
+ 
+-        System.gc();
+-        this.systemTime = 0L;
+-    }
 +				if (this.joinPlayerCounter == 30) {
 +					this.joinPlayerCounter = 0;
 +					this.theWorld.joinEntityInSurroundings(this.thePlayer);
 +				}
 +			}
- 
--        System.gc();
--        this.systemTime = 0L;
--    }
-+			this.mcProfiler.endStartSection("gameRenderer");
  
 -    public void setDimensionAndSpawnPlayer(int dimension)
 -    {
@@ -3969,9 +3996,7 @@
 -        this.theWorld.removeAllEntities();
 -        int i = 0;
 -        String s = null;
-+			if (!this.isGamePaused) {
-+				this.entityRenderer.updateRenderer();
-+			}
++			this.mcProfiler.endStartSection("gameRenderer");
  
 -        if (this.thePlayer != null)
 -        {
@@ -3979,7 +4004,9 @@
 -            this.theWorld.removeEntity(this.thePlayer);
 -            s = this.thePlayer.getClientBrand();
 -        }
-+			this.mcProfiler.endStartSection("levelRenderer");
++			if (!this.isGamePaused) {
++				this.entityRenderer.updateRenderer();
++			}
  
 -        this.renderViewEntity = null;
 -        EntityPlayerSP entityplayersp = this.thePlayer;
@@ -3995,29 +4022,35 @@
 -        this.thePlayer.setEntityId(i);
 -        this.playerController.setPlayerCapabilities(this.thePlayer);
 -        this.thePlayer.setReducedDebug(entityplayersp.hasReducedDebug());
-+			if (!this.isGamePaused) {
-+				this.renderGlobal.updateClouds();
-+			}
++			this.mcProfiler.endStartSection("levelRenderer");
  
 -        if (this.currentScreen instanceof GuiGameOver)
 -        {
 -            this.displayGuiScreen((GuiScreen)null);
 -        }
 -    }
-+			this.mcProfiler.endStartSection("level");
++			if (!this.isGamePaused) {
++				this.renderGlobal.updateClouds();
++			}
  
 -    public final boolean isDemo()
 -    {
 -        return this.isDemo;
+-    }
++			this.mcProfiler.endStartSection("level");
+ 
+-    public NetHandlerPlayClient getNetHandler()
+-    {
+-        return this.thePlayer != null ? this.thePlayer.sendQueue : null;
 -    }
 +			if (!this.isGamePaused) {
 +				if (this.theWorld.getLastLightningBolt() > 0) {
 +					this.theWorld.setLastLightningBolt(this.theWorld.getLastLightningBolt() - 1);
 +				}
  
--    public NetHandlerPlayClient getNetHandler()
+-    public static boolean isGuiEnabled()
 -    {
--        return this.thePlayer != null ? this.thePlayer.sendQueue : null;
+-        return theMinecraft == null || !theMinecraft.gameSettings.hideGUI;
 -    }
 +				this.theWorld.updateEntities();
 +			}
@@ -4025,31 +4058,22 @@
 +			this.entityRenderer.stopUseShader();
 +		}
  
--    public static boolean isGuiEnabled()
+-    public static boolean isFancyGraphicsEnabled()
 -    {
--        return theMinecraft == null || !theMinecraft.gameSettings.hideGUI;
+-        return theMinecraft != null && theMinecraft.gameSettings.fancyGraphics;
 -    }
 +		if (!this.isGamePaused) {
 +			this.mcMusicTicker.update();
 +			this.mcSoundHandler.update();
 +		}
  
--    public static boolean isFancyGraphicsEnabled()
--    {
--        return theMinecraft != null && theMinecraft.gameSettings.fancyGraphics;
--    }
-+		if (this.theWorld != null) {
-+			if (!this.isGamePaused) {
-+				this.theWorld.setAllowedSpawnTypes(this.theWorld.getDifficulty() != EnumDifficulty.PEACEFUL, true);
- 
 -    public static boolean isAmbientOcclusionEnabled()
 -    {
 -        return theMinecraft != null && theMinecraft.gameSettings.ambientOcclusion != 0;
 -    }
-+				try {
-+					this.theWorld.tick();
-+				} catch (Throwable throwable2) {
-+					CrashReport crashreport2 = CrashReport.makeCrashReport(throwable2, "Exception in world tick");
++		if (this.theWorld != null) {
++			if (!this.isGamePaused) {
++				this.theWorld.setAllowedSpawnTypes(this.theWorld.getDifficulty() != EnumDifficulty.PEACEFUL, true);
  
 -    private void middleClickMouse()
 -    {
@@ -4060,6 +4084,15 @@
 -            boolean flag1 = false;
 -            TileEntity tileentity = null;
 -            Item item;
++				try {
++					this.theWorld.tick();
++				} catch (Throwable throwable2) {
++					CrashReport crashreport2 = CrashReport.makeCrashReport(throwable2, "Exception in world tick");
+ 
+-            if (this.objectMouseOver.typeOfHit == MovingObjectPosition.MovingObjectType.BLOCK)
+-            {
+-                BlockPos blockpos = this.objectMouseOver.getBlockPos();
+-                Block block = this.theWorld.getBlockState(blockpos).getBlock();
 +					if (this.theWorld == null) {
 +						CrashReportCategory crashreportcategory2 = crashreport2.makeCategory("Affected level");
 +						crashreportcategory2.addCrashSection("Problem", "Level is null!");
@@ -4067,43 +4100,31 @@
 +						this.theWorld.addWorldInfoToCrashReport(crashreport2);
 +					}
  
--            if (this.objectMouseOver.typeOfHit == MovingObjectPosition.MovingObjectType.BLOCK)
--            {
--                BlockPos blockpos = this.objectMouseOver.getBlockPos();
--                Block block = this.theWorld.getBlockState(blockpos).getBlock();
-+					throw new ReportedException(crashreport2);
-+				}
-+			}
- 
 -                if (block.getMaterial() == Material.air)
 -                {
 -                    return;
 -                }
-+			this.mcProfiler.endStartSection("animateTick");
++					throw new ReportedException(crashreport2);
++				}
++			}
  
 -                item = block.getItem(this.theWorld, blockpos);
-+			if (!this.isGamePaused && this.theWorld != null) {
-+				this.theWorld.doVoidFogParticles(MathHelper.floor_double(this.thePlayer.posX),
-+						MathHelper.floor_double(this.thePlayer.posY), MathHelper.floor_double(this.thePlayer.posZ));
-+			}
++			this.mcProfiler.endStartSection("animateTick");
  
 -                if (item == null)
 -                {
 -                    return;
 -                }
-+			this.mcProfiler.endStartSection("particles");
++			if (!this.isGamePaused && this.theWorld != null) {
++				this.theWorld.doVoidFogParticles(MathHelper.floor_double(this.thePlayer.posX),
++						MathHelper.floor_double(this.thePlayer.posY), MathHelper.floor_double(this.thePlayer.posZ));
++			}
  
 -                if (flag && GuiScreen.isCtrlKeyDown())
 -                {
 -                    tileentity = this.theWorld.getTileEntity(blockpos);
 -                }
-+			if (!this.isGamePaused) {
-+				this.effectRenderer.updateEffects();
-+			}
-+		} else if (this.myNetworkManager != null) {
-+			this.mcProfiler.endStartSection("pendingConnection");
-+			this.myNetworkManager.processReceivedPackets();
-+		}
++			this.mcProfiler.endStartSection("particles");
  
 -                Block block1 = item instanceof ItemBlock && !block.isFlowerPot() ? Block.getBlockFromItem(item) : block;
 -                i = block1.getDamageValue(this.theWorld, blockpos);
@@ -4115,9 +4136,13 @@
 -                {
 -                    return;
 -                }
-+		this.mcProfiler.endSection();
-+		this.systemTime = getSystemTime();
-+	}
++			if (!this.isGamePaused) {
++				this.effectRenderer.updateEffects();
++			}
++		} else if (this.myNetworkManager != null) {
++			this.mcProfiler.endStartSection("pendingConnection");
++			this.myNetworkManager.processReceivedPackets();
++		}
  
 -                if (this.objectMouseOver.entityHit instanceof EntityPainting)
 -                {
@@ -4131,10 +4156,9 @@
 -                {
 -                    EntityItemFrame entityitemframe = (EntityItemFrame)this.objectMouseOver.entityHit;
 -                    ItemStack itemstack = entityitemframe.getDisplayedItem();
-+	public void launchIntegratedServer(String folderName, String worldName, WorldSettings worldSettingsIn) {
-+		this.loadWorld((WorldClient) null);
-+		ISaveHandler isavehandler = this.saveLoader.getSaveLoader(folderName, false);
-+		WorldInfo worldinfo = isavehandler.loadWorldInfo();
++		this.mcProfiler.endSection();
++		this.systemTime = getSystemTime();
++	}
  
 -                    if (itemstack == null)
 -                    {
@@ -4150,22 +4174,30 @@
 -                else if (this.objectMouseOver.entityHit instanceof EntityMinecart)
 -                {
 -                    EntityMinecart entityminecart = (EntityMinecart)this.objectMouseOver.entityHit;
-+		if (worldinfo == null && worldSettingsIn != null) {
-+			worldinfo = new WorldInfo(worldSettingsIn, folderName);
-+			isavehandler.saveWorldInfo(worldinfo);
-+		}
++	public void launchIntegratedServer(String folderName, String worldName, WorldSettings worldSettingsIn) {
++		this.loadWorld((WorldClient) null);
++		ISaveHandler isavehandler = this.saveLoader.getSaveLoader(folderName, false);
++		WorldInfo worldinfo = isavehandler.loadWorldInfo();
  
 -                    switch (entityminecart.getMinecartType())
 -                    {
 -                        case FURNACE:
 -                            item = Items.furnace_minecart;
 -                            break;
-+		if (worldSettingsIn == null) {
-+			worldSettingsIn = new WorldSettings(worldinfo);
++		if (worldinfo == null && worldSettingsIn != null) {
++			worldinfo = new WorldInfo(worldSettingsIn, folderName);
++			isavehandler.saveWorldInfo(worldinfo);
 +		}
  
 -                        case CHEST:
 -                            item = Items.chest_minecart;
+-                            break;
++		if (worldSettingsIn == null) {
++			worldSettingsIn = new WorldSettings(worldinfo);
++		}
+ 
+-                        case TNT:
+-                            item = Items.tnt_minecart;
 -                            break;
 +		try {
 +			this.theIntegratedServer = new IntegratedServer(this, folderName, worldName, worldSettingsIn);
@@ -4179,25 +4211,16 @@
 +			throw new ReportedException(crashreport);
 +		}
  
--                        case TNT:
--                            item = Items.tnt_minecart;
--                            break;
-+		this.loadingScreen.displaySavingString(I18n.format("menu.loadingLevel", new Object[0]));
- 
 -                        case HOPPER:
 -                            item = Items.hopper_minecart;
 -                            break;
-+		while (!this.theIntegratedServer.serverIsInRunLoop()) {
-+			String s = this.theIntegratedServer.getUserMessage();
++		this.loadingScreen.displaySavingString(I18n.format("menu.loadingLevel", new Object[0]));
  
 -                        case COMMAND_BLOCK:
 -                            item = Items.command_block_minecart;
 -                            break;
-+			if (s != null) {
-+				this.loadingScreen.displayLoadingString(I18n.format(s, new Object[0]));
-+			} else {
-+				this.loadingScreen.displayLoadingString("");
-+			}
++		while (!this.theIntegratedServer.serverIsInRunLoop()) {
++			String s = this.theIntegratedServer.getUserMessage();
  
 -                        default:
 -                            item = Items.minecart;
@@ -4216,12 +4239,11 @@
 -                    item = Items.spawn_egg;
 -                    i = EntityList.getEntityID(this.objectMouseOver.entityHit);
 -                    flag1 = true;
-+			try {
-+				Thread.sleep(200L);
-+			} catch (InterruptedException var9) {
-+				;
++			if (s != null) {
++				this.loadingScreen.displayLoadingString(I18n.format(s, new Object[0]));
++			} else {
++				this.loadingScreen.displayLoadingString("");
 +			}
-+		}
  
 -                    if (!EntityList.entityEggs.containsKey(Integer.valueOf(i)))
 -                    {
@@ -4229,6 +4251,14 @@
 -                    }
 -                }
 -            }
++			try {
++				Thread.sleep(200L);
++			} catch (InterruptedException var9) {
++				;
++			}
++		}
+ 
+-            InventoryPlayer inventoryplayer = this.thePlayer.inventory;
 +		this.displayGuiScreen((GuiScreen) null);
 +		SocketAddress socketaddress = this.theIntegratedServer.getNetworkSystem().addLocalEndpoint();
 +		NetworkManager networkmanager = NetworkManager.provideLocalClient(socketaddress);
@@ -4236,11 +4266,6 @@
 +		networkmanager.sendPacket(new C00Handshake(47, socketaddress.toString(), 0, EnumConnectionState.LOGIN));
 +		networkmanager.sendPacket(new C00PacketLoginStart(this.getSession().getProfile()));
 +		this.myNetworkManager = networkmanager;
-+	}
- 
--            InventoryPlayer inventoryplayer = this.thePlayer.inventory;
-+	public void loadWorld(WorldClient worldClientIn) {
-+		this.loadWorld(worldClientIn, "");
 +	}
  
 -            if (tileentity == null)
@@ -4252,9 +4277,9 @@
 -                ItemStack itemstack1 = this.pickBlockWithNBT(item, i, tileentity);
 -                inventoryplayer.setInventorySlotContents(inventoryplayer.currentItem, itemstack1);
 -            }
-+	public void loadWorld(WorldClient worldClientIn, String loadingMessage) {
-+		if (worldClientIn == null) {
-+			NetHandlerPlayClient nethandlerplayclient = this.getNetHandler();
++	public void loadWorld(WorldClient worldClientIn) {
++		this.loadWorld(worldClientIn, "");
++	}
  
 -            if (flag)
 -            {
@@ -4263,18 +4288,17 @@
 -            }
 -        }
 -    }
-+			if (nethandlerplayclient != null) {
-+				nethandlerplayclient.cleanup();
-+			}
++	public void loadWorld(WorldClient worldClientIn, String loadingMessage) {
++		if (worldClientIn == null) {
++			NetHandlerPlayClient nethandlerplayclient = this.getNetHandler();
  
 -    private ItemStack pickBlockWithNBT(Item itemIn, int meta, TileEntity tileEntityIn)
 -    {
 -        ItemStack itemstack = new ItemStack(itemIn, 1, meta);
 -        NBTTagCompound nbttagcompound = new NBTTagCompound();
 -        tileEntityIn.writeToNBT(nbttagcompound);
-+			if (this.theIntegratedServer != null && this.theIntegratedServer.isAnvilFileSet()) {
-+				this.theIntegratedServer.initiateShutdown();
-+				this.theIntegratedServer.setStaticInstance();
++			if (nethandlerplayclient != null) {
++				nethandlerplayclient.cleanup();
 +			}
  
 -        if (itemIn == Items.skull && nbttagcompound.hasKey("Owner"))
@@ -4296,10 +4320,10 @@
 -            return itemstack;
 -        }
 -    }
-+			this.theIntegratedServer = null;
-+			this.guiAchievement.clearAchievements();
-+			this.entityRenderer.getMapItemRenderer().clearLoadedMaps();
-+		}
++			if (this.theIntegratedServer != null && this.theIntegratedServer.isAnvilFileSet()) {
++				this.theIntegratedServer.initiateShutdown();
++				this.theIntegratedServer.setStaticInstance();
++			}
  
 -    public CrashReport addGraphicsAndWorldToCrashReport(CrashReport theCrash)
 -    {
@@ -4358,8 +4382,10 @@
 -            public String call() throws Exception
 -            {
 -                StringBuilder stringbuilder = new StringBuilder();
-+		this.renderViewEntity = null;
-+		this.myNetworkManager = null;
++			this.theIntegratedServer = null;
++			this.guiAchievement.clearAchievements();
++			this.entityRenderer.getMapItemRenderer().clearLoadedMaps();
++		}
  
 -                for (String s : Minecraft.this.gameSettings.resourcePacks)
 -                {
@@ -4367,17 +4393,13 @@
 -                    {
 -                        stringbuilder.append(", ");
 -                    }
++		this.renderViewEntity = null;
++		this.myNetworkManager = null;
+ 
+-                    stringbuilder.append(s);
 +		if (this.loadingScreen != null) {
 +			this.loadingScreen.resetProgressAndMessage(loadingMessage);
 +			this.loadingScreen.displayLoadingString("");
-+		}
- 
--                    stringbuilder.append(s);
-+		if (worldClientIn == null && this.theWorld != null) {
-+			this.mcResourcePackRepository.clearResourcePack();
-+			this.ingameGUI.resetPlayersOverlayFooterHeader();
-+			this.setServerData((ServerData) null);
-+			this.integratedServerIsRunning = false;
 +		}
  
 -                    if (Minecraft.this.gameSettings.incompatibleResourcePacks.contains(s))
@@ -4385,8 +4407,12 @@
 -                        stringbuilder.append(" (incompatible)");
 -                    }
 -                }
-+		this.mcSoundHandler.stopSounds();
-+		this.theWorld = worldClientIn;
++		if (worldClientIn == null && this.theWorld != null) {
++			this.mcResourcePackRepository.clearResourcePack();
++			this.ingameGUI.resetPlayersOverlayFooterHeader();
++			this.setServerData((ServerData) null);
++			this.integratedServerIsRunning = false;
++		}
  
 -                return stringbuilder.toString();
 -            }
@@ -4412,39 +4438,32 @@
 -                return OpenGlHelper.getCpu();
 -            }
 -        });
-+		if (worldClientIn != null) {
-+			if (this.renderGlobal != null) {
-+				this.renderGlobal.setWorldAndLoadRenderers(worldClientIn);
-+			}
++		this.mcSoundHandler.stopSounds();
++		this.theWorld = worldClientIn;
  
 -        if (this.theWorld != null)
 -        {
 -            this.theWorld.addWorldInfoToCrashReport(theCrash);
 -        }
-+			if (this.effectRenderer != null) {
-+				this.effectRenderer.clearEffects(worldClientIn);
++		if (worldClientIn != null) {
++			if (this.renderGlobal != null) {
++				this.renderGlobal.setWorldAndLoadRenderers(worldClientIn);
 +			}
  
 -        return theCrash;
 -    }
-+			if (this.thePlayer == null) {
-+				this.thePlayer = this.playerController.func_178892_a(worldClientIn, new StatFileWriter());
-+				this.playerController.flipPlayer(this.thePlayer);
++			if (this.effectRenderer != null) {
++				this.effectRenderer.clearEffects(worldClientIn);
 +			}
  
 -    public static Minecraft getMinecraft()
 -    {
 -        return theMinecraft;
 -    }
-+			this.thePlayer.preparePlayerToSpawn();
-+			worldClientIn.spawnEntityInWorld(this.thePlayer);
-+			this.thePlayer.movementInput = new MovementInputFromOptions(this.gameSettings);
-+			this.playerController.setPlayerCapabilities(this.thePlayer);
-+			this.renderViewEntity = this.thePlayer;
-+		} else {
-+			this.saveLoader.flushCache();
-+			this.thePlayer = null;
-+		}
++			if (this.thePlayer == null) {
++				this.thePlayer = this.playerController.func_178892_a(worldClientIn, new StatFileWriter());
++				this.playerController.flipPlayer(this.thePlayer);
++			}
  
 -    public ListenableFuture<Object> scheduleResourcesRefresh()
 -    {
@@ -4456,10 +4475,15 @@
 -            }
 -        });
 -    }
-+		// Nelian: no System.gc() here. It forced a full stop-the-world collection on every
-+		// server join, leave and dimension change (hundreds of ms with a large heap).
-+		this.systemTime = 0L;
-+	}
++			this.thePlayer.preparePlayerToSpawn();
++			worldClientIn.spawnEntityInWorld(this.thePlayer);
++			this.thePlayer.movementInput = new MovementInputFromOptions(this.gameSettings);
++			this.playerController.setPlayerCapabilities(this.thePlayer);
++			this.renderViewEntity = this.thePlayer;
++		} else {
++			this.saveLoader.flushCache();
++			this.thePlayer = null;
++		}
  
 -    public void addServerStatsToSnooper(PlayerUsageSnooper playerSnooper)
 -    {
@@ -4473,26 +4497,35 @@
 -        playerSnooper.addClientStat("endianness", s);
 -        playerSnooper.addClientStat("resource_packs", Integer.valueOf(this.mcResourcePackRepository.getRepositoryEntries().size()));
 -        int i = 0;
++		// Nelian: no System.gc() here. It forced a full stop-the-world collection on every
++		// server join, leave and dimension change (hundreds of ms with a large heap).
++		this.systemTime = 0L;
++	}
+ 
+-        for (ResourcePackRepository.Entry resourcepackrepository$entry : this.mcResourcePackRepository.getRepositoryEntries())
+-        {
+-            playerSnooper.addClientStat("resource_pack[" + i++ + "]", resourcepackrepository$entry.getResourcePackName());
+-        }
 +	public void setDimensionAndSpawnPlayer(int dimension) {
 +		this.theWorld.setInitialSpawnLocation();
 +		this.theWorld.removeAllEntities();
 +		int i = 0;
 +		String s = null;
  
--        for (ResourcePackRepository.Entry resourcepackrepository$entry : this.mcResourcePackRepository.getRepositoryEntries())
+-        if (this.theIntegratedServer != null && this.theIntegratedServer.getPlayerUsageSnooper() != null)
 -        {
--            playerSnooper.addClientStat("resource_pack[" + i++ + "]", resourcepackrepository$entry.getResourcePackName());
+-            playerSnooper.addClientStat("snooper_partner", this.theIntegratedServer.getPlayerUsageSnooper().getUniqueID());
 -        }
+-    }
 +		if (this.thePlayer != null) {
 +			i = this.thePlayer.getEntityId();
 +			this.theWorld.removeEntity(this.thePlayer);
 +			s = this.thePlayer.getClientBrand();
 +		}
  
--        if (this.theIntegratedServer != null && this.theIntegratedServer.getPlayerUsageSnooper() != null)
--        {
--            playerSnooper.addClientStat("snooper_partner", this.theIntegratedServer.getPlayerUsageSnooper().getUniqueID());
--        }
+-    private String getCurrentAction()
+-    {
+-        return this.theIntegratedServer != null ? (this.theIntegratedServer.getPublic() ? "hosting_lan" : "singleplayer") : (this.currentServerData != null ? (this.currentServerData.isOnLAN() ? "playing_lan" : "multiplayer") : "out_of_game");
 -    }
 +		this.renderViewEntity = null;
 +		EntityPlayerSP entityplayersp = this.thePlayer;
@@ -4509,15 +4542,6 @@
 +		this.thePlayer.setEntityId(i);
 +		this.playerController.setPlayerCapabilities(this.thePlayer);
 +		this.thePlayer.setReducedDebug(entityplayersp.hasReducedDebug());
- 
--    private String getCurrentAction()
--    {
--        return this.theIntegratedServer != null ? (this.theIntegratedServer.getPublic() ? "hosting_lan" : "singleplayer") : (this.currentServerData != null ? (this.currentServerData.isOnLAN() ? "playing_lan" : "multiplayer") : "out_of_game");
--    }
-+		if (this.currentScreen instanceof GuiGameOver) {
-+			this.displayGuiScreen((GuiScreen) null);
-+		}
-+	}
  
 -    public void addServerTypeToSnooper(PlayerUsageSnooper playerSnooper)
 -    {
@@ -4631,8 +4655,9 @@
 -        GL11.glGetError();
 -        playerSnooper.addStatToSnooper("gl_max_texture_size", Integer.valueOf(getGLMaximumTextureSize()));
 -    }
-+	public final boolean isDemo() {
-+		return false;
++		if (this.currentScreen instanceof GuiGameOver) {
++			this.displayGuiScreen((GuiScreen) null);
++		}
 +	}
  
 -    public static int getGLMaximumTextureSize()
@@ -4641,8 +4666,8 @@
 -        {
 -            GL11.glTexImage2D(GL11.GL_PROXY_TEXTURE_2D, 0, GL11.GL_RGBA, i, i, 0, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, (ByteBuffer)((ByteBuffer)null));
 -            int j = GL11.glGetTexLevelParameteri(GL11.GL_PROXY_TEXTURE_2D, 0, GL11.GL_TEXTURE_WIDTH);
-+	public NetHandlerPlayClient getNetHandler() {
-+		return this.thePlayer != null ? this.thePlayer.sendQueue : null;
++	public final boolean isDemo() {
++		return false;
 +	}
  
 -            if (j != 0)
@@ -4650,27 +4675,35 @@
 -                return i;
 -            }
 -        }
-+	public static boolean isGuiEnabled() {
-+		return theMinecraft == null || !theMinecraft.gameSettings.hideGUI;
++	public NetHandlerPlayClient getNetHandler() {
++		return this.thePlayer != null ? this.thePlayer.sendQueue : null;
 +	}
  
 -        return -1;
 -    }
-+	public static boolean isFancyGraphicsEnabled() {
-+		return theMinecraft != null && theMinecraft.gameSettings.fancyGraphics;
++	public static boolean isGuiEnabled() {
++		return theMinecraft == null || !theMinecraft.gameSettings.hideGUI;
 +	}
  
 -    public boolean isSnooperEnabled()
 -    {
 -        return this.gameSettings.snooperEnabled;
 -    }
-+	public static boolean isAmbientOcclusionEnabled() {
-+		return theMinecraft != null && theMinecraft.gameSettings.ambientOcclusion != 0;
++	public static boolean isFancyGraphicsEnabled() {
++		return theMinecraft != null && theMinecraft.gameSettings.fancyGraphics;
 +	}
  
 -    public void setServerData(ServerData serverDataIn)
 -    {
 -        this.currentServerData = serverDataIn;
+-    }
++	public static boolean isAmbientOcclusionEnabled() {
++		return theMinecraft != null && theMinecraft.gameSettings.ambientOcclusion != 0;
++	}
+ 
+-    public ServerData getCurrentServerData()
+-    {
+-        return this.currentServerData;
 -    }
 +	private void middleClickMouse() {
 +		if (this.objectMouseOver != null) {
@@ -4680,43 +4713,35 @@
 +			TileEntity tileentity = null;
 +			Item item;
  
--    public ServerData getCurrentServerData()
+-    public boolean isIntegratedServerRunning()
 -    {
--        return this.currentServerData;
+-        return this.integratedServerIsRunning;
 -    }
 +			if (this.objectMouseOver.typeOfHit == MovingObjectPosition.MovingObjectType.BLOCK) {
 +				BlockPos blockpos = this.objectMouseOver.getBlockPos();
 +				Block block = this.theWorld.getBlockState(blockpos).getBlock();
  
--    public boolean isIntegratedServerRunning()
+-    public boolean isSingleplayer()
 -    {
--        return this.integratedServerIsRunning;
+-        return this.integratedServerIsRunning && this.theIntegratedServer != null;
 -    }
 +				if (block.getMaterial() == Material.air) {
 +					return;
 +				}
  
--    public boolean isSingleplayer()
--    {
--        return this.integratedServerIsRunning && this.theIntegratedServer != null;
--    }
-+				item = block.getItem(this.theWorld, blockpos);
- 
 -    public IntegratedServer getIntegratedServer()
 -    {
 -        return this.theIntegratedServer;
 -    }
-+				if (item == null) {
-+					return;
-+				}
++				item = block.getItem(this.theWorld, blockpos);
  
 -    public static void stopIntegratedServer()
 -    {
 -        if (theMinecraft != null)
 -        {
 -            IntegratedServer integratedserver = theMinecraft.getIntegratedServer();
-+				if (flag && GuiScreen.isCtrlKeyDown()) {
-+					tileentity = this.theWorld.getTileEntity(blockpos);
++				if (item == null) {
++					return;
 +				}
  
 -            if (integratedserver != null)
@@ -4724,6 +4749,14 @@
 -                integratedserver.stopServer();
 -            }
 -        }
+-    }
++				if (flag && GuiScreen.isCtrlKeyDown()) {
++					tileentity = this.theWorld.getTileEntity(blockpos);
++				}
+ 
+-    public PlayerUsageSnooper getPlayerUsageSnooper()
+-    {
+-        return this.usageSnooper;
 -    }
 +				Block block1 = item instanceof ItemBlock && !block.isFlowerPot() ? Block.getBlockFromItem(item) : block;
 +				i = block1.getDamageValue(this.theWorld, blockpos);
@@ -4734,9 +4767,9 @@
 +					return;
 +				}
  
--    public PlayerUsageSnooper getPlayerUsageSnooper()
+-    public static long getSystemTime()
 -    {
--        return this.usageSnooper;
+-        return Sys.getTime() * 1000L / Sys.getTimerResolution();
 -    }
 +				if (this.objectMouseOver.entityHit instanceof EntityPainting) {
 +					item = Items.painting;
@@ -4746,9 +4779,9 @@
 +					EntityItemFrame entityitemframe = (EntityItemFrame) this.objectMouseOver.entityHit;
 +					ItemStack itemstack = entityitemframe.getDisplayedItem();
  
--    public static long getSystemTime()
+-    public boolean isFullScreen()
 -    {
--        return Sys.getTime() * 1000L / Sys.getTimerResolution();
+-        return this.fullscreen;
 -    }
 +					if (itemstack == null) {
 +						item = Items.item_frame;
@@ -4760,29 +4793,21 @@
 +				} else if (this.objectMouseOver.entityHit instanceof EntityMinecart) {
 +					EntityMinecart entityminecart = (EntityMinecart) this.objectMouseOver.entityHit;
  
--    public boolean isFullScreen()
+-    public Session getSession()
 -    {
--        return this.fullscreen;
+-        return this.session;
 -    }
 +					switch (entityminecart.getMinecartType()) {
 +					case FURNACE:
 +						item = Items.furnace_minecart;
 +						break;
  
--    public Session getSession()
--    {
--        return this.session;
--    }
-+					case CHEST:
-+						item = Items.chest_minecart;
-+						break;
- 
 -    public PropertyMap getTwitchDetails()
 -    {
 -        return this.twitchDetails;
 -    }
-+					case TNT:
-+						item = Items.tnt_minecart;
++					case CHEST:
++						item = Items.chest_minecart;
 +						break;
  
 -    public PropertyMap getProfileProperties()
@@ -4792,19 +4817,27 @@
 -            GameProfile gameprofile = this.getSessionService().fillProfileProperties(this.session.getProfile(), false);
 -            this.profileProperties.putAll(gameprofile.getProperties());
 -        }
-+					case HOPPER:
-+						item = Items.hopper_minecart;
++					case TNT:
++						item = Items.tnt_minecart;
 +						break;
  
 -        return this.profileProperties;
 -    }
-+					case COMMAND_BLOCK:
-+						item = Items.command_block_minecart;
++					case HOPPER:
++						item = Items.hopper_minecart;
 +						break;
  
 -    public Proxy getProxy()
 -    {
 -        return this.proxy;
+-    }
++					case COMMAND_BLOCK:
++						item = Items.command_block_minecart;
++						break;
+ 
+-    public TextureManager getTextureManager()
+-    {
+-        return this.renderEngine;
 -    }
 +					default:
 +						item = Items.minecart;
@@ -4818,9 +4851,9 @@
 +					i = EntityList.getEntityID(this.objectMouseOver.entityHit);
 +					flag1 = true;
  
--    public TextureManager getTextureManager()
+-    public IResourceManager getResourceManager()
 -    {
--        return this.renderEngine;
+-        return this.mcResourceManager;
 -    }
 +					if (!EntityList.entityEggs.containsKey(Integer.valueOf(i))) {
 +						return;
@@ -4828,15 +4861,15 @@
 +				}
 +			}
  
--    public IResourceManager getResourceManager()
--    {
--        return this.mcResourceManager;
--    }
-+			InventoryPlayer inventoryplayer = this.thePlayer.inventory;
- 
 -    public ResourcePackRepository getResourcePackRepository()
 -    {
 -        return this.mcResourcePackRepository;
+-    }
++			InventoryPlayer inventoryplayer = this.thePlayer.inventory;
+ 
+-    public LanguageManager getLanguageManager()
+-    {
+-        return this.mcLanguageManager;
 -    }
 +			if (tileentity == null) {
 +				inventoryplayer.setCurrentItem(item, i, flag1, flag);
@@ -4845,9 +4878,9 @@
 +				inventoryplayer.setInventorySlotContents(inventoryplayer.currentItem, itemstack1);
 +			}
  
--    public LanguageManager getLanguageManager()
+-    public TextureMap getTextureMapBlocks()
 -    {
--        return this.mcLanguageManager;
+-        return this.textureMapBlocks;
 -    }
 +			if (flag) {
 +				int j = this.thePlayer.inventoryContainer.inventorySlots.size() - 9 + inventoryplayer.currentItem;
@@ -4856,18 +4889,18 @@
 +		}
 +	}
  
--    public TextureMap getTextureMapBlocks()
+-    public boolean isJava64bit()
 -    {
--        return this.textureMapBlocks;
+-        return this.jvm64bit;
 -    }
 +	private ItemStack pickBlockWithNBT(Item itemIn, int meta, TileEntity tileEntityIn) {
 +		ItemStack itemstack = new ItemStack(itemIn, 1, meta);
 +		NBTTagCompound nbttagcompound = new NBTTagCompound();
 +		tileEntityIn.writeToNBT(nbttagcompound);
  
--    public boolean isJava64bit()
+-    public boolean isGamePaused()
 -    {
--        return this.jvm64bit;
+-        return this.isGamePaused;
 -    }
 +		if (itemIn == Items.skull && nbttagcompound.hasKey("Owner")) {
 +			NBTTagCompound nbttagcompound2 = nbttagcompound.getCompoundTag("Owner");
@@ -4886,9 +4919,9 @@
 +		}
 +	}
  
--    public boolean isGamePaused()
+-    public SoundHandler getSoundHandler()
 -    {
--        return this.isGamePaused;
+-        return this.mcSoundHandler;
 -    }
 +	public CrashReport addGraphicsAndWorldToCrashReport(CrashReport theCrash) {
 +		theCrash.getCategory().addCrashSectionCallable("Launched Version", new Callable<String>() {
@@ -4934,52 +4967,28 @@
 +			public String call() throws Exception {
 +				StringBuilder stringbuilder = new StringBuilder();
  
--    public SoundHandler getSoundHandler()
+-    public MusicTicker.MusicType getAmbientMusicType()
 -    {
--        return this.mcSoundHandler;
+-        return this.thePlayer != null ? (this.thePlayer.worldObj.provider instanceof WorldProviderHell ? MusicTicker.MusicType.NETHER : (this.thePlayer.worldObj.provider instanceof WorldProviderEnd ? (BossStatus.bossName != null && BossStatus.statusBarTime > 0 ? MusicTicker.MusicType.END_BOSS : MusicTicker.MusicType.END) : (this.thePlayer.capabilities.isCreativeMode && this.thePlayer.capabilities.allowFlying ? MusicTicker.MusicType.CREATIVE : MusicTicker.MusicType.GAME))) : MusicTicker.MusicType.MENU;
 -    }
 +				for (String s : Minecraft.this.gameSettings.resourcePacks) {
 +					if (stringbuilder.length() > 0) {
 +						stringbuilder.append(", ");
 +					}
  
--    public MusicTicker.MusicType getAmbientMusicType()
--    {
--        return this.thePlayer != null ? (this.thePlayer.worldObj.provider instanceof WorldProviderHell ? MusicTicker.MusicType.NETHER : (this.thePlayer.worldObj.provider instanceof WorldProviderEnd ? (BossStatus.bossName != null && BossStatus.statusBarTime > 0 ? MusicTicker.MusicType.END_BOSS : MusicTicker.MusicType.END) : (this.thePlayer.capabilities.isCreativeMode && this.thePlayer.capabilities.allowFlying ? MusicTicker.MusicType.CREATIVE : MusicTicker.MusicType.GAME))) : MusicTicker.MusicType.MENU;
--    }
-+					stringbuilder.append(s);
- 
 -    public IStream getTwitchStream()
 -    {
 -        return this.stream;
 -    }
-+					if (Minecraft.this.gameSettings.incompatibleResourcePacks.contains(s)) {
-+						stringbuilder.append(" (incompatible)");
-+					}
-+				}
++					stringbuilder.append(s);
  
 -    public void dispatchKeypresses()
 -    {
 -        int i = Keyboard.getEventKey() == 0 ? Keyboard.getEventCharacter() : Keyboard.getEventKey();
-+				return stringbuilder.toString();
-+			}
-+		});
-+		theCrash.getCategory().addCrashSectionCallable("Current Language", new Callable<String>() {
-+			public String call() throws Exception {
-+				return Minecraft.this.mcLanguageManager.getCurrentLanguage().toString();
-+			}
-+		});
-+		theCrash.getCategory().addCrashSectionCallable("Profiler Position", new Callable<String>() {
-+			public String call() throws Exception {
-+				return Minecraft.this.mcProfiler.profilingEnabled ? Minecraft.this.mcProfiler.getNameOfLastSection()
-+						: "N/A (disabled)";
-+			}
-+		});
-+		theCrash.getCategory().addCrashSectionCallable("CPU", new Callable<String>() {
-+			public String call() {
-+				return OpenGlHelper.getCpu();
-+			}
-+		});
++					if (Minecraft.this.gameSettings.incompatibleResourcePacks.contains(s)) {
++						stringbuilder.append(" (incompatible)");
++					}
++				}
  
 -        if (i != 0 && !Keyboard.isRepeatEvent())
 -        {
@@ -5003,9 +5012,25 @@
 -                                    {
 -                                        Minecraft.this.getTwitchStream().func_152930_t();
 -                                    }
-+		if (this.theWorld != null) {
-+			this.theWorld.addWorldInfoToCrashReport(theCrash);
-+		}
++				return stringbuilder.toString();
++			}
++		});
++		theCrash.getCategory().addCrashSectionCallable("Current Language", new Callable<String>() {
++			public String call() throws Exception {
++				return Minecraft.this.mcLanguageManager.getCurrentLanguage().toString();
++			}
++		});
++		theCrash.getCategory().addCrashSectionCallable("Profiler Position", new Callable<String>() {
++			public String call() throws Exception {
++				return Minecraft.this.mcProfiler.profilingEnabled ? Minecraft.this.mcProfiler.getNameOfLastSection()
++						: "N/A (disabled)";
++			}
++		});
++		theCrash.getCategory().addCrashSectionCallable("CPU", new Callable<String>() {
++			public String call() {
++				return OpenGlHelper.getCpu();
++			}
++		});
  
 -                                    Minecraft.this.displayGuiScreen((GuiScreen)null);
 -                                }
@@ -5064,20 +5089,28 @@
 -            }
 -        }
 -    }
-+		return theCrash;
-+	}
++		if (this.theWorld != null) {
++			this.theWorld.addWorldInfoToCrashReport(theCrash);
++		}
  
 -    public MinecraftSessionService getSessionService()
 -    {
 -        return this.sessionService;
 -    }
-+	public static Minecraft getMinecraft() {
-+		return theMinecraft;
++		return theCrash;
 +	}
  
 -    public SkinManager getSkinManager()
 -    {
 -        return this.skinManager;
+-    }
++	public static Minecraft getMinecraft() {
++		return theMinecraft;
++	}
+ 
+-    public Entity getRenderViewEntity()
+-    {
+-        return this.renderViewEntity;
 -    }
 +	public ListenableFuture<Object> scheduleResourcesRefresh() {
 +		return this.addScheduledTask(new Runnable() {
@@ -5087,9 +5120,10 @@
 +		});
 +	}
  
--    public Entity getRenderViewEntity()
+-    public void setRenderViewEntity(Entity viewingEntity)
 -    {
--        return this.renderViewEntity;
+-        this.renderViewEntity = viewingEntity;
+-        this.entityRenderer.loadEntityShader(viewingEntity);
 -    }
 +	public void addServerStatsToSnooper(PlayerUsageSnooper playerSnooper) {
 +		playerSnooper.addClientStat("fps", Integer.valueOf(debugFPS));
@@ -5105,34 +5139,22 @@
 +				Integer.valueOf(this.mcResourcePackRepository.getRepositoryEntries().size()));
 +		int i = 0;
  
--    public void setRenderViewEntity(Entity viewingEntity)
+-    public <V> ListenableFuture<V> addScheduledTask(Callable<V> callableToSchedule)
 -    {
--        this.renderViewEntity = viewingEntity;
--        this.entityRenderer.loadEntityShader(viewingEntity);
--    }
+-        Validate.notNull(callableToSchedule);
 +		for (ResourcePackRepository.Entry resourcepackrepository$entry : this.mcResourcePackRepository
 +				.getRepositoryEntries()) {
 +			playerSnooper.addClientStat("resource_pack[" + i++ + "]",
 +					resourcepackrepository$entry.getResourcePackName());
 +		}
  
--    public <V> ListenableFuture<V> addScheduledTask(Callable<V> callableToSchedule)
--    {
--        Validate.notNull(callableToSchedule);
+-        if (!this.isCallingFromMinecraftThread())
+-        {
+-            ListenableFutureTask<V> listenablefuturetask = ListenableFutureTask.<V>create(callableToSchedule);
 +		if (this.theIntegratedServer != null && this.theIntegratedServer.getPlayerUsageSnooper() != null) {
 +			playerSnooper.addClientStat("snooper_partner",
 +					this.theIntegratedServer.getPlayerUsageSnooper().getUniqueID());
 +		}
-+	}
- 
--        if (!this.isCallingFromMinecraftThread())
--        {
--            ListenableFutureTask<V> listenablefuturetask = ListenableFutureTask.<V>create(callableToSchedule);
-+	private String getCurrentAction() {
-+		return this.theIntegratedServer != null
-+				? (this.theIntegratedServer.getPublic() ? "hosting_lan" : "singleplayer")
-+				: (this.currentServerData != null ? (this.currentServerData.isOnLAN() ? "playing_lan" : "multiplayer")
-+						: "out_of_game");
 +	}
  
 -            synchronized (this.scheduledTasks)
@@ -5152,6 +5174,18 @@
 -                return Futures.immediateFailedCheckedFuture(exception);
 -            }
 -        }
+-    }
++	private String getCurrentAction() {
++		return this.theIntegratedServer != null
++				? (this.theIntegratedServer.getPublic() ? "hosting_lan" : "singleplayer")
++				: (this.currentServerData != null ? (this.currentServerData.isOnLAN() ? "playing_lan" : "multiplayer")
++						: "out_of_game");
++	}
+ 
+-    public ListenableFuture<Object> addScheduledTask(Runnable runnableToSchedule)
+-    {
+-        Validate.notNull(runnableToSchedule);
+-        return this.<Object>addScheduledTask(Executors.callable(runnableToSchedule));
 -    }
 +	public void addServerTypeToSnooper(PlayerUsageSnooper playerSnooper) {
 +		playerSnooper.addStatToSnooper("opengl_version", GL11.glGetString(GL11.GL_VERSION));
@@ -5360,10 +5394,9 @@
 +		playerSnooper.addStatToSnooper("gl_max_texture_size", Integer.valueOf(getGLMaximumTextureSize()));
 +	}
  
--    public ListenableFuture<Object> addScheduledTask(Runnable runnableToSchedule)
+-    public boolean isCallingFromMinecraftThread()
 -    {
--        Validate.notNull(runnableToSchedule);
--        return this.<Object>addScheduledTask(Executors.callable(runnableToSchedule));
+-        return Thread.currentThread() == this.mcThread;
 -    }
 +	public static int getGLMaximumTextureSize() {
 +		for (int i = 16384; i > 0; i >>= 1) {
@@ -5371,60 +5404,52 @@
 +					(ByteBuffer) ((ByteBuffer) null));
 +			int j = GL11.glGetTexLevelParameteri(GL11.GL_PROXY_TEXTURE_2D, 0, GL11.GL_TEXTURE_WIDTH);
  
--    public boolean isCallingFromMinecraftThread()
+-    public BlockRendererDispatcher getBlockRendererDispatcher()
 -    {
--        return Thread.currentThread() == this.mcThread;
+-        return this.blockRenderDispatcher;
 -    }
 +			if (j != 0) {
 +				return i;
 +			}
 +		}
  
--    public BlockRendererDispatcher getBlockRendererDispatcher()
--    {
--        return this.blockRenderDispatcher;
--    }
-+		return -1;
-+	}
- 
 -    public RenderManager getRenderManager()
 -    {
 -        return this.renderManager;
 -    }
-+	public boolean isSnooperEnabled() {
-+		return this.gameSettings.snooperEnabled;
++		return -1;
 +	}
  
 -    public RenderItem getRenderItem()
 -    {
 -        return this.renderItem;
 -    }
-+	public void setServerData(ServerData serverDataIn) {
-+		this.currentServerData = serverDataIn;
++	public boolean isSnooperEnabled() {
++		return this.gameSettings.snooperEnabled;
 +	}
  
 -    public ItemRenderer getItemRenderer()
 -    {
 -        return this.itemRenderer;
 -    }
-+	public ServerData getCurrentServerData() {
-+		return this.currentServerData;
++	public void setServerData(ServerData serverDataIn) {
++		this.currentServerData = serverDataIn;
 +	}
  
 -    public static int getDebugFPS()
 -    {
 -        return debugFPS;
 -    }
-+	public boolean isIntegratedServerRunning() {
-+		return this.integratedServerIsRunning;
++	public ServerData getCurrentServerData() {
++		return this.currentServerData;
 +	}
  
 -    public FrameTimer getFrameTimer()
 -    {
 -        return this.frameTimer;
 -    }
-+	public boolean isSingleplayer() {
-+		return this.integratedServerIsRunning && this.theIntegratedServer != null;
++	public boolean isIntegratedServerRunning() {
++		return this.integratedServerIsRunning;
 +	}
  
 -    public static Map<String, String> getSessionInfo()
@@ -5435,22 +5460,26 @@
 -        map.put("X-Minecraft-Version", "1.8.9");
 -        return map;
 -    }
-+	public IntegratedServer getIntegratedServer() {
-+		return this.theIntegratedServer;
++	public boolean isSingleplayer() {
++		return this.integratedServerIsRunning && this.theIntegratedServer != null;
 +	}
  
 -    public boolean isConnectedToRealms()
 -    {
 -        return this.connectedToRealms;
 -    }
-+	public static void stopIntegratedServer() {
-+		if (theMinecraft != null) {
-+			IntegratedServer integratedserver = theMinecraft.getIntegratedServer();
++	public IntegratedServer getIntegratedServer() {
++		return this.theIntegratedServer;
++	}
  
 -    public void setConnectedToRealms(boolean isConnected)
 -    {
 -        this.connectedToRealms = isConnected;
 -    }
++	public static void stopIntegratedServer() {
++		if (theMinecraft != null) {
++			IntegratedServer integratedserver = theMinecraft.getIntegratedServer();
++
 +			if (integratedserver != null) {
 +				integratedserver.stopServer();
 +			}

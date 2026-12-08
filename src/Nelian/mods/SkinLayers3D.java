@@ -78,6 +78,7 @@ public final class SkinLayers3D {
     }
 
     private static final Map<ResourceLocation, Entry> CACHE = new HashMap<ResourceLocation, Entry>();
+    private static final Map<ITextureObject, Boolean> UNREADABLE = new java.util.WeakHashMap<ITextureObject, Boolean>();
     private static int generation;
     private static long lastPurge;
 
@@ -146,6 +147,7 @@ public final class SkinLayers3D {
             e = null;
         }
         if (e == null) {
+            if (UNREADABLE.containsKey(tex)) return null;
             e = load(tex);
             if (e == null) return null; // not downloaded yet; try again next frame
             CACHE.put(skin, e);
@@ -159,14 +161,35 @@ public final class SkinLayers3D {
         return e;
     }
 
+    /**
+     * Mesh building budget: joining a lobby can bring dozens of new skins in one frame, and every
+     * part is a voxel pass plus a display list compile. At most BUILD_BUDGET_NS of building per
+     * BUILD_WINDOW_NS (about a frame); parts over the budget keep the flat vanilla layer for a few
+     * frames and are built on the next ones.
+     */
+    private static final long BUILD_WINDOW_NS = 16_000_000L, BUILD_BUDGET_NS = 3_000_000L;
+    private static long buildWindowStart, buildSpent;
+
+    private static boolean mayBuild() {
+        long now = System.nanoTime();
+        if (now - buildWindowStart > BUILD_WINDOW_NS) {
+            buildWindowStart = now;
+            buildSpent = 0L;
+        }
+        return buildSpent < BUILD_BUDGET_NS;
+    }
+
     private static int list(Entry e, int part) {
         if (!e.built[part]) {
+            if (!mayBuild()) return 0;
+            long t0 = System.nanoTime();
             e.built[part] = true;
             if (e.lists[part] == 0) e.lists[part] = GLAllocation.generateDisplayLists(1);
             if (!build(e, part)) {
                 GLAllocation.deleteDisplayLists(e.lists[part]);
                 e.lists[part] = 0;
             }
+            buildSpent += System.nanoTime() - t0;
         }
         return e.lists[part];
     }
@@ -209,6 +232,7 @@ public final class SkinLayers3D {
             h = GL11.glGetTexLevelParameteri(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_HEIGHT);
             if (w <= 0 || h <= 0 || w > 1024 || h > 1024) {
                 GlStateManager.bindTexture(prev);
+                UNREADABLE.put(tex, Boolean.TRUE); // don't query the driver for it every frame
                 return null;
             }
             IntBuffer buf = BufferUtils.createIntBuffer(w * h);

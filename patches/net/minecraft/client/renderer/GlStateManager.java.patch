@@ -31,7 +31,35 @@
          if (blendLock.isLocked())
          {
              blendLockState.setFactors(srcFactor, dstFactor, srcFactorAlpha, dstFactorAlpha);
-@@ -812,6 +827,23 @@
+@@ -617,6 +632,27 @@
+         color(colorRed, colorGreen, colorBlue, 1.0F);
+     }
+ 
++    /** Nelian (Fast Text): a display list changed the colour behind the cache; record what it left. */
++    public static void nelianSyncColor(float red, float green, float blue, float alpha)
++    {
++        colorState.red = red;
++        colorState.green = green;
++        colorState.blue = blue;
++        colorState.alpha = alpha;
++    }
++
++    /** Nelian (Fast Text): cached colour component 0-3 (r, g, b, a). */
++    public static float nelianColor(int component)
++    {
++        return component == 0 ? colorState.red : component == 1 ? colorState.green : component == 2 ? colorState.blue : colorState.alpha;
++    }
++
++    /** Nelian (Fast Text): a display list bound this texture behind the cache (-1 = unknown, rebind next time). */
++    public static void nelianSyncTexture(int texture)
++    {
++        textureState[activeTextureUnit].textureName = texture;
++    }
++
+     public static void resetColor()
+     {
+         colorState.red = colorState.green = colorState.blue = colorState.alpha = -1.0F;
+@@ -812,6 +848,23 @@
          return textureState[activeTextureUnit].textureName;
      }
  

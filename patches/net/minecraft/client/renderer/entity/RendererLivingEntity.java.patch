@@ -118,7 +118,7 @@
 +            return;
 +        }
 +
-+        String s = entity.getDisplayName().getFormattedText();
++        String s = entity.getNameTagText();
 +
 +        if (entity.isSneaking() && client.Nelian.Render.NametagRenderer.active())
 +        {

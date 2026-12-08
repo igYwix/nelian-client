@@ -30,15 +30,15 @@ public final class NametagRenderer {
     public static final int STYLE_HUD = 2;
     public static final String[] STYLE_NAMES = {"None", "Vanilla", "HUD"};
 
-    private static final ResourceLocation BADGE_TEX = new ResourceLocation("textures/gui/logo.png");
-    private static final float BASE_SCALE = 0.02666667F;
-    private static final float SNEAK_DROP = 9.374999F;
-    private static final float ROW_BOTTOM = 8.0F;
-    private static final int BADGE_W = 11;
-    private static final int HUD_PAD_X = 3;
-    private static final int HUD_PAD_Y = 2;
-    private static final int BORDER = 0x24FFFFFF;
-    private static final int TEXT_FAINT = 0x20FFFFFF;
+    static final ResourceLocation BADGE_TEX = new ResourceLocation("textures/gui/logo.png");
+    static final float BASE_SCALE = 0.02666667F;
+    static final float SNEAK_DROP = 9.374999F;
+    static final float ROW_BOTTOM = 8.0F;
+    static final int BADGE_W = 11;
+    static final int HUD_PAD_X = 3;
+    static final int HUD_PAD_Y = 2;
+    static final int BORDER = 0x24FFFFFF;
+    static final int TEXT_FAINT = 0x20FFFFFF;
 
     private NametagRenderer() { }
 
@@ -56,9 +56,23 @@ public final class NametagRenderer {
      */
     public static void renderWorld(RenderManager rm, FontRenderer fr, Entity entity, String str,
                                    double x, double y, double z, boolean sneaking) {
+        widthStr = null; // width memo is per label
+        float maxDist = Nelianoptions.nametagMaxDistance;
+        if (maxDist < 64.0F && x * x + y * y + z * z > maxDist * maxDist) return;
         float k = Nelianoptions.nametagScale;
         float s = BASE_SCALE * k;
         boolean badge = hasBadge(entity, str);
+
+        if (!sneaking && NametagBatch.collecting()) {
+            // drawn with every other label after the entity pass (NametagBatch.flush)
+            float lift = ROW_BOTTOM / k - ROW_BOTTOM;
+            if ("deadmau5".equals(str)) lift -= 10.0F;
+            float w = contentWidth(fr, str, badge);
+            float l = -w / 2.0F;
+            NametagBatch.add(fr, str, (float) x, (float) y + entity.height + 0.5F, (float) z, lift,
+                    l + (badge ? BADGE_W : 0), l, w, badge);
+            return;
+        }
 
         GlStateManager.pushMatrix();
         GlStateManager.translate((float) x, (float) y + entity.height + 0.5F, (float) z);
@@ -110,6 +124,7 @@ public final class NametagRenderer {
 
     /** Settings preview: background, text and badge at the origin with the current options. */
     public static void drawFlat(FontRenderer fr, String str, boolean badge) {
+        widthStr = null;
         GlStateManager.enableBlend();
         GlStateManager.tryBlendFuncSeparate(770, 771, 1, 0);
         drawBackground(fr, str, badge);
@@ -119,15 +134,27 @@ public final class NametagRenderer {
     }
 
     public static boolean hasBadge(Entity entity, String str) {
+        // Badge lookup first: getDisplayName() builds a chat component (team format, hover event)
+        // and most players have no badge, so the string compare only runs for those who do.
         return entity instanceof EntityPlayer
-                && str.equals(entity.getDisplayName().getFormattedText())
-                && BadgeManager.hasBadge(entity.getUniqueID());
+                && BadgeManager.hasBadge(entity.getUniqueID())
+                && str.equals(entity.getNameTagText());
     }
 
     // ------------------------------------------------------------------ layout
 
+    private static FontRenderer widthFont;
+    private static String widthStr;
+    private static int widthValue;
+
+    /** One label asks for its width up to four times; measure it once (same string instance). */
     private static float contentWidth(FontRenderer fr, String str, boolean badge) {
-        return fr.getStringWidth(str) + (badge ? BADGE_W : 0);
+        if (str != widthStr || fr != widthFont) {
+            widthStr = str;
+            widthFont = fr;
+            widthValue = NametagBatch.width(fr, str);
+        }
+        return widthValue + (badge ? BADGE_W : 0);
     }
 
     private static float left(FontRenderer fr, String str, boolean badge) {
@@ -138,7 +165,7 @@ public final class NametagRenderer {
         return left(fr, str, badge) + (badge ? BADGE_W : 0);
     }
 
-    private static int fillColor() {
+    static int fillColor() {
         int a = Math.round(Math.max(0, Math.min(100, Nelianoptions.nametagBgOpacity)) * 2.55F);
         return (a << 24) | (Nelianoptions.nametagBgColor & 0xFFFFFF);
     }

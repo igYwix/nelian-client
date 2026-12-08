@@ -52,7 +52,7 @@
          for (int i = 0; i < 32; ++i)
          {
              int j = (i >> 3 & 1) * 85;
-@@ -105,8 +124,13 @@
+@@ -105,8 +124,15 @@
          this.readGlyphSizes();
      }
  
@@ -62,11 +62,463 @@
      {
 +        this.locationFontTextureBase = this.vanillaFontTexture;
 +        SmoothFont.reset();
++        textCacheClear = true; // deleted on the next draw (GL thread)
++        ++layoutGeneration;
 +
          this.locationFontTexture = FontUtils.getHdFontLocation(this.locationFontTextureBase);
  
          for (int i = 0; i < unicodePageLocations.length; ++i)
-@@ -321,20 +345,29 @@
+@@ -226,11 +252,403 @@
+         }
+     }
+ 
++    /** Nelian: position of each char in the default font page (first occurrence, like indexOf), -1 if none. */
++    private static final short[] CHAR_INDEX = new short[65536];
++    static
++    {
++        String chars = "\u00c0\u00c1\u00c2\u00c8\u00ca\u00cb\u00cd\u00d3\u00d4\u00d5\u00da\u00df\u00e3\u00f5\u011f\u0130\u0131\u0152\u0153\u015e\u015f\u0174\u0175\u017e\u0207\u0000\u0000\u0000\u0000\u0000\u0000\u0000 !\"#$%&\'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~\u0000\u00c7\u00fc\u00e9\u00e2\u00e4\u00e0\u00e5\u00e7\u00ea\u00eb\u00e8\u00ef\u00ee\u00ec\u00c4\u00c5\u00c9\u00e6\u00c6\u00f4\u00f6\u00f2\u00fb\u00f9\u00ff\u00d6\u00dc\u00f8\u00a3\u00d8\u00d7\u0192\u00e1\u00ed\u00f3\u00fa\u00f1\u00d1\u00aa\u00ba\u00bf\u00ae\u00ac\u00bd\u00bc\u00a1\u00ab\u00bb\u2591\u2592\u2593\u2502\u2524\u2561\u2562\u2556\u2555\u2563\u2551\u2557\u255d\u255c\u255b\u2510\u2514\u2534\u252c\u251c\u2500\u253c\u255e\u255f\u255a\u2554\u2569\u2566\u2560\u2550\u256c\u2567\u2568\u2564\u2565\u2559\u2558\u2552\u2553\u256b\u256a\u2518\u250c\u2588\u2584\u258c\u2590\u2580\u03b1\u03b2\u0393\u03c0\u03a3\u03c3\u03bc\u03c4\u03a6\u0398\u03a9\u03b4\u221e\u2205\u2208\u2229\u2261\u00b1\u2265\u2264\u2320\u2321\u00f7\u2248\u00b0\u2219\u00b7\u221a\u207f\u00b2\u25a0\u0000";
++        Arrays.fill(CHAR_INDEX, (short) -1);
++        for (int c = chars.length() - 1; c >= 0; --c) CHAR_INDEX[chars.charAt(c)] = (short) c;
++    }
++
++    /*
++     * Nelian: Batched Text. Vanilla draws every letter with its own glBegin/glEnd (9 JNI calls per
++     * letter); a lobby with a few hundred holograms made that thousands of draws per frame. While
++     * on, letters with the same texture and colour are collected and drawn with one draw call.
++     * Flushed on a texture or colour change, before an underline/strikethrough and at the end
++     * of the string, so the drawing order and the result stay the same.
++     */
++    private static final Tessellator BATCH = new Tessellator(8192);
++    private boolean batchOn;
++    private boolean batchOpen;
++    private ResourceLocation batchTexture;
++    private int batchTextureId = -1;
++
++    /*
++     * Nelian: name tag batch (client.Nelian.Render.NametagBatch). While a sink is set, renderString
++     * draws nothing: every glyph quad (string space, with its colour and GL texture) and every
++     * underline/strikethrough goes to the sink. Glyph and page uploads still happen as usual.
++     */
++    public interface LabelSink
++    {
++        void glyph(int glTexture, float xTopLeft, float xBottomLeft, float xTopRight, float xBottomRight, float yTop, float yBottom,
++                   float u0, float v0, float u1, float v1, int argb);
++
++        void line(float x0, float y0, float x1, float y1, int argb);
++    }
++
++    /** Changes on every resource reload (font textures, unicode flag, glyph widths): captured layouts are stale then. */
++    public static int layoutGeneration;
++    private LabelSink capture;
++    private int captureColor = -1;
++    private int captureTexture;
++
++    /**
++     * Same as one renderString pass of drawString (no shadow pair: call it twice for that), but the
++     * quads go to {@code sink}. Returns the advance like drawString.
++     */
++    public int captureString(String text, float x, float y, int color, boolean shadowPass, LabelSink sink)
++    {
++        this.capture = sink;
++
++        try
++        {
++            this.resetStyles();
++            return this.renderString(text, x, y, color, shadowPass);
++        }
++        finally
++        {
++            this.capture = null;
++            this.batchOn = false;
++            this.batchOpen = false;
++        }
++    }
++
++    /** Offset drawString uses for the shadow pass of this font. */
++    public float shadowOffset()
++    {
++        return this.smoothFont() != null ? 0.5F : 1.0F;
++    }
++
++    /** Whether Nelian Font draws this renderer (its glyphs want alpha func 0 instead of 0.1). */
++    public boolean isSmooth()
++    {
++        return this.smoothFont() != null;
++    }
++
++    private void batchBind(ResourceLocation texture)
++    {
++        if (texture != this.batchTexture)
++        {
++            this.batchFlush();
++            this.bindTexture(texture);
++            this.batchTexture = texture;
++            this.batchTextureId = -1;
++
++            if (this.capture != null)
++            {
++                this.captureTexture = this.renderEngine.getTexture(texture).getGlTextureId();
++            }
++        }
++    }
++
++    private void batchBindId(int texture)
++    {
++        if (texture != this.batchTextureId)
++        {
++            this.batchFlush();
++            GlStateManager.bindTexture(texture);
++            this.batchTextureId = texture;
++            this.batchTexture = null;
++            this.captureTexture = texture;
++        }
++    }
++
++    /** Nelian Font glyphs go into the same batch. */
++    private final SmoothFont.QuadSink smoothSink = new SmoothFont.QuadSink()
++    {
++        public void texture(int glTexture)
++        {
++            FontRenderer.this.batchBindId(glTexture);
++        }
++
++        public void quad(float xTopLeft, float xBottomLeft, float xTopRight, float xBottomRight, float yTop, float yBottom,
++                         float u0, float v0, float u1, float v1)
++        {
++            FontRenderer.this.batchQuad(xTopLeft, xBottomLeft, xTopRight, xBottomRight, yTop, yBottom, u0, v0, u1, v1);
++        }
++    };
++
++    private void batchQuad(float xTopLeft, float xBottomLeft, float xTopRight, float xBottomRight, float yTop, float yBottom,
++                           float u0, float v0, float u1, float v1)
++    {
++        if (this.capture != null)
++        {
++            this.capture.glyph(this.captureTexture, xTopLeft, xBottomLeft, xTopRight, xBottomRight, yTop, yBottom, u0, v0, u1, v1, this.captureColor);
++            return;
++        }
++
++        WorldRenderer wr = BATCH.getWorldRenderer();
++        if (!this.batchOpen)
++        {
++            wr.begin(7, DefaultVertexFormats.POSITION_TEX);
++            this.batchOpen = true;
++        }
++        wr.pos((double) xTopLeft, (double) yTop, 0.0D).tex((double) u0, (double) v0).endVertex();
++        wr.pos((double) xBottomLeft, (double) yBottom, 0.0D).tex((double) u0, (double) v1).endVertex();
++        wr.pos((double) xBottomRight, (double) yBottom, 0.0D).tex((double) u1, (double) v1).endVertex();
++        wr.pos((double) xTopRight, (double) yTop, 0.0D).tex((double) u1, (double) v0).endVertex();
++    }
++
++    private void batchFlush()
++    {
++        if (this.batchOpen)
++        {
++            this.batchOpen = false;
++            BATCH.draw();
++        }
++    }
++
++    /*
++     * Nelian: Fast Text cache. A string drawn again with the same colour, shadow pass, starting
++     * style and font mode is compiled once into a display list (at the origin) and replayed with
++     * one call; tab list, scoreboard, chat and nametags mostly repeat the same strings every frame.
++     * The first sighting draws normally (that also loads any font page it needs, so no texture
++     * upload ends up inside a list). Lists unused for 5 seconds are deleted; a resource reload
++     * clears everything. Obfuscated (§k) text changes every frame and is never cached.
++     * After a replay the GlStateManager colour/texture caches are set to what the list left, so
++     * later state calls behave exactly as after a normal draw.
++     */
++    private static final class TextKey
++    {
++        FontRenderer font;
++        String text;
++        int color;
++        int flags;
++        int hash;
++
++        TextKey set(FontRenderer font, String text, int color, int flags)
++        {
++            this.font = font;
++            this.text = text;
++            this.color = color;
++            this.flags = flags;
++            this.hash = ((System.identityHashCode(font) * 31 + text.hashCode()) * 31 + color) * 31 + flags;
++            return this;
++        }
++
++        public int hashCode()
++        {
++            return this.hash;
++        }
++
++        public boolean equals(Object o)
++        {
++            if (!(o instanceof TextKey)) return false;
++            TextKey k = (TextKey) o;
++            return k.font == this.font && k.color == this.color && k.flags == this.flags && k.text.equals(this.text);
++        }
++    }
++
++    private static final class TextEntry
++    {
++        int list;          // 0 = seen once, not compiled; -1 = could not compile
++        long lastUsed;
++        float advance;
++        float r, g, b, a;
++        int texture;
++        int styleOut;
++        int textColor;
++    }
++
++    private static final java.util.HashMap<TextKey, TextEntry> TEXT_CACHE = new java.util.HashMap<TextKey, TextEntry>();
++    private static final TextKey TEXT_LOOKUP = new TextKey();
++    private static final int TEXT_CACHE_MAX = 4096;
++    private static final long TEXT_UNUSED_NS = 5_000_000_000L;
++    private static long textCacheSweep;
++    private static volatile boolean textCacheClear;
++    private static int textCacheFontGeneration;
++    // dev measurement counters (printed with NELIAN_DEV_FRAMELOG)
++    private static int statReplays, statCompiles, statDirect, statLog;
++
++    private int styleBits()
++    {
++        return (this.randomStyle ? 1 : 0) | (this.boldStyle ? 2 : 0) | (this.italicStyle ? 4 : 0)
++                | (this.underlineStyle ? 8 : 0) | (this.strikethroughStyle ? 16 : 0);
++    }
++
++    private void setStyleBits(int bits)
++    {
++        this.randomStyle = (bits & 1) != 0;
++        this.boldStyle = (bits & 2) != 0;
++        this.italicStyle = (bits & 4) != 0;
++        this.underlineStyle = (bits & 8) != 0;
++        this.strikethroughStyle = (bits & 16) != 0;
++    }
++
++    private static boolean hasObfuscated(String text)
++    {
++        for (int i = text.indexOf(167); i >= 0 && i + 1 < text.length(); i = text.indexOf(167, i + 1))
++        {
++            char c = text.charAt(i + 1);
++            if (c == 'k' || c == 'K') return true;
++        }
++        return false;
++    }
++
++    private static void sweepTextCache(long now)
++    {
++        if (textCacheClear)
++        {
++            textCacheClear = false;
++            for (TextEntry e : TEXT_CACHE.values())
++            {
++                if (e.list > 0) GL11.glDeleteLists(e.list, 1);
++            }
++            TEXT_CACHE.clear();
++            return;
++        }
++        if (now - textCacheSweep < 1_000_000_000L) return;
++        textCacheSweep = now;
++        if (client.Nelian.mods.FrameStats.measuring() && ++statLog % 5 == 0)
++        {
++            System.out.println("[TextCache] per second: replays " + statReplays / 5 + ", compiles " + statCompiles / 5
++                    + ", direct " + statDirect / 5 + ", entries " + TEXT_CACHE.size());
++            statReplays = statCompiles = statDirect = 0;
++        }
++        java.util.Iterator<TextEntry> it = TEXT_CACHE.values().iterator();
++        while (it.hasNext())
++        {
++            TextEntry e = it.next();
++            if (now - e.lastUsed > TEXT_UNUSED_NS)
++            {
++                if (e.list > 0) GL11.glDeleteLists(e.list, 1);
++                it.remove();
++            }
++        }
++    }
++
++    /** Draws from the cache (compiling it on the second sighting). False = draw normally. */
++    private boolean drawCached(String text, float x, float y, int color, boolean dropShadow)
++    {
++        long now = System.nanoTime();
++        boolean smooth = this.smoothFont() != null;
++
++        if (smooth && SmoothFont.generation() != textCacheFontGeneration)
++        {
++            textCacheFontGeneration = SmoothFont.generation(); // page textures were freed
++            textCacheClear = true;
++        }
++
++        sweepTextCache(now);
++        statDirect++;
++        if (text.isEmpty() || this.randomStyle || this.batchOpen || hasObfuscated(text)) return false;
++        int flags = (dropShadow ? 1 : 0) | (this.unicodeFlag ? 2 : 0) | this.styleBits() << 2 | (smooth ? 128 : 0);
++        TextEntry e = TEXT_CACHE.get(TEXT_LOOKUP.set(this, text, color, flags));
++
++        if (e == null)
++        {
++            if (TEXT_CACHE.size() < TEXT_CACHE_MAX)
++            {
++                e = new TextEntry();
++                e.lastUsed = now;
++                TEXT_CACHE.put(new TextKey().set(this, text, color, flags), e);
++            }
++            return false;
++        }
++
++        e.lastUsed = now;
++
++        if (e.list < 0) return false;
++
++        if (e.list == 0)
++        {
++            int list = GL11.glGenLists(1);
++
++            if (list == 0)
++            {
++                e.list = -1;
++                return false;
++            }
++
++            // the caches must not skip the first colour/texture call, or it would be missing from the list
++            GlStateManager.resetColor();
++            GlStateManager.nelianSyncTexture(-1);
++            int styleIn = this.styleBits();
++            int textColorIn = this.textColor;
++            boolean ok = false, retry = false;
++            GL11.glNewList(list, GL11.GL_COMPILE);
++
++            try
++            {
++                SmoothFont.compiling = smooth;
++                this.setColor(this.red, this.blue, this.green, this.alpha);
++                this.posX = 0.0F;
++                this.posY = 0.0F;
++                this.batchOn = true;
++                this.batchTexture = null;
++                this.batchTextureId = -1;
++                this.renderStringAtPos(text, dropShadow);
++                this.batchFlush();
++                ok = true;
++            }
++            catch (RuntimeException ex)
++            {
++                if (ex != SmoothFont.ABORT) throw ex;
++                retry = true; // a glyph or mipmap upload is needed first: draw normally this time
++            }
++            finally
++            {
++                SmoothFont.compiling = false;
++
++                if (!ok && this.batchOpen)
++                {
++                    BATCH.getWorldRenderer().finishDrawing(); // discard the half-built batch
++                    BATCH.getWorldRenderer().reset();
++                }
++
++                this.batchOpen = false;
++                this.batchOn = false;
++                GL11.glEndList();
++
++                if (!ok)
++                {
++                    GL11.glDeleteLists(list, 1);
++                    e.list = retry ? 0 : -1;
++                    GlStateManager.resetColor();
++                    GlStateManager.nelianSyncTexture(-1);
++                    this.setStyleBits(styleIn);
++                    this.textColor = textColorIn;
++                }
++            }
++
++            if (!ok)
++            {
++                return false;
++            }
++
++            e.list = list;
++            statCompiles++;
++            e.advance = this.posX;
++            e.r = GlStateManager.nelianColor(0);
++            e.g = GlStateManager.nelianColor(1);
++            e.b = GlStateManager.nelianColor(2);
++            e.a = GlStateManager.nelianColor(3);
++            e.texture = GlStateManager.getBoundTexture();
++            e.styleOut = this.styleBits();
++            e.textColor = this.textColor;
++        }
++
++        statReplays++;
++        statDirect--;
++        GlStateManager.pushMatrix();
++        GlStateManager.translate(x, y, 0.0F);
++        GL11.glCallList(e.list);
++        GlStateManager.popMatrix();
++        GlStateManager.nelianSyncColor(e.r, e.g, e.b, e.a);
++        GlStateManager.nelianSyncTexture(e.texture);
++        this.posX = x + e.advance;
++        this.posY = y;
++        this.setStyleBits(e.styleOut);
++        this.textColor = e.textColor;
++        return true;
++    }
++
+     private float renderChar(char ch, boolean italic)
+     {
+         if (ch != 32 && ch != 160)
+         {
+-            int i = "\u00c0\u00c1\u00c2\u00c8\u00ca\u00cb\u00cd\u00d3\u00d4\u00d5\u00da\u00df\u00e3\u00f5\u011f\u0130\u0131\u0152\u0153\u015e\u015f\u0174\u0175\u017e\u0207\u0000\u0000\u0000\u0000\u0000\u0000\u0000 !\"#$%&\'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~\u0000\u00c7\u00fc\u00e9\u00e2\u00e4\u00e0\u00e5\u00e7\u00ea\u00eb\u00e8\u00ef\u00ee\u00ec\u00c4\u00c5\u00c9\u00e6\u00c6\u00f4\u00f6\u00f2\u00fb\u00f9\u00ff\u00d6\u00dc\u00f8\u00a3\u00d8\u00d7\u0192\u00e1\u00ed\u00f3\u00fa\u00f1\u00d1\u00aa\u00ba\u00bf\u00ae\u00ac\u00bd\u00bc\u00a1\u00ab\u00bb\u2591\u2592\u2593\u2502\u2524\u2561\u2562\u2556\u2555\u2563\u2551\u2557\u255d\u255c\u255b\u2510\u2514\u2534\u252c\u251c\u2500\u253c\u255e\u255f\u255a\u2554\u2569\u2566\u2560\u2550\u256c\u2567\u2568\u2564\u2565\u2559\u2558\u2552\u2553\u256b\u256a\u2518\u250c\u2588\u2584\u258c\u2590\u2580\u03b1\u03b2\u0393\u03c0\u03a3\u03c3\u03bc\u03c4\u03a6\u0398\u03a9\u03b4\u221e\u2205\u2208\u2229\u2261\u00b1\u2265\u2264\u2320\u2321\u00f7\u2248\u00b0\u2219\u00b7\u221a\u207f\u00b2\u25a0\u0000".indexOf(ch);
++            int i = CHAR_INDEX[ch];
+             return i != -1 && !this.unicodeFlag ? this.renderDefaultChar(i, italic) : this.renderUnicodeChar(ch, italic);
+         }
+         else
+@@ -244,9 +662,18 @@
+         int i = ch % 16 * 8;
+         int j = ch / 16 * 8;
+         int k = italic ? 1 : 0;
+-        this.bindTexture(this.locationFontTexture);
+         float f = this.charWidthFloat[ch];
+         float f1 = 7.99F;
++
++        if (this.batchOn)
++        {
++            this.batchBind(this.locationFontTexture);
++            this.batchQuad(this.posX + (float)k, this.posX - (float)k, this.posX + f1 - 1.0F + (float)k, this.posX + f1 - 1.0F - (float)k,
++                    this.posY, this.posY + 7.99F, (float)i / 128.0F, (float)j / 128.0F, ((float)i + f1 - 1.0F) / 128.0F, ((float)j + 7.99F) / 128.0F);
++            return f;
++        }
++
++        this.bindTexture(this.locationFontTexture);
+         GL11.glBegin(GL11.GL_TRIANGLE_STRIP);
+         GL11.glTexCoord2f((float)i / 128.0F, (float)j / 128.0F);
+         GL11.glVertex3f(this.posX + (float)k, this.posY, 0.0F);
+@@ -285,7 +712,6 @@
+         else
+         {
+             int i = ch / 256;
+-            this.loadGlyphTexture(i);
+             int j = this.glyphWidth[ch] >>> 4;
+             int k = this.glyphWidth[ch] & 15;
+             float f = (float)j;
+@@ -294,6 +720,16 @@
+             float f3 = (float)((ch & 255) / 16 * 16);
+             float f4 = f1 - f - 0.02F;
+             float f5 = italic ? 1.0F : 0.0F;
++
++            if (this.batchOn)
++            {
++                this.batchBind(this.getUnicodePageLocation(i));
++                this.batchQuad(this.posX + f5, this.posX - f5, this.posX + f4 / 2.0F + f5, this.posX + f4 / 2.0F - f5,
++                        this.posY, this.posY + 7.99F, f2 / 256.0F, f3 / 256.0F, (f2 + f4) / 256.0F, (f3 + 15.98F) / 256.0F);
++                return (f1 - f) / 2.0F + 1.0F;
++            }
++
++            this.loadGlyphTexture(i);
+             GL11.glBegin(GL11.GL_TRIANGLE_STRIP);
+             GL11.glTexCoord2f(f2 / 256.0F, f3 / 256.0F);
+             GL11.glVertex3f(this.posX + f5, this.posY, 0.0F);
+@@ -321,20 +757,29 @@
      public int drawString(String text, float x, float y, int color, boolean dropShadow)
      {
          this.enableAlpha();
@@ -98,7 +550,7 @@
              i = Math.max(i, this.renderString(text, x, y, color, false));
          }
          else
-@@ -342,8 +375,13 @@
+@@ -342,8 +787,13 @@
              i = this.renderString(text, x, y, color, false);
          }
  
@@ -113,12 +565,22 @@
              GlStateManager.setBlendState(this.oldBlendState);
          }
  
-@@ -445,6 +483,19 @@
+@@ -381,7 +831,7 @@
+ 
+             if (c0 == 167 && i + 1 < text.length())
+             {
+-                int l = "0123456789abcdefklmnor".indexOf(text.toLowerCase(Locale.ENGLISH).charAt(i + 1));
++                int l = "0123456789abcdefklmnor".indexOf(Character.toLowerCase(text.charAt(i + 1)));
+ 
+                 if (l < 16)
+                 {
+@@ -445,8 +895,23 @@
              }
              else
              {
+-                int j = "\u00c0\u00c1\u00c2\u00c8\u00ca\u00cb\u00cd\u00d3\u00d4\u00d5\u00da\u00df\u00e3\u00f5\u011f\u0130\u0131\u0152\u0153\u015e\u015f\u0174\u0175\u017e\u0207\u0000\u0000\u0000\u0000\u0000\u0000\u0000 !\"#$%&\'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~\u0000\u00c7\u00fc\u00e9\u00e2\u00e4\u00e0\u00e5\u00e7\u00ea\u00eb\u00e8\u00ef\u00ee\u00ec\u00c4\u00c5\u00c9\u00e6\u00c6\u00f4\u00f6\u00f2\u00fb\u00f9\u00ff\u00d6\u00dc\u00f8\u00a3\u00d8\u00d7\u0192\u00e1\u00ed\u00f3\u00fa\u00f1\u00d1\u00aa\u00ba\u00bf\u00ae\u00ac\u00bd\u00bc\u00a1\u00ab\u00bb\u2591\u2592\u2593\u2502\u2524\u2561\u2562\u2556\u2555\u2563\u2551\u2557\u255d\u255c\u255b\u2510\u2514\u2534\u252c\u251c\u2500\u253c\u255e\u255f\u255a\u2554\u2569\u2566\u2560\u2550\u256c\u2567\u2568\u2564\u2565\u2559\u2558\u2552\u2553\u256b\u256a\u2518\u250c\u2588\u2584\u258c\u2590\u2580\u03b1\u03b2\u0393\u03c0\u03a3\u03c3\u03bc\u03c4\u03a6\u0398\u03a9\u03b4\u221e\u2205\u2208\u2229\u2261\u00b1\u2265\u2264\u2320\u2321\u00f7\u2248\u00b0\u2219\u00b7\u221a\u207f\u00b2\u25a0\u0000".indexOf(c0);
 +                SmoothFont smooth = this.smoothFont();
-+
+ 
 +                if (smooth != null)
 +                {
 +                    if (this.randomStyle && c0 > 32)
@@ -126,14 +588,48 @@
 +                        c0 = OBFUSCATE_CHARS.charAt(this.fontRandom.nextInt(OBFUSCATE_CHARS.length()));
 +                    }
 +
-+                    this.doDraw(smooth.draw(c0, this.posX, this.posY, this.boldStyle, this.italicStyle));
++                    this.doDraw(this.batchOn
++                            ? smooth.emit(c0, this.posX, this.posY, this.boldStyle, this.italicStyle, this.smoothSink)
++                            : smooth.draw(c0, this.posX, this.posY, this.boldStyle, this.italicStyle));
 +                    continue;
 +                }
 +
-                 int j = "\u00c0\u00c1\u00c2\u00c8\u00ca\u00cb\u00cd\u00d3\u00d4\u00d5\u00da\u00df\u00e3\u00f5\u011f\u0130\u0131\u0152\u0153\u015e\u015f\u0174\u0175\u017e\u0207\u0000\u0000\u0000\u0000\u0000\u0000\u0000 !\"#$%&\'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~\u0000\u00c7\u00fc\u00e9\u00e2\u00e4\u00e0\u00e5\u00e7\u00ea\u00eb\u00e8\u00ef\u00ee\u00ec\u00c4\u00c5\u00c9\u00e6\u00c6\u00f4\u00f6\u00f2\u00fb\u00f9\u00ff\u00d6\u00dc\u00f8\u00a3\u00d8\u00d7\u0192\u00e1\u00ed\u00f3\u00fa\u00f1\u00d1\u00aa\u00ba\u00bf\u00ae\u00ac\u00bd\u00bc\u00a1\u00ab\u00bb\u2591\u2592\u2593\u2502\u2524\u2561\u2562\u2556\u2555\u2563\u2551\u2557\u255d\u255c\u255b\u2510\u2514\u2534\u252c\u251c\u2500\u253c\u255e\u255f\u255a\u2554\u2569\u2566\u2560\u2550\u256c\u2567\u2568\u2564\u2565\u2559\u2558\u2552\u2553\u256b\u256a\u2518\u250c\u2588\u2584\u258c\u2590\u2580\u03b1\u03b2\u0393\u03c0\u03a3\u03c3\u03bc\u03c4\u03a6\u0398\u03a9\u03b4\u221e\u2205\u2208\u2229\u2261\u00b1\u2265\u2264\u2320\u2321\u00f7\u2248\u00b0\u2219\u00b7\u221a\u207f\u00b2\u25a0\u0000".indexOf(c0);
- 
++                int j = CHAR_INDEX[c0];
++
                  if (this.randomStyle && j != -1)
-@@ -563,12 +614,14 @@
+                 {
+                     int k = this.getCharWidth(c0);
+@@ -512,6 +977,29 @@
+ 
+     protected void doDraw(float p_doDraw_1_)
+     {
++        if (this.capture != null)
++        {
++            if (this.strikethroughStyle)
++            {
++                float my = this.posY + (float)(this.FONT_HEIGHT / 2);
++                this.capture.line(this.posX, my - 1.0F, this.posX + p_doDraw_1_, my, this.captureColor);
++            }
++
++            if (this.underlineStyle)
++            {
++                float by = this.posY + (float)this.FONT_HEIGHT;
++                this.capture.line(this.posX - 1.0F, by - 1.0F, this.posX + p_doDraw_1_, by, this.captureColor);
++            }
++
++            this.posX += p_doDraw_1_;
++            return;
++        }
++
++        if (this.strikethroughStyle || this.underlineStyle)
++        {
++            this.batchFlush();
++        }
++
+         if (this.strikethroughStyle)
+         {
+             Tessellator tessellator = Tessellator.getInstance();
+@@ -563,12 +1051,14 @@
          }
          else
          {
@@ -149,7 +645,39 @@
              {
                  color |= -16777216;
              }
-@@ -596,6 +649,15 @@
+@@ -582,10 +1072,30 @@
+             this.blue = (float)(color >> 8 & 255) / 255.0F;
+             this.green = (float)(color & 255) / 255.0F;
+             this.alpha = (float)(color >> 24 & 255) / 255.0F;
++            boolean fast = Nelianoptions.fastTextEnabled;
++
++            if (fast && this.capture == null && this.drawCached(text, x, y, color, dropShadow))
++            {
++                return (int)this.posX;
++            }
++
+             this.setColor(this.red, this.blue, this.green, this.alpha);
+             this.posX = x;
+             this.posY = y;
+-            this.renderStringAtPos(text, dropShadow);
++            this.batchOn = fast || this.capture != null;
++            this.batchTexture = null;
++            this.batchTextureId = -1;
++
++            try
++            {
++                this.renderStringAtPos(text, dropShadow);
++            }
++            finally
++            {
++                this.batchFlush();
++                this.batchOn = false;
++            }
++
+             return (int)this.posX;
+         }
+     }
+@@ -596,6 +1106,15 @@
          {
              return 0;
          }
@@ -165,7 +693,7 @@
          else
          {
              float f = 0.0F;
-@@ -638,6 +700,41 @@
+@@ -638,6 +1157,41 @@
          }
      }
  
@@ -207,7 +735,7 @@
      public int getCharWidth(char character)
      {
          return Math.round(this.getCharWidthFloat(character));
-@@ -649,6 +746,13 @@
+@@ -649,6 +1203,13 @@
          {
              return -1.0F;
          }
@@ -221,7 +749,7 @@
          else if (p_getCharWidthFloat_1_ != 32 && p_getCharWidthFloat_1_ != 160)
          {
              int i = "\u00c0\u00c1\u00c2\u00c8\u00ca\u00cb\u00cd\u00d3\u00d4\u00d5\u00da\u00df\u00e3\u00f5\u011f\u0130\u0131\u0152\u0153\u015e\u015f\u0174\u0175\u017e\u0207\u0000\u0000\u0000\u0000\u0000\u0000\u0000 !\"#$%&\'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~\u0000\u00c7\u00fc\u00e9\u00e2\u00e4\u00e0\u00e5\u00e7\u00ea\u00eb\u00e8\u00ef\u00ee\u00ec\u00c4\u00c5\u00c9\u00e6\u00c6\u00f4\u00f6\u00f2\u00fb\u00f9\u00ff\u00d6\u00dc\u00f8\u00a3\u00d8\u00d7\u0192\u00e1\u00ed\u00f3\u00fa\u00f1\u00d1\u00aa\u00ba\u00bf\u00ae\u00ac\u00bd\u00bc\u00a1\u00ab\u00bb\u2591\u2592\u2593\u2502\u2524\u2561\u2562\u2556\u2555\u2563\u2551\u2557\u255d\u255c\u255b\u2510\u2514\u2534\u252c\u251c\u2500\u253c\u255e\u255f\u255a\u2554\u2569\u2566\u2560\u2550\u256c\u2567\u2568\u2564\u2565\u2559\u2558\u2552\u2553\u256b\u256a\u2518\u250c\u2588\u2584\u258c\u2590\u2580\u03b1\u03b2\u0393\u03c0\u03a3\u03c3\u03bc\u03c4\u03a6\u0398\u03a9\u03b4\u221e\u2205\u2208\u2229\u2261\u00b1\u2265\u2264\u2320\u2321\u00f7\u2248\u00b0\u2219\u00b7\u221a\u207f\u00b2\u25a0\u0000".indexOf(p_getCharWidthFloat_1_);
-@@ -689,6 +793,7 @@
+@@ -689,6 +1250,7 @@
  
      public String trimStringToWidth(String text, int width, boolean reverse)
      {
@@ -229,7 +757,7 @@
          StringBuilder stringbuilder = new StringBuilder();
          float f = 0.0F;
          int i = reverse ? text.length() - 1 : 0;
-@@ -721,6 +826,10 @@
+@@ -721,6 +1283,10 @@
              {
                  flag = true;
              }
@@ -240,7 +768,7 @@
              else
              {
                  f += f1;
-@@ -761,20 +870,33 @@
+@@ -761,20 +1327,33 @@
  
      public void drawSplitString(String str, int x, int y, int wrapWidth, int textColor)
      {
@@ -276,7 +804,7 @@
              GlStateManager.setBlendState(this.oldBlendState);
          }
      }
-@@ -840,6 +962,7 @@
+@@ -840,6 +1419,7 @@
  
      private int sizeStringToWidth(String str, int wrapWidth)
      {
@@ -284,7 +812,7 @@
          int i = str.length();
          float f = 0.0F;
          int j = 0;
-@@ -859,6 +982,12 @@
+@@ -859,6 +1439,12 @@
                      k = j;
  
                  default:
@@ -297,3 +825,18 @@
                      f += (float)this.getCharWidth(c0);
  
                      if (flag)
+@@ -968,6 +1554,14 @@
+ 
+     protected void setColor(float p_setColor_1_, float p_setColor_2_, float p_setColor_3_, float p_setColor_4_)
+     {
++        if (this.capture != null)
++        {
++            this.captureColor = (int)(p_setColor_4_ * 255.0F + 0.5F) << 24 | (int)(p_setColor_1_ * 255.0F + 0.5F) << 16
++                    | (int)(p_setColor_2_ * 255.0F + 0.5F) << 8 | (int)(p_setColor_3_ * 255.0F + 0.5F);
++            return;
++        }
++
++        this.batchFlush();
+         GlStateManager.color(p_setColor_1_, p_setColor_2_, p_setColor_3_, p_setColor_4_);
+     }
+ 

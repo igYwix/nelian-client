@@ -149,7 +149,15 @@
                  if (!flag || Reflector.callBoolean(entity1, Reflector.ForgeEntity_shouldRenderInPass, new Object[] {Integer.valueOf(i)}))
                  {
                      ++this.countEntitiesRendered;
-@@ -760,6 +840,13 @@
+@@ -734,6 +814,7 @@
+             boolean flag7 = this.mc.gameSettings.fancyGraphics;
+             this.mc.gameSettings.fancyGraphics = Config.isDroppedItemsFancy();
+             boolean flag8 = Shaders.isShadowPass && !this.mc.thePlayer.isSpectator();
++            client.Nelian.Render.NametagBatch.begin(); // name tags of this pass are queued, then drawn together
+             label926:
+ 
+             for (Object o : this.renderInfosEntities)
+@@ -760,6 +841,13 @@
  
                              entity2 = (Entity)iterator.next();
  
@@ -163,7 +171,7 @@
                              if (!flag || Reflector.callBoolean(entity2, Reflector.ForgeEntity_shouldRenderInPass, new Object[] {Integer.valueOf(i)}))
                              {
                                  flag4 = this.renderManager.shouldRender(entity2, camera, d0, d1, d2) || entity2.riddenByEntity == this.mc.thePlayer;
-@@ -783,6 +870,13 @@
+@@ -783,6 +871,13 @@
  
                                      this.renderManager.renderEntitySimple(entity2, partialTicks);
                                      this.renderedEntity = null;
@@ -177,7 +185,15 @@
                                      break;
                                  }
                              }
-@@ -815,10 +909,7 @@
+@@ -804,6 +899,7 @@
+                 }
+             }
+ 
++            client.Nelian.Render.NametagBatch.flush(this.renderManager);
+             this.mc.gameSettings.fancyGraphics = flag7;
+ 
+             if (flag6)
+@@ -815,10 +911,7 @@
              this.theWorld.theProfiler.endStartSection("blockentities");
              RenderHelper.enableStandardItemLighting();
  
@@ -189,7 +205,7 @@
  
              TileEntitySignRenderer.updateTextRenderDistance();
              label1408:
-@@ -844,7 +935,50 @@
+@@ -844,7 +937,50 @@
                              }
  
                              tileentity1 = (TileEntity)iterator1.next();
@@ -240,7 +256,7 @@
                              if (!flag1)
                              {
                                  break;
-@@ -876,6 +1010,30 @@
+@@ -876,6 +1012,30 @@
              {
                  for (TileEntity tileentity : this.setTileEntities)
                  {
@@ -271,7 +287,7 @@
                      if (!flag1 || Reflector.callBoolean(tileentity, Reflector.ForgeTileEntity_shouldRenderInPass, new Object[] {Integer.valueOf(i)}))
                      {
                          if (flag6)
-@@ -888,10 +1046,7 @@
+@@ -888,10 +1048,7 @@
                  }
              }
  
@@ -283,7 +299,7 @@
  
              this.renderOverlayDamaged = true;
              this.preRenderDamagedBlocks();
-@@ -984,7 +1139,7 @@
+@@ -984,7 +1141,7 @@
  
      public String getDebugInfoEntities()
      {
@@ -292,7 +308,7 @@
      }
  
      public void setupTerrain(Entity viewEntity, double partialTicks, ICamera camera, int frameCount, boolean playerSpectator)
-@@ -1183,38 +1338,73 @@
+@@ -1183,38 +1340,73 @@
  
              this.mc.mcProfiler.startSection("iteration");
              boolean flag3 = Config.isFogOn();
@@ -380,7 +396,7 @@
                              RenderGlobal.ContainerLocalRenderInformation renderglobal$containerlocalrenderinformation2 = renderchunk4.getRenderInfo();
                              renderglobal$containerlocalrenderinformation2.initialize(enumfacing, i1);
                              deque.add(renderglobal$containerlocalrenderinformation2);
-@@ -1623,6 +1813,7 @@
+@@ -1623,6 +1815,7 @@
  
      public void renderSky(float partialTicks, int pass)
      {
@@ -388,7 +404,7 @@
          if (Reflector.ForgeWorldProvider_getSkyRenderer.exists())
          {
              WorldProvider worldprovider = this.mc.theWorld.provider;
-@@ -2290,6 +2481,11 @@
+@@ -2290,6 +2483,11 @@
  
              while (iterator1.hasNext())
              {
@@ -400,7 +416,7 @@
                  RenderChunk renderchunk1 = (RenderChunk)iterator1.next();
                  boolean flag = renderchunk1.isChunkRegionEmpty();
                  boolean flag1;
-@@ -2510,29 +2706,11 @@
+@@ -2510,29 +2708,11 @@
                  double d4 = (double)blockpos.getY() - d1;
                  double d5 = (double)blockpos.getZ() - d2;
                  Block block = this.theWorld.getBlockState(blockpos).getBlock();
@@ -434,7 +450,7 @@
                  if (flag)
                  {
                      if (d3 * d3 + d4 * d4 + d5 * d5 > 1024.0D)
-@@ -2594,7 +2772,16 @@
+@@ -2594,7 +2774,16 @@
                      axisalignedbb = BlockModelUtils.getOffsetBoundingBox(axisalignedbb, block$enumoffsettype, blockpos);
                  }
  
@@ -452,7 +468,7 @@
              }
  
              GlStateManager.depthMask(true);
-@@ -3352,4 +3539,3 @@
+@@ -3352,4 +3541,3 @@
          }
      }
  }

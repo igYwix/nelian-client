@@ -21,8 +21,17 @@ public final class ModIcons {
 
     private ModIcons() {}
 
+    private static final Map<String, String> KEYS = new HashMap<>();
+
     public static String key(String modName) {
-        return modName == null ? "" : modName.toLowerCase(java.util.Locale.ROOT).replaceAll("[^a-z0-9]", "");
+        if (modName == null) return "";
+        // The mod menu asks for every card every frame; the regex ran each time.
+        String k = KEYS.get(modName);
+        if (k == null) {
+            k = modName.toLowerCase(java.util.Locale.ROOT).replaceAll("[^a-z0-9]", "");
+            KEYS.put(modName, k);
+        }
+        return k;
     }
 
     public static ResourceLocation get(String modName) {

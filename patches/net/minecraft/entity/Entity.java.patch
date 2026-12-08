@@ -25,3 +25,32 @@
          d0 = d0 * 64.0D * this.renderDistanceWeight;
          return distance < d0 * d0;
      }
+@@ -2153,6 +2152,28 @@
+         return true;
+     }
+ 
++    private String nelianNameKey;
++    private String nelianNameText;
++
++    /**
++     * Nelian: the same string as {@code getDisplayName().getFormattedText()}, for name tags.
++     * getDisplayName() builds a hover event with an NBT compound, the UUID string and a regex
++     * replace every call; name tags called it every frame for every visible name.
++     * Subclasses that override getDisplayName() override this too.
++     */
++    public String getNameTagText()
++    {
++        String name = this.getName();
++
++        if (name != this.nelianNameKey)
++        {
++            this.nelianNameKey = name;
++            this.nelianNameText = name + "\u00a7r";
++        }
++
++        return this.nelianNameText;
++    }
++
+     public IChatComponent getDisplayName()
+     {
+         ChatComponentText chatcomponenttext = new ChatComponentText(this.getName());

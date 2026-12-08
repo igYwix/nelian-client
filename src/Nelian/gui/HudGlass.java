@@ -120,15 +120,38 @@ public final class HudGlass {
     public static final int PILL_PAD_X = 6;
     public static final int PILL_H = 15;
 
-    public static String fpsText() { return Minecraft.getDebugFPS() + " FPS"; }
+    // The FPS number changes once a second; its strings and width are kept until it does.
+    private static int fpsValue = Integer.MIN_VALUE, fpsWidthValue;
+    private static String fpsNum, fpsFull;
+    private static FontRenderer fpsFont;
+
+    private static void updateFps() {
+        int fps = Minecraft.getDebugFPS();
+        FontRenderer fr = Minecraft.getMinecraft().fontRendererObj;
+        if (fps == fpsValue && fr == fpsFont && fpsFull != null) return;
+        fpsValue = fps;
+        fpsFont = fr;
+        fpsNum = String.valueOf(fps);
+        fpsFull = fpsNum + " FPS";
+        fpsWidthValue = -1; // measured lazily: the font may not be ready yet
+    }
+
+    public static String fpsText() { updateFps(); return fpsFull; }
 
     public static int fpsWidth() {
-        return Minecraft.getMinecraft().fontRendererObj.getStringWidth(fpsText()) + PILL_PAD_X * 2;
+        updateFps();
+        if (fpsWidthValue < 0) fpsWidthValue = fpsFont.getStringWidth(fpsFull) + PILL_PAD_X * 2;
+        return fpsWidthValue;
+    }
+
+    /** Nelian Font or Nick Hider changed how text is measured. */
+    public static void invalidateText() {
+        fpsFull = null;
     }
 
     public static void drawFps(int x, int y, float scale) {
-        FontRenderer fr = Minecraft.getMinecraft().fontRendererObj;
-        String num = String.valueOf(Minecraft.getDebugFPS());
+        updateFps();
+        String num = fpsNum;
         GlStateManager.pushMatrix();
         GlStateManager.translate(x, y, 0.0F);
         GlStateManager.scale(scale, scale, 1.0F);

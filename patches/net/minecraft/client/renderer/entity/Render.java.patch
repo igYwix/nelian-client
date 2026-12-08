@@ -10,6 +10,15 @@
  public abstract class Render<T extends Entity> implements IEntityRenderer
  {
      private static final ResourceLocation shadowTextures = new ResourceLocation("textures/misc/shadow.png");
+@@ -60,7 +63,7 @@
+     {
+         if (this.canRenderName(entity))
+         {
+-            this.renderLivingLabel(entity, entity.getDisplayName().getFormattedText(), x, y, z, 64);
++            this.renderLivingLabel(entity, entity.getNameTagText(), x, y, z, 64);
+         }
+     }
+ 
 @@ -327,20 +330,36 @@
          return this.renderManager.getFontRenderer();
      }
@@ -54,7 +63,7 @@
              GlStateManager.depthMask(true);
              fontrenderer.drawString(str, -fontrenderer.getStringWidth(str) / 2, i, -1);
 +            if (entityIn instanceof EntityPlayer
-+                    && str.equals(entityIn.getDisplayName().getFormattedText())
++                    && str.equals(entityIn.getNameTagText())
 +                    && BadgeManager.hasBadge(entityIn.getUniqueID()))
 +            {
 +                double bx1 = -j - 12;

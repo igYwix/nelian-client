@@ -30,13 +30,14 @@ public class GuiNametagSettings extends FittedScreen {
 	private static final int LABEL_DISPLAY = PREVIEW_Y + PREVIEW_H + 14;
 	private static final int ROW_A = LABEL_DISPLAY + 16;
 	private static final int ROW_B = ROW_A + cardheight + ROW_GAP;
-	private static final int LABEL_BG = ROW_B + cardheight + 16;
+	private static final int ROW_B2 = ROW_B + cardheight + ROW_GAP;
+	private static final int LABEL_BG = ROW_B2 + cardheight + 16;
 	private static final int ROW_C = LABEL_BG + 16;
 	private static final int ROW_D = ROW_C + cardheight + ROW_GAP;
 	private static final int ROW_E = ROW_D + cardheight + ROW_GAP;
 	private static final int CONTENT_H = ROW_E + cardheight + 20;
 
-	private static final int DRAG_NONE = 0, DRAG_SCALE = 1, DRAG_OPACITY = 2, DRAG_RADIUS = 3;
+	private static final int DRAG_NONE = 0, DRAG_SCALE = 1, DRAG_OPACITY = 2, DRAG_RADIUS = 3, DRAG_DISTANCE = 4;
 
 	private final GuiScreen parent;
 	private final ToggleRenderer toggleRenderer = new ToggleRenderer();
@@ -119,6 +120,8 @@ public class GuiNametagSettings extends FittedScreen {
 		toggleRow("Through Walls", Nelianoptions.nametagThroughWalls, colX(0), top + ROW_B, mouseX, my, 3, true);
 		sliderRow("Scale", Nelianoptions.nametagScale, 0.5f, 1.5f,
 				String.format(Locale.ROOT, "%.2fx", Nelianoptions.nametagScale), colX(1), top + ROW_B, mouseX, my, true);
+		sliderRow("Max Distance", Nelianoptions.nametagMaxDistance, 8, 64,
+				Nelianoptions.nametagMaxDistance + "m", colX(0), top + ROW_B2, mouseX, my, true);
 
 		sectionLabel("Background", startX(), top + LABEL_BG);
 		modeRow("Style", NametagRenderer.STYLE_NAMES[Nelianoptions.nametagBackground], colX(0), top + ROW_C, mouseX, my);
@@ -266,6 +269,9 @@ public class GuiNametagSettings extends FittedScreen {
 		} else if (inside(mouseX, my, colX(1), top + ROW_B)) {
 			startDrag(DRAG_SCALE, mouseX);
 			return;
+		} else if (inside(mouseX, my, colX(0), top + ROW_B2)) {
+			startDrag(DRAG_DISTANCE, mouseX);
+			return;
 		} else if (hasBackground() && inside(mouseX, my, colX(1), top + ROW_C)) {
 			startDrag(DRAG_OPACITY, mouseX);
 			return;
@@ -302,7 +308,7 @@ public class GuiNametagSettings extends FittedScreen {
 	}
 
 	private void applyDrag(int mouseX) {
-		int col = 1;
+		int col = dragging == DRAG_DISTANCE ? 0 : 1;
 		float t = (mouseX - sliderX(colX(col))) / (float) sliderW(colW());
 		t = Math.max(0, Math.min(1, t));
 		switch (dragging) {
@@ -314,6 +320,9 @@ public class GuiNametagSettings extends FittedScreen {
 				break;
 			case DRAG_RADIUS:
 				Nelianoptions.nametagRadius = Math.round(t * 50f) / 10f;
+				break;
+			case DRAG_DISTANCE:
+				Nelianoptions.nametagMaxDistance = 8 + Math.round(t * 56f);
 				break;
 			default:
 				break;

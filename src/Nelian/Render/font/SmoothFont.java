@@ -253,6 +253,82 @@ public final class SmoothFont
      * Draws one character with its baseline at {@code y + BASELINE} and returns its advance.
      * Expects colour and blending to be set by the caller.
      */
+    /** Receives glyph quads instead of drawing them (FontRenderer's Fast Text batch). */
+    public interface QuadSink
+    {
+        /** The texture of the next quads (flush the pending ones if it changes). */
+        void texture(int glTexture);
+
+        void quad(float xTopLeft, float xBottomLeft, float xTopRight, float xBottomRight, float yTop, float yBottom,
+                  float u0, float v0, float u1, float v1);
+    }
+
+    /**
+     * Set while FontRenderer compiles a string into a display list. Anything that would upload
+     * texture data then (a new glyph, mipmaps, a density change) throws {@link #ABORT} instead;
+     * FontRenderer draws that string normally once, which does the upload, and compiles it later.
+     */
+    public static boolean compiling;
+    public static final RuntimeException ABORT = new RuntimeException("SmoothFont: texture upload needed")
+    {
+        public synchronized Throwable fillInStackTrace()
+        {
+            return this;
+        }
+    };
+    private static int generation;
+
+    /** Changes whenever page textures are freed (reload, GUI scale/size change): cached lists are stale then. */
+    public static int generation()
+    {
+        return generation;
+    }
+
+    /** Same glyph and position as {@link #draw}, handed to the sink instead of drawn with glBegin/glEnd. */
+    public float emit(char c, float x, float y, boolean bold, boolean italic, QuadSink sink)
+    {
+        this.updateDensity();
+        Glyph g = this.glyph(c, bold);
+
+        if (g != null)
+        {
+            Page page = this.pages.get(g.page);
+
+            if (page.dirty && compiling)
+            {
+                throw ABORT;
+            }
+
+            sink.texture(page.texture);
+
+            if (page.dirty)
+            {
+                page.dirty = false;
+
+                if (this.mipmaps)
+                {
+                    GL30.glGenerateMipmap(GL11.GL_TEXTURE_2D);
+                }
+            }
+
+            float x0 = x + g.xOff;
+            float y0 = y + BASELINE + g.yOff;
+            float x1 = x0 + g.w;
+            float y1 = y0 + g.h;
+            float skewTop = 0.0F, skewBottom = 0.0F;
+
+            if (italic)
+            {
+                skewTop = (y + BASELINE - y0) * 0.21F;
+                skewBottom = (y + BASELINE - y1) * 0.21F;
+            }
+
+            sink.quad(x0 + skewTop, x0 + skewBottom, x1 + skewTop, x1 + skewBottom, y0, y1, g.u0, g.v0, g.u1, g.v1);
+        }
+
+        return this.advance(c, bold);
+    }
+
     public float draw(char c, float x, float y, boolean bold, boolean italic)
     {
         this.updateDensity();
@@ -337,6 +413,7 @@ public final class SmoothFont
 
         if (d != this.density)
         {
+            if (compiling) throw ABORT;
             this.freePages();
             this.density = d;
             float size = this.emUnits * d;
@@ -345,18 +422,38 @@ public final class SmoothFont
         }
     }
 
+    /** Marks a char that has been rasterized but has no glyph (whitespace, invisible). */
+    private static final Glyph NONE = new Glyph();
+
+    /**
+     * Glyph lookup without boxing: [bold][high byte][low byte], blocks of 256 made on first use.
+     * The old HashMap<Integer, Glyph> boxed every bold or non-ASCII char on every draw.
+     */
+    private final Glyph[][][] glyphTable = new Glyph[2][256][];
+
     private Glyph glyph(char c, boolean bold)
     {
-        Integer key = Integer.valueOf((bold ? 0x10000 : 0) | c);
-        Glyph g = this.glyphs.get(key);
+        Glyph[][] byHigh = this.glyphTable[bold ? 1 : 0];
+        Glyph[] block = byHigh[c >>> 8];
 
-        if (g == null && !this.glyphs.containsKey(key))
+        if (block == null)
         {
-            g = this.rasterize(c, bold);
-            this.glyphs.put(key, g);
+            block = byHigh[c >>> 8] = new Glyph[256];
         }
 
-        return g;
+        Glyph g = block[c & 255];
+
+        if (g == null)
+        {
+            if (compiling) throw ABORT;
+            Integer key = Integer.valueOf((bold ? 0x10000 : 0) | c);
+            g = this.rasterize(c, bold);
+            this.glyphs.put(key, g);
+            block[c & 255] = g == null ? NONE : g;
+            return g;
+        }
+
+        return g == NONE ? null : g;
     }
 
     private Glyph rasterize(char c, boolean bold)
@@ -489,6 +586,7 @@ public final class SmoothFont
 
     private void freePages()
     {
+        generation++;
         for (Page page : this.pages)
         {
             GlStateManager.deleteTexture(page.texture);
@@ -496,6 +594,7 @@ public final class SmoothFont
 
         this.pages.clear();
         this.glyphs.clear();
+        for (Glyph[][] byHigh : this.glyphTable) java.util.Arrays.fill(byHigh, null);
         this.density = 0;
     }
 

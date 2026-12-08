@@ -71,7 +71,7 @@ public final class LegacyMods {
 
         reg(8, "Nelian Font", "Smooth antialiased TrueType font.", ModCategory.MISC,
                 () -> Nelianoptions.nelianFontEnabled,
-                v -> { GuiNelianOverlay.nelianFontEnabled = v; Nelianoptions.nelianFontEnabled = v; });
+                v -> { GuiNelianOverlay.nelianFontEnabled = v; Nelianoptions.nelianFontEnabled = v; HudGlass.invalidateText(); });
 
         reg(10, "Better Zoom", "Animated Zoom Effect.", ModCategory.CAMERA,
                 () -> Nelianoptions.betterZoomEnabled,
@@ -363,6 +363,14 @@ public final class LegacyMods {
                         client.Nelian.mods.SkinLayers3D.FIRST_PERSON)
                 .section("Shape", client.Nelian.mods.SkinLayers3D.THICKNESS)
                 .section("Range", client.Nelian.mods.SkinLayers3D.DISTANCE));
+
+        reg(54, "Frame Time Graph", "Frame times of the last frames, average FPS and 1% lows.", ModCategory.HUD,
+                () -> Nelianoptions.frameGraphEnabled,
+                v -> Nelianoptions.frameGraphEnabled = v);
+
+        reg(55, "Fast Text", "Draws text in one go and reuses text that has not changed. Large gain with many nametags, holograms and long tab lists.", ModCategory.OPTIMIZATION,
+                () -> Nelianoptions.fastTextEnabled,
+                v -> Nelianoptions.fastTextEnabled = v);
 
         // sliders/colours of the mods above (their on/off state stays in Nelianoptions)
         ModManager.init(new java.io.File(NelianPlatform.minecraftDir(), "nelian_mods.properties"));

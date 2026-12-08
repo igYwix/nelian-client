@@ -1,0 +1,43 @@
+--- a/net/minecraft/entity/DataWatcher.java
++++ b/net/minecraft/entity/DataWatcher.java
+@@ -25,6 +25,12 @@
+     private final Map<Integer, DataWatcher.WatchableObject> watchedObjects = Maps.<Integer, DataWatcher.WatchableObject>newHashMap();
+     private boolean objectChanged;
+     private ReadWriteLock lock = new ReentrantReadWriteLock();
++    /**
++     * Nelian: the same objects by id (ids are 0-31). Reads were a read-lock plus a boxed HashMap
++     * lookup, dozens of times per entity per frame (invisible, sneaking, health, armor stand
++     * flags ...). Objects are only ever added, so a plain array read is enough.
++     */
++    private final DataWatcher.WatchableObject[] byId = new DataWatcher.WatchableObject[32];
+     public BiomeGenBase spawnBiome = BiomeGenBase.plains;
+     public BlockPos spawnPosition = BlockPos.ORIGIN;
+ 
+@@ -54,6 +60,7 @@
+             DataWatcher.WatchableObject datawatcher$watchableobject = new DataWatcher.WatchableObject(integer.intValue(), id, object);
+             this.lock.writeLock().lock();
+             this.watchedObjects.put(Integer.valueOf(id), datawatcher$watchableobject);
++            this.byId[id] = datawatcher$watchableobject;
+             this.lock.writeLock().unlock();
+             this.isBlank = false;
+         }
+@@ -64,6 +71,7 @@
+         DataWatcher.WatchableObject datawatcher$watchableobject = new DataWatcher.WatchableObject(type, id, (Object)null);
+         this.lock.writeLock().lock();
+         this.watchedObjects.put(Integer.valueOf(id), datawatcher$watchableobject);
++        if (id >= 0 && id < 32) this.byId[id] = datawatcher$watchableobject;
+         this.lock.writeLock().unlock();
+         this.isBlank = false;
+     }
+@@ -100,6 +108,11 @@
+ 
+     private DataWatcher.WatchableObject getWatchedObject(int id)
+     {
++        if (id >= 0 && id < 32)
++        {
++            return this.byId[id];
++        }
++
+         this.lock.readLock().lock();
+         DataWatcher.WatchableObject datawatcher$watchableobject;
+ 

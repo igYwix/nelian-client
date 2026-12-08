@@ -21,6 +21,12 @@ public final class HudLayout {
         boolean isAuto() { return false; }
         int width() { return Math.round(baseW() * getScale()); }
         int height() { return Math.round(baseH() * getScale()); }
+        // what the screen-size remap works on: the saved position and the size it was saved at
+        int savedX() { return getX(); }
+        int savedY() { return getY(); }
+        int savedW() { return width(); }
+        int savedH() { return height(); }
+        void remapTo(int x, int y) { setPos(x, y); }
     }
     public static final List<Element> ELEMENTS = new ArrayList<Element>();
     public static final Element HOTBAR = new Element() {
@@ -145,8 +151,26 @@ public final class HudLayout {
             void setScale(float s) { Nelianoptions.scoreboardHudScale = s; }
             int baseW() { return ScoreboardHud.baseWidth(); }
             int baseH() { return ScoreboardHud.baseHeight(); }
+            // getX/getY are anchored and clamped to the current screen; remapping those would
+            // pull a right-aligned box inward on every resize (e.g. the small window at startup)
+            int savedX() { return Nelianoptions.scoreboardHudX; }
+            int savedY() { return Nelianoptions.scoreboardHudY; }
+            int savedW() { return Math.round((Nelianoptions.scoreboardHudBoxW > 0 ? Nelianoptions.scoreboardHudBoxW : baseW()) * getScale()); }
+            int savedH() { return Math.round((Nelianoptions.scoreboardHudBoxH > 0 ? Nelianoptions.scoreboardHudBoxH : baseH()) * getScale()); }
+            void remapTo(int x, int y) { Nelianoptions.scoreboardHudX = x; Nelianoptions.scoreboardHudY = y; }
         });
         ELEMENTS.add(HOTBAR);
+        // index 11 = HudFade.FRAMES
+        ELEMENTS.add(new Element() {
+            boolean enabled() { return Nelianoptions.frameGraphEnabled; }
+            int getX() { return Nelianoptions.frameGraphX; }
+            int getY() { return Nelianoptions.frameGraphY; }
+            void setPos(int x, int y) { Nelianoptions.frameGraphX = x; Nelianoptions.frameGraphY = y; }
+            float getScale() { return Nelianoptions.frameGraphScale; }
+            void setScale(float s) { Nelianoptions.frameGraphScale = s; }
+            int baseW() { return HudWidgets.FRAME_W; }
+            int baseH() { return HudWidgets.FRAME_H; }
+        });
     }
     public static void update() {
         Minecraft mc = Minecraft.getMinecraft();
@@ -170,9 +194,7 @@ public final class HudLayout {
         int oldH = Nelianoptions.hudRefH;
         for (Element e : ELEMENTS) {
             if (e.isAuto()) continue;
-            int ew = e.width();
-            int eh = e.height();
-            e.setPos(mapAxis(e.getX(), ew, oldW, w), mapAxis(e.getY(), eh, oldH, h));
+            e.remapTo(mapAxis(e.savedX(), e.savedW(), oldW, w), mapAxis(e.savedY(), e.savedH(), oldH, h));
         }
         Nelianoptions.hudRefW = w;
         Nelianoptions.hudRefH = h;

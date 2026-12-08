@@ -26,16 +26,16 @@ public final class RoundedRectangleShader
 
     private static void uniform1f(int program, String name, float value)
     {
-        GL20.glUniform1f(GL20.glGetUniformLocation(program, name), value);
+        GL20.glUniform1f(ShaderUniforms.location(program, name), value);
     }
 
     private static void uniform2f(int program, String name, float x, float y)
     {
-        GL20.glUniform2f(GL20.glGetUniformLocation(program, name), x, y);
+        GL20.glUniform2f(ShaderUniforms.location(program, name), x, y);
     }
 
     private static void uniform4f(int program, String name, float x, float y, float z, float w)
     {
-        GL20.glUniform4f(GL20.glGetUniformLocation(program, name), x, y, z, w);
+        GL20.glUniform4f(ShaderUniforms.location(program, name), x, y, z, w);
     }
 }
