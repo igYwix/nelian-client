@@ -8,6 +8,7 @@ Attribution-NonCommercial-NoDerivatives 4.0 International License
   client-1.8.9 branch:
     src/resources/assets/minecraft/nelian/icons/*.png      (mod icons)
     src/resources/assets/minecraft/textures/gui/logo.png
+    src/resources/assets/minecraft/textures/gui/logo_xmas.png
     src/resources/assets/minecraft/textures/gui/Loading_background.png
     src/resources/assets/minecraft/textures/gui/client_16x16.png
     src/resources/assets/minecraft/textures/gui/client_32x32.png
@@ -15,10 +16,12 @@ Attribution-NonCommercial-NoDerivatives 4.0 International License
   client-1.21 branch:
     src/nelian/resources/assets/minecraft/nelian/icons/*.png   (mod icons)
     src/nelian/resources/assets/minecraft/textures/nelian/logo.png
+    src/nelian/resources/assets/minecraft/textures/nelian/logo_xmas.png
     src/nelian/resources/assets/minecraft/textures/nelian/loading_background.png
 
   launcher branch:
     Resources/bg.webp   (default launcher wallpaper)
+    Resources/logo_xmas.png, Resources/icon_xmas.ico   (December logo and icon)
 
 The full license text is in the LICENSE file next to each of these.
 
