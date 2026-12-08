@@ -1,0 +1,58 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Nelian Setup: installs, updates, repairs and removes the Nelian launcher on
+    Windows, macOS and Linux. Native UI through Avalonia (no WebView).
+
+      Windows : dotnet publish -c Release -r win-x64
+      macOS   : dotnet publish -c Release -r osx-arm64   (or osx-x64)
+      Linux   : dotnet publish -c Release -r linux-x64   (or linux-arm64)
+
+    The result is one self-contained executable (NelianSetup / NelianSetup.exe).
+    Inside an installed launcher folder it is kept as "Updater.exe" on Windows (the name
+    older launchers look for) and "NelianSetup" on macOS/Linux.
+  -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>NelianSetup</AssemblyName>
+    <RootNamespace>Nelian.Installer</RootNamespace>
+    <ApplicationIcon>Assets\icon.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <Version>1.0.0</Version>
+    <Product>Nelian Setup</Product>
+    <Company>Nelian</Company>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <NuGetAuditMode>direct</NuGetAuditMode>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(RuntimeIdentifier)' != ''">
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <DebugType>none</DebugType>
+    <PublishTrimmed>true</PublishTrimmed>
+    <TrimMode>partial</TrimMode>
+    <!-- IShellLink (Windows shortcuts) is a classic COM interface. -->
+    <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
+    <SuppressTrimAnalysisWarnings>true</SuppressTrimAnalysisWarnings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Assets\logo.png" LogicalName="logo.png" />
+    <EmbeddedResource Include="Assets\icon.ico" LogicalName="icon.ico" />
+    <EmbeddedResource Include="Assets\logo-256.png" LogicalName="logo-256.png" />
+    <EmbeddedResource Include="Assets\logo-512.png" LogicalName="logo-512.png" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="11.3.23" />
+    <PackageReference Include="Avalonia.Desktop" Version="11.3.23" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="11.3.23" />
+  </ItemGroup>
+
+</Project>

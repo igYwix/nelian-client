@@ -1,0 +1,7 @@
+Nelian Setup uses the following third-party components, which keep their own licenses:
+
+  Avalonia, Avalonia.Desktop, Avalonia.Themes.Fluent (MIT)
+  https://github.com/AvaloniaUI/Avalonia
+
+  .NET runtime (MIT), included in self-contained builds
+  https://github.com/dotnet/runtime
