@@ -3,7 +3,7 @@ package org.embeddedt.embeddium.impl.modern.render.chunk.compile.pipeline;
 //? if fabric && ffapi
 //import net.fabricmc.fabric.api.client.render.fluid.v1.FluidRenderHandlerRegistry;
 //? if shaders
-//import net.irisshaders.iris.shaderpack.materialmap.WorldRenderingSettings;
+import net.irisshaders.iris.shaderpack.materialmap.WorldRenderingSettings;
 //? if >=26.1 {
 /*import net.minecraft.client.renderer.block.FluidModel;
 import net.minecraft.client.renderer.block.FluidStateModelSet;
@@ -213,9 +213,9 @@ public class FluidRenderer {
         this.doVanillaRenderedFluidsExist = false;
 
         //? if shaders {
-        //this.colorEncoder = WorldRenderingSettings.INSTANCE.shouldUseSeparateAo() ? ChunkColorWriter.SEPARATE_AO : ChunkColorWriter.EMBEDDIUM;
+        this.colorEncoder = WorldRenderingSettings.INSTANCE.shouldUseSeparateAo() ? ChunkColorWriter.SEPARATE_AO : ChunkColorWriter.EMBEDDIUM;
         //?} else
-        this.colorEncoder = ChunkColorWriter.EMBEDDIUM;
+        //this.colorEncoder = ChunkColorWriter.EMBEDDIUM;
     }
 
     /**
@@ -476,9 +476,9 @@ public class FluidRenderer {
         boolean flatLight = lightMode == LightMode.FLAT;
 
         //? if shaders {
-        //boolean disableAo = WorldRenderingSettings.INSTANCE.shouldDisableDirectionalShading();
+        boolean disableAo = WorldRenderingSettings.INSTANCE.shouldDisableDirectionalShading();
         //?} else
-        boolean disableAo = false;
+        //boolean disableAo = false;
 
         if (!sfUp && this.isSideExposed(world, posX, posY, posZ, Direction.UP, Math.min(Math.min(northWestHeight, southWestHeight), Math.min(southEastHeight, northEastHeight)))) {
             northWestHeight -= EPSILON;

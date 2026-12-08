@@ -1,7 +1,7 @@
 package org.embeddedt.embeddium.impl.modern.render.chunk.compile.pipeline;
 
 //? if shaders
-//import net.irisshaders.iris.shaderpack.materialmap.WorldRenderingSettings;
+import net.irisshaders.iris.shaderpack.materialmap.WorldRenderingSettings;
 import org.embeddedt.embeddium.api.render.texture.SpriteUtil;
 import org.embeddedt.embeddium.impl.Celeritas;
 import org.embeddedt.embeddium.impl.model.color.ColorProvider;
@@ -94,8 +94,8 @@ public class BlockRenderer {
     public record BlockRendererConfig(ColorProviderRegistry colorProviderRegistry, LightPipelineProvider lighters
                                       //? if shaders && <26.1
                                       //, @Nullable Map<net.minecraft.world.level.block.Block, net.minecraft.client.renderer.RenderType> renderTypeOverrides
-                                      //? if shaders && >=26.1
-                                      //, @Nullable Map<net.minecraft.world.level.block.Block, net.minecraft.client.renderer.chunk.ChunkSectionLayer> renderTypeOverrides
+                                      //? if shaders && >=26.1 (Nelian: 1.21.11 uses ChunkSectionLayer too)
+                                      , @Nullable Map<net.minecraft.world.level.block.Block, net.minecraft.client.renderer.chunk.ChunkSectionLayer> renderTypeOverrides
     ) {}
 
     public BlockRenderer(BlockRendererConfig config) {
@@ -116,9 +116,9 @@ public class BlockRenderer {
         this.isRenderPassOptEnabled = Celeritas.options().performance.useRenderPassOptimization;
 
         //? if shaders {
-        //this.colorEncoder = WorldRenderingSettings.INSTANCE.shouldUseSeparateAo() ? ChunkColorWriter.SEPARATE_AO : ChunkColorWriter.EMBEDDIUM;
+        this.colorEncoder = WorldRenderingSettings.INSTANCE.shouldUseSeparateAo() ? ChunkColorWriter.SEPARATE_AO : ChunkColorWriter.EMBEDDIUM;
         //?} else {
-        this.colorEncoder = ChunkColorWriter.EMBEDDIUM;
+        //this.colorEncoder = ChunkColorWriter.EMBEDDIUM;
         //?}
     }
 
@@ -139,14 +139,14 @@ public class BlockRenderer {
         //? if <26.1 {
         var blockRenderType = ctx.renderLayer();
         //? if shaders {
-        /*if (config.renderTypeOverrides() != null) {
+        if (config.renderTypeOverrides() != null) {
             var type = config.renderTypeOverrides.get(ctx.state().getBlock());
             if (type != null) {
                 blockRenderType = type;
                 defaultQuadRenderingFlags &= ~USE_RENDER_PASS_OPTIMIZATION;
             }
         }
-        *///?}
+        //?}
         this.defaultMaterial = buffers.getRenderPassConfiguration().getMaterialForRenderType(blockRenderType);
         //?} else {
         /*// Quads choose their own layer on 26.1, unless the whole block is moved to another.

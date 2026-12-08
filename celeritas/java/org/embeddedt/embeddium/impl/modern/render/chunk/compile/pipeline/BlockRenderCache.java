@@ -2,7 +2,7 @@ package org.embeddedt.embeddium.impl.modern.render.chunk.compile.pipeline;
 
 import lombok.Getter;
 //? if shaders
-//import net.irisshaders.iris.shaderpack.materialmap.WorldRenderingSettings;
+import net.irisshaders.iris.shaderpack.materialmap.WorldRenderingSettings;
 //? if <26.1 {
 import net.minecraft.client.renderer.block.BlockModelShaper;
 //?} else
@@ -40,9 +40,9 @@ public class BlockRenderCache {
     private final FluidRenderer fluidRenderer;
     private final LightPipelineProvider lightPipelineProvider;
     //? if shaders {
-    /*@Getter
+    @Getter
     private final SpecialBlockRenderer specialBlockRenderer;
-    *///?}
+    //?}
 
     @Getter
     //? if <26.1 {
@@ -64,9 +64,9 @@ public class BlockRenderCache {
         this.lightDataCache = new ArrayLightDataCache(this.worldSlice);
 
         //? if shaders {
-        //boolean directionalShadingOff = WorldRenderingSettings.INSTANCE.shouldDisableDirectionalShading();
+        boolean directionalShadingOff = WorldRenderingSettings.INSTANCE.shouldDisableDirectionalShading();
         //?} else
-        boolean directionalShadingOff = false;
+        //boolean directionalShadingOff = false;
 
         LightPipelineProvider lightPipelineProvider = new LightPipelineProvider(this.lightDataCache,
                 directionalShadingOff ? DiffuseProvider.NONE : new DiffuseProvider() {
@@ -109,12 +109,12 @@ public class BlockRenderCache {
 
         this.blockRenderer = new BlockRenderer(new BlockRenderer.BlockRendererConfig(colorRegistry, lightPipelineProvider
                 //? if shaders
-                //, WorldRenderingSettings.INSTANCE.getBlockTypeIds()
+                , WorldRenderingSettings.INSTANCE.getBlockTypeIds()
         ));
         this.fluidRenderer = new FluidRenderer(colorRegistry, lightPipelineProvider);
         this.lightPipelineProvider = lightPipelineProvider;
         //? if shaders
-        //this.specialBlockRenderer = new SpecialBlockRenderer();
+        this.specialBlockRenderer = new SpecialBlockRenderer();
 
         //? if <26.1 {
         this.blockModels = client.getModelManager().getBlockModelShaper();

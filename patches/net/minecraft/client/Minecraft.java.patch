@@ -115,6 +115,15 @@
          stringbuilder.append(" ");
          stringbuilder.append(SharedConstants.getCurrentVersion().name());
          ClientPacketListener clientpacketlistener = this.getConnection();
+@@ -919,7 +919,7 @@
+     }
+ 
+     public RenderTarget getMainRenderTarget() {
+-        return this.mainRenderTarget;
++        return net.irisshaders.iris.nelian.IrisHooks.mainRenderTarget(this.mainRenderTarget); // Iris
+     }
+ 
+     public String getLaunchedVersion() {
 @@ -1124,6 +1124,7 @@
              }
          }
@@ -165,7 +174,15 @@
                  profilerfiller.pop();
              }
  
-@@ -1399,6 +1419,7 @@
+@@ -1334,6 +1354,7 @@
+         this.deltaTracker.updateFrozenState(!this.isLevelRunningNormally());
+         long i1 = Util.getNanos();
+         long j1 = i1 - this.lastNanoTime;
++        client.Nelian.mods.FrameStats.record(j1); // Nelian: Frame Time Graph
+         if (flag) {
+             this.savedCpuDuration = j1;
+         }
+@@ -1399,6 +1420,7 @@
      public void resizeDisplay() {
          int i = this.window.calculateScale(this.options.guiScale().get(), this.isEnforceUnicode());
          this.window.setGuiScale(i);
@@ -173,7 +190,7 @@
          if (this.screen != null) {
              this.screen.resize(this.window.getGuiScaledWidth(), this.window.getGuiScaledHeight());
          }
-@@ -1616,6 +1637,7 @@
+@@ -1616,6 +1638,7 @@
                              AttackRange attackrange = itemstack.get(DataComponents.ATTACK_RANGE);
                              if (attackrange == null || attackrange.isInRange(this.player, this.hitResult.getLocation())) {
                                  this.gameMode.attack(this.player, ((EntityHitResult)this.hitResult).getEntity());
@@ -181,7 +198,7 @@
                              }
                              break;
                          case BLOCK:
-@@ -1725,6 +1747,7 @@
+@@ -1725,6 +1748,7 @@
  
      public void tick() {
          this.clientTickCount++;
@@ -189,7 +206,31 @@
          if (this.level != null && !this.pause) {
              this.level.tickRateManager().tick();
          }
-@@ -2438,6 +2461,36 @@
+@@ -2070,6 +2094,7 @@
+     }
+ 
+     public void setLevel(ClientLevel p_91157_) {
++        net.irisshaders.iris.nelian.IrisHooks.trackLastDimension(); // Iris
+         this.level = p_91157_;
+         this.updateLevelInEngines(p_91157_);
+     }
+@@ -2114,6 +2139,7 @@
+     }
+ 
+     public void disconnect(Screen p_457642_, boolean p_451618_, boolean p_453114_) {
++        net.irisshaders.iris.nelian.IrisHooks.trackLastDimension(); // Iris
+         ClientPacketListener clientpacketlistener = this.getConnection();
+         if (clientpacketlistener != null) {
+             this.dropAllTasks();
+@@ -2205,6 +2231,7 @@
+     }
+ 
+     private void updateLevelInEngines(@Nullable ClientLevel p_455017_, boolean p_459891_) {
++        net.irisshaders.iris.nelian.IrisHooks.updateLevelInEngines(p_455017_); // Iris
+         if (p_459891_) {
+             this.soundManager.stop();
+         }
+@@ -2438,6 +2465,36 @@
  
      public User getUser() {
          return this.user;

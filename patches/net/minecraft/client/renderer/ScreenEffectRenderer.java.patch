@@ -1,5 +1,14 @@
 --- a/net/minecraft/client/renderer/ScreenEffectRenderer.java
 +++ b/net/minecraft/client/renderer/ScreenEffectRenderer.java
+@@ -66,7 +66,7 @@
+             }
+ 
+             if (!this.minecraft.player.isSpectator()) {
+-                if (this.minecraft.player.isEyeInFluid(FluidTags.WATER)) {
++                if (net.irisshaders.iris.nelian.IrisHooks.underwaterOverlay(this.minecraft.player.isEyeInFluid(FluidTags.WATER))) { // Iris
+                     renderWater(this.minecraft, posestack, this.bufferSource);
+                 }
+ 
 @@ -157,6 +157,7 @@
      }
  

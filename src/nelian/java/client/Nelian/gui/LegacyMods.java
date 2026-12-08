@@ -371,6 +371,10 @@ public final class LegacyMods {
                 .section("Shape", client.Nelian.mods.SkinLayers3D.THICKNESS)
                 .section("Range", client.Nelian.mods.SkinLayers3D.DISTANCE));
 
+        reg(54, "Frame Time Graph", "Frame times of the last frames, average FPS and 1% lows.", ModCategory.HUD,
+                () -> Nelianoptions.frameGraphEnabled,
+                v -> Nelianoptions.frameGraphEnabled = v);
+
         ModManager.init(new File(NelianPlatform.minecraftDir(), "nelian_mods.properties"));
     }
 

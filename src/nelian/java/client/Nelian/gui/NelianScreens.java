@@ -95,15 +95,18 @@ public final class NelianScreens {
             case "disconnected": return new net.minecraft.client.gui.screens.DisconnectedScreen(parent, Component.literal("Connection Lost"), Component.literal("Timed out"));
             case "options": return new net.minecraft.client.gui.screens.options.OptionsScreen(parent, net.minecraft.client.Minecraft.getInstance().options);
             case "celeritas": return new GuiCeleritasSettings(parent);
+            case "shaders": return new GuiShaderPacks(parent);
             case "video": return new net.minecraft.client.gui.screens.options.VideoSettingsScreen(parent, net.minecraft.client.Minecraft.getInstance(), net.minecraft.client.Minecraft.getInstance().options);
             default: return null;
         }
     }
 
-    /** End of {@code VideoSettingsScreen.addOptions}: a "Renderer" header with the Celeritas settings button. */
+    /** End of {@code VideoSettingsScreen.addOptions}: a "Renderer" header with the Celeritas and shader pack buttons. */
     public static void addRendererButton(Screen screen, net.minecraft.client.gui.components.OptionsList list) {
         list.addHeader(net.minecraft.network.chat.Component.literal("Renderer"));
         list.addSmall(net.minecraft.client.gui.components.Button.builder(net.minecraft.network.chat.Component.literal("Celeritas..."),
-                b -> net.minecraft.client.Minecraft.getInstance().setScreen(new GuiCeleritasSettings(screen))).build(), null);
+                b -> net.minecraft.client.Minecraft.getInstance().setScreen(new GuiCeleritasSettings(screen))).build(),
+                net.minecraft.client.gui.components.Button.builder(net.minecraft.network.chat.Component.literal("Shader Packs..."),
+                b -> net.minecraft.client.Minecraft.getInstance().setScreen(new GuiShaderPacks(screen))).build());
     }
 }

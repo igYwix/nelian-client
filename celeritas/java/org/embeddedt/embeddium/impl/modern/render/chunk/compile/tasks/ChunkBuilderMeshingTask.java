@@ -107,7 +107,7 @@ public class ChunkBuilderMeshingTask extends ChunkBuilderTask<ChunkBuildOutput> 
         //ModelDataSnapshotter.Getter modelDataGetter = slice.getModelDataGetter(this.render.getChunkX(), this.render.getChunkY(), this.render.getChunkZ());
 
         //? if shaders {
-        //boolean voxelizingLight = net.irisshaders.iris.shaderpack.materialmap.WorldRenderingSettings.INSTANCE.shouldVoxelizeLightBlocks();
+        boolean voxelizingLight = net.irisshaders.iris.shaderpack.materialmap.WorldRenderingSettings.INSTANCE.shouldVoxelizeLightBlocks();
         //?}
 
         //? if >=1.21.11 {
@@ -137,10 +137,10 @@ public class ChunkBuilderMeshingTask extends ChunkBuilderTask<ChunkBuildOutput> 
                         }
 
                         //? if shaders && >=1.17 {
-                        /*if (voxelizingLight && blockState.getBlock() instanceof net.minecraft.world.level.block.LightBlock) {
+                        if (voxelizingLight && blockState.getBlock() instanceof net.minecraft.world.level.block.LightBlock) {
                             cache.getSpecialBlockRenderer().voxelizeLightBlock(blockPos, blockState, buffers);
                         }
-                        *///?}
+                        //?}
 
                         if (blockState.getRenderShape() == RenderShape.MODEL) {
                             long seed = blockState.getSeed(blockPos);

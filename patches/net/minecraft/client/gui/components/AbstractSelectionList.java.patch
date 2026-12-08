@@ -35,3 +35,12 @@
          p_283589_.fill(i, j, k, l, p_240142_);
          p_283589_.fill(i + 1, j + 1, k - 1, l - 1, -16777216);
      }
+@@ -442,7 +449,7 @@
+     }
+ 
+     @OnlyIn(Dist.CLIENT)
+-    protected abstract static class Entry<E extends AbstractSelectionList.Entry<E>> implements GuiEventListener, LayoutElement {
++    public abstract static class Entry<E extends AbstractSelectionList.Entry<E>> implements GuiEventListener, LayoutElement {
+         public static final int CONTENT_PADDING = 2;
+         private int x = 0;
+         private int y = 0;

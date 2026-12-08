@@ -16,7 +16,20 @@
          if (flag) {
              avatarrenderer.renderRightHand(p_109347_, p_428322_, p_109349_, identifier, abstractclientplayer.isModelPartShown(PlayerModelPart.RIGHT_SLEEVE));
          } else {
-@@ -391,6 +393,7 @@
+@@ -338,8 +340,10 @@
+             this.renderArmWithItem(p_109318_, p_109315_, f1, InteractionHand.OFF_HAND, f6, this.offHandItem, f7, p_109316_, p_424174_, p_109319_);
+         }
+ 
+-        this.minecraft.gameRenderer.getFeatureRenderDispatcher().renderAllFeatures();
+-        this.minecraft.renderBuffers().bufferSource().endBatch();
++        if (net.irisshaders.iris.nelian.IrisHooks.handFlushes()) { // Iris: left submitted for its hand renderer
++            this.minecraft.gameRenderer.getFeatureRenderDispatcher().renderAllFeatures();
++            this.minecraft.renderBuffers().bufferSource().endBatch();
++        }
+     }
+ 
+     @VisibleForTesting
+@@ -391,6 +395,7 @@
              boolean flag = p_109375_ == InteractionHand.MAIN_HAND;
              HumanoidArm humanoidarm = flag ? p_109372_.getMainArm() : p_109372_.getMainArm().getOpposite();
              p_109379_.pushPose();
@@ -24,7 +37,7 @@
              if (p_109377_.isEmpty()) {
                  if (flag && !p_109372_.isInvisible()) {
                      this.renderPlayerArm(p_109379_, p_425151_, p_109381_, p_109378_, p_109376_, humanoidarm);
-@@ -435,6 +438,7 @@
+@@ -435,6 +440,7 @@
                      }
                  }
  
@@ -32,7 +45,7 @@
                  this.renderItem(
                      p_109372_,
                      p_109377_,
-@@ -544,6 +548,8 @@
+@@ -544,6 +550,8 @@
                      }
                  }
  

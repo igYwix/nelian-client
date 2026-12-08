@@ -45,7 +45,30 @@ public final class Draw {
         return Math.max(1, Minecraft.getInstance().getWindow().getGuiScale());
     }
 
-    private static final java.util.Map<Integer, Identifier> CORNERS = new java.util.HashMap<>();
+    private static final Grid CORNERS = new Grid();
+
+    /**
+     * (size, thickness) -> texture without boxing: every rounded shape looks its corner up, many
+     * times per frame, and the old Map<Integer, Identifier> allocated an Integer for each lookup.
+     */
+    private static final class Grid {
+        private Identifier[][] rows = new Identifier[64][];
+
+        Identifier get(int a, int b) {
+            if (a < 0 || b < 0 || a >= rows.length) return null;
+            Identifier[] row = rows[a];
+            return row == null || b >= row.length ? null : row[b];
+        }
+
+        void put(int a, int b, Identifier id) {
+            if (a < 0 || b < 0) return;
+            if (a >= rows.length) rows = java.util.Arrays.copyOf(rows, Math.max(a + 1, rows.length * 2));
+            Identifier[] row = rows[a];
+            if (row == null) rows[a] = row = new Identifier[Math.max(8, b + 1)];
+            else if (b >= row.length) rows[a] = row = java.util.Arrays.copyOf(row, Math.max(b + 1, row.length * 2));
+            row[b] = id;
+        }
+    }
 
     /**
      * Anti-aliased top-left quarter of a rounded corner, R x R screen pixels, white with coverage in
@@ -53,8 +76,7 @@ public final class Draw {
      * rounded rectangle costs four textured quads and three fills however large it is.
      */
     private static Identifier corner(int R, int T) {
-        int key = R * 4096 + T;
-        Identifier id = CORNERS.get(key);
+        Identifier id = CORNERS.get(R, T);
         if (id != null) return id;
         NativeImage img = new NativeImage(R, R, false);
         for (int py = 0; py < R; py++) {
@@ -73,7 +95,7 @@ public final class Draw {
         id = Identifier.fromNamespaceAndPath("minecraft", "nelian/corner_" + R + "_" + T);
         final String label = "nelian_corner_" + R + "_" + T;
         Minecraft.getInstance().getTextureManager().register(id, new DynamicTexture(() -> label, img));
-        CORNERS.put(key, id);
+        CORNERS.put(R, T, id);
         return id;
     }
 
@@ -87,7 +109,7 @@ public final class Draw {
 
     /** Rounded rectangle in GUI coordinates; r is the corner radius in GUI pixels. */
     public static void roundRect(GuiGraphics g, float x, float y, float w, float h, float r, int color) {
-        color = fade(color);
+        color = fade(UiPrefs.surface(color));
         if (w <= 0 || h <= 0 || (color >>> 24) == 0) return;
         float s = scale();
         int x0 = Math.round(x * s), y0 = Math.round(y * s);
@@ -140,7 +162,7 @@ public final class Draw {
         g.pose().popMatrix();
     }
 
-    private static final java.util.Map<Integer, Identifier> SHADOW_CORNERS = new java.util.HashMap<>();
+    private static final Grid SHADOW_CORNERS = new Grid();
 
     /**
      * Top-left corner of a soft shadow around a rounded rectangle of corner radius R, spreading B
@@ -148,8 +170,7 @@ public final class Draw {
      * so the shadow always follows the shape's own corner.
      */
     private static Identifier shadowCorner(int R, int B) {
-        int key = R * 4096 + B;
-        Identifier id = SHADOW_CORNERS.get(key);
+        Identifier id = SHADOW_CORNERS.get(R, B);
         if (id != null) return id;
         int n = R + B;
         NativeImage img = new NativeImage(n, n, false);
@@ -163,7 +184,7 @@ public final class Draw {
         id = Identifier.fromNamespaceAndPath("minecraft", "nelian/shadow_" + R + "_" + B);
         final int fr = R, fb = B;
         Minecraft.getInstance().getTextureManager().register(id, new DynamicTexture(() -> "nelian_shadow_" + fr + "_" + fb, img));
-        SHADOW_CORNERS.put(key, id);
+        SHADOW_CORNERS.put(R, B, id);
         return id;
     }
 

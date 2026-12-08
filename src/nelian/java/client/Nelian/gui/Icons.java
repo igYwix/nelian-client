@@ -38,6 +38,7 @@ public final class Icons {
     public static void chevronLeft(GuiGraphics g, float cx, float cy, float s, int c) { draw(g, "chevronLeft", cx, cy, s, c); }
     public static void user(GuiGraphics g, float cx, float cy, float s, int c) { draw(g, "user", cx, cy, s, c); }
     public static void globe(GuiGraphics g, float cx, float cy, float s, int c) { draw(g, "globe", cx, cy, s, c); }
+    public static void keyboard(GuiGraphics g, float cx, float cy, float s, int c) { draw(g, "keyboard", cx, cy, s, c); }
     public static void play(GuiGraphics g, float cx, float cy, float s, int c) { draw(g, "play", cx, cy, s, c); }
     public static void chevronDown(GuiGraphics g, float cx, float cy, float s, int c) { draw(g, "chevronDown", cx, cy, s, c); }
     public static void plus(GuiGraphics g, float cx, float cy, float s, int c) { draw(g, "plus", cx, cy, s, c); }
@@ -58,7 +59,24 @@ public final class Icons {
         g.pose().popMatrix();
     }
 
+    /** name -> textures by pixel size; looked up for every icon every frame, so no key string is built. */
+    private static final Map<String, Identifier[]> BY_SIZE = new HashMap<>();
+
     private static Identifier texture(String name, int px) {
+        Identifier[] sizes = BY_SIZE.get(name);
+        if (sizes != null && px < sizes.length && sizes[px] != null) return sizes[px];
+        Identifier made = makeTexture(name, px);
+        if (made != null) {
+            if (sizes == null || px >= sizes.length) {
+                sizes = sizes == null ? new Identifier[Math.max(64, px + 1)] : java.util.Arrays.copyOf(sizes, Math.max(px + 1, sizes.length * 2));
+                BY_SIZE.put(name, sizes);
+            }
+            sizes[px] = made;
+        }
+        return made;
+    }
+
+    private static Identifier makeTexture(String name, int px) {
         String key = name.toLowerCase(java.util.Locale.ROOT) + "_" + px;
         Identifier id = TEXTURES.get(key);
         if (id != null) return id;
@@ -214,6 +232,13 @@ public final class Icons {
             float e = (float) (Math.hypot(x / (ew / r), y) - r) * (ew / r);
             d = union(d, Math.abs(e) - th / 2);
             return union(d, seg(x, y, -r, 0, r, 0, th));
+        });
+        SHAPES.put("keyboard", (x, y) -> {
+            // same geometry as the 1.8.9 Glyphs.keyboard: outlined key cap, four keys, a space bar
+            float th = 0.09F, w = 0.9F, h = 0.6F, k = 0.1F, gx = w * 0.2F, x0 = -gx * 1.5F;
+            float d = boxOutline(x, y, 0, 0, w / 2, h / 2, 0.13F, th);
+            for (int i = 0; i < 4; i++) d = union(d, box(x, y, x0 + i * gx, -h * 0.2F, k / 2, k / 2, k * 0.3F));
+            return union(d, box(x, y, 0, h * 0.14F + k / 2, w * 0.24F, k / 2, k / 2));
         });
         SHAPES.put("play", (x, y) -> {
             float h = 0.62F, w = h * 0.9F, x0 = -w * 0.38F;

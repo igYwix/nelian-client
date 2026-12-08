@@ -10,3 +10,12 @@
      }
  
      public <E extends Entity> EntityRenderState extractEntity(E p_428219_, float p_430777_) {
+@@ -165,7 +166,7 @@
+                 p_430125_.translate(-vec3.x(), -vec3.y(), -vec3.z());
+             }
+ 
+-            if (!p_428874_.shadowPieces.isEmpty()) {
++            if (!p_428874_.shadowPieces.isEmpty() && net.irisshaders.iris.nelian.IrisHooks.vanillaEntityShadows()) { // Iris
+                 p_426766_.submitShadow(p_430125_, p_428874_.shadowRadius, p_428874_.shadowPieces);
+             }
+ 

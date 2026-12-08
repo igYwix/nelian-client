@@ -147,7 +147,11 @@ public final class CeleritasHooks {
     }
 
     /** Replaces {@code LevelRenderer.cullTerrain}. {@code frustumUpdate} = {@code sectionOcclusionGraph.consumeFrustumUpdate()}. */
+    /** The frustum the player's terrain was last culled with (26.1 keeps it in {@code Camera.getCullFrustum()}); read by the shadow pass. */
+    public static Frustum lastCullFrustum;
+
     public static void cullTerrain(CeleritasWorldRenderer renderer, boolean frustumUpdate, Camera camera, Frustum frustum, boolean spectator) {
+        lastCullFrustum = frustum;
         var viewport = ((ViewportProvider) frustum).sodium$createViewport();
         if (frustumUpdate) {
             renderer.scheduleTerrainUpdate();

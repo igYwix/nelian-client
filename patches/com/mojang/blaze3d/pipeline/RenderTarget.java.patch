@@ -1,0 +1,33 @@
+--- a/com/mojang/blaze3d/pipeline/RenderTarget.java
++++ b/com/mojang/blaze3d/pipeline/RenderTarget.java
+@@ -14,7 +14,20 @@
+ import org.jspecify.annotations.Nullable;
+ 
+ @OnlyIn(Dist.CLIENT)
+-public abstract class RenderTarget {
++public abstract class RenderTarget implements net.irisshaders.iris.targets.Blaze3dRenderTargetExt { // Iris
++    private int irisDepthBufferVersion; // Iris
++    private int irisColorBufferVersion;
++
++    @Override
++    public int iris$getDepthBufferVersion() {
++        return this.irisDepthBufferVersion;
++    }
++
++    @Override
++    public int iris$getColorBufferVersion() {
++        return this.irisColorBufferVersion;
++    }
++
+     private static int UNNAMED_RENDER_TARGETS = 0;
+     public int width;
+     public int height;
+@@ -38,6 +51,8 @@
+ 
+     public void destroyBuffers() {
+         RenderSystem.assertOnRenderThread();
++        this.irisDepthBufferVersion++; // Iris
++        this.irisColorBufferVersion++;
+         if (this.depthTexture != null) {
+             this.depthTexture.close();
+             this.depthTexture = null;

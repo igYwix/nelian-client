@@ -1,5 +1,20 @@
 --- a/net/minecraft/client/renderer/WeatherEffectRenderer.java
 +++ b/net/minecraft/client/renderer/WeatherEffectRenderer.java
+@@ -93,12 +93,12 @@
+ 
+     public void render(MultiBufferSource p_375954_, Vec3 p_368504_, WeatherRenderState p_428296_) {
+         if (!p_428296_.rainColumns.isEmpty()) {
+-            RenderType rendertype = RenderTypes.weather(RAIN_LOCATION, Minecraft.useShaderTransparency());
++            RenderType rendertype = RenderTypes.weather(RAIN_LOCATION, net.irisshaders.iris.nelian.IrisHooks.weatherWritesDepth(Minecraft.useShaderTransparency()));
+             this.renderInstances(p_375954_.getBuffer(rendertype), p_428296_.rainColumns, p_368504_, 1.0F, p_428296_.radius, p_428296_.intensity);
+         }
+ 
+         if (!p_428296_.snowColumns.isEmpty()) {
+-            RenderType rendertype1 = RenderTypes.weather(SNOW_LOCATION, Minecraft.useShaderTransparency());
++            RenderType rendertype1 = RenderTypes.weather(SNOW_LOCATION, net.irisshaders.iris.nelian.IrisHooks.weatherWritesDepth(Minecraft.useShaderTransparency()));
+             this.renderInstances(p_375954_.getBuffer(rendertype1), p_428296_.snowColumns, p_368504_, 0.8F, p_428296_.radius, p_428296_.intensity);
+         }
+     }
 @@ -216,7 +216,7 @@
              return Biome.Precipitation.NONE;
          } else {

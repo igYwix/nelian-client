@@ -1,0 +1,20 @@
+--- a/net/minecraft/client/renderer/feature/FeatureRenderDispatcher.java
++++ b/net/minecraft/client/renderer/feature/FeatureRenderDispatcher.java
+@@ -50,6 +50,7 @@
+     }
+ 
+     public void renderAllFeatures() {
++        net.irisshaders.iris.nelian.IrisHooks.beginEntities(); // Iris
+         for (SubmitNodeCollection submitnodecollection : this.submitNodeStorage.getSubmitsPerOrder().values()) {
+             this.shadowFeatureRenderer.render(submitnodecollection, this.bufferSource);
+             this.modelFeatureRenderer.render(submitnodecollection, this.bufferSource, this.outlineBufferSource, this.crumblingBufferSource);
+@@ -61,7 +62,9 @@
+             this.itemFeatureRenderer.render(submitnodecollection, this.bufferSource, this.outlineBufferSource);
+             this.blockFeatureRenderer.render(submitnodecollection, this.bufferSource, this.blockRenderDispatcher, this.outlineBufferSource);
+             this.customFeatureRenderer.render(submitnodecollection, this.bufferSource);
++            net.irisshaders.iris.pipeline.WorldRenderingPhase irisPhase = net.irisshaders.iris.nelian.IrisHooks.phase(net.irisshaders.iris.nelian.IrisHooks.PARTICLES); // Iris
+             this.particleFeatureRenderer.render(submitnodecollection);
++            net.irisshaders.iris.nelian.IrisHooks.restorePhase(irisPhase);
+         }
+ 
+         this.submitNodeStorage.clear();

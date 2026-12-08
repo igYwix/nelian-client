@@ -1,0 +1,11 @@
+--- a/com/mojang/blaze3d/opengl/GlBuffer.java
++++ b/com/mojang/blaze3d/opengl/GlBuffer.java
+@@ -15,7 +15,7 @@
+     protected boolean closed;
+     protected final @Nullable Supplier<String> label;
+     private final DirectStateAccess dsa;
+-    protected final int handle;
++    public final int handle; // Celeritas shaders: public
+     protected @Nullable ByteBuffer persistentBuffer;
+ 
+     protected GlBuffer(

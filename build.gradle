@@ -45,6 +45,8 @@ ext {
 
 repositories {
     mavenCentral()
+    // Celeritas shaders (Iris fork): glsl-transformation-lib
+    maven { url 'https://maven.taumc.org/releases' }
 }
 
 // Nelian's own code lives outside the decompiled Minecraft sources so a new `setup` never touches it.
@@ -70,6 +72,10 @@ dependencies {
     implementation 'org.ow2.asm:asm:9.7.1'
     implementation 'org.ow2.asm:asm-tree:9.7.1'
     implementation 'org.ow2.asm:asm-util:9.7.1'
+    // Celeritas shaders (Iris/Oculus fork): GLSL transformer (fat jar, bundles ANTLR) and the C preprocessor.
+    // Both go into celeritas.jar (see celeritasJar).
+    implementation('org.taumc:glsl-transformation-lib:0.2.0-37.ga0069bf:fat') { transitive = false }
+    implementation('org.anarres:jcpp:1.4.14') { transitive = false }
 //    Use the shade to add the lib to the jar
 //    or use compile if you want to load the lib from the version.json
 //    from a maven repo
@@ -235,7 +241,9 @@ tasks.register('installClient', Jar) {
 // vanilla 1.21.11 (libraries, natives, assets). Obfuscate it afterwards (tools/build-client-1.21.sh).
 // Celeritas (LGPL-3.0) goes into its own, unobfuscated jar (see celeritas/README.md): its packages and every file
 // of its resource folders. Both jars are on the game's classpath.
-def celeritasClasses = ['org/embeddedt/**', 'org/taumc/**', 'grondag/**']
+def celeritasClasses = ['org/embeddedt/**', 'org/taumc/**', 'grondag/**', 'net/irisshaders/**', 'kroppeb/**']
+// third-party libraries that only Celeritas uses; bundled into celeritas.jar, never into the Nelian jar
+def celeritasLibrary = { String n -> n.startsWith('asm') || n.startsWith('glsl-transformation-lib') || n.startsWith('jcpp') }
 Set<String> celeritasResourceSet = null
 def celeritasResources = {
     if (celeritasResourceSet == null) {
@@ -275,7 +283,7 @@ tasks.register('celeritasJar', Jar) {
         include { e -> e.isDirectory() || celeritasResources().contains(e.relativePath.pathString) }
         includeEmptyDirs = false
     }
-    from({ configurations.runtimeClasspath.filter { it.name.startsWith('asm') }.collect { zipTree(it) } }) {
+    from({ configurations.runtimeClasspath.filter { celeritasLibrary(it.name) }.collect { zipTree(it) } }) {
         exclude 'module-info.class', 'META-INF/**'
     }
     from(file('celeritas')) {
@@ -301,7 +309,7 @@ tasks.register('runNelianJar', JavaExec) {
     dependsOn ':downloadAssets'
     def jarPath = project.findProperty('nelianJar') ?: 'C:/Users/fixzy/Desktop/Development/Nelian Source Files/1.21/output_obfuscated/Nelian.jar'
     def celeritasPath = project.findProperty('celeritasJar') ?: 'C:/Users/fixzy/Desktop/Development/Nelian Source Files/1.21/output/celeritas.jar'
-    classpath = files(jarPath, celeritasPath) + sourceSets.main.runtimeClasspath.filter { it.isFile() && it.name.endsWith('.jar') && it.name != 'client-extra.jar' && !it.name.startsWith('asm') }
+    classpath = files(jarPath, celeritasPath) + sourceSets.main.runtimeClasspath.filter { it.isFile() && it.name.endsWith('.jar') && it.name != 'client-extra.jar' && !celeritasLibrary(it.name) }
     javaLauncher = javaToolchains.launcherFor(java.toolchain)
     var runFolder = file('run')
     workingDir runFolder
@@ -326,3 +334,5 @@ idea.project.settings {
         }
     }
 }
+
+tasks.withType(JavaCompile).configureEach { options.compilerArgs += ['-Xmaxerrs', '10000'] }

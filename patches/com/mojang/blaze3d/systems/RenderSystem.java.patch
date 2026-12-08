@@ -1,0 +1,10 @@
+--- a/com/mojang/blaze3d/systems/RenderSystem.java
++++ b/com/mojang/blaze3d/systems/RenderSystem.java
+@@ -186,6 +186,7 @@
+         apiDescription = getDevice().getImplementationInformation();
+         dynamicUniforms = new DynamicUniforms();
+         samplerCache.initialize();
++        net.irisshaders.iris.nelian.IrisHooks.renderSystemInit(); // Iris
+     }
+ 
+     public static void setErrorCallback(GLFWErrorCallbackI p_69901_) {

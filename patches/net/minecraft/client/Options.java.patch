@@ -1,23 +1,52 @@
 --- a/net/minecraft/client/Options.java
 +++ b/net/minecraft/client/Options.java
-@@ -646,6 +646,9 @@
+@@ -646,6 +646,11 @@
          this.keyDebugFpsCharts,
          this.keyDebugNetworkCharts
      };
 +    /** Nelian: same keys as the 1.8.9 client (Freelook R, Zoom C like OptiFine). */
 +    public final KeyMapping keyNelianFreelook = new KeyMapping("Freelook Mod", 82, client.Nelian.NelianKeys.CATEGORY);
 +    public final KeyMapping keyNelianZoom = new KeyMapping("Zoom", 67, client.Nelian.NelianKeys.CATEGORY);
++    /** Nelian: opens the mod menu in game (1.8.9 Key Shortcuts "Mod Menu", Right Shift). */
++    public final KeyMapping keyNelianModMenu = new KeyMapping("Mod Menu", 344, client.Nelian.NelianKeys.CATEGORY);
      public final KeyMapping[] keyMappings = Stream.of(
              new KeyMapping[]{
                  this.keyAttack,
-@@ -678,7 +681,9 @@
+@@ -678,7 +683,10 @@
                  this.keyAdvancements,
                  this.keyQuickActions,
                  this.keyDebugOverlay,
 -                this.keyDebugModifier
 +                this.keyDebugModifier,
 +                this.keyNelianFreelook,
-+                this.keyNelianZoom
++                this.keyNelianZoom,
++                this.keyNelianModMenu
              },
              this.keyHotbarSlots,
              this.debugKeys
+@@ -976,7 +984,7 @@
+     }
+ 
+     public int getMenuBackgroundBlurriness() {
+-        return this.menuBackgroundBlurriness().get();
++        return client.Nelian.gui.UiPrefs.blurRadius(this.menuBackgroundBlurriness().get()); // Nelian: Interface tab Blur Level
+     }
+ 
+     public OptionInstance<Double> textBackgroundOpacity() {
+@@ -1486,6 +1494,7 @@
+     }
+ 
+     public void load() {
++        net.irisshaders.iris.nelian.IrisHooks.earlyInitialize(); // Iris
+         try {
+             if (!this.optionsFile.exists()) {
+                 return;
+@@ -1725,7 +1734,7 @@
+     }
+ 
+     public CloudStatus getCloudsType() {
+-        return this.cloudStatus.get();
++        return net.irisshaders.iris.nelian.IrisHooks.cloudStatus(this.cloudStatus.get(), this.renderDistance.get()); // Iris
+     }
+ 
+     public boolean useNativeTransport() {

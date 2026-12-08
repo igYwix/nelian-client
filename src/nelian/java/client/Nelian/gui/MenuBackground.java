@@ -36,7 +36,7 @@ public final class MenuBackground {
      */
     public static boolean drawFor(GuiGraphics g, boolean inWorld, int x, int y, int w, int h) {
         if (inWorld) {
-            g.fillGradient(x, y, x + w, y + h, 0xC0101010, 0xD0101010);
+            g.fillGradient(x, y, x + w, y + h, UiPrefs.dimTop(), UiPrefs.dimBottom()); // Interface tab theme
         } else if (x == 0 && y == 0) {
             draw(g, w, h, 1.0F);
         } else {

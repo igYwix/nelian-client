@@ -8,6 +8,15 @@
              } else if (this.minecraft.screen != null && this.minecraft.screen.isInGameUi()) {
                  this.renderSubtitleOverlay(p_282884_, true);
              }
+@@ -252,7 +253,7 @@
+     }
+ 
+     private void renderCameraOverlays(GuiGraphics p_333627_, DeltaTracker p_344236_) {
+-        if (this.minecraft.options.vignette().get()) {
++        if (this.minecraft.options.vignette().get() && net.irisshaders.iris.nelian.IrisHooks.renderVignette()) { // Iris
+             this.renderVignette(p_333627_, this.minecraft.getCameraEntity());
+         }
+ 
 @@ -268,7 +269,8 @@
                  for (EquipmentSlot equipmentslot : EquipmentSlot.values()) {
                      ItemStack itemstack = localplayer.getItemBySlot(equipmentslot);

@@ -1,6 +1,14 @@
 --- a/net/minecraft/client/renderer/LightTexture.java
 +++ b/net/minecraft/client/renderer/LightTexture.java
-@@ -127,7 +127,7 @@
+@@ -116,6 +116,7 @@
+                 float f9 = this.minecraft.options.darknessEffectScale().get().floatValue();
+                 float f3 = this.minecraft.player.getEffectBlendFactor(MobEffects.DARKNESS, p_109882_) * f9;
+                 float f4 = this.calculateDarknessScale(this.minecraft.player, f3, p_109882_) * f9;
++                net.irisshaders.iris.nelian.IrisHooks.darkness(f4); // Iris
+                 float f6 = this.minecraft.player.getWaterVision();
+                 float f5;
+                 if (this.minecraft.player.hasEffect(MobEffects.NIGHT_VISION)) {
+@@ -127,7 +128,7 @@
                  }
  
                  float f7 = this.blockLightRedFlicker + 1.5F;

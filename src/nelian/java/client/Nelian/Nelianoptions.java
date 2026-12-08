@@ -54,8 +54,13 @@ public class Nelianoptions {
             "scoreboardHudX",
             "scoreboardHudY",
             "scoreboardHudScale",
+            "scoreboardHudBoxW",
+            "scoreboardHudBoxH",
             "hudRefW",
-            "hudRefH"));
+            "hudRefH",
+            "frameGraphX",
+            "frameGraphY",
+            "frameGraphScale"));
 
     private static File hudFile() {
         return new File(NelianPlatform.gameDir(), "optionsnl_hud.txt");
@@ -84,6 +89,13 @@ public class Nelianoptions {
     public static boolean CapeFizik = true; 
     public static boolean motionBlurEnabled = false;
     public static int     motionBlurStrength = 70;
+    // Interface tab (same keys as 1.8.9, shared through optionsnl.txt). uiGlass has no 1.21
+    // renderer (no liquid glass here) and is only kept so 1.8.9's value survives.
+    public static boolean uiReduceMotion = false;
+    public static boolean uiGlass = false;
+    public static int uiBlurLevel = 40;           // 0..200 %, 40 = the vanilla Menu Background Blur
+    public static int uiTransparencyLevel = 100;  // 0..100 %, 100 = current look
+    public static String uiTheme = "Default";     // Default / OLED / Graphite
     public static boolean hitboxesEnabled   = false;
     public static boolean crosshairEnabled  = false;
     public static boolean nametagsEnabled   = true;
@@ -250,6 +262,10 @@ public class Nelianoptions {
     public static boolean screenshotModEnabled = true;
     /** 3D Skin Layers (id 53): outer skin layer as voxels; settings in SkinLayers3D / nelian_mods.properties. */
     public static boolean skinLayers3dEnabled = false;
+    /** Frame Time Graph (id 54). Position/scale are HUD layout keys (optionsnl_hud.txt). */
+    public static boolean frameGraphEnabled = false;
+    public static int frameGraphX = 5, frameGraphY = 250;
+    public static float frameGraphScale = 1.0F;
     public static boolean tntTimerShowProgress = true; 
     public static boolean tntTimerShowSeconds = true;
     public static int tntTimerPosition = 1;
@@ -279,6 +295,8 @@ public class Nelianoptions {
     private static final Logger LOGGER = LogManager.getLogger();
     public static boolean scoreboardHudEnabled = false;
     public static int scoreboardHudX = -1, scoreboardHudY = -1;
+    // size of the box when it was placed (the saved position is anchored to its nearest edge)
+    public static int scoreboardHudBoxW = 0, scoreboardHudBoxH = 0;
     public static boolean customHotbarEnabled = false;
     public static int customHotbarX = -1, customHotbarY = -1;
     public static float customHotbarScale = 1.0F;
@@ -453,6 +471,9 @@ public class Nelianoptions {
                 pw.println("nickHider:" + b(nickHiderEnabled));
                 pw.println("screenshotMod:" + b(screenshotModEnabled));
                 pw.println("skinLayers3d:" + b(skinLayers3dEnabled));
+                pw.println("frameGraph:" + b(frameGraphEnabled));
+                pw.println("frameGraphX:" + frameGraphX); pw.println("frameGraphY:" + frameGraphY);
+                pw.println("frameGraphScale:" + frameGraphScale);
                 pw.println("backgroundFps:" + b(backgroundFpsEnabled));
                 pw.println("chunkUpdateLimit:" + b(chunkUpdateLimitEnabled));
                 pw.println("renderLimits:" + b(renderLimitsEnabled));
@@ -526,6 +547,8 @@ public class Nelianoptions {
                 pw.println("scoreboardHudX:" + scoreboardHudX);
                 pw.println("scoreboardHudY:" + scoreboardHudY);
                 pw.println("scoreboardHudScale:" + scoreboardHudScale);
+                pw.println("scoreboardHudBoxW:" + scoreboardHudBoxW);
+                pw.println("scoreboardHudBoxH:" + scoreboardHudBoxH);
                 pw.println("scoreboardHudNumbers:" + b(scoreboardHudNumbers));
                 pw.println("scoreboardHudBackground:" + b(scoreboardHudBackground));
                 pw.println("scoreboardHudShadow:" + b(scoreboardHudShadow));
@@ -568,6 +591,11 @@ public class Nelianoptions {
                 pw.println("# === MOTION BLUR ===");
                 pw.println("motionBlur:" + b(motionBlurEnabled));
                 pw.println("motionBlurStrength:" + motionBlurStrength);
+                pw.println("uiReduceMotion:" + b(uiReduceMotion));
+                pw.println("uiGlass:" + b(uiGlass));
+                pw.println("uiBlurLevel:" + uiBlurLevel);
+                pw.println("uiTransparencyLevel:" + uiTransparencyLevel);
+                pw.println("uiTheme:" + uiTheme);
                 pw.println();
                 pw.println();
 
@@ -597,6 +625,16 @@ public class Nelianoptions {
             } else {
                 common.append(line).append(nl);
             }
+        }
+        // Keys this client does not write (1.8.9-only ones, or newer
+        // ones) keep their value instead of disappearing from the shared file.
+        java.util.Set<String> written = new java.util.HashSet<String>();
+        for (String line : all.split("\r?\n", -1)) {
+            int sep = line.indexOf(':');
+            if (sep > 0 && !line.startsWith("#")) written.add(line.substring(0, sep).trim());
+        }
+        for (java.util.Map.Entry<String, String> e : shared.entrySet()) {
+            if (!written.contains(e.getKey())) common.append(e.getKey()).append(':').append(e.getValue()).append(nl);
         }
         writeText(file, common.toString());
         File hudFile = hudFile();
@@ -691,6 +729,8 @@ public class Nelianoptions {
                 case "customHotbarScale": customHotbarScale = clampF(Float.parseFloat(val), 0.5F, 4.0F); break;
                 case "scoreboardHudX":          scoreboardHudX = Integer.parseInt(val); break;
                 case "scoreboardHudY":          scoreboardHudY = Integer.parseInt(val); break;
+                case "scoreboardHudBoxW":       scoreboardHudBoxW = Integer.parseInt(val); break;
+                case "scoreboardHudBoxH":       scoreboardHudBoxH = Integer.parseInt(val); break;
                 case "scoreboardHudScale":      scoreboardHudScale = clampF(Float.parseFloat(val), 0.5F, 4.0F); break;
                 case "scoreboardHudNumbers":    scoreboardHudNumbers = parseBool(val); break;
                 case "scoreboardHudBackground": scoreboardHudBackground = parseBool(val); break;
@@ -805,6 +845,10 @@ public class Nelianoptions {
                 case "nickHider":               nickHiderEnabled = parseBool(val); break;
                 case "screenshotMod":           screenshotModEnabled = parseBool(val); break;
                 case "skinLayers3d":            skinLayers3dEnabled = parseBool(val); break;
+                case "frameGraph":              frameGraphEnabled = parseBool(val); break;
+                case "frameGraphX":             frameGraphX = Integer.parseInt(val); break;
+                case "frameGraphY":             frameGraphY = Integer.parseInt(val); break;
+                case "frameGraphScale":         frameGraphScale = clampF(Float.parseFloat(val), 0.5F, 4.0F); break;
                 case "tntTimerShowProgress":    tntTimerShowProgress = parseBool(val); break;
                 case "tntTimerShowSeconds":     tntTimerShowSeconds = parseBool(val); break;
                 case "tntTimerPosition":        tntTimerPosition = Integer.parseInt(val); break;
@@ -830,6 +874,11 @@ public class Nelianoptions {
                 case "handDistance": handDistance = clampI(Integer.parseInt(val), -50, 50); break;
                 case "motionBlur":          motionBlurEnabled  = parseBool(val); break;
                 case "motionBlurStrength":  motionBlurStrength = clampI(Integer.parseInt(val), 10, 95); break;
+                case "uiReduceMotion":      uiReduceMotion = parseBool(val); break;
+                case "uiGlass":             uiGlass = parseBool(val); break;
+                case "uiBlurLevel":         uiBlurLevel = clampI(Integer.parseInt(val.trim()), 0, 200); break;
+                case "uiTransparencyLevel": uiTransparencyLevel = clampI(Integer.parseInt(val.trim()), 0, 100); break;
+                case "uiTheme":             uiTheme = val.trim(); break;
                 
             }
         } catch (NumberFormatException ignored) {}

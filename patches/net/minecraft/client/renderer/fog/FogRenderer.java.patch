@@ -24,3 +24,12 @@
  
          try (GpuBuffer.MappedView gpubuffer$mappedview = RenderSystem.getDevice().createCommandEncoder().mapBuffer(this.regularBuffer.currentBuffer(), false, true)) {
              this.updateBuffer(
+@@ -192,7 +202,7 @@
+             );
+         }
+ 
+-        return vector4f;
++        return net.irisshaders.iris.nelian.IrisHooks.captureFog(vector4f, p_407701_); // Iris
+     }
+ 
+     private FogType getFogType(Camera p_409791_) {

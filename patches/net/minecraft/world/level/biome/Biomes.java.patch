@@ -1,0 +1,13 @@
+--- a/net/minecraft/world/level/biome/Biomes.java
++++ b/net/minecraft/world/level/biome/Biomes.java
+@@ -72,6 +72,8 @@
+     public static final ResourceKey<Biome> END_BARRENS = register("end_barrens");
+ 
+     private static ResourceKey<Biome> register(String p_48229_) {
+-        return ResourceKey.create(Registries.BIOME, Identifier.withDefaultNamespace(p_48229_));
++        ResourceKey<Biome> key = ResourceKey.create(Registries.BIOME, Identifier.withDefaultNamespace(p_48229_));
++        net.irisshaders.iris.uniforms.BiomeUniforms.getBiomeMap().put(key, net.irisshaders.iris.uniforms.BiomeUniforms.getBiomeMap().size()); // Iris
++        return key;
+     }
+ }
+\ No newline at end of file

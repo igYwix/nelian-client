@@ -1,6 +1,14 @@
 --- a/net/minecraft/client/renderer/SkyRenderer.java
 +++ b/net/minecraft/client/renderer/SkyRenderer.java
-@@ -296,7 +296,7 @@
+@@ -261,6 +261,7 @@
+     }
+ 
+     public void renderSkyDisc(int p_459906_) {
++        net.irisshaders.iris.nelian.IrisHooks.beginSkyDisc(); // Iris
+         GpuBufferSlice gpubufferslice = RenderSystem.getDynamicUniforms()
+             .writeTransform(RenderSystem.getModelViewMatrix(), ARGB.vector4fFromARGB32(p_459906_), new Vector3f(), new Matrix4f());
+         GpuTextureView gputextureview = Minecraft.getInstance().getMainRenderTarget().getColorTextureView();
+@@ -296,7 +297,7 @@
                  p_430005_.starBrightness = environmentattributeprobe.getValue(EnvironmentAttributes.STAR_BRIGHTNESS, p_423235_);
                  p_430005_.sunriseAndSunsetColor = p_451861_.attributeProbe().getValue(EnvironmentAttributes.SUNRISE_SUNSET_COLOR, p_423235_);
                  p_430005_.moonPhase = environmentattributeprobe.getValue(EnvironmentAttributes.MOON_PHASE, p_423235_);
@@ -9,3 +17,43 @@
                  p_430005_.shouldRenderDarkDisc = this.shouldRenderDarkDisc(p_423235_, p_431488_);
              }
          }
+@@ -331,6 +332,7 @@
+     public void renderSunMoonAndStars(PoseStack p_362673_, float p_369057_, float p_366540_, float p_368016_, MoonPhase p_450395_, float p_460477_, float p_451875_) {
+         p_362673_.pushPose();
+         p_362673_.mulPose(Axis.YP.rotationDegrees(-90.0F));
++        net.irisshaders.iris.nelian.IrisHooks.tiltSunPath(p_362673_); // Iris
+         p_362673_.pushPose();
+         p_362673_.mulPose(Axis.XP.rotation(p_369057_));
+         this.renderSun(p_460477_, p_362673_);
+@@ -350,6 +352,7 @@
+     }
+ 
+     private void renderSun(float p_363755_, PoseStack p_369287_) {
++        if (!net.irisshaders.iris.nelian.IrisHooks.beginSun()) return; // Iris
+         Matrix4fStack matrix4fstack = RenderSystem.getModelViewStack();
+         matrix4fstack.pushMatrix();
+         matrix4fstack.mul(p_369287_.last().pose());
+@@ -377,6 +380,7 @@
+     }
+ 
+     private void renderMoon(MoonPhase p_459823_, float p_364034_, PoseStack p_369177_) {
++        if (!net.irisshaders.iris.nelian.IrisHooks.beginMoon()) return; // Iris
+         int i = p_459823_.index() * 4;
+         Matrix4fStack matrix4fstack = RenderSystem.getModelViewStack();
+         matrix4fstack.pushMatrix();
+@@ -405,6 +409,7 @@
+     }
+ 
+     private void renderStars(float p_361462_, PoseStack p_364130_) {
++        net.irisshaders.iris.nelian.IrisHooks.phase(net.irisshaders.iris.nelian.IrisHooks.STARS); // Iris
+         Matrix4fStack matrix4fstack = RenderSystem.getModelViewStack();
+         matrix4fstack.pushMatrix();
+         matrix4fstack.mul(p_364130_.last().pose());
+@@ -430,6 +435,7 @@
+     }
+ 
+     public void renderSunriseAndSunset(PoseStack p_365939_, float p_368996_, int p_365467_) {
++        if (!net.irisshaders.iris.nelian.IrisHooks.renderSunrise()) return; // Iris
+         float f = ARGB.alphaFloat(p_365467_);
+         if (!(f <= 0.001F)) {
+             p_365939_.pushPose();

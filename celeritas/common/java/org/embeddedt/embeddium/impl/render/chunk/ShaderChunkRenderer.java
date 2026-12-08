@@ -37,6 +37,10 @@ public abstract class ShaderChunkRenderer implements ChunkRenderer {
 
     protected final ChunkShaderEnvironment environment;
 
+    // Nelian: Iris's MixinShaderChunkRenderer, merged in (Nelian has no Mixin). Shader packs replace the terrain programs.
+    private final net.irisshaders.iris.compat.sodium.impl.shader_overrides.IrisChunkProgramOverrides irisChunkProgramOverrides =
+            new net.irisshaders.iris.compat.sodium.impl.shader_overrides.IrisChunkProgramOverrides();
+
     public ShaderChunkRenderer(RenderDevice device, RenderPassConfiguration<?> renderPassConfiguration, FogService fogService) {
         this.device = device;
         this.environment = new ChunkShaderEnvironment(fogService);
@@ -47,7 +51,15 @@ public abstract class ShaderChunkRenderer implements ChunkRenderer {
         }
     }
 
+    @SuppressWarnings("unchecked")
     protected @Nullable GlProgram<ChunkShaderInterface> compileProgram(ChunkShaderOptions options) {
+        // Nelian: Iris override (was MixinShaderChunkRenderer.iris$useOverride, at HEAD)
+        RenderPassConfiguration<?> configuration = org.embeddedt.embeddium.impl.render.CeleritasWorldRenderer.instance().getRenderPassConfiguration();
+        var override = irisChunkProgramOverrides.getProgramOverride(options.pass(), configuration);
+        if (override != null) {
+            return (GlProgram<ChunkShaderInterface>) (GlProgram<?>) override;
+        }
+
         GlProgram<ChunkShaderInterface> program = this.programs.get(options);
 
         if (program == null && !this.programs.containsKey(options)) {
@@ -127,6 +139,7 @@ public abstract class ShaderChunkRenderer implements ChunkRenderer {
 
     @Override
     public void delete(CommandList commandList) {
+        irisChunkProgramOverrides.deleteShaders(); // Nelian: was MixinShaderChunkRenderer.iris$onDelete
         this.programs.values().stream().filter(Objects::nonNull)
                 .forEach(GlProgram::delete);
         this.renderPassConfiguration.terrainSampling().delete();

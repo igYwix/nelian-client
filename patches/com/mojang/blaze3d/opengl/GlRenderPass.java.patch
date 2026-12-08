@@ -1,0 +1,28 @@
+--- a/com/mojang/blaze3d/opengl/GlRenderPass.java
++++ b/com/mojang/blaze3d/opengl/GlRenderPass.java
+@@ -25,13 +25,13 @@
+     private final GlCommandEncoder encoder;
+     private final boolean hasDepthTexture;
+     private boolean closed;
+-    protected @Nullable GlRenderPipeline pipeline;
++    public @Nullable GlRenderPipeline pipeline; // Celeritas shaders: public (was an access widener entry)
+     protected final @Nullable GpuBuffer[] vertexBuffers = new GpuBuffer[1];
+     protected @Nullable GpuBuffer indexBuffer;
+     protected VertexFormat.IndexType indexType = VertexFormat.IndexType.INT;
+     private final ScissorState scissorState = new ScissorState();
+-    protected final HashMap<String, GpuBufferSlice> uniforms = new HashMap<>();
+-    protected final HashMap<String, GlRenderPass.TextureViewAndSampler> samplers = new HashMap<>();
++    public final HashMap<String, GpuBufferSlice> uniforms = new HashMap<>();
++    public final HashMap<String, GlRenderPass.TextureViewAndSampler> samplers = new HashMap<>();
+     protected final Set<String> dirtyUniforms = new HashSet<>();
+     protected int pushedDebugGroups;
+ 
+@@ -195,6 +195,6 @@
+     }
+ 
+     @OnlyIn(Dist.CLIENT)
+-    protected record TextureViewAndSampler(GlTextureView view, GlSampler sampler) {
++    public record TextureViewAndSampler(GlTextureView view, GlSampler sampler) {
+     }
+ }
+\ No newline at end of file

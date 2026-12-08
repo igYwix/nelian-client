@@ -79,6 +79,7 @@ public final class SkinLayers3D {
     private static final Map<Identifier, Long> MISSING = new HashMap<>();
     private static int generation;
     private static long lastPurge;
+    private static long buildWindowStart, buildSpent;
 
     private SkinLayers3D() { }
 
@@ -145,7 +146,18 @@ public final class SkinLayers3D {
 
     /** An empty mesh (no opaque pixel) stays null so vanilla's (invisible) cube is used. */
     private static float[] mesh(Entry e, int part) {
-        if (e.meshes[part] == null) e.meshes[part] = build(e, part);
+        if (e.meshes[part] == null) {
+            // Joining a lobby brings dozens of new skins at once: build at most ~3 ms of meshes per
+            // ~frame, the rest keep the vanilla layer for a few frames (same budget as 1.8.9).
+            long now = System.nanoTime();
+            if (now - buildWindowStart > 16_000_000L) {
+                buildWindowStart = now;
+                buildSpent = 0L;
+            }
+            if (buildSpent >= 3_000_000L) return null;
+            e.meshes[part] = build(e, part);
+            buildSpent += System.nanoTime() - now;
+        }
         return e.meshes[part].length == 0 ? null : e.meshes[part];
     }
 

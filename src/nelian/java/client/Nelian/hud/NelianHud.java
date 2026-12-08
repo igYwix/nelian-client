@@ -40,6 +40,7 @@ import net.minecraft.world.item.Items;
 public final class NelianHud {
     public static final int POTION_W = 125, ARMOR_W = 92, ARMOR_H = 38, RES_W = 116, RES_H = 58;
     public static final int MEDIA_W = 190, MEDIA_H = 50, SERVER_W = 170, SERVER_H = 36, PACK_W = 170, PACK_H = 36;
+    public static final int FRAME_W = client.Nelian.mods.FrameStats.GRAPH + 10, FRAME_H = 58;
     private static final Identifier UNKNOWN_SERVER = Identifier.withDefaultNamespace("textures/misc/unknown_server.png");
 
     /** Same order as the 1.8.9 HudLayout / HudFade indexes. */
@@ -124,6 +125,36 @@ public final class NelianHud {
 
     private static Minecraft mc() {
         return Minecraft.getInstance();
+    }
+
+    /** m:ss without String.format (drawn every frame). */
+    static String clock(int seconds) {
+        int s = seconds % 60;
+        return (seconds / 60) + (s < 10 ? ":0" : ":") + s;
+    }
+
+    /** Frame Time Graph: frame times (newest on the right), average FPS, 1% low and the slowest frame. */
+    private static void frameGraph(GuiGraphics g) {
+        client.Nelian.mods.FrameStats.refresh();
+        panel(g, FRAME_W, FRAME_H, "Frame Time");
+        String avg = client.Nelian.mods.FrameStats.averageText();
+        HudGlass.text(g, avg, FRAME_W - 5 - Draw.width(avg), 4, HudGlass.TEXT);
+        HudGlass.text(g, client.Nelian.mods.FrameStats.lowText(), 5, 16, HudGlass.TEXT_DIM);
+        String max = client.Nelian.mods.FrameStats.maxText();
+        HudGlass.text(g, max, FRAME_W - 5 - Draw.width(max), 16, HudGlass.TEXT_DIM);
+        int gx = 5, gy = 28, gh = FRAME_H - gy - 5, gw = client.Nelian.mods.FrameStats.GRAPH;
+        float scale = client.Nelian.mods.FrameStats.scaleMs();
+        g.fill(gx, gy + gh - 1, gx + gw, gy + gh, Draw.fade(0x30FFFFFF));
+        int avgY = gy + gh - Math.round(Math.min(1.0F, client.Nelian.mods.FrameStats.averageMs() / scale) * gh);
+        g.fill(gx, avgY, gx + gw, avgY + 1, Draw.fade(0x28FFFFFF));
+        int n = Math.min(gw, client.Nelian.mods.FrameStats.count());
+        int bar = Draw.fade(0xA0B4B6C0), spike = Draw.fade(HudGlass.BAD);
+        for (int i = 0; i < n; i++) {
+            float ms = client.Nelian.mods.FrameStats.frame(i);
+            int bh = Math.max(1, Math.round(Math.min(1.0F, ms / scale) * gh));
+            int x = gx + gw - 1 - i;
+            g.fill(x, gy + gh - bh, x + 1, gy + gh, client.Nelian.mods.FrameStats.isSpike(ms) ? spike : bar);
+        }
     }
 
     // ------------------------------------------------------------------ widgets
@@ -224,7 +255,7 @@ public final class NelianHud {
                         time = "--:--";
                     } else {
                         int seconds = e.getDuration() / 20;
-                        time = seconds / 60 + ":" + String.format("%02d", seconds % 60);
+                        time = clock(seconds);
                     }
                     String level = e.getAmplifier() > 0 ? " " + (e.getAmplifier() + 1) : "";
                     int ry = 17 + i * 11;
@@ -267,6 +298,8 @@ public final class NelianHud {
         ELEMENTS.add(new HudElement("Resources") {
             final Item[] items = {Items.DIAMOND, Items.EMERALD, Items.GOLD_INGOT, Items.IRON_INGOT};
             final String[] labels = {"Dia", "Em", "Gold", "Iron"};
+            final ItemStack[] stacks = new ItemStack[4];
+            final int[] counts = new int[4];
             public boolean enabled() { return Nelianoptions.resourcesHudEnabled; }
             public int x() { return Nelianoptions.resourcesHudX; }
             public int y() { return Nelianoptions.resourcesHudY; }
@@ -279,14 +312,21 @@ public final class NelianHud {
                 panel(g, RES_W, RES_H, "Resources");
                 if (mc().player == null) return;
                 Inventory inv = mc().player.getInventory();
-                for (int i = 0; i < items.length; i++) {
-                    int count = 0;
-                    for (int slot = 0; slot < 36; slot++) {
-                        ItemStack st = inv.getItem(slot);
-                        if (!st.isEmpty() && st.is(items[i])) count += st.getCount();
+                // one pass over the inventory instead of one per item; icon stacks made once
+                java.util.Arrays.fill(counts, 0);
+                for (int slot = 0; slot < 36; slot++) {
+                    ItemStack st = inv.getItem(slot);
+                    if (st.isEmpty()) continue;
+                    Item it = st.getItem();
+                    for (int i = 0; i < items.length; i++) {
+                        if (it == items[i]) { counts[i] += st.getCount(); break; }
                     }
+                }
+                for (int i = 0; i < items.length; i++) {
+                    int count = counts[i];
                     int px = 5 + (i % 2) * 56, py = 17 + (i / 2) * 20;
-                    if (HudFade.itemsVisible()) g.renderItem(new ItemStack(items[i]), px, py);
+                    if (stacks[i] == null) stacks[i] = new ItemStack(items[i]);
+                    if (HudFade.itemsVisible()) g.renderItem(stacks[i], px, py);
                     String num = String.valueOf(count);
                     HudGlass.text(g, num, px + 19, py + 4, count > 0 ? HudGlass.TEXT : HudGlass.TEXT_FAINT);
                     HudGlass.text(g, labels[i], px + 19 + Draw.width(num) + 3, py + 4, HudGlass.TEXT_FAINT);
@@ -366,13 +406,25 @@ public final class NelianHud {
             public int height(boolean p) { return client.Nelian.mods.CustomHotbar.H; }
             public void draw(GuiGraphics g, boolean p) { client.Nelian.mods.CustomHotbar.draw(g, 0.0F); }
         });
+        ELEMENTS.add(new HudElement("Frame Time") {
+            public boolean enabled() { return Nelianoptions.frameGraphEnabled; }
+            public int x() { return Nelianoptions.frameGraphX; }
+            public int y() { return Nelianoptions.frameGraphY; }
+            public void setPosition(int x, int y) { Nelianoptions.frameGraphX = x; Nelianoptions.frameGraphY = y; }
+            public float scale() { return Nelianoptions.frameGraphScale; }
+            public void setScale(float s) { Nelianoptions.frameGraphScale = s; }
+            public int width(boolean p) { return FRAME_W; }
+            public int height(boolean p) { return FRAME_H; }
+            public void draw(GuiGraphics g, boolean p) { frameGraph(g); }
+        });
+
         // Drawn in game by Gui.displayScoreboardSidebar (ScoreboardHud); here only for the editor.
         ELEMENTS.add(new HudElement("Scoreboard") {
             public boolean enabled() { return Nelianoptions.scoreboardHudEnabled; }
             public boolean hasContent() { return false; }
             public int x() { return client.Nelian.mods.ScoreboardHud.getX(); }
             public int y() { return client.Nelian.mods.ScoreboardHud.getY(); }
-            public void setPosition(int x, int y) { Nelianoptions.scoreboardHudX = x; Nelianoptions.scoreboardHudY = y; }
+            public void setPosition(int x, int y) { client.Nelian.mods.ScoreboardHud.setPos(x, y); }
             public float scale() { return Nelianoptions.scoreboardHudScale; }
             public void setScale(float s) { Nelianoptions.scoreboardHudScale = s; }
             public int width(boolean p) { return client.Nelian.mods.ScoreboardHud.baseWidth(); }
@@ -509,7 +561,7 @@ public final class NelianHud {
 
         private static String format(long ms) {
             long s = Math.max(0L, ms / 1000L);
-            return (s / 60L) + ":" + String.format("%02d", s % 60L);
+            return clock((int) Math.min(Integer.MAX_VALUE, s));
         }
 
         private static void marquee(GuiGraphics g, String text, int lx, int ly, int w, int color) {

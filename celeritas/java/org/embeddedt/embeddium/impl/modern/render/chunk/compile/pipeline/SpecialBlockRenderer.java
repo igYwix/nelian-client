@@ -1,10 +1,10 @@
 //? if shaders {
-/*package org.embeddedt.embeddium.impl.modern.render.chunk.compile.pipeline;
+package org.embeddedt.embeddium.impl.modern.render.chunk.compile.pipeline;
 
 //? if <26.1 {
-import net.minecraft.client.renderer.RenderType;
+//import net.minecraft.client.renderer.RenderType;
 //?} else
-//import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
+import net.minecraft.client.renderer.chunk.ChunkSectionLayer; // Nelian: 1.21.11
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.state.BlockState;
 import org.embeddedt.embeddium.impl.model.quad.properties.ModelQuadFacing;
@@ -18,9 +18,9 @@ public class SpecialBlockRenderer {
 
     public void voxelizeLightBlock(BlockPos relativeBlockPos, BlockState blockState, ChunkBuildBuffers buffers) {
         //? if <26.1 {
-        var material = buffers.getRenderPassConfiguration().getMaterialForRenderType(RenderType.cutout());
+        //var material = buffers.getRenderPassConfiguration().getMaterialForRenderType(RenderType.cutout());
         //?} else
-        //var material = buffers.getRenderPassConfiguration().getMaterialForRenderType(ChunkSectionLayer.CUTOUT);
+        var material = buffers.getRenderPassConfiguration().getMaterialForRenderType(ChunkSectionLayer.CUTOUT);
 
         if (buffers.get(material).getEncoder() instanceof ContextAwareChunkVertexEncoder encoder) {
             int relX = relativeBlockPos.getX();
@@ -43,4 +43,4 @@ public class SpecialBlockRenderer {
         }
     }
 }
-*///?}
+//?}

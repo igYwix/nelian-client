@@ -1,6 +1,16 @@
 --- a/com/mojang/blaze3d/opengl/GlStateManager.java
 +++ b/com/mojang/blaze3d/opengl/GlStateManager.java
-@@ -36,9 +36,9 @@
+@@ -30,18 +30,20 @@
+     private static int numTextures = 0;
+     private static final Plot PLOT_BUFFERS = TracyClient.createPlot("GPU Buffers");
+     private static int numBuffers = 0;
+-    private static final GlStateManager.BlendState BLEND = new GlStateManager.BlendState();
+-    private static final GlStateManager.DepthState DEPTH = new GlStateManager.DepthState();
++    public static final GlStateManager.BlendState BLEND = // Celeritas shaders (Iris) read the cached blend state
++            new GlStateManager.BlendState();
++    public static final GlStateManager.DepthState DEPTH = // Celeritas shaders (Iris)
++            new GlStateManager.DepthState();
+     private static final GlStateManager.CullState CULL = new GlStateManager.CullState();
      private static final GlStateManager.PolygonOffsetState POLY_OFFSET = new GlStateManager.PolygonOffsetState();
      private static final GlStateManager.ColorLogicState COLOR_LOGIC = new GlStateManager.ColorLogicState();
      private static final GlStateManager.ScissorState SCISSOR = new GlStateManager.ScissorState();
@@ -8,11 +18,86 @@
 +    public static int activeTexture; // Celeritas reads the cached texture unit
      private static final int TEXTURE_COUNT = 12;
 -    private static final GlStateManager.TextureState[] TEXTURES = IntStream.range(0, 12)
-+    public static final GlStateManager.TextureState[] TEXTURES = IntStream.range(0, 12)
++    public static final GlStateManager.TextureState[] TEXTURES = IntStream.range(0, 128) // Iris: was 12
          .mapToObj(p_397300_ -> new GlStateManager.TextureState())
          .toArray(GlStateManager.TextureState[]::new);
-     private static final GlStateManager.ColorMask COLOR_MASK = new GlStateManager.ColorMask();
-@@ -603,7 +603,7 @@
+-    private static final GlStateManager.ColorMask COLOR_MASK = new GlStateManager.ColorMask();
++    public static final GlStateManager.ColorMask COLOR_MASK = new GlStateManager.ColorMask();
+     private static int readFbo;
+     private static int writeFbo;
+ 
+@@ -390,6 +392,7 @@
+     public static void _deleteTexture(int p_394568_) {
+         RenderSystem.assertOnRenderThread();
+         GL11.glDeleteTextures(p_394568_);
++        net.irisshaders.iris.texture.TextureInfoCache.INSTANCE.onDeleteTexture(p_394568_); // Iris
+ 
+         for (GlStateManager.TextureState glstatemanager$texturestate : TEXTURES) {
+             if (glstatemanager$texturestate.binding == p_394568_) {
+@@ -414,6 +417,7 @@
+     ) {
+         RenderSystem.assertOnRenderThread();
+         GL11.glTexImage2D(p_391628_, p_392395_, p_394214_, p_396350_, p_394928_, p_396300_, p_397202_, p_397817_, p_426795_);
++        net.irisshaders.iris.texture.TextureInfoCache.INSTANCE.onTexImage2D(p_391628_, p_392395_, p_394214_, p_396350_, p_394928_, p_396300_, p_397202_, p_397817_, p_426795_); // Iris
+     }
+ 
+     public static void _texSubImage2D(
+@@ -526,7 +530,7 @@
+     }
+ 
+     @OnlyIn(Dist.CLIENT)
+-    static class BlendState {
++    public static class BlendState {
+         public final GlStateManager.BooleanState mode = new GlStateManager.BooleanState(3042);
+         public int srcRgb = 1;
+         public int dstRgb = 0;
+@@ -535,9 +539,15 @@
+     }
+ 
+     @OnlyIn(Dist.CLIENT)
+-    static class BooleanState {
++    public static class BooleanState implements net.irisshaders.iris.gl.BooleanStateExtended { // Iris
+         private final int state;
+-        private boolean enabled;
++        public boolean enabled; // Celeritas shaders (Iris)
++        private boolean irisStateUnknown; // Iris
++
++        @Override
++        public void setUnknownState() {
++            this.irisStateUnknown = true;
++        }
+ 
+         public BooleanState(int p_397528_) {
+             this.state = p_397528_;
+@@ -553,7 +563,8 @@
+ 
+         public void setEnabled(boolean p_397886_) {
+             RenderSystem.assertOnRenderThread();
+-            if (p_397886_ != this.enabled) {
++            if (p_397886_ != this.enabled || this.irisStateUnknown) { // Iris
++                this.irisStateUnknown = false;
+                 this.enabled = p_397886_;
+                 if (p_397886_) {
+                     GL11.glEnable(this.state);
+@@ -571,7 +582,7 @@
+     }
+ 
+     @OnlyIn(Dist.CLIENT)
+-    static class ColorMask {
++    public static class ColorMask {
+         public boolean red = true;
+         public boolean green = true;
+         public boolean blue = true;
+@@ -584,7 +595,7 @@
+     }
+ 
+     @OnlyIn(Dist.CLIENT)
+-    static class DepthState {
++    public static class DepthState {
+         public final GlStateManager.BooleanState mode = new GlStateManager.BooleanState(2929);
+         public boolean mask = true;
+         public int func = 513;
+@@ -603,7 +614,7 @@
      }
  
      @OnlyIn(Dist.CLIENT)

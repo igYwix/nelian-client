@@ -1,0 +1,58 @@
+--- a/net/minecraft/client/renderer/texture/TextureAtlas.java
++++ b/net/minecraft/client/renderer/texture/TextureAtlas.java
+@@ -34,7 +34,21 @@
+ import org.slf4j.Logger;
+ 
+ @OnlyIn(Dist.CLIENT)
+-public class TextureAtlas extends AbstractTexture implements Dumpable, TickableTexture {
++public class TextureAtlas extends AbstractTexture implements Dumpable, TickableTexture, net.irisshaders.iris.texture.pbr.TextureAtlasExtension { // Iris
++    private net.irisshaders.iris.texture.pbr.PBRAtlasHolder irisPbrHolder; // Iris
++
++    @Override
++    public net.irisshaders.iris.texture.pbr.PBRAtlasHolder getPBRHolder() {
++        return this.irisPbrHolder;
++    }
++
++    @Override
++    public net.irisshaders.iris.texture.pbr.PBRAtlasHolder getOrCreatePBRHolder() {
++        if (this.irisPbrHolder == null) {
++            this.irisPbrHolder = new net.irisshaders.iris.texture.pbr.PBRAtlasHolder();
++        }
++        return this.irisPbrHolder;
++    }
+     private static final Logger LOGGER = LogUtils.getLogger();
+     @Deprecated
+     public static final Identifier LOCATION_BLOCKS = Identifier.withDefaultNamespace("textures/atlas/blocks.png");
+@@ -44,7 +58,7 @@
+     public static final Identifier LOCATION_PARTICLES = Identifier.withDefaultNamespace("textures/atlas/particles.png");
+     private List<TextureAtlasSprite> sprites = List.of();
+     private List<SpriteContents.AnimationState> animatedTexturesStates = List.of();
+-    private Map<Identifier, TextureAtlasSprite> texturesByName = Map.of();
++    public Map<Identifier, TextureAtlasSprite> texturesByName = Map.of(); // Celeritas shaders: public
+     private @Nullable TextureAtlasSprite missingSprite;
+     private final Identifier location;
+     private final int maxSupportedTextureSize;
+@@ -69,6 +83,7 @@
+         this.width = p_410800_;
+         this.height = p_410805_;
+         this.maxMipLevel = p_410791_;
++        net.irisshaders.iris.texture.AtlasTextures.add(this.texture); // Iris
+         this.mipLevelCount = p_410791_ + 1;
+         this.mipViews = new GpuTextureView[this.mipLevelCount];
+ 
+@@ -79,6 +94,7 @@
+ 
+     public void upload(SpriteLoader.Preparations p_250662_) {
+         this.createTexture(p_250662_.width(), p_250662_.height(), p_250662_.mipLevel());
++        if ((Object) this instanceof net.irisshaders.iris.texture.pbr.PBRAtlasTexture irisPbr) irisPbr.fillWithDefault(); // Iris
+         this.clearTextureData();
+         this.sampler = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST);
+         this.texturesByName = Map.copyOf(p_250662_.regions());
+@@ -221,6 +237,7 @@
+     }
+ 
+     public void cycleAnimationFrames() {
++        if (this.irisPbrHolder != null) this.irisPbrHolder.cycleAnimationFrames(); // Iris
+         if (this.texture != null) {
+             for (SpriteContents.AnimationState spritecontents$animationstate : this.animatedTexturesStates) {
+                 spritecontents$animationstate.tick();

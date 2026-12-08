@@ -9,3 +9,12 @@
      private final long size;
  
      public NativeImage(int p_84968_, int p_84969_, boolean p_84970_) {
+@@ -214,7 +214,7 @@
+         return this.format;
+     }
+ 
+-    private int getPixelABGR(int p_366605_, int p_368577_) {
++    public int getPixelABGR(int p_366605_, int p_368577_) {
+         if (this.format != NativeImage.Format.RGBA) {
+             throw new IllegalArgumentException(String.format(Locale.ROOT, "getPixelRGBA only works on RGBA images; have %s", this.format));
+         } else if (this.isOutsideBounds(p_366605_, p_368577_)) {

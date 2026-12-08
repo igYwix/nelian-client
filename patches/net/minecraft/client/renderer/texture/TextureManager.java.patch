@@ -1,0 +1,30 @@
+--- a/net/minecraft/client/renderer/texture/TextureManager.java
++++ b/net/minecraft/client/renderer/texture/TextureManager.java
+@@ -30,7 +30,8 @@
+ public class TextureManager implements PreparableReloadListener, AutoCloseable {
+     private static final Logger LOGGER = LogUtils.getLogger();
+     public static final Identifier INTENTIONAL_MISSING_TEXTURE = Identifier.withDefaultNamespace("");
+-    private final Map<Identifier, AbstractTexture> byPath = new HashMap<>();
++    public final Map<Identifier, AbstractTexture> byPath = // Celeritas shaders: public
++            new HashMap<>();
+     private final Set<TickableTexture> tickableTextures = new HashSet<>();
+     private final ResourceManager resourceManager;
+ 
+@@ -119,6 +120,7 @@
+         this.byPath.forEach(this::safeClose);
+         this.byPath.clear();
+         this.tickableTextures.clear();
++        net.irisshaders.iris.texture.pbr.PBRTextureManager.INSTANCE.close(); // Iris
+     }
+ 
+     @Override
+@@ -140,6 +142,9 @@
+                 for (TextureManager.PendingReload texturemanager$pendingreload : list) {
+                     texturemanager$pendingreload.texture.apply(texturemanager$pendingreload.newContents.join());
+                 }
++
++                net.irisshaders.iris.texture.format.TextureFormatLoader.reload(this.resourceManager); // Iris
++                net.irisshaders.iris.texture.pbr.PBRTextureManager.INSTANCE.clear();
+             }, p_118481_);
+     }
+ 

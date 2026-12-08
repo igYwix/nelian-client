@@ -39,7 +39,15 @@
              return this.dayTime;
          }
  
-@@ -1238,4 +1242,18 @@
+@@ -1186,6 +1190,7 @@
+         }
+ 
+         public double getHorizonHeight(LevelHeightAccessor p_171688_) {
++            if (net.irisshaders.iris.nelian.IrisHooks.hideHorizon()) return Double.NEGATIVE_INFINITY; // Iris
+             return this.isFlat ? p_171688_.getMinY() : 63.0;
+         }
+ 
+@@ -1238,4 +1243,18 @@
          public void onSectionChange(Entity p_233660_) {
          }
      }

@@ -8,7 +8,7 @@ import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import lombok.Getter;
 import lombok.Setter;
 //? if shaders
-//import net.irisshaders.iris.shaderpack.materialmap.WorldRenderingSettings;
+import net.irisshaders.iris.shaderpack.materialmap.WorldRenderingSettings;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -173,10 +173,10 @@ public class CeleritasWorldRenderer extends SimpleWorldRenderer<ClientLevel,
 
     private ChunkVertexType chooseVertexType() {
         //? if shaders {
-        /*if (WorldRenderingSettings.INSTANCE.shouldUseExtendedVertexFormat()) {
+        if (WorldRenderingSettings.INSTANCE.shouldUseExtendedVertexFormat()) {
             return net.irisshaders.iris.compat.sodium.impl.vertex_format.IrisModelVertexFormats.MODEL_VERTEX_XHFP;
         }
-        *///?}
+        //?}
 
         if (Celeritas.canUseVanillaVertices()) {
             return ChunkMeshFormats.VANILLA_LIKE;

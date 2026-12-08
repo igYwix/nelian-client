@@ -70,7 +70,10 @@ public final class NelianClient {
      */
     public static boolean onKey(int key, int action) {
         Minecraft mc = Minecraft.getInstance();
-        if (key == GLFW.GLFW_KEY_RIGHT_SHIFT && action == GLFW.GLFW_PRESS) {
+        // The mod menu key (Right Shift by default) is a Nelian key mapping, rebindable in the mod
+        // menu's Key Shortcuts tab and in Controls. While that tab waits for a key, the key is its.
+        if (action == GLFW.GLFW_PRESS && !NelianModMenu.isCapturingKey()
+                && mc.options.keyNelianModMenu.matches(new net.minecraft.client.input.KeyEvent(key, 0, 0))) {
             if (mc.screen instanceof NelianModMenu menu) {
                 menu.onClose();
                 return true;
@@ -85,7 +88,15 @@ public final class NelianClient {
 
     /** {@code MouseHandler.onButton}; counts clicks for the CPS display while playing. */
     public static void onMouseButton(int button, boolean pressed) {
-        if (!pressed || Minecraft.getInstance().screen != null) return;
+        Minecraft mc = Minecraft.getInstance();
+        // Mod menu bound to a mouse button (middle / side buttons, like 1.8.9's Key Shortcuts)
+        if (pressed && mc.screen == null && mc.level != null && !NelianModMenu.isCapturingKey()
+                && mc.options.keyNelianModMenu.matchesMouse(new net.minecraft.client.input.MouseButtonEvent(0, 0,
+                        new net.minecraft.client.input.MouseButtonInfo(button, 0)))) {
+            mc.setScreen(new NelianModMenu(null));
+            return;
+        }
+        if (!pressed || mc.screen != null) return;
         if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT) CPS.registerLeftClick();
         else if (button == GLFW.GLFW_MOUSE_BUTTON_RIGHT) CPS.registerRightClick();
     }

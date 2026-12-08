@@ -71,11 +71,11 @@ public class ModernRenderSectionManager extends RenderSectionManager {
     }
 
     //? if shaders {
-    /*@Override
+    @Override
     public boolean isInShadowPass() {
         return net.irisshaders.iris.shadows.ShadowRenderingState.areShadowsCurrentlyBeingRendered();
     }
-    *///?}
+    //?}
 
     @Override
     protected AsyncOcclusionMode getAsyncOcclusionMode() {

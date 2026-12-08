@@ -1,0 +1,18 @@
+--- a/net/minecraft/client/renderer/texture/AbstractTexture.java
++++ b/net/minecraft/client/renderer/texture/AbstractTexture.java
+@@ -12,13 +12,14 @@
+ 
+ @OnlyIn(Dist.CLIENT)
+ public abstract class AbstractTexture implements AutoCloseable {
+-    protected @Nullable GpuTexture texture;
++    public @Nullable GpuTexture texture; // Celeritas shaders: public
+     protected @Nullable GpuTextureView textureView;
+     protected GpuSampler sampler = RenderSystem.getSamplerCache()
+         .getSampler(AddressMode.REPEAT, AddressMode.REPEAT, FilterMode.NEAREST, FilterMode.LINEAR, false);
+ 
+     @Override
+     public void close() {
++        net.irisshaders.iris.texture.pbr.PBRTextureManager.INSTANCE.onTextureClosed(this); // Iris
+         if (this.texture != null) {
+             this.texture.close();
+             this.texture = null;

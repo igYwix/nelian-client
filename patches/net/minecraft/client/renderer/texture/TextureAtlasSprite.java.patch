@@ -1,0 +1,11 @@
+--- a/net/minecraft/client/renderer/texture/TextureAtlasSprite.java
++++ b/net/minecraft/client/renderer/texture/TextureAtlasSprite.java
+@@ -23,7 +23,7 @@
+     private final float u1;
+     private final float v0;
+     private final float v1;
+-    private final int padding;
++    public final int padding; // Celeritas shaders: public
+ 
+     protected TextureAtlasSprite(Identifier p_460544_, SpriteContents p_248526_, int p_248950_, int p_249741_, int p_248672_, int p_248637_, int p_452036_) {
+         this.atlasLocation = p_460544_;

@@ -29,17 +29,17 @@ public class ModernChunkRenderer extends DefaultChunkRenderer {
 
     @Override
     protected boolean useBlockFaceCulling() {
-        return Celeritas.options().performance.useBlockFaceCulling /*? if shaders {*/ /*&& !net.irisshaders.iris.shadows.ShadowRenderingState.areShadowsCurrentlyBeingRendered() *//*?}*/;
+        return Celeritas.options().performance.useBlockFaceCulling /*? if shaders {*/ && !net.irisshaders.iris.shadows.ShadowRenderingState.areShadowsCurrentlyBeingRendered() /*?}*/;
     }
 
     //? if shaders {
-    /*private static final Object SHADOW_VIEW = new Object();
+    private static final Object SHADOW_VIEW = new Object();
 
     @Override
     protected Object getRenderView() {
         return net.irisshaders.iris.shadows.ShadowRenderingState.areShadowsCurrentlyBeingRendered() ? SHADOW_VIEW : DEFAULT_VIEW;
     }
-    *///?}
+    //?}
 
     @Override
     protected void configureShaderInterface(ChunkShaderInterface shader) {

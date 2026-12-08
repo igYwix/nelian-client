@@ -94,14 +94,48 @@ public final class ScoreboardHud {
     public static int baseWidth() { return editorLayout().width; }
     public static int baseHeight() { return editorLayout().height; }
 
+    /** Places the scoreboard (top-left) and remembers its current size. */
+    public static void setPos(int x, int y) {
+        Nelianoptions.scoreboardHudX = x;
+        Nelianoptions.scoreboardHudY = y;
+        Layout l = editorLayout();
+        Nelianoptions.scoreboardHudBoxW = l.width;
+        Nelianoptions.scoreboardHudBoxH = l.height;
+    }
+
+    /**
+     * The scoreboard's size changes with the server (lines, title, names). The saved position is
+     * the top-left of the box at the size it had when placed; the box keeps the edge it was
+     * nearest to (right / centre / left third of the screen, same vertically) and stays on screen.
+     * Same as 1.8.9's ScoreboardHud.
+     */
+    private static int anchored(int saved, int savedSize, int size, int screen) {
+        if (savedSize <= 0) savedSize = size;
+        int pos;
+        int centre = saved + savedSize / 2;
+        if (centre > screen * 2 / 3) pos = saved + savedSize - size;
+        else if (centre > screen / 3) pos = saved + (savedSize - size) / 2;
+        else pos = saved;
+        return Math.max(0, Math.min(pos, screen - size));
+    }
+
     public static int getX() {
-        if (Nelianoptions.scoreboardHudX >= 0) return Nelianoptions.scoreboardHudX;
-        return Minecraft.getInstance().getWindow().getGuiScaledWidth() - Math.round(baseWidth() * Nelianoptions.scoreboardHudScale) - 5;
+        int screen = Minecraft.getInstance().getWindow().getGuiScaledWidth();
+        float s = Nelianoptions.scoreboardHudScale;
+        int w = Math.round(baseWidth() * s);
+        if (Nelianoptions.scoreboardHudX < 0) return screen - w - 5;
+        // older saves have no size: take the first one seen as the size it was placed at
+        if (Nelianoptions.scoreboardHudBoxW <= 0) Nelianoptions.scoreboardHudBoxW = baseWidth();
+        return anchored(Nelianoptions.scoreboardHudX, Math.round(Nelianoptions.scoreboardHudBoxW * s), w, screen);
     }
 
     public static int getY() {
-        if (Nelianoptions.scoreboardHudY >= 0) return Nelianoptions.scoreboardHudY;
-        return Minecraft.getInstance().getWindow().getGuiScaledHeight() / 2 - Math.round(baseHeight() * Nelianoptions.scoreboardHudScale) / 2;
+        int screen = Minecraft.getInstance().getWindow().getGuiScaledHeight();
+        float s = Nelianoptions.scoreboardHudScale;
+        int h = Math.round(baseHeight() * s);
+        if (Nelianoptions.scoreboardHudY < 0) return screen / 2 - h / 2;
+        if (Nelianoptions.scoreboardHudBoxH <= 0) Nelianoptions.scoreboardHudBoxH = baseHeight();
+        return anchored(Nelianoptions.scoreboardHudY, Math.round(Nelianoptions.scoreboardHudBoxH * s), h, screen);
     }
 
     /** From {@code Gui.displayScoreboardSidebar}. Returns true when the mod drew the sidebar. */

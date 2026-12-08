@@ -1,0 +1,44 @@
+--- a/net/minecraft/client/renderer/texture/SpriteContents.java
++++ b/net/minecraft/client/renderer/texture/SpriteContents.java
+@@ -45,7 +45,7 @@
+     final Identifier name;
+     final int width;
+     final int height;
+-    private final NativeImage originalImage;
++    public final NativeImage originalImage; // Celeritas shaders: public
+     NativeImage[] byMipLevel;
+     private final SpriteContents.@Nullable AnimatedTexture animatedTexture;
+     private final List<MetadataSectionType.WithValue<?>> additionalMetadata;
+@@ -217,8 +217,8 @@
+     }
+ 
+     @OnlyIn(Dist.CLIENT)
+-    class AnimatedTexture {
+-        final List<SpriteContents.FrameInfo> frames;
++    public class AnimatedTexture { // Celeritas shaders: public
++        public final List<SpriteContents.FrameInfo> frames;
+         private final int frameRowSize;
+         final boolean interpolateFrames;
+ 
+@@ -288,9 +288,9 @@
+ 
+     @OnlyIn(Dist.CLIENT)
+     public class AnimationState implements AutoCloseable {
+-        private int frame;
+-        private int subFrame;
+-        private final SpriteContents.AnimatedTexture animationInfo;
++        public int frame; // Celeritas shaders: public
++        public int subFrame;
++        public final SpriteContents.AnimatedTexture animationInfo;
+         private final Int2ObjectMap<GpuTextureView> frameTexturesByIndex;
+         private final GpuBufferSlice[] spriteUbosByMip;
+         private boolean isDirty = true;
+@@ -354,6 +354,6 @@
+     }
+ 
+     @OnlyIn(Dist.CLIENT)
+-    record FrameInfo(int index, int time) {
++    public record FrameInfo(int index, int time) { // Celeritas shaders: public
+     }
+ }
+\ No newline at end of file

@@ -1,5 +1,14 @@
 --- a/net/minecraft/world/level/biome/Biome.java
 +++ b/net/minecraft/world/level/biome/Biome.java
+@@ -62,7 +62,7 @@
+     @Deprecated(forRemoval = true)
+     public static final PerlinSimplexNoise BIOME_INFO_NOISE = new PerlinSimplexNoise(new WorldgenRandom(new LegacyRandomSource(2345L)), ImmutableList.of(0));
+     private static final int TEMPERATURE_CACHE_SIZE = 1024;
+-    private final Biome.ClimateSettings climateSettings;
++    public final Biome.ClimateSettings climateSettings; // Iris: rainfall uniform
+     private final BiomeGenerationSettings generationSettings;
+     private final MobSpawnSettings mobSettings;
+     private final EnvironmentAttributeMap attributes;
 @@ -214,7 +214,8 @@
      }
  
@@ -20,3 +29,12 @@
      }
  
      private int getDryFoliageColorFromTexture() {
+@@ -349,7 +351,7 @@
+         }
+     }
+ 
+-    record ClimateSettings(boolean hasPrecipitation, float temperature, Biome.TemperatureModifier temperatureModifier, float downfall) {
++    public record ClimateSettings(boolean hasPrecipitation, float temperature, Biome.TemperatureModifier temperatureModifier, float downfall) { // Iris: public
+         public static final MapCodec<Biome.ClimateSettings> CODEC = RecordCodecBuilder.mapCodec(
+             p_264995_ -> p_264995_.group(
+                     Codec.BOOL.fieldOf("has_precipitation").forGetter(p_264996_ -> p_264996_.hasPrecipitation),

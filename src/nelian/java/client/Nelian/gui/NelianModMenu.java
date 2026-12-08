@@ -22,11 +22,13 @@ import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 import org.jspecify.annotations.Nullable;
+import com.mojang.blaze3d.platform.InputConstants;
+import net.minecraft.client.KeyMapping;
 import org.lwjgl.glfw.GLFW;
 
 /**
  * Mod menu (Right Shift in game, "Mods" on the main menu). Port of the 1.8.9 {@code GuiNelianOverlay}:
- * glass window with a sidebar (Mods, Optimizations, Camera, Network, Edit HUD, Close), a segmented filter
+ * glass window with a sidebar (Mods, Optimizations, Key Shortcuts, Camera, Network, Edit HUD, Interface, Close), a segmented filter
  * with a sliding thumb, a search field and a grid of cards (icon, settings gear, name, category,
  * iOS switch). Logic (filter, search, toggle, forced-off mods) is the same.
  */
@@ -43,7 +45,12 @@ public final class NelianModMenu extends Screen {
     private static final String[] FILTERS = {"All", "HUD", "Visuals", "World", "Misc"};
     private static final int ACCENT = 0x6F5FD0;
     private static final int DANGER = 0xFF5A6E;
-    private static final int TAB_MODS = 0, TAB_OPTIMIZATIONS = 1, TAB_CAMERA = 2, TAB_NETWORK = 3;
+    private static final int TAB_MODS = 0, TAB_OPTIMIZATIONS = 1, TAB_CAMERA = 2, TAB_NETWORK = 3, TAB_KEYS = 4, TAB_INTERFACE = 5;
+    private static final int NAV_HUD = -2, NAV_CLOSE = -3;
+    /** Sidebar order, as in 1.8.9: Mods, Optimizations, Key Shortcuts, Camera, Network, Edit HUD, Interface, Close. */
+    private static final int[] NAV = {TAB_MODS, TAB_OPTIMIZATIONS, TAB_KEYS, TAB_CAMERA, TAB_NETWORK, NAV_HUD, TAB_INTERFACE, NAV_CLOSE};
+    private static final String[] NAV_LABELS = {"Mods", "Optimizations", "Key Shortcuts", "Camera", "Network", "Edit HUD", "Interface", "Close"};
+    private static final int KEY_ROW_H = 40;
 
     /** Mods switched off by the game state (server rules, shaders ...): id -> reason. */
     private static final Map<Integer, String> FORCED_OFF = new HashMap<>();
@@ -184,7 +191,26 @@ public final class NelianModMenu extends Screen {
         }
     }
 
+    // Asked several times per frame (layout, scroll, header, clicks); only the tab, filter, search
+    // text or the mod list change the result.
+    private List<NelianMod> filteredCache;
+    private int filteredTab = -1, filteredFilter = -1, filteredCount = -1;
+    private String filteredQuery;
+
     private List<NelianMod> getFilteredMods() {
+        int count = ModManager.all().size();
+        if (filteredCache != null && filteredTab == tab && filteredFilter == selectedFilter
+                && filteredCount == count && searchQuery.equals(filteredQuery)) {
+            return filteredCache;
+        }
+        filteredTab = tab;
+        filteredFilter = selectedFilter;
+        filteredCount = count;
+        filteredQuery = searchQuery;
+        return filteredCache = java.util.Collections.unmodifiableList(computeFilteredMods());
+    }
+
+    private List<NelianMod> computeFilteredMods() {
         List<NelianMod> out = new ArrayList<>();
         String q = searchQuery.trim().toLowerCase(Locale.ROOT);
         // a search looks through every tab; the tab and the segmented filter apply only without one
@@ -256,12 +282,12 @@ public final class NelianModMenu extends Screen {
 
     private int navX() { return panelX + 16; }
     private int navW() { return SIDEBAR_W - 12; }
-    private int modsItemY() { return panelY + 62; }
-    private int optimizationsItemY() { return modsItemY() + ITEM_H + 4; }
-    private int cameraItemY() { return optimizationsItemY() + ITEM_H + 4; }
-    private int networkItemY() { return cameraItemY() + ITEM_H + 4; }
-    private int hudItemY() { return networkItemY() + ITEM_H + 4; }
+    private int navItemY(int i) { return i == NAV.length - 1 ? closeItemY() : panelY + 62 + i * (ITEM_H + 4); }
     private int closeItemY() { return panelY + panelH - 16 - ITEM_H; }
+    private static int navIndexOf(int tabId) {
+        for (int i = 0; i < NAV.length; i++) if (NAV[i] == tabId) return i;
+        return 0;
+    }
     private boolean showFilter() { return tab == TAB_MODS && !isSearching() && segStartX() > contentX + 70; }
     private boolean isSearching() { return !searchQuery.trim().isEmpty(); }
 
@@ -363,7 +389,9 @@ public final class NelianModMenu extends Screen {
             if (hov) hoveredMod = mod;
             if (cy + CARD_H >= listY - 12 && cy <= listY + listH + 12) drawModCard(g, mod, cs, cx, cy, mx, my, i, dt, bg);
         }
-        if (mods.isEmpty()) drawEmptyState(g, contentX, listY, contentW, listH, bg);
+        if (tab == TAB_KEYS && !isSearching()) drawShortcuts(g, mx, my, dt, bg);
+        else if (tab == TAB_INTERFACE && !isSearching()) drawInterface(g, mx, my, dt, bg);
+        else if (mods.isEmpty()) drawEmptyState(g, contentX, listY, contentW, listH, bg);
         g.disableScissor();
 
         if (scrollY > 1.0F) g.fillGradient(contentX - 6, listY - 2, contentX + contentW + 6, listY + 8, argb(0x0A0910, 0.35F * bg), 0);
@@ -401,15 +429,17 @@ public final class NelianModMenu extends Screen {
         text(g, "Mods & settings", sx + 12, sy + 29, 0x8A8796, a);
 
         int ix = navX(), iw = navW();
-        int[] ys = {modsItemY(), optimizationsItemY(), cameraItemY(), networkItemY(), hudItemY(), closeItemY()};
+        int[] ys = new int[NAV.length];
+        for (int i = 0; i < NAV.length; i++) ys[i] = navItemY(i);
+        int active = navIndexOf(tab);
         int hovered = -1;
         for (int i = 0; i < ys.length; i++) if (inBox(mx, my, ix, ys[i], iw, ITEM_H)) hovered = i;
 
-        if (activeNavY.get() < 0.0F) activeNavY.snap(ys[tab]);
-        float ay = activeNavY.target(ys[tab]).update(dt);
+        if (activeNavY.get() < 0.0F) activeNavY.snap(ys[active]);
+        float ay = activeNavY.target(ys[active]).update(dt);
         Draw.glass(g, ix, ay, iw, ITEM_H, 8, 0x2EFFFFFF, 2.0F, a);
 
-        boolean hoverOther = hovered >= 0 && hovered != tab;
+        boolean hoverOther = hovered >= 0 && hovered != active;
         if (hoverOther) {
             if (navY.get() < 0.0F) navY.snap(ys[hovered]);
             navY.target(ys[hovered]);
@@ -417,25 +447,26 @@ public final class NelianModMenu extends Screen {
         navY.update(dt);
         float na = navA.target(hoverOther ? 1.0F : 0.0F).update(dt);
         if (na > 0.01F && navY.get() >= 0.0F) {
-            boolean danger = Math.abs(navY.get() - ys[5]) < ITEM_H;
+            boolean danger = Math.abs(navY.get() - ys[NAV.length - 1]) < ITEM_H;
             Draw.roundRect(g, ix, navY.get(), iw, ITEM_H, 8, argb(danger ? DANGER : 0xFFFFFF, (danger ? 0.14F : 0.07F) * na * a));
         }
 
-        String[] labels = {"Mods", "Optimizations", "Camera", "Network", "Edit HUD", "Close"};
-        for (int i = 0; i < labels.length; i++) {
-            boolean act = i == tab, hov = hovered == i;
-            int col = act ? 0xFFFFFF : (hov ? (i == 5 ? 0xFF8090 : 0xF0EEF5) : 0xA6A2B0);
+        for (int i = 0; i < NAV.length; i++) {
+            boolean act = i == active, hov = hovered == i;
+            int col = act ? 0xFFFFFF : (hov ? (NAV[i] == NAV_CLOSE ? 0xFF8090 : 0xF0EEF5) : 0xA6A2B0);
             float cy = ys[i] + ITEM_H / 2.0F;
             int c = argb(col, a);
-            switch (i) {
-                case 0 -> Icons.grid(g, ix + 13, cy, 9, c);
-                case 1 -> Icons.sliders(g, ix + 13, cy, 10, c);
-                case 2 -> Icons.camera(g, ix + 13, cy, 10, c);
-                case 3 -> Icons.globe(g, ix + 13, cy, 10, c);
-                case 4 -> Icons.layout(g, ix + 13, cy, 10, c);
+            switch (NAV[i]) {
+                case TAB_MODS -> Icons.grid(g, ix + 13, cy, 9, c);
+                case TAB_OPTIMIZATIONS -> Icons.sliders(g, ix + 13, cy, 10, c);
+                case TAB_KEYS -> Icons.keyboard(g, ix + 13, cy, 10, c);
+                case TAB_CAMERA -> Icons.camera(g, ix + 13, cy, 10, c);
+                case TAB_NETWORK -> Icons.globe(g, ix + 13, cy, 10, c);
+                case NAV_HUD -> Icons.layout(g, ix + 13, cy, 10, c);
+                case TAB_INTERFACE -> Icons.gear(g, ix + 13, cy, 10, c);
                 default -> Icons.close(g, ix + 13, cy, 9, c);
             }
-            text(g, labels[i], ix + 25 + (hov && !act ? 1.5F : 0.0F), ys[i] + (ITEM_H - 8) / 2.0F + 0.5F, col, a);
+            text(g, NAV_LABELS[i], ix + 25 + (hov && !act ? 1.5F : 0.0F), ys[i] + (ITEM_H - 8) / 2.0F + 0.5F, col, a);
         }
 
         int enabled = 0, total = 0;
@@ -444,7 +475,7 @@ public final class NelianModMenu extends Screen {
             if (m.isEnabled() && !isDisabled(m)) enabled++;
         }
         // Small windows: skip the count rather than draw it over "Edit HUD".
-        if (closeItemY() - 16 >= ys[4] + ITEM_H + 2) text(g, enabled + " / " + total + " enabled", ix + 4, closeItemY() - 16, 0x77738A, a);
+        if (closeItemY() - 16 >= ys[NAV.length - 2] + ITEM_H + 2) text(g, enabled + " / " + total + " enabled", ix + 4, closeItemY() - 16, 0x77738A, a);
     }
 
     private void drawHeader(GuiGraphics g, int mx, int my, float dt, float a) {
@@ -453,14 +484,16 @@ public final class NelianModMenu extends Screen {
         g.pose().translate(contentX, hy + 1);
         g.pose().scale(1.5F, 1.5F);
         String heading = isSearching() ? "Search" : tab == TAB_OPTIMIZATIONS ? "Optimizations" : tab == TAB_CAMERA ? "Camera"
-                : tab == TAB_NETWORK ? "Network"
+                : tab == TAB_NETWORK ? "Network" : tab == TAB_KEYS ? "Key Shortcuts" : tab == TAB_INTERFACE ? "Interface"
                 : (selectedFilter == 0 ? "Mods" : FILTERS[selectedFilter]);
         Draw.text(g, heading, 0, 0, argb(0xFFFFFF, a));
         g.pose().popMatrix();
         text(g, isSearching() ? getFilteredMods().size() + " results in all tabs"
                 : tab == TAB_OPTIMIZATIONS ? "Nelian performance options"
                 : tab == TAB_CAMERA ? "View, zoom and mouse look"
-                : tab == TAB_NETWORK ? "What Nelian shares with other players" : getFilteredMods().size() + " results",
+                : tab == TAB_NETWORK ? "What Nelian shares with other players"
+                : tab == TAB_KEYS ? "Click a key to change it, Backspace clears it"
+                : tab == TAB_INTERFACE ? "How Nelian menus look and move" : getFilteredMods().size() + " results",
                 contentX, hy + 15, 0x8A8796, a);
 
         if (showFilter()) {
@@ -595,20 +628,32 @@ public final class NelianModMenu extends Screen {
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-        if (closing || event.button() != GLFW.GLFW_MOUSE_BUTTON_LEFT) return false;
-        layout();
-        double mx = event.x(), my = event.y();
-        if (inBox(mx, my, navX(), closeItemY(), navW(), ITEM_H)) { click(); onClose(); return true; }
-        if (inBox(mx, my, navX(), hudItemY(), navW(), ITEM_H)) {
-            click();
-            Nelianoptions.save();
-            this.minecraft.setScreen(new NelianHudEditor(this));
+        if (closing) return false;
+        if (capturing >= 0) {
+            // left click cancels, other mouse buttons (middle, side buttons) can be bound
+            if (event.button() != GLFW.GLFW_MOUSE_BUTTON_LEFT) bindCaptured(InputConstants.Type.MOUSE.getOrCreate(event.button()));
+            else capturing = -1;
             return true;
         }
-        if (inBox(mx, my, navX(), modsItemY(), navW(), ITEM_H)) { if (tab != TAB_MODS) click(); selectTab(TAB_MODS); return true; }
-        if (inBox(mx, my, navX(), optimizationsItemY(), navW(), ITEM_H)) { if (tab != TAB_OPTIMIZATIONS) click(); selectTab(TAB_OPTIMIZATIONS); return true; }
-        if (inBox(mx, my, navX(), cameraItemY(), navW(), ITEM_H)) { if (tab != TAB_CAMERA) click(); selectTab(TAB_CAMERA); return true; }
-        if (inBox(mx, my, navX(), networkItemY(), navW(), ITEM_H)) { if (tab != TAB_NETWORK) click(); selectTab(TAB_NETWORK); return true; }
+        if (event.button() != GLFW.GLFW_MOUSE_BUTTON_LEFT) return false;
+        layout();
+        double mx = event.x(), my = event.y();
+        for (int i = 0; i < NAV.length; i++) {
+            if (!inBox(mx, my, navX(), navItemY(i), navW(), ITEM_H)) continue;
+            int id = NAV[i];
+            if (id == NAV_CLOSE) {
+                click();
+                onClose();
+            } else if (id == NAV_HUD) {
+                click();
+                Nelianoptions.save();
+                this.minecraft.setScreen(new NelianHudEditor(this));
+            } else {
+                if (tab != id) click();
+                selectTab(id);
+            }
+            return true;
+        }
         if (isMouseInsideSearch(mx, my)) { searchFocused = true; return true; }
         searchFocused = false;
         int chip = getChipAt(mx, my);
@@ -622,6 +667,8 @@ public final class NelianModMenu extends Screen {
             return true;
         }
         if (!inBox(mx, my, contentX, listY, contentW, listH)) return true;
+        if (tab == TAB_KEYS && !isSearching()) { shortcutClick(mx, my); return true; }
+        if (tab == TAB_INTERFACE && !isSearching()) { interfaceClick(mx, my); return true; }
         List<NelianMod> mods = getFilteredMods();
         for (int i = 0; i < mods.size(); i++) {
             NelianMod mod = mods.get(i);
@@ -662,6 +709,12 @@ public final class NelianModMenu extends Screen {
     @Override
     public boolean keyPressed(KeyEvent event) {
         int key = event.key();
+        if (capturing >= 0) {
+            if (key == GLFW.GLFW_KEY_ESCAPE) capturing = -1;
+            else if (key == GLFW.GLFW_KEY_BACKSPACE || key == GLFW.GLFW_KEY_DELETE) bindCaptured(InputConstants.UNKNOWN);
+            else bindCaptured(InputConstants.getKey(event));
+            return true;
+        }
         if (key == GLFW.GLFW_KEY_ESCAPE) {
             if (searchFocused) { searchFocused = false; return true; }
             onClose();
@@ -701,6 +754,235 @@ public final class NelianModMenu extends Screen {
             searchChanged();
         }
         return true;
+    }
+
+    // ------------------------------------------------------------------ key shortcuts (1.8.9 port)
+
+    /** A rebindable Nelian key (KeyMapping in Options: saved in options.txt, also under Controls). */
+    private static final class Shortcut {
+        final String name, description;
+        final KeyMapping binding;
+        final Spring hover = Spring.smooth(0.0F);
+        final Spring listen = Spring.smooth(0.0F);
+
+        Shortcut(String name, String description, KeyMapping binding) {
+            this.name = name;
+            this.description = description;
+            this.binding = binding;
+        }
+    }
+
+    private static final int KEY_PILL_W = 84, KEY_RESET_W = 40;
+    private List<Shortcut> shortcuts;
+    /** Row waiting for a key, or -1. */
+    private int capturing = -1;
+
+    /** True while the Key Shortcuts tab waits for a key (the mod menu key must not close the menu then). */
+    public static boolean isCapturingKey() {
+        return net.minecraft.client.Minecraft.getInstance().screen instanceof NelianModMenu m && m.capturing >= 0;
+    }
+
+    private List<Shortcut> shortcuts() {
+        if (shortcuts == null) {
+            shortcuts = new ArrayList<>();
+            var o = this.minecraft.options;
+            shortcuts.add(new Shortcut("Mod Menu", "Opens this menu in game.", o.keyNelianModMenu));
+            shortcuts.add(new Shortcut("Freelook", "Hold to look around without turning.", o.keyNelianFreelook));
+            shortcuts.add(new Shortcut("Zoom", "Hold to zoom in.", o.keyNelianZoom));
+        }
+        return shortcuts;
+    }
+
+    private int keyRowY(int i) { return listY + i * (KEY_ROW_H + GRID_GAP); }
+    private int keyPillX() { return contentX + contentW - 10 - KEY_PILL_W; }
+    private int keyResetX() { return keyPillX() - 6 - KEY_RESET_W; }
+
+    private void bindCaptured(InputConstants.Key key) {
+        if (capturing < 0 || capturing >= shortcuts().size()) return;
+        Shortcut sc = shortcuts().get(capturing);
+        capturing = -1;
+        setKey(sc, key);
+    }
+
+    private void setKey(Shortcut sc, InputConstants.Key key) {
+        sc.binding.setKey(key);
+        KeyMapping.resetMapping();
+        this.minecraft.options.save();
+    }
+
+    /** Another key mapping (vanilla or Nelian) on the same key, or null. */
+    private String conflictOf(Shortcut sc) {
+        if (sc.binding.isUnbound()) return null;
+        for (KeyMapping km : this.minecraft.options.keyMappings) {
+            if (km != sc.binding && !km.isUnbound() && km.same(sc.binding)) return Component.translatable(km.getName()).getString();
+        }
+        return null;
+    }
+
+    private void drawShortcuts(GuiGraphics g, int mx, int my, float dt, float a) {
+        List<Shortcut> list = shortcuts();
+        for (int i = 0; i < list.size(); i++) {
+            Shortcut sc = list.get(i);
+            int y = keyRowY(i);
+            float hv = clamp01(sc.hover.target(inBox(mx, my, contentX, y, contentW, KEY_ROW_H) ? 1.0F : 0.0F).update(dt));
+            float ls = clamp01(sc.listen.target(capturing == i ? 1.0F : 0.0F).update(dt));
+            Draw.glass(g, contentX, y, contentW, KEY_ROW_H, 12, Draw.mix(0x14FFFFFF, 0x22FFFFFF, hv), 3.0F, a);
+
+            String conflict = conflictOf(sc);
+            text(g, sc.name, contentX + 12, y + 9, 0xFFFFFF, a);
+            if (conflict != null) text(g, Draw.ellipsize("Also used by " + conflict, keyResetX() - contentX - 20), contentX + 12, y + 22, 0xE0707E, a);
+            else text(g, sc.description, contentX + 12, y + 22, 0x8A8796, a);
+
+            int px = keyPillX(), py = y + (KEY_ROW_H - 20) / 2;
+            boolean pillHover = inBox(mx, my, px, py, KEY_PILL_W, 20);
+            int fill = Draw.mix(pillHover ? 0x40FFFFFF : 0x2AFFFFFF, 0xC0000000 | ACCENT, ls);
+            Draw.roundRect(g, px, py, KEY_PILL_W, 20, 7, Draw.alpha(fill, a));
+            Draw.roundRing(g, px, py, KEY_PILL_W, 20, 7, 1, argb(0xFFFFFF, 0.12F * a), argb(0xFFFFFF, 0.06F * a));
+            String label = capturing == i ? "Press a key..." : sc.binding.isUnbound() ? "None" : sc.binding.getTranslatedKeyMessage().getString();
+            label = Draw.ellipsize(label, KEY_PILL_W - 10);
+            int labelCol = capturing == i ? 0xFFFFFF : sc.binding.isUnbound() ? 0x8A8796 : conflict != null ? 0xFF9AA4 : 0xF0EEF5;
+            text(g, label, px + (KEY_PILL_W - Draw.width(label)) / 2.0F, py + 6.5F, labelCol, a);
+
+            if (!sc.binding.isDefault() && capturing != i) {
+                int rx = keyResetX();
+                boolean rh = inBox(mx, my, rx, py, KEY_RESET_W, 20);
+                if (rh) Draw.roundRect(g, rx, py, KEY_RESET_W, 20, 7, argb(0xFFFFFF, 0.10F * a));
+                text(g, "Reset", rx + (KEY_RESET_W - Draw.width("Reset")) / 2.0F, py + 6.5F, rh ? 0xFFFFFF : 0xA6A2B0, a);
+            }
+        }
+    }
+
+    private void shortcutClick(double mx, double my) {
+        List<Shortcut> list = shortcuts();
+        for (int i = 0; i < list.size(); i++) {
+            int py = keyRowY(i) + (KEY_ROW_H - 20) / 2;
+            if (inBox(mx, my, keyPillX(), py, KEY_PILL_W, 20)) {
+                click();
+                capturing = i;
+                return;
+            }
+            Shortcut sc = list.get(i);
+            if (!sc.binding.isDefault() && inBox(mx, my, keyResetX(), py, KEY_RESET_W, 20)) {
+                click();
+                setKey(sc, sc.binding.getDefaultKey());
+                return;
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ interface (1.8.9 port)
+
+    // "Enable Glassmorphism" is left out: 1.21 has no liquid glass renderer (see UiPrefs).
+    private static final int IF_ROWS = 4;
+    private static final int IF_SEG_W = 58, IF_SLIDER_W = 140, IF_VALUE_W = 34;
+    private static final String[] IF_NAMES = {"Theme", "Blur Level", "Transparency Level", "Reduce Motion"};
+    private static final String[] IF_DESC = {"Colour of menus and panels", "Background blur behind menus",
+            "How see-through menu panels are", "Skip menu animations"};
+    private final Spring[] ifHover = {Spring.smooth(0.0F), Spring.smooth(0.0F), Spring.smooth(0.0F), Spring.smooth(0.0F)};
+    private final Spring ifThemeX = Spring.smooth(-1.0F);
+    private final Spring ifMotion = Spring.smooth(-1.0F);
+    /** 1 = blur slider, 2 = transparency slider, -1 = none. */
+    private int ifDrag = -1;
+
+    private int ifRight() { return contentX + contentW - 12; }
+    private int ifSegX(int i) { return ifRight() - (UiPrefs.THEMES.length - i) * IF_SEG_W; }
+    private int ifSliderX() { return ifRight() - IF_VALUE_W - IF_SLIDER_W; }
+
+    private void drawInterface(GuiGraphics g, int mx, int my, float dt, float a) {
+        for (int i = 0; i < IF_ROWS; i++) {
+            int y = keyRowY(i);
+            float hv = clamp01(ifHover[i].target(inBox(mx, my, contentX, y, contentW, KEY_ROW_H) ? 1.0F : 0.0F).update(dt));
+            Draw.glass(g, contentX, y, contentW, KEY_ROW_H, 12, Draw.mix(0x14FFFFFF, 0x22FFFFFF, hv), 3.0F, a);
+            text(g, IF_NAMES[i], contentX + 12, y + 9, 0xFFFFFF, a);
+            text(g, IF_DESC[i], contentX + 12, y + 22, 0x8A8796, a);
+
+            int cy = y + KEY_ROW_H / 2;
+            if (i == 0) {
+                int h = 20, sy = cy - h / 2, sx = ifSegX(0), sw = IF_SEG_W * UiPrefs.THEMES.length;
+                Draw.pill(g, sx, sy, sw, h, argb(0x000000, 0.26F * a));
+                Draw.roundRing(g, sx, sy, sw, h, h / 2.0F, 1, argb(0xFFFFFF, 0.10F * a), argb(0xFFFFFF, 0.04F * a));
+                int sel = UiPrefs.theme();
+                if (ifThemeX.get() < 0.0F) ifThemeX.snap(ifSegX(sel));
+                float tx = ifThemeX.target(ifSegX(sel)).update(dt);
+                Draw.glass(g, tx + 2, sy + 2, IF_SEG_W - 4, h - 4, (h - 4) / 2.0F, 0x34FFFFFF, 2.0F, a);
+                for (int t = 0; t < UiPrefs.THEMES.length; t++) {
+                    boolean hov = inBox(mx, my, ifSegX(t), sy, IF_SEG_W, h);
+                    int col = t == sel ? 0xFFFFFF : hov ? 0xE8E5F0 : 0x9C98A8;
+                    String n = UiPrefs.THEMES[t];
+                    text(g, n, ifSegX(t) + (IF_SEG_W - Draw.width(n)) / 2.0F, sy + 6.5F, col, a);
+                }
+            } else if (i == 1 || i == 2) {
+                int value = i == 1 ? Nelianoptions.uiBlurLevel : Nelianoptions.uiTransparencyLevel;
+                float p = clamp01(value / (i == 1 ? 200.0F : 100.0F));
+                int tx = ifSliderX();
+                Draw.roundRect(g, tx, cy - 2, IF_SLIDER_W, 4, 2, argb(0xFFFFFF, 0.14F * a));
+                if (p > 0.0F) Draw.roundRect(g, tx, cy - 2, IF_SLIDER_W * p, 4, 2, argb(ACCENT, a));
+                Draw.roundRect(g, tx + IF_SLIDER_W * p - 5, cy - 5, 10, 10, 5, argb(0xFFFFFF, a));
+                String v = value + "%";
+                text(g, v, ifRight() - Draw.width(v), cy - 4, 0xD8D4E2, a);
+            } else {
+                boolean on = Nelianoptions.uiReduceMotion;
+                if (ifMotion.get() < -0.5F) ifMotion.snap(on ? 1.0F : 0.0F);
+                float tg = clamp01(ifMotion.target(on ? 1.0F : 0.0F).update(dt));
+                float tw = 28, th = 16, tx = ifRight() - tw, ty = cy - th / 2;
+                Draw.pill(g, tx, ty, tw, th, Draw.alpha(Draw.mix(0xFF2C2A36, 0xFF000000 | ACCENT, tg), a));
+                Draw.roundRing(g, tx, ty, tw, th, th / 2, 1, argb(0xFFFFFF, 0.10F * a), argb(0xFFFFFF, 0.04F * a));
+                float knob = th - 4;
+                Draw.roundRect(g, tx + 2 + (tw - 4 - knob) * tg, ty + 2, knob, knob, knob / 2, argb(0xFFFFFF, a));
+            }
+        }
+    }
+
+    private void interfaceClick(double mx, double my) {
+        for (int i = 0; i < IF_ROWS; i++) {
+            int y = keyRowY(i);
+            if (!inBox(mx, my, contentX, y, contentW, KEY_ROW_H)) continue;
+            int cy = y + KEY_ROW_H / 2;
+            if (i == 0) {
+                for (int t = 0; t < UiPrefs.THEMES.length; t++) {
+                    if (inBox(mx, my, ifSegX(t), cy - 10, IF_SEG_W, 20) && UiPrefs.theme() != t) {
+                        click();
+                        Nelianoptions.uiTheme = UiPrefs.THEMES[t];
+                        Nelianoptions.save();
+                    }
+                }
+            } else if (i == 1 || i == 2) {
+                if (inBox(mx, my, ifSliderX() - 6, cy - 8, IF_SLIDER_W + 12, 16)) {
+                    ifDrag = i;
+                    ifSlide(mx);
+                }
+            } else {
+                click();
+                Nelianoptions.uiReduceMotion = !Nelianoptions.uiReduceMotion;
+                Nelianoptions.save();
+            }
+            return;
+        }
+    }
+
+    private void ifSlide(double mx) {
+        float p = clamp01((float) (mx - ifSliderX()) / IF_SLIDER_W);
+        if (ifDrag == 1) Nelianoptions.uiBlurLevel = Math.round(p * 200.0F / 5.0F) * 5;
+        else if (ifDrag == 2) Nelianoptions.uiTransparencyLevel = Math.round(p * 100.0F / 5.0F) * 5;
+    }
+
+    @Override
+    public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
+        if (ifDrag > 0) {
+            ifSlide(event.x());
+            return true;
+        }
+        return super.mouseDragged(event, dx, dy);
+    }
+
+    @Override
+    public boolean mouseReleased(MouseButtonEvent event) {
+        if (ifDrag > 0) {
+            ifDrag = -1;
+            Nelianoptions.save();
+            return true;
+        }
+        return super.mouseReleased(event);
     }
 
     private void searchChanged() {

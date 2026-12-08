@@ -20,6 +20,8 @@ public final class MediaSessionBridge {
     private static volatile String trackKey = "";
     private static volatile boolean started;
     private static Process process;
+    // checked once: the HUD calls startIfNeeded() every frame
+    private static final boolean WINDOWS = System.getProperty("os.name", "").toLowerCase(java.util.Locale.ROOT).contains("windows");
 
     private static final String SCRIPT =
         "$ErrorActionPreference='SilentlyContinue';[Console]::OutputEncoding=New-Object System.Text.UTF8Encoding($false);" +
@@ -48,7 +50,7 @@ public final class MediaSessionBridge {
     private MediaSessionBridge() {}
 
     public static void startIfNeeded() {
-        if (started || !System.getProperty("os.name", "").toLowerCase().contains("windows")) return;
+        if (started || !WINDOWS) return;
         synchronized (MediaSessionBridge.class) {
             if (started) return;
             started = true;

@@ -17,6 +17,9 @@
     public static ** valueOf(java.lang.String);
 }
 
+# Cosmetics adapted from Hyperium Client (LGPL, see NOTICE): not obfuscated. Nelian's own cosmetics files still are.
+-keep class client.Nelian.cosmetics.CosmeticDraw,client.Nelian.cosmetics.CosmeticDraw$*,client.Nelian.cosmetics.NelianCosmeticLayer,client.Nelian.cosmetics.NelianCosmeticLayer$* { *; }
+
 # crash reports: keep line numbers (the mapping file turns names back with retrace)
 -keepattributes Signature,InnerClasses,EnclosingMethod,Record,*Annotation*,SourceFile,LineNumberTable,MethodParameters
 -renamesourcefileattribute SourceFile

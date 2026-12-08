@@ -9,7 +9,72 @@
      private static final Logger LOGGER = LogUtils.getLogger();
      private final GlDevice device;
      private final int readFbo;
-@@ -1015,6 +1015,18 @@
+@@ -91,6 +91,7 @@
+                     }
+                 }
+ 
++                net.irisshaders.iris.nelian.IrisHooks.createRenderPass(p_408235_); // Iris
+                 this.inRenderPass = true;
+                 this.device.debugLabels().pushDebugGroup(p_406861_);
+                 int i = ((GlTextureView)p_408235_).getFbo(this.device.directStateAccess(), p_409576_ == null ? null : p_409576_.texture());
+@@ -828,13 +829,13 @@
+         GlRenderPipeline p_410289_,
+         int p_409245_
+     ) {
+-        this.device.vertexArrayCache().bindVertexArray(p_410289_.info().getVertexFormat(), (GlBuffer)p_409055_.vertexBuffers[0]);
++        this.device.vertexArrayCache().bindVertexArray(net.irisshaders.iris.nelian.IrisHooks.meshFormat(p_410289_.info().getVertexFormat()), (GlBuffer)p_409055_.vertexBuffers[0]); // Iris
+         if (p_407030_ != null) {
+             GlStateManager._glBindBuffer(34963, ((GlBuffer)p_409055_.indexBuffer).handle);
+             if (p_409245_ > 1) {
+                 if (p_407852_ > 0) {
+                     GL32.glDrawElementsInstancedBaseVertex(
+-                        GlConst.toGl(p_410289_.info().getVertexFormatMode()),
++                        net.irisshaders.iris.nelian.IrisHooks.drawMode(GlConst.toGl(p_410289_.info().getVertexFormatMode())),
+                         p_406701_,
+                         GlConst.toGl(p_407030_),
+                         (long)p_409156_ * p_407030_.bytes,
+@@ -843,7 +844,7 @@
+                     );
+                 } else {
+                     GL31.glDrawElementsInstanced(
+-                        GlConst.toGl(p_410289_.info().getVertexFormatMode()),
++                        net.irisshaders.iris.nelian.IrisHooks.drawMode(GlConst.toGl(p_410289_.info().getVertexFormatMode())),
+                         p_406701_,
+                         GlConst.toGl(p_407030_),
+                         (long)p_409156_ * p_407030_.bytes,
+@@ -852,21 +853,26 @@
+                 }
+             } else if (p_407852_ > 0) {
+                 GL32.glDrawElementsBaseVertex(
+-                    GlConst.toGl(p_410289_.info().getVertexFormatMode()), p_406701_, GlConst.toGl(p_407030_), (long)p_409156_ * p_407030_.bytes, p_407852_
++                    net.irisshaders.iris.nelian.IrisHooks.drawMode(GlConst.toGl(p_410289_.info().getVertexFormatMode())), p_406701_, GlConst.toGl(p_407030_), (long)p_409156_ * p_407030_.bytes, p_407852_
+                 );
+             } else {
+                 GlStateManager._drawElements(
+-                    GlConst.toGl(p_410289_.info().getVertexFormatMode()), p_406701_, GlConst.toGl(p_407030_), (long)p_409156_ * p_407030_.bytes
++                    net.irisshaders.iris.nelian.IrisHooks.drawMode(GlConst.toGl(p_410289_.info().getVertexFormatMode())), p_406701_, GlConst.toGl(p_407030_), (long)p_409156_ * p_407030_.bytes
+                 );
+             }
+         } else if (p_409245_ > 1) {
+-            GL31.glDrawArraysInstanced(GlConst.toGl(p_410289_.info().getVertexFormatMode()), p_407852_, p_406701_, p_409245_);
+-        } else {
+-            GlStateManager._drawArrays(GlConst.toGl(p_410289_.info().getVertexFormatMode()), p_407852_, p_406701_);
++            GL31.glDrawArraysInstanced(net.irisshaders.iris.nelian.IrisHooks.drawMode(GlConst.toGl(p_410289_.info().getVertexFormatMode())), p_407852_, p_406701_, p_409245_);
++        } else {
++            GlStateManager._drawArrays(net.irisshaders.iris.nelian.IrisHooks.drawMode(GlConst.toGl(p_410289_.info().getVertexFormatMode())), p_407852_, p_406701_);
+         }
+     }
+ 
+     private boolean trySetup(GlRenderPass p_396081_, Collection<String> p_408722_) {
++        net.irisshaders.iris.nelian.IrisHooks.beforeSetup(p_396081_); // Iris: the pack's gbuffer program replaces vanilla's
++        return net.irisshaders.iris.nelian.IrisHooks.afterSetup(p_396081_, this.trySetup0(p_396081_, p_408722_));
++    }
++
++    private boolean trySetup0(GlRenderPass p_396081_, Collection<String> p_408722_) {
+         if (GlRenderPass.VALIDATION) {
+             if (p_396081_.pipeline == null) {
+                 throw new IllegalStateException("Can't draw without a render pipeline");
+@@ -1015,6 +1021,18 @@
          return true;
      }
  

@@ -79,3 +79,51 @@ rotations), Direction, FluidState, Biome, BambooStalkBlock (`skipRendering`), By
 Skipped: OptionsScreenMixin (Nelian has its own button in Video Settings); BufferBuilder.putBakedQuad (26.1 API).
 Not applicable to 1.21.11: CommandEncoderMixin (26.1), SectionBufferBuilderPoolMixin (1.21.11 uses a deque),
 ChunkBiomeContainer/BiomeManager/BlockColors/Level (empty for this version).
+
+## Shader packs (Iris, Dec 2026)
+
+Celeritas's Iris fork (Oculus / Iris 1.7, LGPL-3.0) is in `java/net/irisshaders/**` and `java/kroppeb/**`, with its
+76 mixins under `mixins/net/irisshaders/**` (reference only, not compiled). It goes into `celeritas.jar`, never into
+Nelian's obfuscated jar. Never take code from upstream Iris after its licence change, nor from Sodium 0.6+/0.5.12+.
+
+- Source: Stonecutter output for **26.1.2-neoforge** (`./gradlew -Pceleritas_target_versions=26.1.2
+  :modern:26.1.2-neoforge:stonecutterGenerate` in the Celeritas checkout), not the 1.21.11 output: its `<26.1`
+  branches are 1.20/1.21.1 code, while 1.21.11's render API is close to 26.1. Then fixed for 1.21.11:
+  GUI names (`GuiGraphicsExtractor` → `GuiGraphics`, `extract*` → `render*`), 1.21.11 render pipeline names
+  (`IrisPipelines`), `LightTexture`/`FogRenderer.celeritasFogData`, no `CardinalLighting`, no NeoForge events
+  (`pipeline/LevelStageEvents` is called from patches), no F3 entries (`IrisDebugEntries` removed).
+- Accessor mixins became public Minecraft members (`GlStateManager` state classes, `GlRenderPass` fields,
+  `SpriteContents`, `TextureAtlas.texturesByName`, `RenderType.state`, ...). Interface mixins became
+  `implements` on the Minecraft class (`RenderTarget` → `Blaze3dRenderTargetExt`, `GlStateManager.BooleanState` →
+  `BooleanStateExtended`, `TextureAtlas` → `TextureAtlasExtension`) or a cast with a fallback
+  (`IrisItemLightProvider.DEFAULT`, `IrisModelPart`, biome category cache in `BiomeUniforms`,
+  `DerivedPipeline` dropped: 1.21.11 has no `RenderPipeline.toBuilder`).
+- All other mixins: one-line calls from Minecraft's source into
+  `java/net/irisshaders/iris/nelian/IrisHooks.java` (each method names the mixin it replaces). Every hook is a no-op
+  while no pack pipeline is active, so shaders off renders as before. Patched: Options (init, cloud override),
+  RenderSystem.initRenderer, Minecraft (dimension tracking, render scale), GameRenderer (frame timing, projection,
+  bobbing in the model view, vanilla hand skipped, night-vision null check), ItemInHandRenderer, LevelRenderer
+  (`iris_begin` frame pass with shadows, end of level, phases, frustum, depth for the late debug pass, Fabulous off),
+  FeatureRenderDispatcher (entities/particles phases), SkyRenderer (phases, sun/moon toggles, sun path tilt),
+  ClientLevelData (horizon), FogRenderer, LightTexture (darkness), Gui (vignette), WeatherEffectRenderer,
+  ScreenEffectRenderer, EntityRenderDispatcher (vanilla shadows), GlCommandEncoder (pack programs and gbuffers per
+  draw, mesh format, tessellation), GlStateManager (128 texture units, texture info cache), TextureAtlas /
+  TextureManager / AbstractTexture (PBR atlases), Biome/Biomes (rainfall, `BIOME_*` defines).
+  `ShaderChunkRenderer` (common) takes the pack's terrain programs (was `MixinShaderChunkRenderer`); the renderer's
+  `//? if shaders` blocks are switched on.
+- Libraries bundled into `celeritas.jar` (as Celeritas does): `org.taumc:glsl-transformation-lib` (fat, from
+  maven.taumc.org) and `org.anarres:jcpp` 1.4.14 (Apache-2.0).
+- Packs: `<gameDir>/shaderpacks` (1.21: `%AppData%\Microsoft\Game\Nelian\minecraft-1.21\shaderpacks`), settings in
+  `<gameDir>/config/embeddium-shaders.properties` (`shaderPack=`, `enableShaders=`). UI: Video Settings → Renderer →
+  "Shader Packs..." (`client/Nelian/gui/GuiShaderPacks`, dev `NELIAN_DEV_SCREEN=shaders`); "Pack Options..." opens
+  Iris's own screen for the pack's options. Iris's key bindings (R reload, K toggle, O screen) are not registered.
+- Tested 3 Dec 2026 with Complementary Reimagined r5.10.1 (`./gradlew runclient`, `NELIAN_DEV_SHOT`).
+
+Not ported (yet), so packs lose these: per-entity / block-entity / item ids for entities (`entity_render_context/*`,
+`MixinSubmits`), the extended vertex format for immediate geometry (`MixinBufferBuilder`, `MixinBufferSource`,
+`MixinRenderType`, `MixinBlockFeatureRenderer`: entities get no `at_tangent`/`mc_Entity`/`mc_midTexCoord`),
+`SubmitNodeCollection` block-entity render type wrap, animated PBR sprites and custom mipmaps (`MixinSpriteContents`),
+the PBR-suffix filter (`MixinDirectoryLister`), `BlockStateBase` AO level, language overrides, system report, the
+end portal / beacon shadow tweaks, particle ordering, `HudHideable` screens, and the DH (Distant Horizons) frustum.
+1.21.11 draws all features in one call, so the hand has no separate translucent pass and translucent entities are
+drawn before the pack's deferred passes.

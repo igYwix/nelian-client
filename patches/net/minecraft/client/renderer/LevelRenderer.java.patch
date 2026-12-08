@@ -30,7 +30,15 @@
          this.featureRenderDispatcher = p_427160_;
      }
  
-@@ -246,6 +253,7 @@
+@@ -205,6 +212,7 @@
+ 
+     @Override
+     public void onResourceManagerReload(ResourceManager p_109513_) {
++        net.irisshaders.iris.nelian.IrisHooks.disableFabulous(); // Iris
+         this.initOutline();
+         if (this.skyRenderer != null) {
+             this.skyRenderer.close();
+@@ -246,6 +254,7 @@
      }
  
      public void setLevel(@Nullable ClientLevel p_109702_) {
@@ -38,7 +46,15 @@
          this.lastCameraSectionX = Integer.MIN_VALUE;
          this.lastCameraSectionY = Integer.MIN_VALUE;
          this.lastCameraSectionZ = Integer.MIN_VALUE;
-@@ -296,12 +304,13 @@
+@@ -277,6 +286,7 @@
+     }
+ 
+     public void allChanged() {
++        net.irisshaders.iris.nelian.IrisHooks.disableFabulous(); // Iris
+         if (this.level != null) {
+             this.level.clearTintCaches();
+             if (this.sectionRenderDispatcher == null) {
+@@ -296,12 +306,13 @@
              }
  
              this.sectionRenderDispatcher.clearCompileQueue();
@@ -53,7 +69,7 @@
      }
  
      public void resize(int p_109488_, int p_109489_) {
-@@ -312,21 +321,7 @@
+@@ -312,21 +323,7 @@
      }
  
      public @Nullable String getSectionStatistics() {
@@ -76,7 +92,7 @@
      }
  
      public @Nullable SectionRenderDispatcher getSectionRenderDispatcher() {
-@@ -342,15 +337,7 @@
+@@ -342,15 +339,7 @@
      }
  
      public int countRenderedSections() {
@@ -93,7 +109,7 @@
      }
  
      public void resetSampler() {
-@@ -368,55 +355,7 @@
+@@ -368,55 +357,7 @@
      }
  
      private void cullTerrain(Camera p_428507_, Frustum p_426703_, boolean p_430453_) {
@@ -150,15 +166,46 @@
      }
  
      public static Frustum offsetFrustum(Frustum p_298803_) {
-@@ -466,6 +405,7 @@
+@@ -466,6 +407,8 @@
          boolean p_407316_
      ) {
          float f = p_342180_.getGameTimeDeltaPartialTick(false);
++        net.irisshaders.iris.nelian.IrisHooks.beginLevel(this.level, p_342180_, this.ticks, p_254120_); // Iris
 +        client.Nelian.Render.OcclusionCuller.beginFrame(p_109604_); // Nelian Entity Culling
          this.levelRenderState.gameTime = this.level.getGameTime();
          this.blockEntityRenderDispatcher.prepare(p_109604_);
          this.entityRenderDispatcher.prepare(p_109604_, this.minecraft.crosshairPickEntity);
-@@ -614,6 +554,7 @@
+@@ -476,7 +419,7 @@
+         this.level.getChunkSource().getLightEngine().runLightUpdates();
+         profilerfiller.popPush("prepareCullFrustum");
+         Vec3 vec3 = p_109604_.position();
+-        Frustum frustum = this.prepareCullFrustum(p_254120_, p_429784_, vec3);
++        Frustum frustum = net.irisshaders.iris.nelian.IrisHooks.cullFrustum(this.prepareCullFrustum(p_254120_, p_429784_, vec3)); // Iris
+         profilerfiller.popPush("cullTerrain");
+         this.cullTerrain(p_109604_, frustum, this.minecraft.player.isSpectator());
+         profilerfiller.popPush("compileSections");
+@@ -534,6 +477,12 @@
+                     );
+             }
+         );
++        if (net.irisshaders.iris.nelian.IrisHooks.hasLevelPipeline()) { // Iris: shadows and the pack's setup, right after the clear
++            FramePass irisPass = framegraphbuilder.addPass("iris_begin");
++            this.targets.main = irisPass.readsAndWrites(this.targets.main);
++            irisPass.executes(() -> net.irisshaders.iris.nelian.IrisHooks.beginLevelPass(this));
++        }
++
+         if (p_407316_) {
+             this.addSkyPass(framegraphbuilder, p_109604_, p_407881_);
+         }
+@@ -577,6 +526,7 @@
+         matrix4fstack.popMatrix();
+         profilerfiller.pop();
+         this.levelRenderState.reset();
++        net.irisshaders.iris.nelian.IrisHooks.endLevel(); // Iris
+     }
+ 
+     private void addMainPass(
+@@ -614,6 +564,7 @@
          framepass.executes(
              () -> {
                  RenderSystem.setShaderFog(p_407574_);
@@ -166,7 +213,7 @@
                  Vec3 vec3 = p_425668_.cameraRenderState.pos;
                  double d0 = vec3.x();
                  double d1 = vec3.y();
-@@ -626,7 +567,7 @@
+@@ -626,7 +577,7 @@
                  }
  
                  ChunkSectionsToRender chunksectionstorender = this.prepareChunkRenders(p_361439_, d0, d1, d2);
@@ -175,9 +222,11 @@
                  this.minecraft.gameRenderer.getLighting().setupFor(Lighting.Entry.LEVEL);
                  if (resourcehandle2 != null) {
                      resourcehandle2.get().copyDepthFrom(this.minecraft.getMainRenderTarget());
-@@ -687,9 +628,9 @@
+@@ -686,15 +637,17 @@
+                     resourcehandle1.get().copyDepthFrom(resourcehandle.get());
                  }
  
++                net.irisshaders.iris.nelian.IrisHooks.afterFeatures(); // Iris: solid hand, then the pack's deferred passes
                  p_369478_.push("translucent");
 -                chunksectionstorender.renderGroup(ChunkSectionLayerGroup.TRANSLUCENT, this.chunkLayerSampler);
 +                org.embeddedt.embeddium.impl.nelian.CeleritasHooks.renderGroup(this.celeritas$renderer, ChunkSectionLayerGroup.TRANSLUCENT, this.chunkLayerSampler, d0, d1, d2); // Celeritas
@@ -187,19 +236,89 @@
                  if (p_362593_) {
                      this.renderBlockOutline(multibuffersource$buffersource, posestack, true, p_425668_);
                  }
-@@ -884,6 +825,11 @@
-                     p_428920_.blockEntityRenderStates.add(blockentityrenderstate1);
+ 
+                 multibuffersource$buffersource.endBatch();
++                net.irisshaders.iris.nelian.IrisHooks.endPhase(); // Iris
+                 p_369478_.pop();
+             }
+         );
+@@ -720,6 +673,7 @@
+             this.particlesRenderState.submit(this.submitNodeStorage, this.levelRenderState.cameraRenderState);
+             this.featureRenderDispatcher.renderAllFeatures();
+             this.particlesRenderState.reset();
++            net.irisshaders.iris.nelian.IrisHooks.endPhase(); // Iris
+         });
+     }
+ 
+@@ -731,7 +685,11 @@
+             this.targets.main = framepass.readsAndWrites(this.targets.main);
+         }
+ 
+-        framepass.executes(() -> this.cloudRenderer.render(p_369495_, p_368512_, p_366207_, p_364075_, p_457289_, p_369524_));
++        framepass.executes(() -> {
++            net.irisshaders.iris.nelian.IrisHooks.phase(net.irisshaders.iris.nelian.IrisHooks.CLOUDS); // Iris
++            this.cloudRenderer.render(p_369495_, p_368512_, p_366207_, p_364075_, p_457289_, p_369524_);
++            net.irisshaders.iris.nelian.IrisHooks.endPhase();
++        });
+     }
+ 
+     private void addWeatherPass(FrameGraphBuilder p_362650_, GpuBufferSlice p_408677_) {
+@@ -748,9 +706,13 @@
+             RenderSystem.setShaderFog(p_408677_);
+             MultiBufferSource.BufferSource multibuffersource$buffersource = this.renderBuffers.bufferSource();
+             CameraRenderState camerarenderstate = this.levelRenderState.cameraRenderState;
++            net.irisshaders.iris.nelian.IrisHooks.phase(net.irisshaders.iris.nelian.IrisHooks.RAIN_SNOW); // Iris
+             this.weatherEffectRenderer.render(multibuffersource$buffersource, camerarenderstate.pos, this.levelRenderState.weatherRenderState);
++            multibuffersource$buffersource.endBatch(); // Iris: weather in its own phase
++            net.irisshaders.iris.nelian.IrisHooks.phase(net.irisshaders.iris.nelian.IrisHooks.WORLD_BORDER);
+             this.worldBorderRenderer.render(this.levelRenderState.worldBorderRenderState, camerarenderstate.pos, i, f);
+             multibuffersource$buffersource.endBatch();
++            net.irisshaders.iris.nelian.IrisHooks.endPhase();
+         });
+     }
+ 
+@@ -770,7 +732,7 @@
+             RenderSystem.outputDepthTextureOverride = resourcehandle.get().getDepthTextureView();
+             if (!this.finalizedGizmos.alwaysOnTopPrimitives().isEmpty()) {
+                 RenderTarget rendertarget = Minecraft.getInstance().getMainRenderTarget();
+-                RenderSystem.getDevice().createCommandEncoder().clearDepthTexture(rendertarget.getDepthTexture(), 1.0);
++                if (net.irisshaders.iris.nelian.IrisHooks.clearDepthForDebug()) RenderSystem.getDevice().createCommandEncoder().clearDepthTexture(rendertarget.getDepthTexture(), 1.0); // Iris
+                 this.finalizedGizmos.alwaysOnTopPrimitives().render(posestack, multibuffersource$buffersource, p_453048_, p_452705_);
+                 multibuffersource$buffersource.endLastBatch();
+             }
+@@ -817,7 +779,7 @@
+         }
+     }
+ 
+-    private void submitEntities(PoseStack p_429655_, LevelRenderState p_424795_, SubmitNodeCollector p_423961_) {
++    public void submitEntities(PoseStack p_429655_, LevelRenderState p_424795_, SubmitNodeCollector p_423961_) {
+         Vec3 vec3 = p_424795_.cameraRenderState.pos;
+         double d0 = vec3.x();
+         double d1 = vec3.y();
+@@ -885,9 +847,14 @@
                  }
              }
-+        }
+         }
+-    }
+-
+-    private void submitBlockEntities(PoseStack p_426748_, LevelRenderState p_428747_, SubmitNodeStorage p_423080_) {
 +
 +        // Celeritas
 +        if (org.embeddedt.embeddium.impl.nelian.CeleritasHooks.extractBlockEntities(this.celeritas$renderer, p_427254_, p_426770_, p_428920_, this.destructionProgress) && this.shouldShowEntityOutlines()) {
 +            p_428920_.haveGlowingEntities = true;
-         }
++        }
++    }
++
++    public void submitBlockEntities(PoseStack p_426748_, LevelRenderState p_428747_, SubmitNodeStorage p_423080_) {
+         Vec3 vec3 = p_428747_.cameraRenderState.pos;
+         double d0 = vec3.x();
+         double d1 = vec3.y();
+@@ -965,10 +932,15 @@
      }
  
-@@ -969,6 +915,10 @@
+     private void renderBlockOutline(MultiBufferSource.BufferSource p_367206_, PoseStack p_365062_, boolean p_368189_, LevelRenderState p_422597_) {
++        net.irisshaders.iris.nelian.IrisHooks.beginOutline(); // Iris
+         BlockOutlineRenderState blockoutlinerenderstate = p_422597_.blockOutlineRenderState;
          if (blockoutlinerenderstate != null) {
              if (blockoutlinerenderstate.isTranslucent() == p_368189_) {
                  Vec3 vec3 = p_422597_.cameraRenderState.pos;
@@ -210,7 +329,7 @@
                  if (blockoutlinerenderstate.highContrast()) {
                      VertexConsumer vertexconsumer = p_367206_.getBuffer(RenderTypes.secondaryBlockOutline());
                      this.renderHitOutline(p_365062_, vertexconsumer, vec3.x, vec3.y, vec3.z, blockoutlinerenderstate, -16777216, 7.0F);
-@@ -1028,77 +978,7 @@
+@@ -1028,77 +1000,7 @@
      }
  
      private ChunkSectionsToRender prepareChunkRenders(Matrix4fc p_407733_, double p_409433_, double p_409487_, double p_408168_) {
@@ -289,7 +408,7 @@
      }
  
      public void endFrame() {
-@@ -1167,7 +1047,7 @@
+@@ -1167,7 +1069,7 @@
                                      PoseStack posestack1 = new PoseStack();
                                      skyrenderer.renderEndFlash(posestack1, skyrenderstate.endFlashIntensity, skyrenderstate.endFlashXAngle, skyrenderstate.endFlashYAngle);
                                  }
@@ -298,7 +417,19 @@
                                  PoseStack posestack = new PoseStack();
                                  skyrenderer.renderSkyDisc(skyrenderstate.skyColor);
                                  skyrenderer.renderSunriseAndSunset(posestack, skyrenderstate.sunAngle, skyrenderstate.sunriseAndSunsetColor);
-@@ -1329,23 +1209,11 @@
+@@ -1181,9 +1083,11 @@
+                                     skyrenderstate.starBrightness
+                                 );
+                                 if (skyrenderstate.shouldRenderDarkDisc) {
++                                    net.irisshaders.iris.nelian.IrisHooks.phase(net.irisshaders.iris.nelian.IrisHooks.VOID); // Iris
+                                     skyrenderer.renderDarkDisc();
+                                 }
+                             }
++                            net.irisshaders.iris.nelian.IrisHooks.afterSky(); // Iris
+                         }
+                     );
+                 }
+@@ -1329,23 +1233,11 @@
      }
  
      private void setBlockDirty(BlockPos p_109733_, boolean p_109734_) {
@@ -324,7 +455,7 @@
      }
  
      public void setBlockDirty(BlockPos p_109722_, BlockState p_109723_, BlockState p_109724_) {
-@@ -1357,7 +1225,7 @@
+@@ -1357,7 +1249,7 @@
      }
  
      public void setSectionDirtyWithNeighbors(int p_109491_, int p_109492_, int p_109493_) {
@@ -333,7 +464,7 @@
      }
  
      public void setSectionRangeDirty(int p_368495_, int p_365381_, int p_365979_, int p_367380_, int p_368841_, int p_363880_) {
-@@ -1375,7 +1243,7 @@
+@@ -1375,7 +1267,7 @@
      }
  
      private void setSectionDirty(int p_109502_, int p_109503_, int p_109504_, boolean p_109505_) {
@@ -342,7 +473,7 @@
      }
  
      public void onSectionBecomingNonEmpty(long p_366966_) {
-@@ -1413,7 +1281,7 @@
+@@ -1413,7 +1305,7 @@
      }
  
      public boolean hasRenderedAllSections() {
@@ -351,7 +482,7 @@
      }
  
      public void onChunkReadyToRender(ChunkPos p_376082_) {
-@@ -1423,6 +1291,7 @@
+@@ -1423,6 +1315,7 @@
      public void needsUpdate() {
          this.sectionOcclusionGraph.invalidate();
          this.cloudRenderer.markForRebuild();
@@ -359,7 +490,7 @@
      }
  
      public static int getLightColor(BlockAndTintGetter p_109542_, BlockPos p_109543_) {
-@@ -1446,10 +1315,7 @@
+@@ -1446,10 +1339,7 @@
      }
  
      public boolean isSectionCompiledAndVisible(BlockPos p_452552_) {

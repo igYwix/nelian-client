@@ -92,6 +92,7 @@ public class NelianMainMenu extends Screen {
 
     @Override
     protected void init() {
+        net.irisshaders.iris.nelian.IrisHooks.titleScreenInit(); // Iris
         if (accountPanel == null) accountPanel = new AccountPanel(8, 8);
         if (tiles.isEmpty()) {
             tiles.add(new Tile(ID_SINGLE, I18n.get("menu.singleplayer")));

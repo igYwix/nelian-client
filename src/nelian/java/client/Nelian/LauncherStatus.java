@@ -78,7 +78,7 @@ public final class LauncherStatus {
             body.addProperty("state", nl < 0 ? state : state.substring(0, nl));
             if (nl >= 0) body.addProperty("server", state.substring(nl + 1));
 
-            HttpURLConnection c = (HttpURLConnection) new URL("http://localhost:" + bridge.get("port").getAsString()
+            HttpURLConnection c = (HttpURLConnection) new URL("http://" + (bridge.has("host") ? bridge.get("host").getAsString() : "localhost") + ":" + bridge.get("port").getAsString()
                     + "/bridge/game/status").openConnection();
             c.setRequestMethod("POST");
             c.setConnectTimeout(2000);
