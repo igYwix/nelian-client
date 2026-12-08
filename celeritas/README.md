@@ -60,7 +60,7 @@ code. It is licensed under the **GNU LGPL v3** (`COPYING`, `COPYING.LESSER`) and
 renderer's own options (Quality, Performance, Advanced pages; storage `Celeritas.options()`, saved to
 `<gameDir>/config`) with Nelian controls, opened from Video Settings → Renderer → "Celeritas...".
 `SliderControl`/`CyclingControl` got getters for this. The built-in pack also exposes the `sodium` and
-`embeddium` namespaces (`ClientPackSource`), so Celeritas's language files load.
+`embeddium` and `iris` namespaces (`ClientPackSource`), so the language files and Iris's GUI textures load.
 
 ## Mixins converted so far
 
@@ -123,7 +123,7 @@ Not ported (yet), so packs lose these: per-entity / block-entity / item ids for 
 `MixinSubmits`), the extended vertex format for immediate geometry (`MixinBufferBuilder`, `MixinBufferSource`,
 `MixinRenderType`, `MixinBlockFeatureRenderer`: entities get no `at_tangent`/`mc_Entity`/`mc_midTexCoord`),
 `SubmitNodeCollection` block-entity render type wrap, animated PBR sprites and custom mipmaps (`MixinSpriteContents`),
-the PBR-suffix filter (`MixinDirectoryLister`), `BlockStateBase` AO level, language overrides, system report, the
+the PBR-suffix filter (`MixinDirectoryLister`), `BlockStateBase` AO level, system report, the
 end portal / beacon shadow tweaks, particle ordering, `HudHideable` screens, and the DH (Distant Horizons) frustum.
 1.21.11 draws all features in one call, so the hand has no separate translucent pass and translucent entities are
 drawn before the pack's deferred passes.

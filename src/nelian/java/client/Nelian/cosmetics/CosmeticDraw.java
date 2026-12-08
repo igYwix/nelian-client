@@ -107,6 +107,11 @@ public final class CosmeticDraw {
         shapes(pose, out, light, overlay, () -> CosmeticShapes.catEars(color));
     }
 
+    /** Scarf, from the body's model space in pixels (origin at the neck); {@code grow} 1 over a chestplate. */
+    public static void scarf(PoseStack pose, SubmitNodeCollector out, int light, int overlay, int color, float grow) {
+        shapes(pose, out, light, overlay, () -> CosmeticShapes.scarf(color, grow));
+    }
+
     /** Full bright ring plus a soft translucent glow. */
     public static void halo(PoseStack pose, SubmitNodeCollector out, int overlay, int color, float time) {
         int full = LightTexture.FULL_BRIGHT;

@@ -24,6 +24,8 @@ public final class CosmeticProfile {
     public int haloColor;
     public boolean ears;
     public int earColor;
+    public boolean scarf;
+    public int scarfColor;
     /** 0 off, 1 upside down, 2 spin. */
     public int flip;
 
@@ -39,18 +41,24 @@ public final class CosmeticProfile {
         p.haloColor = Nelianoptions.cosmeticHaloColor;
         p.ears = Nelianoptions.cosmeticEars;
         p.earColor = Nelianoptions.cosmeticEarColor;
+        p.scarf = Nelianoptions.cosmeticScarf;
+        p.scarfColor = Nelianoptions.cosmeticScarfColor;
         p.flip = clamp(Nelianoptions.cosmeticFlip, 0, 2);
         return p;
     }
 
     public boolean isEmpty() {
-        return hat == HAT_NONE && !wings && !halo && !ears && flip == 0;
+        return hat == HAT_NONE && !wings && !halo && !ears && !scarf && flip == 0;
     }
 
-    /** Compact form, e.g. {@code 1|4|3f51b5|1|8a2be2|35c9ff|0|ffc94a|1|242424|0}. */
+    /**
+     * Compact form, e.g. {@code 1|4|3f51b5|1|8a2be2|35c9ff|0|ffc94a|1|242424|0|1|e53935}. The scarf fields
+     * (12th and 13th) came later: older clients read the first 11 and ignore the rest.
+     */
     public String encode() {
         return VERSION + '|' + hat + '|' + hex(hatColor) + '|' + (wings ? 1 : 0) + '|' + hex(wingLeft) + '|' + hex(wingRight)
-                + '|' + (halo ? 1 : 0) + '|' + hex(haloColor) + '|' + (ears ? 1 : 0) + '|' + hex(earColor) + '|' + flip;
+                + '|' + (halo ? 1 : 0) + '|' + hex(haloColor) + '|' + (ears ? 1 : 0) + '|' + hex(earColor) + '|' + flip
+                + '|' + (scarf ? 1 : 0) + '|' + hex(scarfColor);
     }
 
     /** Parses a string from the network. Anything malformed gives {@code null}. */
@@ -70,6 +78,10 @@ public final class CosmeticProfile {
             p.ears = "1".equals(f[8]);
             p.earColor = color(f[9]);
             p.flip = clamp(Integer.parseInt(f[10]), 0, 2);
+            if (f.length >= 13) {
+                p.scarf = "1".equals(f[11]);
+                p.scarfColor = color(f[12]);
+            }
             return p;
         } catch (NumberFormatException e) {
             return null;

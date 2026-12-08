@@ -6,9 +6,18 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.AbstractSliderButton;
+import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.CycleButton;
+import net.minecraft.client.gui.components.StringWidget;
+import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.client.gui.layouts.LinearLayout;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.options.OptionsSubScreen;
 import net.minecraft.client.resources.language.I18n;
+import net.minecraft.network.chat.CommonComponents;
+import net.minecraft.network.chat.Component;
 import org.embeddedt.embeddium.impl.Celeritas;
 import org.embeddedt.embeddium.impl.gui.framework.TextComponent;
 import org.embeddedt.embeddium.impl.gui.modern.SodiumGameOptionPages;
@@ -23,26 +32,27 @@ import org.taumc.celeritas.api.options.structure.OptionPage;
 import org.taumc.celeritas.api.options.structure.OptionStorage;
 
 /**
- * Settings of the Celeritas renderer (LGPL, separate jar) in Nelian's layout. 1.21.11 has no Celeritas
- * options screen, so this page lists the renderer's own options (Quality, Performance, Advanced; the vanilla
- * ones stay in Video Settings) with Nelian's controls. Opened from Video Settings.
+ * Settings of the Celeritas renderer (LGPL, separate jar), in the same vanilla options layout as
+ * Video Settings (title + search, two-column option list with section headers, Done). 1.21.11 has no
+ * Celeritas options screen, so this lists the renderer's own options (Quality, Performance, Advanced;
+ * the vanilla ones stay in Video Settings). Opened from Video Settings → Renderer.
  *
- * Toggles and modes apply at once; sliders apply when the page closes (or when another option changes),
+ * Toggles and modes apply at once; sliders apply when the screen closes (or when another option changes),
  * so dragging does not reload the renderer on every step. Flags work as in Celeritas's own screen:
  * renderer reload / update, texture reload, and a "restart needed" note.
  */
-public class GuiCeleritasSettings extends SettingsPage {
-    private static final int CARD_W = 210, GAP = 15, LABEL_H = 16;
+public class GuiCeleritasSettings extends OptionsSubScreen {
+    private static final int NOTE_COLOR = 0x8A91A2;
 
     private record Section(String label, List<Option<?>> options) { }
 
     private final List<Section> sections = new ArrayList<>();
     private final Set<Option<?>> pending = new LinkedHashSet<>();
     private boolean restartNeeded;
-    private int contentBottom;
+    private StringWidget note;
 
     public GuiCeleritasSettings(Screen parent) {
-        super(parent, "Renderer");
+        super(parent, Minecraft.getInstance().options, Component.literal("Celeritas"));
         var own = Celeritas.options();
         List<OptionPage> pages = List.of(SodiumGameOptionPages.quality(), CommonOptionPages.performance(own), SodiumGameOptionPages.advanced());
         for (OptionPage page : pages) {
@@ -60,57 +70,94 @@ public class GuiCeleritasSettings extends SettingsPage {
         }
     }
 
-    private int colW() {
-        return (CARD_W * 3 + GAP * 2 - ROW_GAP) / 2;
-    }
-
     @Override
-    protected void build() {
-        int startX = panelX() + 20;
-        int y = panelY() + 55 + 5 - 10;
+    protected void addOptions() {
         for (Section s : sections) {
-            addSection(s.label(), startX, y + 10);
-            y += LABEL_H;
-            for (int i = 0; i < s.options().size(); i++) {
-                int col = i % 2;
-                if (i > 0 && col == 0) y += CARD_H + ROW_GAP;
-                addOption(s.options().get(i), startX + col * (colW() + ROW_GAP), y + 10, colW());
+            this.list.addHeader(Component.literal(s.label()));
+            List<AbstractWidget> widgets = new ArrayList<>();
+            for (Option<?> option : s.options()) {
+                AbstractWidget w = widget(option);
+                if (w == null) continue;
+                String tip = text(option.getTooltip());
+                if (!tip.isBlank()) w.setTooltip(Tooltip.create(Component.literal(tip)));
+                widgets.add(w);
             }
-            y += CARD_H + ROW_GAP + 8;
+            this.list.addSmall(widgets);
         }
-        contentBottom = y + 10;
     }
 
+    /** Done, with the licence line (or the restart note when needed) above it. */
     @Override
-    protected float contentHeight() {
-        build();
-        return contentBottom - (panelY() + 55) + 40; // room for the notes under the list
+    protected void addFooter() {
+        LinearLayout footer = this.layout.addToFooter(LinearLayout.vertical().spacing(6));
+        footer.defaultCellSetting().alignHorizontallyCenter();
+        note = footer.addChild(new StringWidget(noteText(), this.font));
+        footer.addChild(Button.builder(CommonComponents.GUI_DONE, b -> this.onClose()).width(200).build());
+        this.layout.setFooterHeight(52);
+    }
+
+    private Component noteText() {
+        if (restartNeeded) return Component.literal("Some changes need a game restart.").withColor(0xE0B040);
+        // LGPL notice: the renderer is a separate library under its own licence
+        return Component.literal("Renderer: Celeritas (Embeddium / Sodium 0.5 + Oculus), LGPL-3.0, shipped as celeritas.jar.").withColor(NOTE_COLOR);
     }
 
     @SuppressWarnings("unchecked")
-    private void addOption(Option<?> option, int x, int y, int w) {
-        String label = text(option.getName());
+    private AbstractWidget widget(Option<?> option) {
+        Component label = Component.literal(text(option.getName()));
         if (option.getControl() instanceof TickBoxControl) {
             Option<Boolean> o = (Option<Boolean>) option;
-            addToggle(label, x, y, w, o::getValue, () -> change(o, !o.getValue(), true));
-        } else if (option.getControl() instanceof SliderControl slider) {
-            Option<Integer> o = (Option<Integer>) option;
-            int step = slider.getInterval();
-            addSlider(label, x, y, w, o::getValue,
-                    v -> change(o, slider.getMin() + Math.round((v - slider.getMin()) / (float) step) * step, false),
-                    slider.getMin(), slider.getMax(), v -> text(slider.getFormatter().format(v)));
-        } else if (option.getControl() instanceof CyclingControl<?> cycling) {
-            addCycling((Option<Object>) option, (CyclingControl<Object>) cycling, label, x, y, w);
+            return CycleButton.onOffBuilder(o.getValue()).create(0, 0, 150, 20, label, (b, v) -> change(o, v, true));
+        }
+        if (option.getControl() instanceof SliderControl slider) {
+            return new Slider((Option<Integer>) option, slider, label);
+        }
+        if (option.getControl() instanceof CyclingControl<?> cycling) {
+            Option<Object> o = (Option<Object>) option;
+            Object[] values = ((CyclingControl<Object>) cycling).getAllowedValues();
+            TextComponent[] names = cycling.getNames();
+            return CycleButton.<Object>builder(v -> Component.literal(text(names[indexOf(values, v)])), o.getValue())
+                    .withValues(values)
+                    .create(0, 0, 150, 20, label, (b, v) -> change(o, v, true));
+        }
+        return null;
+    }
+
+    /** Vanilla slider over a Celeritas integer option, snapped to its interval; applied on close. */
+    private final class Slider extends AbstractSliderButton {
+        private final Option<Integer> option;
+        private final SliderControl control;
+        private final Component label;
+
+        Slider(Option<Integer> option, SliderControl control, Component label) {
+            super(0, 0, 150, 20, Component.empty(), toSlider(control, option.getValue()));
+            this.option = option;
+            this.control = control;
+            this.label = label;
+            updateMessage();
+        }
+
+        private int current() {
+            int min = control.getMin(), step = Math.max(1, control.getInterval());
+            int v = min + (int) Math.round(this.value * (control.getMax() - min) / step) * step;
+            return Math.max(min, Math.min(control.getMax(), v));
+        }
+
+        @Override
+        protected void updateMessage() {
+            if (control == null) return; // called from the super constructor, before the fields are set
+            setMessage(CommonComponents.optionNameValue(label, Component.literal(text(control.getFormatter().format(current())))));
+        }
+
+        @Override
+        protected void applyValue() {
+            change(option, current(), false);
         }
     }
 
-    private void addCycling(Option<Object> option, CyclingControl<Object> cycling, String label, int x, int y, int w) {
-        Object[] values = cycling.getAllowedValues();
-        TextComponent[] names = cycling.getNames();
-        addMode(label, x, y, w,
-                () -> text(names[indexOf(values, option.getValue())]),
-                () -> change(option, values[(indexOf(values, option.getValue()) + 1) % values.length], true),
-                () -> change(option, values[(indexOf(values, option.getValue()) + values.length - 1) % values.length], true));
+    private static double toSlider(SliderControl c, int v) {
+        int range = c.getMax() - c.getMin();
+        return range <= 0 ? 0.0 : (v - c.getMin()) / (double) range;
     }
 
     private static int indexOf(Object[] values, Object value) {
@@ -154,8 +201,12 @@ public class GuiCeleritasSettings extends SettingsPage {
             mc.updateMaxMipLevel(mc.options.mipmapLevels().get());
             mc.delayTextureReload();
         }
-        if (flags.contains(OptionFlag.REQUIRES_GAME_RESTART)) {
+        if (flags.contains(OptionFlag.REQUIRES_GAME_RESTART) && !restartNeeded) {
             restartNeeded = true;
+            if (note != null) {
+                note.setMessage(noteText());
+                this.repositionElements();
+            }
         }
     }
 
@@ -165,21 +216,11 @@ public class GuiCeleritasSettings extends SettingsPage {
         super.removed();
     }
 
-    @Override
-    protected void drawExtra(GuiGraphics g, int mouseX, int mouseY) {
-        int y = contentBottom;
-        if (restartNeeded) {
-            Draw.text(g, "Some changes need a game restart.", panelX() + 20, y, 0xFFE0B040);
-            y += 14;
-        }
-        // LGPL notice: the renderer is a separate library under its own licence
-        Draw.text(g, "Renderer: Celeritas (Embeddium / Sodium 0.5 + Oculus), LGPL-3.0, shipped as celeritas.jar.", panelX() + 20, y, 0xFF8A91A2);
-    }
-
     // ------------------------------------------------------------------ Celeritas text
 
     /** Celeritas's own text type to a plain string (translated with the game's language files). */
     static String text(TextComponent component) {
+        if (component == null) return "";
         if (component instanceof TextComponent.Literal literal) {
             return literal.text();
         } else if (component instanceof TextComponent.Translatable tr) {

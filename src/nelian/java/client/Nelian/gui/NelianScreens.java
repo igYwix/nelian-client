@@ -53,6 +53,13 @@ public final class NelianScreens {
             devShotTaken = true;
             net.minecraft.client.Screenshot.grab(mc.gameDirectory, mc.getMainRenderTarget(), msg -> System.out.println("[NelianDev] " + msg.getString()));
         }
+        // NELIAN_DEV_PANORAMA=<ticks> saves the six title panorama faces (vanilla's Ctrl+F2 code, 1024 px) into
+        // run/screenshots after that many ticks in a world (--betaenv only)
+        String pano = Nelianinfo.devLaunchAllowed() ? System.getenv("NELIAN_DEV_PANORAMA") : null;
+        if (pano != null && !devPanoramaTaken && mc.player != null && mc.screen == null && mc.player.tickCount > Integer.parseInt(pano.trim())) {
+            devPanoramaTaken = true;
+            System.out.println("[NelianDev] " + mc.grabPanoramixScreenshot(mc.gameDirectory).getString());
+        }
         // NELIAN_DEV_COMMANDS="give @p potion[...];summon tnt ~ ~ ~3" runs once in a singleplayer world (--betaenv only)
         if (!devCommandsRun && mc.player != null && mc.player.tickCount > 40 && mc.getSingleplayerServer() != null
                 && Nelianinfo.devLaunchAllowed()) {
@@ -69,10 +76,29 @@ public final class NelianScreens {
         }
     }
 
-    private static boolean devCommandsRun, devViewSet, devShotTaken;
+    private static boolean devCommandsRun, devViewSet, devShotTaken, devPanoramaTaken, devNewWorldDone;
     private static int devTicks;
 
     static @Nullable Screen devScreen(Screen parent) {
+        // NELIAN_DEV_NEWWORLD="name;seed" creates that creative world from the main menu once and joins it
+        // (--betaenv only; an existing folder of that name is left alone, use -Pworld for it)
+        String newWorld = Nelianinfo.devLaunchAllowed() ? System.getenv("NELIAN_DEV_NEWWORLD") : null;
+        if (newWorld != null && !devNewWorldDone) {
+            devNewWorldDone = true;
+            String[] p = newWorld.split(";", 2);
+            var mc = net.minecraft.client.Minecraft.getInstance();
+            if (p.length == 2 && !mc.getLevelSource().levelExists(p[0].trim())) {
+                String name = p[0].trim();
+                var data = net.minecraft.world.level.WorldDataConfiguration.DEFAULT;
+                mc.createWorldOpenFlows().createFreshLevel(name,
+                        new net.minecraft.world.level.LevelSettings(name, net.minecraft.world.level.GameType.CREATIVE, false,
+                                net.minecraft.world.Difficulty.PEACEFUL, true,
+                                new net.minecraft.world.level.gamerules.GameRules(data.enabledFeatures()), data),
+                        new net.minecraft.world.level.levelgen.WorldOptions(Long.parseLong(p[1].trim()), true, false),
+                        net.minecraft.world.level.levelgen.presets.WorldPresets::createNormalWorldDimensions, parent);
+                return null;
+            }
+        }
         if (devScreenShown || !Nelianinfo.devLaunchAllowed()) return null;
         devScreenShown = true;
         String name = System.getenv("NELIAN_DEV_SCREEN");
@@ -90,12 +116,22 @@ public final class NelianScreens {
             case "chat": return new net.minecraft.client.gui.screens.ChatScreen("", false);
             case "pause": return new NelianPauseScreen();
             case "cosmetics": return new GuiCosmeticsSettings(parent);
+            case "cosmeticextras": return new GuiCosmeticsSettings(parent).extrasTab();
             case "multiplayer": return new net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen(parent);
             case "worlds": return new net.minecraft.client.gui.screens.worldselection.SelectWorldScreen(parent);
             case "disconnected": return new net.minecraft.client.gui.screens.DisconnectedScreen(parent, Component.literal("Connection Lost"), Component.literal("Timed out"));
             case "options": return new net.minecraft.client.gui.screens.options.OptionsScreen(parent, net.minecraft.client.Minecraft.getInstance().options);
             case "celeritas": return new GuiCeleritasSettings(parent);
             case "shaders": return new GuiShaderPacks(parent);
+            case "shaderoptions": { // Iris's screen on the loaded pack's options
+                var iris = new net.irisshaders.iris.gui.screen.ShaderPackScreen(new GuiShaderPacks(parent));
+                try {
+                    var f = iris.getClass().getDeclaredField("optionMenuOpen");
+                    f.setAccessible(true);
+                    f.setBoolean(iris, true);
+                } catch (ReflectiveOperationException ignored) { }
+                return iris;
+            }
             case "video": return new net.minecraft.client.gui.screens.options.VideoSettingsScreen(parent, net.minecraft.client.Minecraft.getInstance(), net.minecraft.client.Minecraft.getInstance().options);
             default: return null;
         }

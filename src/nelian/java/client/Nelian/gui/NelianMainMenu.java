@@ -26,7 +26,14 @@ import org.lwjgl.glfw.GLFW;
  * once, together. Replaces vanilla's TitleScreen (see {@link NelianScreens}).
  */
 public class NelianMainMenu extends Screen {
-    private static final Identifier LOGO = Identifier.fromNamespaceAndPath("minecraft", "textures/nelian/logo.png");
+    private static final Identifier LOGO_NORMAL = Identifier.fromNamespaceAndPath("minecraft", "textures/nelian/logo.png");
+    private static Identifier logo;
+
+    /** The normal logo, or in December Cheren in a santa hat when the jar has it. */
+    private static Identifier logo() {
+        if (logo == null) logo = client.Nelian.Seasonal.pick(LOGO_NORMAL, NelianSplash.LOGO_XMAS);
+        return logo;
+    }
     private static final int LOGO_SIZE = 500;
 
     public static final int MENU_LOGO_H = 48;
@@ -290,7 +297,7 @@ public class NelianMainMenu extends Screen {
         int size = MENU_LOGO_H;
         int lx = (this.width - size) / 2;
         if (!splashOwnsLogo) {
-            g.blit(RenderPipelines.GUI_TEXTURED, LOGO, lx, logoY(), 0.0F, 0.0F, size, size, LOGO_SIZE, LOGO_SIZE, LOGO_SIZE, LOGO_SIZE,
+            g.blit(RenderPipelines.GUI_TEXTURED, logo(), lx, logoY(), 0.0F, 0.0F, size, size, LOGO_SIZE, LOGO_SIZE, LOGO_SIZE, LOGO_SIZE,
                     Draw.alpha(0xFFFFFFFF, a));
         }
         float scale = 1.25F;

@@ -448,4 +448,36 @@ public final class IrisHooks {
     public static int drawMode(int mode) {
         return ImmediateState.usingTessellation && mode == GL40C.GL_TRIANGLES ? GL40C.GL_PATCHES : mode;
     }
+
+    // ---- shader pack language entries (was MixinClientLanguage) ---------------------------------
+
+    /** Language codes of the last {@code ClientLanguage.loadFrom}, primary language first, en_us last. */
+    private static final java.util.List<String> LANGUAGE_CODES = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+    /** Start of {@code ClientLanguage.loadFrom}. */
+    public static void languageCodes(java.util.List<String> definitions) {
+        java.util.List<String> codes = new java.util.ArrayList<>(definitions);
+        java.util.Collections.reverse(codes); // Minecraft lists English first, then the chosen language
+        LANGUAGE_CODES.clear();
+        LANGUAGE_CODES.addAll(codes);
+    }
+
+    /**
+     * The loaded shader pack's own text for {@code key} ({@code shaders/lang/*.lang}: option names and
+     * descriptions), in the game's language or else English. Only asked for keys Minecraft does not have,
+     * so packs never override the game's translations. {@code null} without a pack.
+     */
+    public static @Nullable String languageOverride(String key) {
+        net.irisshaders.iris.shaderpack.ShaderPack pack = net.irisshaders.iris.Iris.getCurrentPack().orElse(null);
+        if (pack == null) return null;
+        net.irisshaders.iris.shaderpack.LanguageMap map = pack.getLanguageMap();
+        for (String code : LANGUAGE_CODES) {
+            java.util.Map<String, String> translations = map.getTranslations(code);
+            if (translations != null) {
+                String translation = translations.get(key);
+                if (translation != null) return translation;
+            }
+        }
+        return null;
+    }
 }

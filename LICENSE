@@ -5,6 +5,7 @@ next to that artwork and ART_LICENSE on the main branch.
 
   src/nelian/resources/assets/minecraft/nelian/icons/*.png
   src/nelian/resources/assets/minecraft/textures/nelian/logo.png
+  src/nelian/resources/assets/minecraft/textures/nelian/logo_xmas.png
   src/nelian/resources/assets/minecraft/textures/nelian/loading_background.png
 
 # PolyForm Noncommercial License 1.0.0

@@ -27,6 +27,57 @@ public final class MenuBackground {
         ensureVignette();
         g.blit(RenderPipelines.GUI_TEXTURED, VIGNETTE, 0, 0, 0.0F, 0.0F, width, height, 128, 128, 128, 128,
                 Draw.alpha(0xFFFFFFFF, alpha));
+        if (client.Nelian.Seasonal.winter() && !UiPrefs.reduceMotion()) drawSnow(g, width, height, alpha);
+    }
+
+    private static final Identifier SNOW = Identifier.fromNamespaceAndPath("minecraft", "nelian/snow_dot");
+    private static boolean snowReady;
+    private static GuiGraphics snowFrame;
+
+    /**
+     * December: {@link Snowfall} as soft dots over the wash and vignette. A screen can draw this
+     * background twice in one frame (its own call plus {@code renderMenuBackground}); the snow only once.
+     */
+    private static void drawSnow(GuiGraphics g, int width, int height, float alpha) {
+        if (g == snowFrame) return;
+        snowFrame = g;
+        var window = Minecraft.getInstance().getWindow();
+        int n = Snowfall.MENU.update(window.getWidth(), window.getHeight());
+        if (n == 0) return;
+        ensureSnow();
+        float sx = width / (float) window.getWidth(), sy = height / (float) window.getHeight();
+        float[] x = Snowfall.MENU.x, y = Snowfall.MENU.y, size = Snowfall.MENU.size, a = Snowfall.MENU.alpha;
+        for (int i = 0; i < n; i++) {
+            float d = size[i];
+            g.pose().pushMatrix();
+            g.pose().translate((x[i] - d * 0.5F) * sx, (y[i] - d * 0.5F) * sy);
+            g.pose().scale(d * sx / 32.0F, d * sy / 32.0F);
+            g.blit(RenderPipelines.GUI_TEXTURED, SNOW, 0, 0, 0.0F, 0.0F, 32, 32, 32, 32, Draw.alpha(0xFFFFFFFF, a[i] * alpha));
+            g.pose().popMatrix();
+        }
+    }
+
+    /** Round flake, solid core with a soft edge (same curve as the 1.8.9 texture). */
+    private static void ensureSnow() {
+        if (snowReady) return;
+        snowReady = true;
+        int size = 32;
+        NativeImage img = new NativeImage(size, size, false);
+        for (int y = 0; y < size; y++) {
+            for (int x = 0; x < size; x++) {
+                float nx = ((x + 0.5F) / size) * 2.0F - 1.0F;
+                float ny = ((y + 0.5F) / size) * 2.0F - 1.0F;
+                float t = Math.max(0.0F, Math.min(1.0F, (1.0F - (float) Math.sqrt(nx * nx + ny * ny)) / 0.55F));
+                img.setPixel(x, y, Math.round(t * t * (3.0F - 2.0F * t) * 255) << 24 | 0xFFFFFF);
+            }
+        }
+        // linear: flakes are drawn a few pixels wide and move by fractions of a pixel
+        Minecraft.getInstance().getTextureManager().register(SNOW, new DynamicTexture(() -> "nelian_snow_dot", img) {
+            {
+                this.sampler = com.mojang.blaze3d.systems.RenderSystem.getSamplerCache()
+                        .getClampToEdge(com.mojang.blaze3d.textures.FilterMode.LINEAR);
+            }
+        });
     }
 
     /**

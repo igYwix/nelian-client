@@ -46,6 +46,15 @@ public class NelianCosmeticLayer extends RenderLayer<AvatarRenderState, PlayerMo
             CosmeticDraw.halo(pose, out, overlay, profile.haloColor, time);
             pose.popPose();
         }
+        if (profile.scarf) {
+            pose.pushPose();
+            this.getParentModel().root().translateAndRotate(pose);
+            this.getParentModel().body.translateAndRotate(pose);
+            pose.scale(0.0625F, 0.0625F, 0.0625F);
+            boolean chestplate = !state.chestEquipment.isEmpty() && !state.chestEquipment.is(net.minecraft.world.item.Items.ELYTRA);
+            CosmeticDraw.scarf(pose, out, light, overlay, profile.scarfColor, chestplate ? 1.0F : 0.0F);
+            pose.popPose();
+        }
         if (profile.wings) {
             pose.pushPose();
             this.getParentModel().root().translateAndRotate(pose);

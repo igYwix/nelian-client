@@ -44,6 +44,8 @@ public final class NelianSplash {
 
     private static final Identifier LOGO = Identifier.fromNamespaceAndPath("minecraft", "textures/nelian/splash_logo.png");
     private static final Identifier LOGO_SOURCE = Identifier.fromNamespaceAndPath("minecraft", "textures/nelian/logo.png");
+    /** Cheren in a santa hat, used in December when the jar has it ({@link client.Nelian.Seasonal}). */
+    static final Identifier LOGO_XMAS = Identifier.fromNamespaceAndPath("minecraft", "textures/nelian/logo_xmas.png");
     private static final int LOGO_SIZE = 500;
 
     private static Overlay current;
@@ -159,7 +161,15 @@ public final class NelianSplash {
 
         @Override
         public TextureContents loadContents(ResourceManager resources) throws IOException {
-            try (InputStream in = Minecraft.getInstance().getVanillaPackResources().asProvider().open(LOGO_SOURCE)) {
+            var pack = Minecraft.getInstance().getVanillaPackResources().asProvider();
+            if (client.Nelian.Seasonal.winter()) {
+                try (InputStream in = pack.open(LOGO_XMAS)) {
+                    return new TextureContents(NativeImage.read(in), new TextureMetadataSection(true, true, MipmapStrategy.MEAN, 0.0F));
+                } catch (IOException missing) {
+                    // no winter logo in this jar: the normal one
+                }
+            }
+            try (InputStream in = pack.open(LOGO_SOURCE)) {
                 return new TextureContents(NativeImage.read(in), new TextureMetadataSection(true, true, MipmapStrategy.MEAN, 0.0F));
             }
         }

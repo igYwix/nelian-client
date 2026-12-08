@@ -20,7 +20,7 @@ import com.mojang.blaze3d.platform.Lighting;
  */
 public final class CosmeticPreview extends PictureInPictureRenderer<CosmeticIconsState> {
     /** Item kinds besides the hat ids 0..6. */
-    public static final int WINGS = 100, HALO = 101, EARS = 102;
+    public static final int WINGS = 100, HALO = 101, EARS = 102, SCARF = 103;
 
     private PlayerModel headModel;
 
@@ -65,11 +65,21 @@ public final class CosmeticPreview extends PictureInPictureRenderer<CosmeticIcon
                 pose.scale(16.0F, 16.0F, 16.0F);
                 headModel.head.resetPose();
                 out.submitModelPart(headModel.head, pose, RenderTypes.entityTranslucent(state.skin()), light, overlay, null);
+                if (icon.kind() == SCARF) {
+                    // head and shoulders, so the scarf has a neck to go round
+                    for (var part : new net.minecraft.client.model.geom.ModelPart[] {headModel.body, headModel.rightArm, headModel.leftArm}) {
+                        part.resetPose();
+                        out.submitModelPart(part, pose, RenderTypes.entityTranslucent(state.skin()), light, overlay, null);
+                    }
+                }
                 pose.popPose();
                 CosmeticProfile c = state.colors();
                 if (icon.kind() == HALO) CosmeticDraw.halo(pose, out, overlay, c.haloColor, state.time());
                 else if (icon.kind() == EARS) CosmeticDraw.ears(pose, out, light, overlay, c.earColor);
-                else CosmeticDraw.hat(pose, out, light, overlay, icon.kind(), c.hatColor);
+                else if (icon.kind() == SCARF) {
+                    pose.translate(0.0F, 8.0F, 0.0F);
+                    CosmeticDraw.scarf(pose, out, light, overlay, c.scarfColor, 0.0F);
+                } else CosmeticDraw.hat(pose, out, light, overlay, icon.kind(), c.hatColor);
             }
             pose.popPose();
         }

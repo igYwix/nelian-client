@@ -6,7 +6,7 @@
      private static VanillaPackResources createVanillaPackSource(Path p_250749_) {
 -        VanillaPackResourcesBuilder vanillapackresourcesbuilder = new VanillaPackResourcesBuilder().setMetadata(BUILT_IN_METADATA).exposeNamespace("minecraft", "realms");
 -        return vanillapackresourcesbuilder.applyDevelopmentConfig().pushJarResources().pushAssetPath(PackType.CLIENT_RESOURCES, p_250749_).build(VANILLA_PACK_INFO);
-+        VanillaPackResourcesBuilder vanillapackresourcesbuilder = new VanillaPackResourcesBuilder().setMetadata(BUILT_IN_METADATA).exposeNamespace("minecraft", "realms", "sodium", "embeddium"); // Celeritas: its language files and textures
++        VanillaPackResourcesBuilder vanillapackresourcesbuilder = new VanillaPackResourcesBuilder().setMetadata(BUILT_IN_METADATA).exposeNamespace("minecraft", "realms", "sodium", "embeddium", "iris"); // Celeritas + Iris: their language files and textures
 +        vanillapackresourcesbuilder.applyDevelopmentConfig().pushJarResources().pushClasspathResources(PackType.CLIENT_RESOURCES, client.Nelian.NelianClient.class);
 +        org.embeddedt.embeddium.impl.nelian.CeleritasHooks.addCeleritasAssets(vanillapackresourcesbuilder); // Celeritas: assets in celeritas.jar
 +        return vanillapackresourcesbuilder.pushAssetPath(PackType.CLIENT_RESOURCES, p_250749_).build(VANILLA_PACK_INFO);

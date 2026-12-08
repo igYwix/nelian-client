@@ -1,5 +1,14 @@
 --- a/net/minecraft/client/renderer/GameRenderer.java
 +++ b/net/minecraft/client/renderer/GameRenderer.java
+@@ -130,7 +130,7 @@
+     private final LightTexture lightTexture;
+     private final OverlayTexture overlayTexture = new OverlayTexture();
+     private @Nullable PanoramicScreenshotParameters panoramicScreenshotParameters;
+-    protected final CubeMap cubeMap = new CubeMap(Identifier.withDefaultNamespace("textures/gui/title/background/panorama"));
++    protected final CubeMap cubeMap = new CubeMap(client.Nelian.Seasonal.panorama()); // Nelian: winter panorama in December
+     protected final PanoramaRenderer panorama = new PanoramaRenderer(this.cubeMap);
+     private final CrossFrameResourcePool resourcePool = new CrossFrameResourcePool(3);
+     private final FogRenderer fogRenderer = new FogRenderer();
 @@ -170,7 +170,8 @@
                  new GuiBookModelRenderer(multibuffersource$buffersource),
                  new GuiBannerResultRenderer(multibuffersource$buffersource, atlasmanager),
