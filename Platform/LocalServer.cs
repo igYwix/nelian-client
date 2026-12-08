@@ -138,9 +138,11 @@ namespace Nelian.Platform
 
                 if (path.StartsWith("/app/", StringComparison.Ordinal))
                 {
-                    byte[]? asset = AppAssets.Get(path[5..]);
+                    string name = AppAssets.Seasonal(path[5..]);
+                    byte[]? asset = AppAssets.Get(name);
                     if (asset == null) { res.StatusCode = 404; return; }
-                    res.Headers["Cache-Control"] = "max-age=86400";
+                    // seasonal files change with the month: no day-long cache for them
+                    res.Headers["Cache-Control"] = AppAssets.HasSeasonal(path[5..]) ? "no-cache" : "max-age=86400";
                     WriteBytes(ctx, asset, Mime(path));
                     return;
                 }
@@ -280,6 +282,37 @@ namespace Nelian.Platform
     internal static class AppAssets
     {
         private static readonly Dictionary<string, byte[]?> Cache = new(StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>December versions: Cheren in a santa hat, as the logo and as the window / taskbar icon.</summary>
+        private static readonly Dictionary<string, string> SeasonalFiles = new(StringComparer.OrdinalIgnoreCase)
+        {
+            ["splash-logo.png"] = "logo_xmas.png",
+            ["icon.ico"] = "icon_xmas.ico",
+        };
+
+        /// <summary>
+        /// The December file for <paramref name="name"/> when it is December (the PC's own clock, nothing is
+        /// asked online) and the build has it; otherwise <paramref name="name"/>.
+        /// <c>NELIAN_SEASON=winter|off</c> forces it on or off for testing.
+        /// </summary>
+        public static string Seasonal(string name)
+        {
+            if (SeasonalFiles.TryGetValue(name, out string? xmas) && Winter && Get(xmas) != null) return xmas;
+            return name;
+        }
+
+        public static bool HasSeasonal(string name) => SeasonalFiles.ContainsKey(name);
+
+        public static bool Winter
+        {
+            get
+            {
+                string? o = Environment.GetEnvironmentVariable("NELIAN_SEASON");
+                if (string.Equals(o, "winter", StringComparison.OrdinalIgnoreCase)) return true;
+                if (string.Equals(o, "off", StringComparison.OrdinalIgnoreCase)) return false;
+                return DateTime.Now.Month == 12;
+            }
+        }
 
         public static byte[]? Get(string name)
         {

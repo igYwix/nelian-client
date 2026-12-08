@@ -48,6 +48,9 @@
     <EmbeddedResource Include="icon.ico" LogicalName="assets/icon.ico" />
     <EmbeddedResource Include="Resources\bg.webp" LogicalName="assets/bg.webp" />
     <EmbeddedResource Include="Resources\splash-logo.png" LogicalName="assets/splash-logo.png" />
+    <!-- Cheren in a santa hat: used in December when present (LocalServer.AppAssets.Seasonal) -->
+    <EmbeddedResource Include="Resources\logo_xmas.png" LogicalName="assets/logo_xmas.png" Condition="Exists('Resources\logo_xmas.png')" />
+    <EmbeddedResource Include="Resources\icon_xmas.ico" LogicalName="assets/icon_xmas.ico" Condition="Exists('Resources\icon_xmas.ico')" />
     <None Remove="Resources\**" />
   </ItemGroup>
 

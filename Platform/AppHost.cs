@@ -99,8 +99,9 @@ namespace Nelian.Platform
                 w.Center();
 
             string iconDir = Path.Combine(Os.NelianData, "app");
-            string? icon = Os.IsWindows ? AppAssets.Extract("icon.ico", iconDir)
-                         : Os.IsLinux ? AppAssets.Extract("splash-logo.png", iconDir)
+            // December: the santa hat icon (AppAssets.Seasonal)
+            string? icon = Os.IsWindows ? AppAssets.Extract(AppAssets.Seasonal("icon.ico"), iconDir)
+                         : Os.IsLinux ? AppAssets.Extract(AppAssets.Seasonal("splash-logo.png"), iconDir)
                          : null;
             IconFile = icon;
             if (icon != null)
