@@ -98,6 +98,7 @@ Each product has its own branch. Builds are published as [releases](https://gith
 |---|---|
 | [`main`](https://github.com/igYwix/nelian-client/tree/main) | This page, changelog, license |
 | [`launcher`](https://github.com/igYwix/nelian-client/tree/launcher) | Nelian Launcher source (C#) |
+| [`setup`](https://github.com/igYwix/nelian-client/tree/setup) | Nelian Setup source (C#, Avalonia): installer, updater, uninstaller |
 | [`client-1.8.9`](https://github.com/igYwix/nelian-client/tree/client-1.8.9) | Nelian Client 1.8.9 source, as Gradle patches on MCP + OptiFine |
 | [`client-1.21`](https://github.com/igYwix/nelian-client/tree/client-1.21) | Nelian Client 1.21 source, as patches on MCP-Reborn, plus the Celeritas renderer |
 
@@ -127,6 +128,19 @@ dotnet publish -c Release -f net8.0 -r osx-arm64
 
 # Linux
 dotnet publish -c Release -f net8.0 -r linux-x64
+```
+
+### Nelian Setup
+
+Requires the [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0). Produces one self-contained executable.
+
+```bash
+git clone -b setup https://github.com/igYwix/nelian-client.git nelian-setup
+cd nelian-setup
+
+dotnet publish -c Release -r win-x64      # Windows
+dotnet publish -c Release -r osx-arm64    # macOS (or osx-x64)
+dotnet publish -c Release -r linux-x64    # Linux (or linux-arm64)
 ```
 
 ### Client 1.8.9
