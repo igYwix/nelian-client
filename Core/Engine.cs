@@ -28,7 +28,9 @@ namespace Nelian.Installer.Core
         public async Task<string> InstallAsync(string location, Integration.Options? integration, int? waitPid, bool force, CancellationToken ct)
         {
             string files = Host.FilesDir(location);
-            string temp = Path.Combine(Path.GetTempPath(), $"nelian-setup-{Environment.ProcessId}");
+            // Random name, created by us; on macOS/Linux owner-only (0700), so another user of a shared /tmp
+            // can neither pre-create it nor swap files between the hash check and the copy.
+            string temp = Directory.CreateTempSubdirectory("nelian-setup-").FullName;
 
             try
             {
@@ -44,7 +46,7 @@ namespace Nelian.Installer.Core
                     .Where(f =>
                     {
                         ct.ThrowIfCancellationRequested();
-                        string target = Path.Combine(files, f.Path);
+                        string target = Inside(files, f.Path);
                         return force || !File.Exists(target) || !Sha1(target).Equals(f.Sha1, StringComparison.OrdinalIgnoreCase);
                     })
                     .ToList(), ct);
@@ -52,7 +54,6 @@ namespace Nelian.Installer.Core
                 string extracted = Path.Combine(temp, "pkg");
                 if (needed.Count > 0)
                 {
-                    Directory.CreateDirectory(temp);
                     string archive = Path.Combine(temp, release.PackageUrl.Contains(".tar.gz") ? "Nelian.tar.gz" : "Nelian.zip");
                     await DownloadAsync(release.PackageUrl, archive, 0.05, 0.75, ct);
 
@@ -63,7 +64,7 @@ namespace Nelian.Installer.Core
                     foreach (var f in needed)
                     {
                         ct.ThrowIfCancellationRequested();
-                        string src = Path.Combine(extracted, f.Path);
+                        string src = Inside(extracted, f.Path);
                         if (!File.Exists(src))
                             throw new InstallerException(Strings.Get("Err.Missing", f.Path));
                         if (!Sha1(src).Equals(f.Sha1, StringComparison.OrdinalIgnoreCase))
@@ -83,7 +84,7 @@ namespace Nelian.Installer.Core
                 {
                     var f = needed[i];
                     Report(0.82 + 0.12 * i / Math.Max(1, needed.Count), "Step.Copying", f.Path);
-                    await ReplaceFileAsync(Path.Combine(extracted, f.Path), Path.Combine(files, f.Path));
+                    await ReplaceFileAsync(Inside(extracted, f.Path), Inside(files, f.Path));
                 }
 
                 // Remove files the previous version had but this one no longer ships.
@@ -92,7 +93,7 @@ namespace Nelian.Installer.Core
                     var keep = new HashSet<string>(remote.Files.Select(f => f.Path), Host.IsWindows ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal);
                     foreach (var old in local.Files.Where(f => !keep.Contains(f.Path) && !IsSetup(f.Path)))
                     {
-                        try { File.Delete(Path.Combine(files, old.Path)); } catch { }
+                        try { File.Delete(Inside(files, old.Path)); } catch { }
                     }
                 }
 
@@ -152,6 +153,19 @@ namespace Nelian.Installer.Core
                 Report(0.80, "Step.WaitingLauncher");
                 await Task.Delay(500, ct);
             }
+        }
+
+        /// <summary>
+        /// <paramref name="dir"/>/<paramref name="relative"/> for a manifest path, refusing anything that would land
+        /// outside <paramref name="dir"/> (the manifest is downloaded, and Setup may run elevated).
+        /// </summary>
+        private static string Inside(string dir, string relative)
+        {
+            string root = Path.GetFullPath(dir).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
+            string full = Path.GetFullPath(Path.Combine(root, relative));
+            if (!full.StartsWith(root, Host.IsWindows ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal))
+                throw new InstallerException(Strings.Get("Err.Hash", relative));
+            return full;
         }
 
         private static void EnsureWritable(string dir)

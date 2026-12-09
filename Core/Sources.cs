@@ -103,7 +103,9 @@ namespace Nelian.Installer.Core
                         continue;
 
                     path = path.Replace('\\', '/');
-                    if (path.StartsWith('/') || path.Split('/').Any(x => x == ".."))
+                    // relative, inside the install folder: no root, no drive ("C:/..."), no "..", no streams (":")
+                    if (path.StartsWith('/') || path.Contains(':') || Path.IsPathRooted(path)
+                        || path.Split('/').Any(x => x == ".." || x == "."))
                         throw new FormatException($"unsafe path '{path}'");
 
                     files.Add((path, sha));
