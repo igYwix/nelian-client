@@ -30,7 +30,17 @@ namespace Nelian.Services
         private static string _server = "";        // host shown on the large image ("" = Nelian logo)
         private static int _gen;                   // bumps when the server changes; stale icon lookups are dropped
         private static readonly Dictionary<string, string?> IconCache = new(StringComparer.OrdinalIgnoreCase);
-        private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(6) };
+        private static readonly HttpClient Http = CreateHttp();
+
+        /// <summary>mcsrvstat.us answers 403 to requests without a User-Agent (no server icon then).</summary>
+        private static HttpClient CreateHttp()
+        {
+            var http = new HttpClient { Timeout = TimeSpan.FromSeconds(6) };
+            // a product token may not contain spaces, so not getversion() ("Beta 8.1.36")
+            string version = Nelian.Helper.BuildInfo.LauncherVersion + (Nelian.Helper.BuildInfo.isbeta ? "-beta" : "");
+            http.DefaultRequestHeaders.UserAgent.ParseAdd("NelianLauncher/" + version + " (+" + Website + ")");
+            return http;
+        }
         private static bool _failLogged;
         private static string _lastLogged = "";
 

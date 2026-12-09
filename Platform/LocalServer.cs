@@ -97,6 +97,16 @@ namespace Nelian.Platform
 
             try
             {
+                // Only this machine. On Windows http.sys listens on every interface for a "localhost" prefix
+                // (0.0.0.0:port) and serves any request whose Host header says localhost, so a LAN client
+                // could reach it through the PC's network address.
+                IPAddress? remote = req.RemoteEndPoint?.Address;
+                if (remote == null || !IPAddress.IsLoopback(remote.IsIPv4MappedToIPv6 ? remote.MapToIPv4() : remote))
+                {
+                    res.StatusCode = 403;
+                    return;
+                }
+
                 // DNS-rebinding guard: only answer requests addressed to localhost.
                 string host = req.Url?.Host ?? "";
                 if (!string.Equals(host, "localhost", StringComparison.OrdinalIgnoreCase)
