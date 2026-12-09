@@ -22,10 +22,22 @@ import java.util.concurrent.ConcurrentHashMap;
 
 public class BadgeManager {
 
-    private static final String url = "@NELIAN_FIREBASE_URL@";
-    private static final String key = "@NELIAN_FIREBASE_KEY@";
+    // Firebase address and web API key, XOR + Base64 encoded so they are not plain text in the jar.
+    // dec() is a method call, so these are not compile-time constants: no ConstantValue, no inlined copies.
+    private static final String url = dec("@NELIAN_FIREBASE_URL@");
+    private static final String key = dec("@NELIAN_FIREBASE_KEY@");
+
+    /** Reverses the encoding above. The XOR key is a local so it never depends on field init order. */
+    private static String dec(String s) {
+        byte[] k = "Nelian-2026".getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        byte[] b = java.util.Base64.getDecoder().decode(s);
+        for (int i = 0; i < b.length; i++) b[i] ^= k[i % k.length];
+        return new String(b, java.nio.charset.StandardCharsets.UTF_8);
+    }
 
     private static final long TTL = 90_000;
+    /** Largest response read from Firebase; our nodes are a few hundred bytes. */
+    private static final int MAX_RESPONSE = 16 * 1024;
     private static final long heartbeat = 30_000;
     private static final long tick = 2_000;
 
@@ -86,7 +98,14 @@ public class BadgeManager {
             status.clear();
         }
         final boolean share = isSharing();
-        if (share && !lastSharing) lastBeat = 0L; // turned back on: announce right away
+        if (share && !lastSharing) {
+            lastBeat = 0L; // turned back on: announce right away
+            knownPlayers.clear(); // and check the players on the server again
+        } else if (!share && lastSharing) {
+            // Turned off: other players' UUIDs are no longer sent to Firebase, so forget what we knew.
+            knownPlayers.clear();
+            status.clear();
+        }
         lastSharing = share;
         if (busy || now - lastCall < tick) return;
         lastCall = now;
@@ -95,7 +114,7 @@ public class BadgeManager {
         if (me == null) return;
 
         List<UUID> toCheck = new ArrayList<UUID>();
-        if (world != null) {
+        if (share && world != null) {
             Set<UUID> currentPlayers = new HashSet<UUID>();
             for (PlayerInfo info : mc.getConnection().getOnlinePlayers()) {
                 UUID id = info.getProfile().id();
@@ -138,6 +157,7 @@ public class BadgeManager {
                         }
 
                         for (UUID id : check) {
+                            if (!isSharing()) break;
                             try {
                                 String response = http("GET", url + "/online/" + id + "/t.json?auth=" + idToken,
                                         null, null).trim();
@@ -287,8 +307,15 @@ public class BadgeManager {
         if (in != null) {
             BufferedReader r = new BufferedReader(new InputStreamReader(in, "UTF-8"));
             try {
-                String line;
-                while ((line = r.readLine()) != null) sb.append(line);
+                char[] buf = new char[1024];
+                int n;
+                while ((n = r.read(buf)) > 0) {
+                    if (sb.length() + n > MAX_RESPONSE) {
+                        throw new IOException("Response too large: " + method + " "
+                                + url.replaceAll("auth=[^&]*", "auth=***"));
+                    }
+                    sb.append(buf, 0, n);
+                }
             } finally {
                 r.close();
             }

@@ -152,12 +152,21 @@ public final class NelianPlatform {
         return "";
     }
 
+    /**
+     * A program of the Windows folder by absolute path, e.g. {@code "System32\whoami.exe"}. A bare name
+     * would be searched in the Java and working folders (the game folder) before System32.
+     */
+    public static String windowsProgram(String relative) {
+        String root = System.getenv("SystemRoot");
+        return (root != null && !root.isEmpty() ? root : "C:\\Windows") + "\\" + relative;
+    }
+
     /** Opens a file or folder in the system file manager. Returns false when nothing could open it. */
     public static boolean open(File target) {
         String path = target.getAbsolutePath();
         try {
             if (WINDOWS) {
-                new ProcessBuilder("explorer.exe", path).start();
+                new ProcessBuilder(windowsProgram("explorer.exe"), path).start();
                 return true;
             }
             new ProcessBuilder(MAC ? "/usr/bin/open" : "xdg-open", path).start();
