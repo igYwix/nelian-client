@@ -321,7 +321,7 @@ public final class LegacyMods {
                 .section("Range", client.Nelian.mods.TntTimer.MAX_DISTANCE));
 
         // id 48/49 are 1.21-only (Shield Status, Disable Narrator); keep the ids apart.
-        reg(50, "Badge & Cosmetic Manager", "Show your Nelian badge and cosmetics to other players. Off: nothing is sent, cosmetics are only visible to you.", ModCategory.NETWORK,
+        reg(50, "Badge & Cosmetic Manager", "Share your Nelian badge and cosmetics and see other players'. Off: nothing is sent or looked up; you only see your own cosmetics.", ModCategory.NETWORK,
                 () -> Nelianoptions.badgeSharingEnabled,
                 v -> Nelianoptions.badgeSharingEnabled = v);
 

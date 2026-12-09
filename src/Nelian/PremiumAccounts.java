@@ -10,6 +10,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
+import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.OutputStream;
@@ -631,16 +632,36 @@ public final class PremiumAccounts {
     private static void write(File file, JsonObject root) throws Exception {
         File tmp = new File(file.getPath() + ".nelian.tmp");
         Gson gson = new GsonBuilder().disableHtmlEscaping().create();
-        try (Writer w = new OutputStreamWriter(new FileOutputStream(tmp), StandardCharsets.UTF_8)) {
+        try (Writer w = new OutputStreamWriter(privateStream(tmp), StandardCharsets.UTF_8)) {
             w.write(gson.toJson(root));
         }
         if (!file.delete() || !tmp.renameTo(file)) {
             // fall back to an in-place write if the rename is refused
-            try (Writer w = new OutputStreamWriter(new FileOutputStream(file), StandardCharsets.UTF_8)) {
+            try (Writer w = new OutputStreamWriter(privateStream(file), StandardCharsets.UTF_8)) {
                 w.write(gson.toJson(root));
             }
             tmp.delete();
         }
+    }
+
+    /**
+     * Opens {@code f} for writing so that only the current user can read it (macOS/Linux; on Windows the
+     * per-user AppData ACL already does this). The accounts file holds Microsoft refresh tokens, and a new
+     * file would otherwise get the default, world-readable mode.
+     */
+    private static FileOutputStream privateStream(File f) throws IOException {
+        if (!NelianPlatform.WINDOWS) {
+            java.nio.file.Path p = f.toPath();
+            java.util.Set<java.nio.file.attribute.PosixFilePermission> owner =
+                    java.nio.file.attribute.PosixFilePermissions.fromString("rw-------");
+            try {
+                if (java.nio.file.Files.exists(p)) java.nio.file.Files.setPosixFilePermissions(p, owner);
+                else java.nio.file.Files.createFile(p, java.nio.file.attribute.PosixFilePermissions.asFileAttribute(owner));
+            } catch (UnsupportedOperationException notPosix) {
+                // a file system without POSIX modes: nothing to restrict
+            }
+        }
+        return new FileOutputStream(f);
     }
 
     private static JsonObject obj(JsonObject o, String name) {

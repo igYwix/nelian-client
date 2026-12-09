@@ -95,8 +95,12 @@ public final class CosmeticSync {
         // and the presence node exists: the database rules require "t" before "c" is accepted.
         if (!BadgeManager.isSharing()) {
             // BadgeManager deletes the whole presence node; publish again once sharing is back on.
+            // Nothing about other players is fetched either while sharing is off.
             publishedCode = null;
             publishedFor = null;
+            remote.clear();
+            fetchedAt.clear();
+            return;
         }
         boolean changed = !code.equals(publishedCode) || !me.equals(publishedFor);
         final String publish = changed && BadgeManager.isSharing() && BadgeManager.isOnline()
@@ -153,6 +157,7 @@ public final class CosmeticSync {
     }
 
     private static void fetch(UUID id) {
+        if (!BadgeManager.isSharing()) return;
         try {
             String body = BadgeManager.firebase("GET", "/online/" + id + "/c.json", null).trim();
             JsonElement json = new JsonParser().parse(body);
