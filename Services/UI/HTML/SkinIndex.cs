@@ -17,44 +17,44 @@ namespace Nelian.Services.UI.HTML
 <style>
 %%BASE_CSS%%
 .kt{animation:up .65s var(--e) .05s backwards}
-.kh{font-size:27px;font-weight:650;letter-spacing:-.7px}
+.kh{font-size:24px;font-weight:600}
 .ks{margin-top:5px;color:var(--mut);font-size:12px}
 .kbk{width:48px;height:48px;display:flex;align-items:center;justify-content:center;border-radius:50%;color:#ccc;transition:transform .3s var(--e),filter .25s}
-.kbk:hover{transform:translateY(-2px);filter:brightness(1.25)}
-.kbk:active{transform:scale(.93)}
+.kbk:hover{filter:brightness(1.25)}
+.kbk:active{}
 .kb{height:calc(100% - 72px);display:grid;grid-template-columns:300px 1fr;gap:16px;animation:up .7s var(--e) .1s backwards}
-.kc{min-height:0;padding:18px;border-radius:22px;background:linear-gradient(135deg,rgba(255,255,255,.065),rgba(255,255,255,.025));border:1px solid var(--bd);box-shadow:inset 0 1px 0 rgba(255,255,255,.035),0 8px 30px rgba(0,0,0,.13)}
+.kc{min-height:0;padding:16px;border-radius:12px;background:rgba(var(--sf2r),.74);border:1px solid rgba(255,255,255,.08);-webkit-backdrop-filter:blur(calc(30px*var(--bk,1))) saturate(1.2);backdrop-filter:blur(calc(30px*var(--bk,1))) saturate(1.2)}
 .kl{overflow-y:auto}
-.kv,.kvm{position:relative;perspective:900px;overflow:hidden;border-radius:16px;background:rgba(255,255,255,.03)}
+.kv,.kvm{position:relative;perspective:900px;overflow:hidden;border-radius:12px;background:rgba(255,255,255,.03)}
 .kv,.kv *,.kvm,.kvm *{cursor:grab}
 .kv{height:330px}
 .kvm{height:170px;margin-top:14px}
 .kn{margin-top:12px;font-size:14px;font-weight:600}
-.kvr{margin-top:3px;color:#7f7f7f;font-size:9px;text-transform:uppercase;letter-spacing:.65px}
+.kvr{margin-top:3px;color:#7f7f7f;font-size:10px}
 .ka{display:flex;gap:7px;margin-top:13px}
-.bn{height:32px;padding:0 14px;flex:1;display:flex;align-items:center;justify-content:center;border-radius:16px;font-size:10px;font-weight:600;color:#bbb;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.07);transition:transform .2s,background .2s,color .2s,border-color .2s}
+.bn{height:32px;padding:0 14px;flex:1;display:flex;align-items:center;justify-content:center;border-radius:6px;font-size:12px;font-weight:400;color:#fff;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.07);transition:transform .2s,background .2s,color .2s,border-color .2s}
 .bn:hover{background:rgba(255,255,255,.09);color:#fff}
-.bn:active{transform:scale(.95)}
-.bn.p{color:#fff;background:linear-gradient(135deg,rgba(var(--pr),.85),rgba(var(--pdr),.72));border-color:rgba(var(--plr),.2)}
-.bn.p:hover{background:linear-gradient(135deg,rgba(151,64,230,.95),rgba(128,43,202,.82))}
+.bn:active{}
+.bn.p{color:#fff;background:rgba(var(--pr),.85);border-color:rgba(var(--plr),.2)}
+.bn.p:hover{background:rgba(var(--pr),.9)}
 .bn.d:hover{color:#ef8585;background:rgba(220,70,70,.1);border-color:rgba(220,70,70,.18)}
 .bn.on{color:#fff;background:rgba(var(--pr),.35);border-color:rgba(var(--plr),.35)}
-.kct{margin-top:18px;color:#8a8a92;font-size:9px;letter-spacing:1.2px;text-transform:uppercase}
+.kct{margin-top:18px;color:var(--mut);font-size:12px}
 .kcp{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
-.kcc{width:46px;height:62px;display:flex;align-items:center;justify-content:center;border-radius:12px;color:#888;font-size:9px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07);transition:transform .25s var(--e),border-color .25s,box-shadow .25s}
-.kcc:hover{transform:translateY(-2px)}
-.kcc.on{border-color:var(--pl);box-shadow:0 0 14px rgba(var(--pr),.35)}
+.kcc{width:46px;height:62px;display:flex;align-items:center;justify-content:center;border-radius:12px;color:#888;font-size:10px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07);transition:transform .25s var(--e),border-color .25s,box-shadow .25s}
+.kcc:hover{}
+.kcc.on{border-color:var(--pl)}
 .kcc canvas{height:48px;width:auto;image-rendering:pixelated}
 .kr{display:flex;flex-direction:column}
 .krt{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;font-size:13px;font-weight:600}
 .krt .bn{flex:none}
 .kg{flex:1;min-height:0;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;align-content:start;padding:3px 3px 20px 1px}
-.ki{padding:14px;border-radius:18px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.065);animation:up .5s var(--e) backwards;transition:transform .3s var(--e),background .25s}
-.ki:hover{transform:translateY(-3px);background:rgba(255,255,255,.065)}
-.ki.on{border-color:var(--pl);background:rgba(var(--pr),.12);box-shadow:0 0 14px rgba(var(--pr),.3)}
+.ki{padding:14px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.065);animation:up .5s var(--e) backwards;transition:transform .3s var(--e),background .25s}
+.ki:hover{background:rgba(255,255,255,.065)}
+.ki.on{border-color:var(--pl);background:rgba(var(--pr),.12)}
 .ki,.ki .kr2,.ki .kr2 *{cursor:pointer}
 .kr2{display:flex;align-items:center;gap:11px}
-.kh8{width:40px;height:40px;flex:none;overflow:hidden;border-radius:10px;background:rgba(255,255,255,.05)}
+.kh8{width:40px;height:40px;flex:none;overflow:hidden;border-radius:6px;background:rgba(255,255,255,.05)}
 .kh8 canvas{width:100%;height:100%;display:block;image-rendering:pixelated}
 .kin{min-width:0;flex:1}
 .kin b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}
@@ -64,14 +64,14 @@ namespace Nelian.Services.UI.HTML
 .locked .klock{display:flex}
 .md{position:fixed;inset:0;z-index:150;display:flex;align-items:center;justify-content:center;background:rgba(10,10,10,.42);-webkit-backdrop-filter:blur(calc(8px*var(--bk,1)));backdrop-filter:blur(calc(8px*var(--bk,1)));opacity:0;visibility:hidden;pointer-events:none;transition:opacity .3s,visibility 0s .3s}
 .md.show{opacity:1;visibility:visible;pointer-events:auto;transition:opacity .3s,visibility 0s}
-.mb{width:330px;padding:22px;border-radius:24px;background:linear-gradient(135deg,rgba(45,45,45,.92),rgba(25,25,25,.86));border:1px solid rgba(255,255,255,.1);box-shadow:0 30px 90px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.06);transform:scale(.9) translateY(10px);transition:transform .5s var(--e)}
+.mb{width:330px;padding:22px;border-radius:12px;background:rgba(45,45,45,.92);border:1px solid rgba(255,255,255,.1);box-shadow:0 30px 90px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.06);transform:scale(.9) translateY(10px);transition:transform .5s var(--e)}
 .md.show .mb{transform:none}
-.mt{font-size:15px;font-weight:600}
-.mi{width:100%;height:42px;margin-top:14px;padding:0 16px;color:#fff;outline:none;border-radius:21px;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.08);font:inherit;font-size:12px;transition:border-color .2s,background .2s}
+.mt{font-size:14px;font-weight:600}
+.mi{width:100%;height:42px;margin-top:14px;padding:0 16px;color:#fff;outline:none;border-radius:6px;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.08);font:inherit;font-size:12px;transition:border-color .2s,background .2s}
 .mi:focus{background:rgba(255,255,255,.075);border-color:rgba(var(--pr),.6)}
 .mi::placeholder{color:#686868}
 .sg{display:flex;gap:8px;margin-top:12px}
-.sg .bn{height:36px;border-radius:18px;font-size:11px}
+.sg .bn{height:36px;border-radius:6px;font-size:11px}
 @media(max-width:800px){.kb{grid-template-columns:1fr;overflow-y:auto}}
 body.opaque .kc{background:rgba(var(--sf2r),var(--sa,.97));box-shadow:none}
 body.opaque .ki,body.opaque .ki:hover{background:rgba(var(--sf2r),var(--sa,.97))}
@@ -80,12 +80,17 @@ body.opaque .ki.on{background:rgba(var(--pr),.25)}
 body.opaque .mb{background:rgba(var(--sfr),max(var(--sa,.97),.85))}
 body.opaque .md{background:rgba(10,10,10,.75)}
 body.perf .kt,body.perf .kb{animation:none}
+/* unified surfaces */
+.kc{background:rgba(var(--sf2r),var(--ga,.5));border:1px solid rgba(255,255,255,.08);-webkit-backdrop-filter:blur(calc(30px*var(--bk,1))) saturate(1.2);backdrop-filter:blur(calc(30px*var(--bk,1))) saturate(1.2)}
+/* heads and capes */
+.kh8{border-radius:8px}
+.kcc{border-radius:8px}
 </style>
 </head>
 <body>
 <div class="page" id="sk">
 <div class="hd">
-<div style="display:flex;align-items:flex-start;gap:14px"><div style="width:42px;height:42px;flex:none"></div><div class="kt"><div class="kh" data-t="Skins.Title">Skins</div><div class="ks" data-t="Skins.Subtitle">Manage your skin and cape</div></div></div>
+<div style="display:flex;align-items:flex-start;gap:14px"><div class="kt"><div class="kh" data-t="Skins.Title">Skins</div><div class="ks" data-t="Skins.Subtitle">Manage your skin and cape</div></div></div>
 
 </div>
 <div class="kb">

@@ -47,6 +47,8 @@ namespace Nelian.Platform
 
         internal static void Post(object message) => PostShell(message);
         public static event Action? BackClicked;
+        /// <summary>A nav rail item was clicked: main, instances, skins, settings, logs or accounts.</summary>
+        public static event Action<string>? NavClicked;
         public static event Action? FocusIn;
         public static event Action? FocusOut;
 
@@ -248,6 +250,11 @@ namespace Nelian.Platform
                         BackClicked?.Invoke();
                         break;
 
+                    case "go":
+                        if (Str(r, "p") is string go)
+                            NavClicked?.Invoke(go);
+                        break;
+
                     case "upd_click":
                         UpdateClicked?.Invoke();
                         break;
@@ -324,6 +331,10 @@ namespace Nelian.Platform
 
         /// <summary>Shows or hides (animated) the shell's universal back button.
         /// <paramref name="icon"/> "account" shows a non-clickable account badge in its place.</summary>
+        /// <summary>Nav rail state: <paramref name="locked"/> leaves only Accounts, Logs and Help usable (no account yet);
+        /// <paramref name="labels"/> are the item captions in the launcher's language.</summary>
+        public static void SetNav(bool? locked = null, IDictionary<string, string>? labels = null) => PostShell(new { t = "navset", locked, labels });
+
         public static void SetBackButton(bool visible, string? tooltip = null, string icon = "back") => PostShell(new { t = "back", visible, tip = tooltip ?? "", icon });
 
         // ------------------------------------------------------------------ chrome

@@ -44,6 +44,9 @@ namespace Nelian
             AppHost.Ready += OnReady;
             AppHost.UpdateClicked += OnUpdateClicked;
             AppHost.BackClicked += OnBack;
+            AppHost.NavClicked += OnNav;
+            AppHost.Ready += SendNavLabels;
+            SettingsHelper.SettingsChanged += (_, _) => SendNavLabels();
             AppHost.Closed += OnClosed;
 
             // the game client's Accounts screen adds Microsoft accounts through the launcher
@@ -243,6 +246,7 @@ namespace Nelian
             var m = Main();
             Show(m);
             m.SetSession(MainBackend._session);
+            UpdateBackButton();
         }
 
         private void OpenMain(MSession session)
@@ -250,6 +254,8 @@ namespace Nelian
             var m = Main();
             Show(m);
             m.SetSession(session);
+            // the rail was locked while there was no account; SetSession set it
+            UpdateBackButton();
         }
 
         private void Show(WebPage page)
@@ -270,15 +276,69 @@ namespace Nelian
                 _ = PlayDiscoverEnter(mb);
         }
 
-        /// <summary>The back button is hidden on the main page. On the first account screen (nothing to go
-        /// back to) the same glass button shows an account icon instead and does nothing.</summary>
+        /// <summary>Pages are switched from the shell's nav rail. The back button is only for pages below one
+        /// of its items (Discover, under Instances). Without an account the rail is locked to Accounts.</summary>
         private void UpdateBackButton()
         {
-            bool firstAccounts = _current is AccountManagerbackend && MainBackend._session == null;
-            bool visible = _current != null && _current is not MainBackend;
             string tip = LanguageManager.Get("Main.Back") is string t && !t.StartsWith("No translation") ? t : "Back";
+            AppHost.SetBackButton(_current is ModrinthBackend, tip);
+            AppHost.SetNav(locked: MainBackend._session == null);
+        }
 
-            AppHost.SetBackButton(visible, firstAccounts ? "" : tip, firstAccounts ? "account" : "back");
+        private static readonly string[] NavKeys = { "Main.Home", "Main.Instances", "Main.Skins", "Main.Settings", "Main.Logs", "Main.Help", "Main.Accounts" };
+
+        private static void SendNavLabels()
+        {
+            var labels = new Dictionary<string, string>();
+            foreach (string k in NavKeys)
+                labels[k] = LanguageManager.Get(k);
+            AppHost.SetNav(labels: labels);
+        }
+
+        /// <summary>A nav rail item. The settings drawer lives in the main page, so "settings" shows main and opens it;
+        /// leaving main with the drawer open saves it first, like Esc does.</summary>
+        private void OnNav(string item)
+        {
+            if (item == "logs")
+            {
+                if (_main != null) _main.OpenLog(); else Nelian.LogViewer.OpenLogger();
+                return;
+            }
+            if (item == "accounts")
+            {
+                LeaveSettings();
+                Show(Accounts());
+                return;
+            }
+            // everything else needs an account (first start: the accounts page is the only way on)
+            if (MainBackend._session == null)
+                return;
+
+            switch (item)
+            {
+                case "main":
+                    if (_current is MainBackend) LeaveSettings();
+                    else BackToMain(this, EventArgs.Empty);
+                    break;
+                case "settings":
+                    if (_current is not MainBackend) BackToMain(this, EventArgs.Empty);
+                    _ = AppHost.EvalInView("main", "window.openSettings&&openSettings()");
+                    break;
+                case "instances":
+                    LeaveSettings();
+                    Show(Instances());
+                    break;
+                case "skins":
+                    LeaveSettings();
+                    Show(Skins());
+                    break;
+            }
+        }
+
+        private void LeaveSettings()
+        {
+            if (_main != null)
+                _ = AppHost.EvalInView("main", "window.navAway&&navAway()");
         }
 
         private void OnBack()

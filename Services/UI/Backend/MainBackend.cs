@@ -651,7 +651,7 @@ namespace Nelian.Services.UI.Backend
             SendJs("window.nelian?.settingsSaved(false);");
         }
 
-        private void OpenLog()
+        internal void OpenLog()
         {
             if (InvokeRequired)
             {
@@ -987,10 +987,17 @@ namespace Nelian.Services.UI.Backend
             _infoLang = lang;
             string changelog = "";
             List<Changelog.Entry> entries = new();
+            // the home page's "What's new" card also shows the client of the selected Nelian version
+            List<Changelog.Entry> c189 = new(), c121 = new();
 
             try
             {
-                (entries, changelog) = await UpdateManager.GetChangelogEntriesAsync(lang, "launcher", 5);
+                var tl = UpdateManager.GetChangelogEntriesAsync(lang, "launcher", 5);
+                var t189 = UpdateManager.GetChangelogEntriesAsync(lang, "client", 3);
+                var t121 = UpdateManager.GetChangelogEntriesAsync(lang, "client-1.21", 3);
+                (entries, changelog) = await tl;
+                c189 = (await t189).entries;
+                c121 = (await t121).entries;
             }
             catch (Exception ex)
             {
@@ -1007,7 +1014,7 @@ namespace Nelian.Services.UI.Backend
             string version = "";
             try { version = NelianNetworks.LauncherVersion(); } catch { }
 
-            SendJs("window.nelian?.setInfo(" + JsonSerializer.Serialize(new { changelog, entries, version }) + ");");
+            SendJs("window.nelian?.setInfo(" + JsonSerializer.Serialize(new { changelog, entries, version, client = new { v189 = c189, v121 = c121 } }) + ");");
         }
 
         public void SetMainStatus(string message, bool isError = false, int percent = -1)

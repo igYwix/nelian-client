@@ -28,36 +28,36 @@ namespace Nelian.Platform
         {
             ["accounts"] = new(new[]
             {
-                new Step("#addb", "Tour.Accounts.Add", 24),
-                new Step("#gr", "Tour.Accounts.List", 18),
+                new Step("#addb", "Tour.Accounts.Add", 6),
+                new Step("#gr", "Tour.Accounts.List", 12),
             }),
             ["modrinth"] = new(new[]
             {
-                new Step("#dsc", "Tour.Instances.Discover", 12),
-                new Step("#addb", "Tour.Instances.Add", 12),
-                new Step("#gr", "Tour.Instances.List", 14),
+                new Step("#dsc", "Tour.Instances.Discover", 6),
+                new Step("#addb", "Tour.Instances.Add", 6),
+                new Step("#gr", "Tour.Instances.List", 12),
             }),
             ["modrinth_discover"] = new(new[]
             {
-                new Step(".mh .sb", "Tour.Discover.Search", 16),
-                new Step("#inst", "Tour.Discover.Inst", 14),
-                new Step("#ver", "Tour.Discover.Ver", 14),
-                new Step("#tabs", "Tour.Discover.Tabs", 14),
-                new Step("#lp", "Tour.Discover.Loader", 14),
-                new Step("#rs", "Tour.Discover.Results", 16),
+                new Step(".mh .sb", "Tour.Discover.Search", 6),
+                new Step("#inst", "Tour.Discover.Inst", 6),
+                new Step("#ver", "Tour.Discover.Ver", 6),
+                new Step("#tabs", "Tour.Discover.Tabs", 6),
+                new Step("#lp", "Tour.Discover.Loader", 6),
+                new Step("#rs", "Tour.Discover.Results", 12),
             }),
             ["skins"] = new(new[]
             {
-                new Step(".kl", "Tour.Skins.Preview", 22),
-                new Step("#kcp", "Tour.Skins.Capes", 12),
-                new Step(".kr", "Tour.Skins.Library", 22),
+                new Step(".kl", "Tour.Skins.Preview", 12),
+                new Step("#kcp", "Tour.Skins.Capes", 6),
+                new Step(".kr", "Tour.Skins.Library", 12),
             }),
             // the settings drawer lives inside the main page
             ["settings"] = new(new[]
             {
-                new Step("#tb", "Tour.Settings.Tabs", 14),
-                new Step("#sMemory@.cd", "Tour.Settings.Memory", 16, true),
-                new Step("#pn-appearance .gp", "Tour.Settings.Look", 16, true),
+                new Step("#tb", "Tour.Settings.Tabs", 6),
+                new Step("#sMemory@.cd", "Tour.Settings.Memory", 6, true),
+                new Step("#pn-appearance .gp", "Tour.Settings.Look", 6, true),
                 new Step(".bkb", "Tour.Settings.Save", 21),
             }, F: "main", W: "#dr.open"),
         };
