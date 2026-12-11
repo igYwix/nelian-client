@@ -36,7 +36,7 @@ document.addEventListener("wheel",function(e){if(e.ctrlKey)e.preventDefault()},{
 })();
 """;
 
-        public static readonly string Html = Template.Replace("%%TIP%%", Nelian.Services.UI.HTML.UiBase.Tip);
+        public static readonly string Html = Template.Replace("%%TIP%%", Nelian.Services.UI.HTML.UiBase.Tip).Replace("%%BG%%", Nelian.Services.UI.HTML.UiBase.BgUrl);
 
         private const string Template = """
 <!doctype html>
@@ -122,7 +122,7 @@ body.nonav{--nw:0px}body.nonav #nav{display:none}body.nonav #pages,body.nonav #p
 .ni .av svg{width:16px;height:16px}.ni .av img[src]+svg{display:none}
 #pages iframe{position:absolute;inset:0;width:100%;height:100%;border:0;visibility:hidden;z-index:0;background:transparent}
 #wpl{position:absolute;inset:-24px;z-index:0;overflow:hidden;pointer-events:none;transform:translateZ(0);contain:strict}
-#wpl::after{content:"";position:absolute;inset:0;background:rgba(8,8,12,.32);transition:background-color .3s}
+#wpl::after{content:"";position:absolute;inset:0;background:transparent;transition:background-color .3s}
 #wpl.oled::after{background:rgba(0,0,0,.55)}
 #wpl:empty::after{display:none}
 #wpl .wm{position:absolute;left:0;top:0;display:block;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .6s ease}
@@ -845,7 +845,7 @@ const r=c.querySelector("#qmr");r.max=d.maxMb;r.value=v;r.style.setProperty("--p
 c.querySelector("#qmv").textContent=gb(v);
 c.querySelectorAll("#qmc .qc").forEach(b=>b.classList.toggle("on",+b.dataset.m===v));
 }
-function wpItems(){return[{name:"",url:"/app/bg.webp",video:false}].concat((d.wp&&d.wp.items)||[])}
+function wpItems(){return[{name:"",url:"%%BG%%",video:false}].concat((d.wp&&d.wp.items)||[])}
 function wpRender(){
 const g=c.querySelector("#qwp");
 g.innerHTML=wpItems().map(it=>`<button class="qw" data-g="wp" data-v="${esc(it.name)}">${it.video?`<video src="${esc(it.url)}" muted loop autoplay playsinline preload="metadata"></video>`:`<img src="${esc(it.url)}" alt="" loading="lazy" decoding="async">`}<span>${esc(it.name?it.name.replace(/\.[^.]+$/,""):T("Setup.Default"))}</span></button>`).join("")+`<button class="qw add" id="qwa">${IC.plus}<span>${esc(T("Setup.AddWallpaper"))}</span></button>`;

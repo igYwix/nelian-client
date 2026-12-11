@@ -42,6 +42,9 @@ body.no3d .pc{display:none}
 .home>.cbar{animation-delay:.08s}
 body.leaving .home,body.leaving .walker{opacity:0;transition:opacity .15s linear}
 .card{position:relative;padding:14px 8px 10px;border-radius:12px}
+/* each card is its own layer (backdrop-filter): the Quick Join card (and its add-server flyout) sits above What's new */
+#qjc{z-index:2}
+#nw{z-index:1}
 .chd{display:flex;align-items:center;gap:8px;height:28px;padding:0 6px 0 8px;margin-bottom:6px}
 .chd h3{flex:1;min-width:0;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .chd small{color:var(--mut);font-size:12px;white-space:nowrap}
@@ -297,11 +300,13 @@ limb(sk,f,"ll",nw?[[16,48,0],[0,48,.5]]:[[0,16,0]],4,12,4,2,4,0,0);
 if(cp&&cp.width>=64)limb(cp,Math.floor(cp.width/64),"cape",[[0,0,0]],10,16,1,0,-8,-3,0,true);
 wk.p=P;wk.m=cv;wk.ready=true
 }
+const WK_LX=document.documentElement.getAttribute("data-os")==="linux";
 function wkDraw(){
 const cv=wk.m,P=wk.p;
 if(!cv)return;
-// drawn at 3x and scaled down by the browser: smooth edges and even texels, like the GPU-drawn CSS faces were
-const base=Math.max(.5,wk.sc*(window.devicePixelRatio||1)),R=base*Math.max(1,Math.min(3,2400/(WKV.h*base))),cw=Math.round(WKV.w*R),ch=Math.round(WKV.h*R);
+// drawn at 3x and scaled down by the browser: smooth edges and even texels, like the GPU-drawn CSS faces were.
+// WebKitGTK (Linux) paints this canvas on the CPU: there it is drawn at screen resolution (up to ~16x fewer pixels)
+const base=Math.max(.5,wk.sc*(window.devicePixelRatio||1)),R=base*(WK_LX?1:Math.max(1,Math.min(3,2400/(WKV.h*base)))),cw=Math.round(WKV.w*R),ch=Math.round(WKV.h*R);
 if(cv.width!==cw||cv.height!==ch){cv.width=cw;cv.height=ch}
 const g=cv.getContext("2d");
 g.setTransform(1,0,0,1,0,0);
@@ -422,17 +427,22 @@ else setTimeout(wkPlay,150)
 }
 const fl={x:0,y:0,raf:0};
 const flc=v=>Math.max(-1,Math.min(1,v));
-function wkFollowTick(){
+// the head and body ease towards the mouse; time-based so a capped frame rate turns just as fast
+// (k=.16 per frame at 60 fps before). On Linux every redraw is CPU work: at most ~30 per second
+let flT=0;
+function wkFollowTick(t){
 fl.raf=0;
-if(wk.stage!==4||!wk.ready||document.hidden||no3d())return;
+if(wk.stage!==4||!wk.ready||document.hidden||no3d()){flT=0;return}
+if(WK_LX&&flT&&t-flT<32){fl.raf=requestAnimationFrame(wkFollowTick);return}
+const dt=flT?Math.min(.1,(t-flT)/1000):1/60;flT=t;
 const hy=wk.y-12*WK.s*wk.sc;
 const nx=flc((fl.x-wk.x)/(innerWidth*.45)),ny=flc((fl.y-hy)/(innerHeight*.45));
-const ty=nx*22,th=nx*26,tp=-ny*24,k=.16;
+const ty=nx*22,th=nx*26,tp=-ny*24,k=1-Math.exp(-dt*10.46);
 wk.ry+=(ty-wk.ry)*k;
 wk.hy+=(th-wk.hy)*k;
 wk.hp+=(tp-wk.hp)*k;
 wkPose();
-if(Math.abs(ty-wk.ry)>.05||Math.abs(th-wk.hy)>.05||Math.abs(tp-wk.hp)>.05)fl.raf=requestAnimationFrame(wkFollowTick)
+if(Math.abs(ty-wk.ry)>.05||Math.abs(th-wk.hy)>.05||Math.abs(tp-wk.hp)>.05)fl.raf=requestAnimationFrame(wkFollowTick);else flT=0
 }
 window.addEventListener("mousemove",e=>{
 if(wk.stage!==4||!wk.ready||no3d())return;

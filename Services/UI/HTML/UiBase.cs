@@ -2,16 +2,12 @@
 {
     internal static class UiBase
     {
-        public static readonly string Css = CssTemplate.Replace("%%BG%%", BgUri());
+        // the default wallpaper comes from the local server (/app/, cached for a day) instead of base64 in every
+        // page's CSS; the version in the address makes a new launcher show a changed picture at once
+        // (BgUrl first: static fields initialise in the order they are written)
+        public static readonly string BgUrl = "/app/bg.webp?v=" + Nelian.Helper.BuildInfo.LauncherVersion;
 
-        static string BgUri()
-        {
-            try
-            {
-                return "data:image/webp;base64," + Convert.ToBase64String(Nelian.Platform.AppAssets.Get("bg.webp") ?? Array.Empty<byte>());
-            }
-            catch { return ""; }
-        }
+        public static readonly string Css = CssTemplate.Replace("%%BG%%", BgUrl);
 
         private const string CssTemplate = """
 :root{--tx:#fff;--mut:#9f9fa6;--pu:#6f5fd0;--pl:#a59af0;--pd:#5a4bb8;--pdr:90,75,184;--pr:111,95,208;--plr:165,154,240;--sfr:32,32,32;--sf2r:44,44,44;--bd:rgba(255,255,255,.075);--bh:rgba(255,255,255,.13);--fill:rgba(255,255,255,.06);--fill2:rgba(255,255,255,.084);--fill3:rgba(255,255,255,.035);--card:rgba(255,255,255,.05);--e:cubic-bezier(0,0,0,1);--defbg:url("%%BG%%")}
@@ -19,12 +15,12 @@
 input{cursor:text;user-select:text;-webkit-user-select:text}
 html,body{width:100%;height:100%;overflow:hidden;background:transparent!important}
 body{position:relative;isolation:isolate;color:var(--tx);font:12px "Segoe UI Variable Text","Segoe UI",-apple-system,BlinkMacSystemFont,"SF Pro Text","Ubuntu","Cantarell","Noto Sans",sans-serif;-webkit-font-smoothing:antialiased}
-body::before{content:"";position:fixed;inset:0;z-index:-2;background:linear-gradient(rgba(8,8,10,.3),rgba(8,8,10,.3)),var(--defbg) center/cover no-repeat #0b0b0d}
+body::before{content:"";position:fixed;inset:0;z-index:-2;background:var(--defbg) center/cover no-repeat #0b0b0d}
 body::after{display:none}
 body::before{transition:opacity .6s ease}
 body.wpx::before{opacity:0}
 #wp{position:fixed;left:-24px;top:-24px;width:calc(100vw + 48px);height:calc(100vh + 48px);z-index:-2;overflow:hidden;pointer-events:none;transform:translateZ(0);contain:strict}
-#wp::after{content:"";position:absolute;inset:0;background:rgba(8,8,10,.32)}
+#wp::after{content:"";position:absolute;inset:0;background:transparent}
 #wp:empty::after{display:none}
 .wm{position:absolute;left:0;top:0;display:block;width:100%;height:100%;min-width:100%;min-height:100%;max-width:none;object-fit:cover;opacity:0;transition:opacity .6s ease}
 .wm.in{opacity:1}

@@ -164,6 +164,7 @@ namespace Nelian
 
         private void OnReady()
         {
+            LinuxWebView.OnReady();
             try
             {
                 if (LoadWindow().Max)

@@ -1,4 +1,6 @@
 using System.Runtime.InteropServices;
+using Nelian.Services.LogService;
+using Photino.NET;
 
 namespace Nelian.Platform
 {
@@ -14,6 +16,15 @@ namespace Nelian.Platform
     {
         [DllImport("libc", SetLastError = true)]
         private static extern int setenv(string name, string value, int overwrite);
+
+        [DllImport("libc")]
+        private static extern IntPtr getenv(string name);
+
+        /// <summary>What GTK/WebKit really see (the libc environment, not .NET's copy).</summary>
+        private static string Env(string name)
+        {
+            try { return Marshal.PtrToStringAnsi(getenv(name)) ?? "(unset)"; } catch { return "?"; }
+        }
 
         public static void Apply()
         {
@@ -38,6 +49,48 @@ namespace Nelian.Platform
             {
                 // libc missing / musl naming: carry on with the defaults
             }
+        }
+
+        /// <summary>
+        /// Called once the window is up. Logs the WebKit settings in effect, and with NELIAN_GPU_INFO=1 opens WebKit's
+        /// own webkit://gpu page (hardware acceleration on/off, renderer, GL driver) to find out why a machine paints
+        /// on the CPU. Without GPU compositing WebKitGTK also flattens CSS 3D (the old skin preview looked like paper).
+        /// </summary>
+        public static void OnReady()
+        {
+            if (!OperatingSystem.IsLinux())
+                return;
+
+            Logger.LogInfo($"Linux WebKit: GDK_BACKEND={Env("GDK_BACKEND")}, WEBKIT_DISABLE_DMABUF_RENDERER={Env("WEBKIT_DISABLE_DMABUF_RENDERER")}, " +
+                           $"XDG_SESSION_TYPE={Env("XDG_SESSION_TYPE")}, WAYLAND_DISPLAY={Env("WAYLAND_DISPLAY")}");
+
+            if (Environment.GetEnvironmentVariable("NELIAN_GPU_INFO") != "1")
+                return;
+
+            var main = AppHost.NativeWindow;
+            if (main == null)
+                return;
+
+            Ui.Post(() =>
+            {
+                try
+                {
+                    var w = new PhotinoWindow(main) { LogVerbosity = 0 }
+                        .SetTitle("Nelian - WebKit GPU")
+                        .SetUseOsDefaultSize(false)
+                        .SetSize(960, 720)
+                        .SetResizable(true)
+                        .SetDevToolsEnabled(false);
+                    w.Center();
+                    w.Load(new Uri("webkit://gpu"));
+                    // Photino's message loop is already running, so this only creates the window.
+                    w.WaitForClose();
+                }
+                catch (Exception ex)
+                {
+                    Logger.LogWarning("webkit://gpu could not be opened: " + ex.Message);
+                }
+            });
         }
     }
 }
