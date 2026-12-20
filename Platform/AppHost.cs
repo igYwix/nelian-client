@@ -20,6 +20,7 @@ namespace Nelian.Platform
         private static readonly ConcurrentDictionary<long, TaskCompletionSource<string>> Evals = new();
         private static readonly ConcurrentDictionary<long, TaskCompletionSource<string?>> Prompts = new();
         private static readonly ConcurrentDictionary<long, TaskCompletionSource<bool>> Confirms = new();
+        private static readonly ConcurrentDictionary<long, TaskCompletionSource<int>> Choices = new();
         private static readonly ConcurrentDictionary<long, TaskCompletionSource<string?>> Inputs = new();
         private static readonly List<string> Pending = new();
         private static readonly object PendingLock = new();
@@ -235,7 +236,10 @@ namespace Nelian.Platform
                         if (r.TryGetProperty("id", out var didEl) && didEl.TryGetInt64(out long did))
                         {
                             bool yes = r.TryGetProperty("v", out var dv) && dv.ValueKind == JsonValueKind.True;
-                            if (Confirms.TryRemove(did, out var dtcs))
+                            bool alt = dv.ValueKind == JsonValueKind.String && dv.GetString() == "alt";
+                            if (Choices.TryRemove(did, out var ctcs))
+                                ctcs.TrySetResult(yes ? 1 : alt ? 2 : 0);
+                            else if (Confirms.TryRemove(did, out var dtcs))
                                 dtcs.TrySetResult(yes);
                             else if (Inputs.TryRemove(did, out var itcs))
                                 itcs.TrySetResult(yes ? Str(r, "value") : null);
@@ -417,6 +421,19 @@ namespace Nelian.Platform
             return tcs.Task;
         }
 
+        /// <summary>
+        /// The dialog with a third, middle choice (<paramref name="alt"/>); the buttons are stacked.
+        /// 1 = <paramref name="ok"/>, 2 = <paramref name="alt"/>, 0 = cancel, Esc or the window closing.
+        /// </summary>
+        public static Task<int> ChooseAsync(string title, string text, string ok, string alt, string cancel, bool danger = false)
+        {
+            long n = Interlocked.Increment(ref _seq);
+            var tcs = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
+            Choices[n] = tcs;
+            PostShell(new { t = "dlg", id = n, title, text, ok, alt, cancel, danger });
+            return tcs.Task;
+        }
+
         /// <summary>The same dialog with a text field (pre-filled with <paramref name="value"/>). The trimmed text, or null on cancel.</summary>
         public static Task<string?> InputAsync(string title, string? text, string value, string ok, string cancel, string placeholder = "", int max = 0)
         {
@@ -454,6 +471,7 @@ namespace Nelian.Platform
             foreach (var t in Evals.Values) t.TrySetResult("null");
             foreach (var t in Prompts.Values) t.TrySetResult(null);
             foreach (var t in Confirms.Values) t.TrySetResult(false);
+            foreach (var t in Choices.Values) t.TrySetResult(0);
             foreach (var t in Inputs.Values) t.TrySetResult(null);
         }
     }

@@ -615,6 +615,12 @@ namespace Nelian.Services.UI.Backend
                     LoadInstances();
                 }
             }
+            catch (PackSafety.DeclinedException ex)
+            {
+                // the user turned the pack down: nothing was created
+                Logger.LogInfo("mrpack import declined by the user");
+                ShowProgress(ex.Message, 0, 100, ex.Message);
+            }
             catch (Exception ex)
             {
                 ShowProgress(Get("Modrinth.Error"), 0, 100, ex.Message);

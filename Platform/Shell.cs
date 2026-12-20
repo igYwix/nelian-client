@@ -81,7 +81,7 @@ body.cc #wb{display:flex}
 .wb.cl:active{background:rgba(196,43,28,.9);color:rgba(255,255,255,.7)}
 body.inactive .wb:not(:hover){color:rgba(255,255,255,.3628)}
 .wb i{font-style:normal;pointer-events:none}
-.wb .rs{display:none}body.max .wb .mx{display:none}body.max .wb .rs{display:inline}
+.wb i.rs{display:none}body.max .wb i.mx{display:none}body.max .wb i.rs{display:inline}
 #rz{position:absolute;left:0;right:0;top:0;height:5px;z-index:50;display:none;cursor:n-resize}
 body.cc:not(.max) #rz{display:block}
 #rz i{position:absolute;top:0;width:12px;height:6px}#rz i:first-child{left:0;cursor:nw-resize}#rz i:last-child{right:0;cursor:ne-resize}
@@ -322,7 +322,7 @@ button.qli:focus{outline:none}button.qli:focus-visible{border-color:rgba(255,255
 #dlg.in #dlb{transform:none}
 #dlc{padding:24px;background:rgba(255,255,255,.045)}
 #dlt{font:600 20px/28px "Segoe UI Variable Display","Segoe UI",-apple-system,BlinkMacSystemFont,system-ui,sans-serif;color:#fff}
-#dlx{margin-top:12px;font-size:14px;line-height:20px;color:rgba(255,255,255,.79);white-space:pre-line}
+#dlx{margin-top:12px;font-size:14px;line-height:20px;color:rgba(255,255,255,.79);white-space:pre-line;overflow-wrap:anywhere;max-height:min(360px,calc(100vh - 220px));overflow-y:auto}
 #dlx:empty{display:none}
 /* WinUI TextBox: 32px, 4px corners, accent underline when focused */
 #dli{display:none;width:100%;height:32px;margin-top:16px;padding:0 11px;border-radius:6px;border:1px solid rgba(255,255,255,.08);border-bottom-color:rgba(255,255,255,.55);background:rgba(255,255,255,.06);color:#fff;font:inherit;font-size:14px;outline:none;user-select:text;-webkit-user-select:text;cursor:text}
@@ -332,6 +332,10 @@ button.qli:focus{outline:none}button.qli:focus-visible{border-color:rgba(255,255
 #dli::selection{background:rgba(255,255,255,.28);color:#fff}
 #dlg.inp #dli{display:block}
 #dlf{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px;padding:24px;border-top:1px solid rgba(0,0,0,.25);background:rgba(0,0,0,.12)}
+/* three choices: stacked, full width */
+#dlz{display:none}
+#dlf.three{grid-auto-flow:row}
+#dlf.three #dlz{display:block}
 .db{height:32px;padding:0 12px;border-radius:6px;border:1px solid rgba(255,255,255,.07);border-bottom-color:rgba(255,255,255,.035);background:rgba(255,255,255,.06);color:#fff;font:inherit;font-size:14px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:background-color .08s linear,color .08s linear}
 .db:hover{background:rgba(255,255,255,.084)}
 .db:disabled{opacity:.45;pointer-events:none}
@@ -374,7 +378,7 @@ button.qli:focus{outline:none}button.qli:focus-visible{border-color:rgba(255,255
 <div id="qs"><div id="qsp"><div id="qsb"></div><img id="qsl" src="/app/splash-logo.png" alt=""><div id="qsc"></div></div></div>
 <div id="tour"><div id="tor"></div><div id="toc"><div id="tos"></div><div id="tot"></div><div id="tox"></div><div class="tof"><button class="tob g" id="tok"></button><div><button class="tob g" id="tob"></button><button class="tob p" id="ton"></button></div></div></div></div>
 <div id="prompt" class="ov"><div id="pc"><h3 id="ph"></h3><p id="pt"></p><div id="pcode"></div><input id="pi" spellcheck="false" autocomplete="off"><div id="pb"><button class="btn" id="pn">Cancel</button><button class="btn pri" id="py">OK</button></div></div></div>
-<div id="dlg" class="ov"><div id="dlb" role="alertdialog" aria-modal="true" aria-labelledby="dlt" aria-describedby="dlx"><div id="dlc"><div id="dlt"></div><div id="dlx"></div><input id="dli" spellcheck="false" autocomplete="off"></div><div id="dlf"><button class="db" id="dly"></button><button class="db" id="dln"></button></div></div></div>
+<div id="dlg" class="ov"><div id="dlb" role="alertdialog" aria-modal="true" aria-labelledby="dlt" aria-describedby="dlx"><div id="dlc"><div id="dlt"></div><div id="dlx"></div><input id="dli" spellcheck="false" autocomplete="off"></div><div id="dlf"><button class="db" id="dly"></button><button class="db" id="dlz"></button><button class="db" id="dln"></button></div></div></div>
 <div id="toast"><b id="tt"></b><span id="ts"></span></div>
 <script>
 (function(){
@@ -758,13 +762,14 @@ return{w,h:Math.min(h,H-48),r:14}
 // Windows 11 ContentDialog. Two buttons (focus on the safe one) or one OK button when m.cancel is empty.
 // Dialogs that arrive while one is open wait in line.
 const Dlg=(()=>{
-const D=$("dlg"),Y=$("dly"),N=$("dln"),F=$("dlf"),I=$("dli");
+const D=$("dlg"),Y=$("dly"),N=$("dln"),Z=$("dlz"),F=$("dlf"),I=$("dli");
 let id=null,one=false,back=null,ht=0;const q=[];
 function show(m){
 id=m.id;one=!m.cancel;
 $("dlt").textContent=m.title||"";$("dlx").textContent=m.text||"";
 Y.textContent=m.ok||"OK";N.textContent=m.cancel||"";
 Y.className="db pri"+(m.danger?" danger":"");F.classList.toggle("one",one);
+Z.textContent=m.alt||"";F.classList.toggle("three",!!m.alt&&!one);
 // text field (rename): Enter confirms, the primary button needs a non-empty value
 const inp=m.input!=null;D.classList.toggle("inp",inp);
 if(inp){I.value=m.input||"";I.placeholder=m.placeholder||"";I.maxLength=m.max>0?m.max:256;Y.disabled=!I.value.trim()}else Y.disabled=false;
@@ -784,13 +789,14 @@ try{if(back&&back.focus)back.focus()}catch(e){}back=null;
 }
 Y.onclick=()=>{if(!Y.disabled)answer(true)};
 N.onclick=()=>answer(false);
+Z.onclick=()=>answer("alt");
 I.addEventListener("input",()=>{Y.disabled=!I.value.trim()});
 I.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();if(!Y.disabled)answer(true)}});
 D.addEventListener("mousedown",e=>{if(e.target===D)e.preventDefault()});
 D.addEventListener("keydown",e=>{
 if(e.key==="Escape"){e.preventDefault();answer(one)}
 else if(e.target===I&&e.key!=="Tab")return;
-else if(!one&&(e.key==="Tab"||e.key==="ArrowLeft"||e.key==="ArrowRight")){e.preventDefault();const o=D.classList.contains("inp")?[I,Y,N].filter(x=>!x.disabled):[Y,N],k=o.indexOf(document.activeElement);o[(k+(e.shiftKey||e.key==="ArrowLeft"?o.length-1:1))%o.length].focus()}
+else if(!one&&(e.key==="Tab"||e.key.startsWith("Arrow"))){e.preventDefault();const o=D.classList.contains("inp")?[I,Y,N].filter(x=>!x.disabled):F.classList.contains("three")?[Y,Z,N]:[Y,N],k=o.indexOf(document.activeElement);o[(k+(e.shiftKey||e.key==="ArrowLeft"||e.key==="ArrowUp"?o.length-1:1))%o.length].focus()}
 else if(one&&e.key==="Tab")e.preventDefault();
 });
 return{
@@ -811,7 +817,7 @@ return `<div class="qx"><div class="qhd"><img src="/app/splash-logo.png" alt="">
 <section class="qst" data-s="lang"><h1 data-k="Setup.WelcomeTitle"></h1><p data-k="Setup.WelcomeText"></p><div class="qlb" data-k="Setup.Language"></div>
 <div class="qg2"><button class="qo" data-g="lang" data-v="en"><b class="qm">EN</b><span><strong>English</strong><small>English</small></span></button><button class="qo" data-g="lang" data-v="tr"><b class="qm">TR</b><span><strong>Türkçe</strong><small>Turkish</small></span></button></div></section>
 <section class="qst" data-s="ver"><h1 data-k="Setup.VersionTitle"></h1><p data-k="Setup.VersionText"></p><div class="qlb" data-k="Setup.Version"></div>
-<div class="qg2"><button class="qo" data-g="ver" data-v="1.8.9"><b class="qm">1.8</b><span><strong>Nelian 1.8.9</strong><small data-k="Setup.Ver189"></small></span></button><button class="qo" data-g="ver" data-v="1.21"><b class="qm">1.21</b><span><strong>Nelian 1.21</strong><small data-k="Setup.Ver121"></small></span></button></div></section>
+<div class="qg2"><button class="qo" data-g="ver" data-v="1.8.9"><b class="qm">1.8</b><span><strong>Nelian 1.8.9</strong><small data-k="Setup.Ver189"></small></span></button><button class="qo" data-g="ver" data-v="1.21"><b class="qm">1.21</b><span><strong>Nelian 1.21.11</strong><small data-k="Setup.Ver121"></small></span></button></div></section>
 <section class="qst" data-s="mem"><h1 data-k="Setup.MemoryTitle"></h1><p id="qmt"></p><div class="qmem"><div class="qmv" id="qmv"></div><div class="qms" data-k="Setup.MemoryFor"></div></div>
 <input class="qrg" id="qmr" type="range" min="1024" step="512"><div class="qch" id="qmc"></div><div class="qhint" data-k="Setup.MemoryHint"></div></section>
 <section class="qst" data-s="look"><h1 data-k="Setup.LookTitle"></h1><p data-k="Setup.LookText"></p><div class="qlb" data-k="Setup.Wallpaper"></div><div class="qwp" id="qwp"></div>

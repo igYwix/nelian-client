@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using Nelian.Services.UI.LanguageService;
 using System.IO.Compression;
 using System.Text.Json;
+using Nelian.Services.LogService;
 
 namespace Nelian.Services.Modrinth
 {
@@ -91,10 +92,28 @@ namespace Nelian.Services.Modrinth
             if (!File.Exists(mrpackPath))
                 throw new FileNotFoundException(LanguageManager.Get("Modrinth.PackFileMissing"), mrpackPath);
 
-            Report(onProgress, "Paket okunuyor", 0);
+            Report(onProgress, LanguageManager.Get("Modrinth.ReadingPack"), 0);
 
             if (!ReadIndex(mrpackPath, out var index, out var error) || index == null)
                 throw new InvalidDataException(error);
+
+            // ask before anything is created: files from outside Modrinth and code in the overrides
+            var plan = Plan(mrpackPath, index);
+            if (plan.Unverified.Count > 0)
+            {
+                var choice = await PackSafety.AskPackAsync(LanguageManager.Get("Safety.PackTitle"),
+                    LanguageManager.GetFormatted("Safety.PackIntro", CleanName(index.Name ?? index.VersionId)),
+                    plan.Unverified);
+                if (choice == PackSafety.Decision.Cancel)
+                    throw new PackSafety.DeclinedException();
+                if (choice == PackSafety.Decision.Skip)
+                {
+                    // install the rest of the pack, without the files that were listed
+                    plan.Files.RemoveAll(f => f.Unverified);
+                    plan.Overrides.RemoveAll(o => o.Unverified);
+                    Logger.LogInfo($"mrpack: installing without {plan.Unverified.Count} unverified file(s)");
+                }
+            }
 
             string mcVersion = index.Dependencies?.Minecraft ?? "Unknown";
             string loader = "unknown";
@@ -121,6 +140,11 @@ namespace Nelian.Services.Modrinth
                 loaderVersion = index.Dependencies.QuiltLoader;
             }
 
+            // these go into loader download URLs and version folder names
+            foreach (string v in new[] { mcVersion, loaderVersion })
+                if (v != "unknown" && !System.Text.RegularExpressions.Regex.IsMatch(v, @"^[A-Za-z0-9][A-Za-z0-9._+-]{0,63}$"))
+                    throw new InvalidDataException(LanguageManager.GetFormatted("Modrinth.InvalidPackPath", v));
+
             string baseName = CleanName(index.Name ?? index.VersionId);
             string name = baseName;
             int counter = 1;
@@ -134,7 +158,7 @@ namespace Nelian.Services.Modrinth
 
             try
             {
-                Report(onProgress, "Loader kuruluyor", 10);
+                Report(onProgress, LanguageManager.Get("Modrinth.InstallingLoader"), 10);
 
                 string versionId = loader switch
                 {
@@ -149,10 +173,10 @@ namespace Nelian.Services.Modrinth
                     instance.Icon = InstanceManager.IconFile;
                 InstanceManager.SaveInstance(instance);
 
-                Report(onProgress, "Loader kuruldu", 30);
+                Report(onProgress, LanguageManager.Get("Modrinth.LoaderInstalled"), 30);
 
-                await DownloadFilesAsync(index, instance.Path, onProgress);
-                await Task.Run(() => CopyOverrides(mrpackPath, instance.Path, onProgress));
+                await DownloadFilesAsync(plan.Files, instance.Path, onProgress);
+                await Task.Run(() => CopyOverrides(mrpackPath, instance.Path, plan.Overrides, onProgress));
 
                 Report(onProgress, LanguageManager.Get("Modrinth.InstallComplete"), 100);
                 return true;
@@ -184,17 +208,87 @@ namespace Nelian.Services.Modrinth
             }
         }
 
-        private static async Task DownloadFilesAsync(ModrinthIndex index, string root, Action<string, int, int>? onProgress)
-        {
-            // server-only files (env.client "unsupported") are not installed on the client
-            var files = index.Files?.Where(f => f.Downloads != null && f.Downloads.Count > 0
-                            && !string.Equals(f.Env?.Client, "unsupported", StringComparison.OrdinalIgnoreCase)).ToList()
-                        ?? new List<ModrinthFile>();
+        /// <summary>A file of the pack's index to download: where it goes and the addresses to try, in order.</summary>
+        private sealed record PlannedFile(string Path, string Target, List<Uri> Urls, ModrinthFile Source, bool Unverified);
 
+        private sealed record InstallPlan(List<PlannedFile> Files, List<(string Entry, string Relative, bool Unverified)> Overrides, List<string> Unverified);
+
+        /// <summary>
+        /// Checks every path of the pack before anything is written. Invalid paths fail the install;
+        /// paths over the launcher's own files (<see cref="PackSafety.IsReserved"/>) are skipped. Collects
+        /// what the user must confirm: downloads from outside Modrinth and code shipped in the overrides.
+        /// </summary>
+        private static InstallPlan Plan(string mrpackPath, ModrinthIndex index)
+        {
+            var unverified = new List<string>();
+            var files = new List<PlannedFile>();
+
+            // server-only files (env.client "unsupported") are not installed on the client
+            foreach (var f in index.Files ?? new List<ModrinthFile>())
+            {
+                if (f.Downloads == null || f.Downloads.Count == 0
+                    || string.Equals(f.Env?.Client, "unsupported", StringComparison.OrdinalIgnoreCase))
+                    continue;
+
+                string[] seg = PackSafety.Segments(f.Path)
+                    ?? throw new InvalidDataException(LanguageManager.GetFormatted("Modrinth.InvalidPackPath", f.Path));
+                string rel = string.Join('/', seg);
+                if (PackSafety.IsReserved(seg))
+                {
+                    Logger.LogWarning($"mrpack: skipped {rel} (launcher file)");
+                    continue;
+                }
+
+                // only HTTPS; when Modrinth's CDN has the file, never fall back to another host unasked
+                var urls = f.Downloads
+                    .Select(u => Uri.TryCreate(u, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps ? uri : null)
+                    .Where(u => u != null).Select(u => u!)
+                    .ToList();
+                bool outside = false;
+                if (urls.Any(PackSafety.IsTrusted))
+                    urls = urls.Where(PackSafety.IsTrusted).ToList();
+                else if (urls.Count > 0)
+                {
+                    outside = true;
+                    unverified.Add($"{rel}  ({LanguageManager.GetFormatted("Safety.From", string.Join(", ", urls.Select(u => u.IdnHost).Distinct()))})");
+                }
+
+                files.Add(new PlannedFile(rel, string.Join(Path.DirectorySeparatorChar, seg), urls, f, outside));
+            }
+
+            var overrides = new List<(string, string, bool)>();
+            using (var zip = ZipFile.OpenRead(mrpackPath))
+            {
+                foreach (var e in zip.Entries)
+                {
+                    string? prefix = Prefixes.FirstOrDefault(p => e.FullName.StartsWith(p, StringComparison.Ordinal));
+                    if (prefix == null || e.FullName.EndsWith('/'))
+                        continue;
+
+                    string[] seg = PackSafety.Segments(e.FullName[prefix.Length..])
+                        ?? throw new InvalidDataException(LanguageManager.GetFormatted("Modrinth.InvalidPackPath", e.FullName));
+                    string rel = string.Join('/', seg);
+                    if (PackSafety.IsReserved(seg))
+                    {
+                        Logger.LogWarning($"mrpack: skipped {e.FullName} (launcher file)");
+                        continue;
+                    }
+                    bool code = PackSafety.IsCode(seg);
+                    if (code)
+                        unverified.Add($"{rel}  ({LanguageManager.Get("Safety.InPack")})");
+                    overrides.Add((e.FullName, string.Join(Path.DirectorySeparatorChar, seg), code));
+                }
+            }
+
+            return new InstallPlan(files, overrides, unverified.Distinct().ToList());
+        }
+
+        private static async Task DownloadFilesAsync(List<PlannedFile> files, string root, Action<string, int, int>? onProgress)
+        {
             if (files.Count == 0)
                 return;
 
-            long total = files.Sum(f => (long)f.FileSize);
+            long total = files.Sum(f => (long)f.Source.FileSize);
             long[] fileProgress = new long[files.Count];
             int completedCount = 0;
 
@@ -228,7 +322,7 @@ namespace Nelian.Services.Modrinth
                     lastPct = pct;
                 }
 
-                Report(onProgress, $"Dosyalar indiriliyor {done}/{files.Count}", pct);
+                Report(onProgress, LanguageManager.GetFormatted("Modrinth.DownloadingFiles", done, files.Count), pct);
             }
 
             using var semaphore = new SemaphoreSlim(MaxParallelDownloads, MaxParallelDownloads);
@@ -243,19 +337,17 @@ namespace Nelian.Services.Modrinth
                     await semaphore.WaitAsync();
                     try
                     {
-                        string target = SafePath(root, file.Path);
+                        string target = SafePath(root, file.Target);
                         Directory.CreateDirectory(Path.GetDirectoryName(target)!);
 
                         bool ok = false;
-                        foreach (string url in file.Downloads)
+                        // hosts outside Modrinth were confirmed in Plan; the content must still match the pack's hash
+                        foreach (Uri uri in file.Urls)
                         {
-                            // .mrpack files can come from anywhere: only HTTPS, and only content matching the pack's hash
-                            if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps)
-                                continue;
                             try
                             {
                                 Interlocked.Exchange(ref fileProgress[idx], 0);
-                                await DownloadFileAsync(uri, target, file.Hashes, n =>
+                                await DownloadFileAsync(uri, target, file.Source.Hashes, n =>
                                 {
                                     Interlocked.Add(ref fileProgress[idx], (long)n);
                                     ReportProgress();
@@ -328,19 +420,17 @@ namespace Nelian.Services.Modrinth
             return 30 + (int)(fraction * 60);
         }
 
-        private static void CopyOverrides(string mrpackPath, string root, Action<string, int, int>? onProgress)
+        /// <summary>Copies the overrides checked in <see cref="Plan"/> (client-overrides after overrides, so they win).</summary>
+        private static void CopyOverrides(string mrpackPath, string root, List<(string Entry, string Relative, bool Unverified)> entries,
+            Action<string, int, int>? onProgress)
         {
             using var zip = ZipFile.OpenRead(mrpackPath);
 
-            var entries = zip.Entries
-                .Where(e => !e.FullName.EndsWith("/") && Prefixes.Any(p => e.FullName.StartsWith(p)))
-                .ToList();
-
             for (int i = 0; i < entries.Count; i++)
             {
-                var entry = entries[i];
-                string prefix = Prefixes.First(p => entry.FullName.StartsWith(p));
-                string target = SafePath(root, entry.FullName.Substring(prefix.Length));
+                var entry = zip.GetEntry(entries[i].Entry)
+                    ?? throw new InvalidDataException(LanguageManager.GetFormatted("Modrinth.InvalidPackPath", entries[i].Entry));
+                string target = SafePath(root, entries[i].Relative);
 
                 Directory.CreateDirectory(Path.GetDirectoryName(target)!);
                 entry.ExtractToFile(target, true);

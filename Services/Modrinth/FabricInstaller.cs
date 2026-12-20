@@ -9,13 +9,16 @@ namespace Nelian.Services.Modrinth
             using var client = new HttpClient();
 
             string profileUrl =
-                $"https://meta.fabricmc.net/v2/versions/loader/{mcVersion}/{loaderVersion}/profile/json";
+                $"https://meta.fabricmc.net/v2/versions/loader/{Uri.EscapeDataString(mcVersion)}/{Uri.EscapeDataString(loaderVersion)}/profile/json";
 
             string json = await client.GetStringAsync(profileUrl);
 
             using var doc = JsonDocument.Parse(json);
 
             string id = doc.RootElement.GetProperty("id").GetString();
+            // the id becomes a folder name under versions/
+            if (string.IsNullOrWhiteSpace(id) || id.Contains("..") || id.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
+                throw new InvalidDataException("Invalid Fabric version id");
 
             string versionsDir = Path.Combine(minecraftFolder, "versions", id);
             Directory.CreateDirectory(versionsDir);

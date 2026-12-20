@@ -139,7 +139,12 @@ namespace Nelian.Services.Modrinth
                         var json = File.ReadAllText(configPath);
                         var instance = JsonSerializer.Deserialize<Instance>(json);
                         if (instance != null)
+                        {
+                            // the folder is the instance: a Path written into instance.json (e.g. by a pack)
+                            // must never point delete/rename/launch somewhere else
+                            instance.Path = dir;
                             instances.Add(instance);
+                        }
                     }
                     catch { Debug.WriteLine("InstanceManager: Invalid Config!"); }
                 }

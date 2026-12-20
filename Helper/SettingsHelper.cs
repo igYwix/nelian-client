@@ -149,7 +149,14 @@
         /// <summary>Nelian Client version when VersionType is Nelian: "1.8.9" (default) or "1.21".</summary>
         public static string GetNelianVersion() => Get("NelianVersion", "1.8.9") == "1.21" ? "1.21" : "1.8.9";
 
+        /// <summary>Minecraft version shown to the user for a Nelian version value ("1.21" -> "1.21.11"); the stored value stays "1.21".</summary>
+        public static string NelianVersionLabel(string? v = null) => (v ?? GetNelianVersion()) == "1.21" ? "1.21.11" : "1.8.9";
+
         public static int GetMemory() => GetInt("Memory", 4096);
+
+        /// <summary>Java binary picked in settings; "" = automatic. Checked by Services/Java/JavaSelection.</summary>
+        public static string GetJavaPath() => Get("JavaPath", "");
+        public static void SetJavaPath(string path) { lock (_fileLock) Set("JavaPath", path ?? ""); }
 
         public static LaunchBehavior GetLaunchBehavior()
         {

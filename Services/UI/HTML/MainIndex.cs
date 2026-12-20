@@ -671,7 +671,7 @@ box.classList.remove("hid");newsSeg();
 $("nwa").style.display=newsTab==="launcher"?"":"none";
 ul.textContent="";
 if(!e){$("nwv").textContent="";const n=document.createElement("li");n.className="nwe";n.textContent=i18n["Main.NoChangelog"]||"No release notes yet.";ul.appendChild(n);return}
-$("nwv").textContent=(newsTab==="client"?(v121?"Nelian 1.21":"Nelian 1.8.9")+" · ":"")+"v"+e.version+(e.date?" · "+e.date:"");
+$("nwv").textContent=(newsTab==="client"?(v121?"Nelian 1.21.11":"Nelian 1.8.9")+" · ":"")+"v"+e.version+(e.date?" · "+e.date:"");
 let n=0;
 (e.sections||[]).forEach(sc=>(sc.items||[]).forEach(it=>{if(n>=3)return;n++;const li=document.createElement("li");if(it.title){const b=document.createElement("b");b.textContent=it.title;li.append(b,document.createTextNode(it.text?" "+it.text:""))}else li.textContent=it.text||"";ul.appendChild(li)}));
 if(wk.stage===4)wkSettle(true)
@@ -749,7 +749,7 @@ b.classList.remove("snap","leaving","tomr");
 leaving=false
 }),d??0)
 }
-window.nelian={setWalker,setState,applyLanguage,setSettings,setVersions,setInfo,settingsSaved,setStatus,showLoading:(t,m)=>launchCard("run",m,-1,t),hideLoading:()=>launchCard("hide"),showError:m=>showToast(m||"Unknown error",false),setLaunching,setButtonsEnabled,updateStatus,setGame,showTutorial,enter,reset,applyPerf,wpPlay,setQuick};
+window.nelian={setJava:d=>window.setJava&&setJava(d),setWalker,setState,applyLanguage,setSettings,setVersions,setInfo,settingsSaved,setStatus,showLoading:(t,m)=>launchCard("run",m,-1,t),hideLoading:()=>launchCard("hide"),showError:m=>showToast(m||"Unknown error",false),setLaunching,setButtonsEnabled,updateStatus,setGame,showTutorial,enter,reset,applyPerf,wpPlay,setQuick};
 document.addEventListener("keydown",e=>{
 if(e.key!=="Escape")return;
 if(tuOn){tuEnd();return}

@@ -610,6 +610,12 @@ namespace Nelian.Services.UI.Backend
                     Call("notice", LanguageManager.GetFormatted("Modrinth.DepsMissing", string.Join(", ", missingDeps)));
                 Global("dlCard", id, title, 100, "ok", L("Modrinth.Installed", "Download complete"));
             }
+            catch (PackSafety.DeclinedException ex)
+            {
+                Logger.LogInfo($"Modrinth install of {id} declined by the user");
+                Call("installDone", id, false, ex.Message);
+                Global("dlCard", id, title, 0, "err", ex.Message);
+            }
             catch (Exception ex)
             {
                 Logger.LogError($"Modrinth install error: {ex.Message}");
@@ -667,7 +673,36 @@ namespace Nelian.Services.UI.Backend
             throw new Exception(LanguageManager.Get("Modrinth.NoFileForVersion"));
         }
 
-        private static async Task DownloadToFileAsync(string url, string destPath, Action<int>? progress, CancellationToken ct = default)
+        /// <summary>
+        /// Downloads a file the Modrinth API listed. Files outside Modrinth's CDN, or without a hash to
+        /// check, are only downloaded after the user confirms; the content must match the API's hash.
+        /// </summary>
+        private static async Task DownloadApiFileAsync(JsonElement file, string destPath, Action<int>? progress)
+        {
+            string url = Str(file, "url");
+            string name = Str(file, "filename");
+            if (!Uri.TryCreate(url, UriKind.Absolute, out Uri? uri) || uri.Scheme != Uri.UriSchemeHttps)
+                throw new Exception(LanguageManager.GetFormatted("Safety.NotHttps", name));
+
+            var hashes = file.TryGetProperty("hashes", out JsonElement h) ? h : default;
+            var expected = PackSafety.ExpectedHash(
+                hashes.ValueKind == JsonValueKind.Object ? Str(hashes, "sha512") : null,
+                hashes.ValueKind == JsonValueKind.Object ? Str(hashes, "sha1") : null);
+
+            if (!PackSafety.IsTrusted(uri) || expected == null)
+            {
+                Logger.LogWarning($"Modrinth: {name} is not on Modrinth's CDN or has no hash ({uri.IdnHost})");
+                if (!await PackSafety.AskAsync(LanguageManager.Get("Safety.FileTitle"),
+                        LanguageManager.Get("Safety.FileIntro"),
+                        new[] { $"{name}  ({LanguageManager.GetFormatted("Safety.From", uri.IdnHost)})" }))
+                    throw new PackSafety.DeclinedException();
+            }
+
+            await DownloadToFileAsync(uri.AbsoluteUri, destPath, progress, expected);
+        }
+
+        private static async Task DownloadToFileAsync(string url, string destPath, Action<int>? progress,
+            (string Hex, System.Security.Cryptography.HashAlgorithmName Algorithm)? expected, CancellationToken ct = default)
         {
             using HttpResponseMessage response = await Http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, ct);
             if (!response.IsSuccessStatusCode)
@@ -683,6 +718,7 @@ namespace Nelian.Services.UI.Backend
             string part = destPath + ".part";
             try
             {
+            using var hash = expected is { } e ? System.Security.Cryptography.IncrementalHash.CreateHash(e.Algorithm) : null;
             await using (Stream src = await response.Content.ReadAsStreamAsync(ct))
             await using (FileStream dst = File.Create(part))
             {
@@ -696,6 +732,7 @@ namespace Nelian.Services.UI.Backend
             while ((read = await src.ReadAsync(buffer, ct)) > 0)
             {
                 await dst.WriteAsync(buffer.AsMemory(0, read), ct);
+                hash?.AppendData(buffer, 0, read);
                 done += read;
 
                 if (total is > 0)
@@ -711,6 +748,8 @@ namespace Nelian.Services.UI.Backend
                 }
             }
             }
+            if (hash != null && !Convert.ToHexString(hash.GetHashAndReset()).Equals(expected!.Value.Hex, StringComparison.OrdinalIgnoreCase))
+                throw new Exception(LanguageManager.GetFormatted("Safety.HashMismatch", Path.GetFileName(destPath)));
             File.Move(part, destPath, overwrite: true);
             }
             catch
@@ -804,11 +843,12 @@ namespace Nelian.Services.UI.Backend
             List<ModrinthFiles.LocalFile> present, Action<int>? progress)
         {
             JsonElement file = PickFile(version);
-            string fileUrl = file.GetProperty("url").GetString()!;
             string filename = Path.GetFileName(file.GetProperty("filename").GetString()!);
+            if (filename.Length == 0 || filename.TrimEnd('.', ' ').Length == 0 || filename.Contains(':'))
+                throw new Exception(LanguageManager.GetFormatted("Modrinth.InvalidPackPath", filename));
             string dest = Path.Combine(dir, filename);
 
-            await DownloadToFileAsync(fileUrl, dest, progress);
+            await DownloadApiFileAsync(file, dest, progress);
 
             foreach (var old in present.Where(f => string.Equals(f.ProjectId, projectId, StringComparison.OrdinalIgnoreCase)).ToList())
             {
@@ -957,7 +997,6 @@ namespace Nelian.Services.UI.Backend
                 }
 
                 JsonElement file = PickFile(selected, preferMrpack: true);
-                string fileUrl = file.GetProperty("url").GetString()!;
                 string versionId = Str(selected, "id");
 
                 string tempPath = Path.Combine(Path.GetTempPath(),
@@ -965,7 +1004,7 @@ namespace Nelian.Services.UI.Backend
 
                 try
                 {
-                    await DownloadToFileAsync(fileUrl, tempPath, p => progress(p * 40 / 100));
+                    await DownloadApiFileAsync(file, tempPath, p => progress(p * 40 / 100));
 
                     bool success = await MrPackInstaller.InstallAsync(tempPath,
                         onProgress: (status, current, total) =>

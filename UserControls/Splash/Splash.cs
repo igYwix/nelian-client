@@ -1,6 +1,7 @@
 ﻿using Nelian.Helper;
 using Nelian.Platform;
 using Nelian.Services.Java;
+using Nelian.Services.LogService;
 using Nelian.Services.UI.LanguageService;
 using Nelian.Services.UpdateService;
 using System.Buffers;
@@ -124,6 +125,15 @@ namespace Nelian
                     tp = 0;
                     if (!await UpdatePrompt.InstallAsync(chosen, UpdateStatus).ConfigureAwait(false))
                         return;
+                }
+
+                // vanilla used to keep its versions/assets/worlds in Nelian's folder; they now live in .minecraft
+                GameDirMigration.EnsureMarker();
+                if (GameDirMigration.Pending)
+                {
+                    UpdateStatus(LanguageManager.Get("Splash.MovingGameFiles"));
+                    try { await Task.Run(GameDirMigration.Run).ConfigureAwait(false); }
+                    catch (Exception ex) { Logger.LogError($"Game file move failed: {ex.Message}"); }
                 }
 
                 // first launch after install: quick setup on top, Java keeps installing underneath

@@ -89,7 +89,7 @@ namespace Nelian.Services.UpdateService
             if (f.Client189 || f.Test)
                 Line("c189", Client(n189?.version, "1.8.9"), new[] { n189 });
             if (f.Client121 || f.Test)
-                Line("c121", Client(n121?.version, "1.21"), new[] { n121 });
+                Line("c121", Client(n121?.version, "1.21.11"), new[] { n121 });
 
             long id = Interlocked.Increment(ref _seq);
             // null = later; otherwise the keys of the checked lines
@@ -158,7 +158,7 @@ namespace Nelian.Services.UpdateService
 
             if (f.Client121)
             {
-                status(LanguageManager.GetFormatted("Update.Downloading", "Nelian Client 1.21"));
+                status(LanguageManager.GetFormatted("Update.Downloading", "Nelian Client 1.21.11"));
                 try
                 {
                     await Nelian121.EnsureClientAsync(new Progress<string>(status)).ConfigureAwait(false);

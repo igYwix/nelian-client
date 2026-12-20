@@ -27,15 +27,17 @@
 .dpt{font-size:28px;font-weight:600}
 .x{display:none}
 .db{flex:1;overflow-y:auto;padding:20px 40px 40px}
-.pn{display:block}
-.pn+.pn{margin-top:40px}
+/* one tab at a time, one column (like Windows' Settings pages) */
+.pn{display:none;max-width:980px}
+.pn.on{display:block;animation:pnIn .2s var(--e)}
+@keyframes pnIn{from{opacity:0;transform:translateY(8px)}}
+body.perf .pn.on{animation:none}
 .pt{margin:0 0 4px;font-size:28px;font-weight:600;line-height:36px}
 .sc{margin:24px 0 8px;color:#fff;font-size:14px;font-weight:600;line-height:20px}
 .pn>.pt+.sc{margin-top:12px}
-.gp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 8px;align-items:stretch}
+.gp{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;align-items:stretch}
 .cd.gone{display:none}
 .gp>.cd:nth-child(odd of .cd:not(.gone)):nth-last-child(1 of .cd:not(.gone)),.gp>.wide,.gp>.fxn{grid-column:1/-1}
-@media(max-width:1180px){.gp{grid-template-columns:minmax(0,1fr)}}
 /* WinUI SettingsCard */
 .cd{position:relative;min-width:0;min-height:68px;padding:12px 16px;display:flex;align-items:center;gap:16px;border-radius:6px;background:rgba(255,255,255,.05);border:1px solid rgba(0,0,0,.1);transition:background-color .083s linear}
 .cd:hover{background:rgba(255,255,255,.065)}
@@ -150,6 +152,13 @@
 .dr .in.w-sz{width:92px;text-align:right}
 .dr .sct>span{color:var(--mut)}
 .dr .dd{min-width:200px}
+.dr .dd.w-java{width:300px;max-width:100%}
+/* standard (neutral) button */
+.nbtn{flex:none;height:32px;padding:0 14px;border-radius:6px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.07);border-bottom-color:rgba(255,255,255,.035);color:#fff;font-size:13px;transition:background-color .083s linear}
+.nbtn:hover{background:rgba(255,255,255,.084)}
+.nbtn:active{background:rgba(255,255,255,.035);color:rgba(255,255,255,.79)}
+#sJavaHint{word-break:break-all}
+#sJavaHint:empty{display:none}
 .dr .rg{width:190px;margin:0}
 .dr .rv{min-width:40px}
 .dr .acr{margin:0;justify-content:flex-end}
@@ -169,36 +178,72 @@
 <nav class="sd">
 <div class="dh"><button class="bkb" onclick="saveSettings()" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button><div class="dt" data-i18n="Main.SettingsTitle">Settings</div><div class="ds" data-i18n="Main.SettingsSubtitle">Customize Nelian to your needs</div></div>
 <div class="tb" id="tb"><div class="ind" id="ind"></div>
-<button class="on" data-t="general" onclick="selectTab('general')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span data-i18n="Category.General">General</span></button>
+<button class="on" data-t="game" onclick="selectTab('game')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 7h9a4.5 4.5 0 0 1 4.4 5.5l-1 4.4a2.3 2.3 0 0 1-4 .9L14.3 16H9.7l-1.6 1.8a2.3 2.3 0 0 1-4-.9l-1-4.4A4.5 4.5 0 0 1 7.5 7z"/><path d="M8 10v3M6.5 11.5h3M15.5 11h.01M17.5 13h.01"/></svg><span data-i18n="Category.Game">Game</span></button>
+<button data-t="launcher" onclick="selectTab('launcher')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9.5" y="9.5" width="5" height="5" rx=".8"/><path d="M9 2.5V6M15 2.5V6M9 18v3.5M15 18v3.5M2.5 9H6M2.5 15H6M18 9h3.5M18 15h3.5"/></svg><span data-i18n="Category.Launcher">Launcher</span></button>
 <button data-t="appearance" onclick="selectTab('appearance')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18c.9 0 1.5-.7 1.5-1.5 0-.4-.15-.75-.4-1.05-.25-.3-.4-.65-.4-1.05 0-.85.7-1.5 1.5-1.5H16a5 5 0 0 0 5-5c0-4.35-4-7.9-9-7.9z"/><circle cx="7.5" cy="11.5" r="1.1"/><circle cx="10.5" cy="7.5" r="1.1"/><circle cx="15.5" cy="8.5" r="1.1"/></svg><span data-i18n="Category.Appearance">Appearance</span></button>
-<button data-t="advanced" onclick="selectTab('advanced')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9.5" y="9.5" width="5" height="5" rx=".8"/><path d="M9 2.5V6M15 2.5V6M9 18v3.5M15 18v3.5M2.5 9H6M2.5 15H6M18 9h3.5M18 15h3.5"/></svg><span data-i18n="Category.Advanced">Advanced</span></button>
 <button data-t="info" onclick="selectTab('info')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.6h.01"/></svg><span data-i18n="Category.Info">Info</span></button>
 </div>
 <div class="sp"></div>
 </nav>
 <div class="mc">
 <div class="db" id="db">
-<div class="pn" id="pn-general">
-<h2 class="pt" data-i18n="Category.General">General</h2>
-<div class="sc" data-i18n="Section.Game">Game</div>
+<div class="pn on" id="pn-game">
+<h2 class="pt" data-i18n="Category.Game">Game</h2>
 <div class="gp">
 <div class="cd"><span class="ri"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="10" rx="1.5"/><path d="M7 10v4M11 10v4M15 10v4M7 17v3M12 17v3M17 17v3"/></svg></span>
 <div class="tx"><h4 data-i18n="Main.MemoryAllocation">Memory Allocation</h4><p data-i18n="Main.MemoryDesc">Set the amount of RAM to allocate for Minecraft</p><div class="hn" data-i18n="Main.MemoryRecommend">Recommended: 4096 MB (4GB)</div></div>
 <div class="sct"><input class="in w-num" type="text" id="sMemory"><span>MB</span></div></div>
-<div class="cd"><span class="ri"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 8h18M8 15h8"/></svg></span>
-<div class="tx"><h4 data-i18n="Main.BehaviorTitle">Launch Behavior</h4><p data-i18n="Main.BehaviorDesc">What to do with launcher after game starts</p></div>
-<div class="sct"><div class="dd" id="sBehavior"></div></div></div>
-</div>
-<div class="sc" data-i18n="Section.Server">Server</div>
-<div class="gp">
+<div class="cd"><span class="ri"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 10h12v4a6 6 0 0 1-6 6h0a6 6 0 0 1-6-6z"/><path d="M17 11h1.5a2.5 2.5 0 0 1 0 5H16.5M9 3.5c-1 1 1 2 0 3.5M13 3.5c-1 1 1 2 0 3.5"/></svg></span>
+<div class="tx"><h4 data-i18n="Main.JavaTitle">Java</h4><p data-i18n="Main.JavaDesc">Use a Java already installed on this computer. Automatic picks the right version for each game.</p><div class="hn" id="sJavaHint"></div></div>
+<div class="sct"><div class="dd w-java" id="sJava"></div><button class="nbtn" onclick="send('java_browse')" data-i18n="Main.JavaBrowse">Browse</button></div></div>
+<div class="cd"><span class="ri"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></span>
+<div class="tx"><h4 data-i18n="Main.FullscreenTitle">Fullscreen Mode</h4><p data-i18n="Main.FullscreenDesc">Launch Minecraft in fullscreen</p></div>
+<div class="sct"><label class="sw"><input type="checkbox" id="sFullscreen"><i></i></label></div></div>
+<div class="cd"><span class="ri"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M14 9h3v3M10 15H7v-3"/></svg></span>
+<div class="tx"><h4 data-i18n="Main.WindowSizeTitle">Window Size</h4><p data-i18n="Main.WindowSizeDesc">Set the size of the Minecraft window</p></div>
+<div class="sct"><input class="in w-sz" type="text" id="sWidth"><span>×</span><input class="in w-sz" type="text" id="sHeight"></div></div>
 <div class="cd"><span class="ri"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="7" rx="1.5"/><rect x="3" y="13" width="18" height="7" rx="1.5"/><path d="M7 7.5h.01M7 16.5h.01"/></svg></span>
 <div class="tx"><h4 data-i18n="Main.ServerTitle">Server IP</h4><p data-i18n="Main.ServerDesc">Connect to a specific server on launch</p></div>
 <div class="sct"><input class="in w-ip" type="text" id="sServer" spellcheck="false" placeholder="play.example.com:25565"></div></div>
 </div>
 </div>
+<div class="pn" id="pn-launcher">
+<h2 class="pt" data-i18n="Category.Launcher">Launcher</h2>
+<div class="gp">
+<div class="cd"><span class="ri"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg></span>
+<div class="tx"><h4 data-i18n="Main.LanguageTitle">Language</h4><p data-i18n="Main.LanguageDesc">Select launcher language</p></div>
+<div class="sct"><div class="dd" id="sLanguage"></div></div></div>
+<div class="cd"><span class="ri"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 8h18M8 15h8"/></svg></span>
+<div class="tx"><h4 data-i18n="Main.BehaviorTitle">Launch Behavior</h4><p data-i18n="Main.BehaviorDesc">What to do with launcher after game starts</p></div>
+<div class="sct"><div class="dd" id="sBehavior"></div></div></div>
+<div class="cd"><span class="ri"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/><path d="M9 10.5h.01M15 10.5h.01"/></svg></span>
+<div class="tx"><h4 data-i18n="Main.RpcTitle">Discord RPC</h4><p data-i18n="Main.RpcDesc">Enable Discord Rich Presence</p></div>
+<div class="sct"><label class="sw"><input type="checkbox" id="sRpc"><i></i></label></div></div>
+</div>
+<div class="sc" data-i18n="Section.InGame">While playing</div>
+<div class="gp">
+<div class="cd"><span class="ri"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3M13 15h4"/></svg></span>
+<div class="tx"><h4 data-i18n="Main.OpenLoggerTitle">Open Logger When Launching</h4><p data-i18n="Main.OpenLoggerDesc">Automatically opens the log console when the game launches</p></div>
+<div class="sct"><label class="sw"><input type="checkbox" id="sLogger"><i></i></label></div></div>
+<div class="cd"><span class="ri"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7.5 3v5.5c0 4.4-3.1 8.2-7.5 9.5-4.4-1.3-7.5-5.1-7.5-9.5V6z"/><path d="M9 12l2 2 4-4"/></svg></span>
+<div class="tx"><h4 data-i18n="Main.WatchdogTitle">Crash &amp; Freeze Detection</h4><p data-i18n="Main.WatchdogDesc">If the game crashes or freezes and stays on screen, hides it, brings the launcher forward and asks what to do.</p></div>
+<div class="sct"><label class="sw"><input type="checkbox" id="sWatchdog"><i></i></label></div></div>
+</div>
+<div class="sc" data-i18n="Section.System">System</div>
+<div class="gp">
+<div class="cd"><span class="ri"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9.5" y="9.5" width="5" height="5" rx=".8"/><path d="M9 2.5V6M15 2.5V6M9 18v3.5M15 18v3.5M2.5 9H6M2.5 15H6M18 9h3.5M18 15h3.5"/></svg></span>
+<div class="tx"><h4 data-i18n="Main.GpuTitle">GPU Acceleration</h4><p data-i18n="Main.GpuDesc">Moves more of the interface rendering and video decoding to the GPU. Turn off if you see graphical glitches. Requires a launcher restart.</p></div>
+<div class="sct"><label class="sw"><input type="checkbox" id="sGpu"><i></i></label></div></div>
+<div class="cd"><span class="ri"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18a8 8 0 1 1 16 0"/><path d="M12 18l4-6"/></svg></span>
+<div class="tx"><h4 data-i18n="Main.PerfTitle">Performance Mode</h4><p data-i18n="Main.PerfDesc">Disables blur effects, particles and the 3D character to reduce CPU and GPU usage, especially with custom wallpapers.</p></div>
+<div class="sct"><label class="sw"><input type="checkbox" id="sPerf"><i></i></label></div></div>
+<div class="cd"><span class="ri"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5"/></svg></span>
+<div class="tx"><h4 data-i18n="Main.RestartTitle">Restart Launcher</h4><p data-i18n="Main.RestartDesc">Having issues? Closes and reopens the launcher.</p></div>
+<div class="sct"><button class="dng" onclick="send('restart')" data-i18n="Main.RestartButton">Restart</button></div></div>
+</div>
+</div>
 <div class="pn" id="pn-appearance">
 <h2 class="pt" data-i18n="Category.Appearance">Appearance</h2>
-<div class="sc" data-i18n="Section.Theme">Theme</div>
 <div class="gp">
 <div class="cd"><span class="ri"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18c.9 0 1.5-.7 1.5-1.5 0-.4-.15-.75-.4-1.05-.25-.3-.4-.65-.4-1.05 0-.85.7-1.5 1.5-1.5H16a5 5 0 0 0 5-5c0-4.35-4-7.9-9-7.9z"/><circle cx="7.5" cy="11.5" r="1.1"/><circle cx="10.5" cy="7.5" r="1.1"/><circle cx="15.5" cy="8.5" r="1.1"/></svg></span>
 <div class="tx"><h4 data-i18n="Main.AccentTitle">Accent Color</h4><p data-i18n="Main.AccentDesc">Auto picks the color from your wallpaper.</p></div>
@@ -206,9 +251,6 @@
 <div class="cd"><span class="ri"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg></span>
 <div class="tx"><h4 data-i18n="Main.ThemeTitle">Theme</h4><p data-i18n="Main.ThemeDesc">Background tone of panels, menus and the title bar.</p></div>
 <div class="sct"><div class="dd" id="sTheme"></div></div></div>
-</div>
-<div class="sc" data-i18n="Section.Interface">Interface</div>
-<div class="gp">
 <div class="cd fx"><span class="ri"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/></svg></span>
 <div class="tx"><h4 data-i18n="Main.BlurTitle">Blur</h4><p data-i18n="Main.BlurDesc">Frosted glass blur behind panels and cards. 0% turns it off.</p></div>
 <div class="sct"><span class="rv" id="sBlurV">100%</span><input type="range" class="rg" id="sBlur" min="0" max="200" step="5" value="100"></div></div>
@@ -230,55 +272,9 @@
 <div class="sct"><button class="sbtn" id="wpAdd" onclick="send('wp_add')">Add</button></div></div>
 <div class="eb"><div class="wpw"><div class="wpv" id="wpv"><div class="wpm"><i></i><b></b></div></div><div class="wpg" id="wpGrid"></div></div></div></div>
 </div>
-<div class="sc" data-i18n="Section.Effects">Effects</div>
-<div class="gp">
-<div class="cd"><span class="ri"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></span>
-<div class="tx"><h4 data-i18n="Main.FullscreenTitle">Fullscreen Mode</h4><p data-i18n="Main.FullscreenDesc">Launch Minecraft in fullscreen</p></div>
-<div class="sct"><label class="sw"><input type="checkbox" id="sFullscreen"><i></i></label></div></div>
-<div class="cd"><span class="ri"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M14 9h3v3M10 15H7v-3"/></svg></span>
-<div class="tx"><h4 data-i18n="Main.WindowSizeTitle">Window Size</h4><p data-i18n="Main.WindowSizeDesc">Set the size of the Minecraft window</p></div>
-<div class="sct"><input class="in w-sz" type="text" id="sWidth"><span>×</span><input class="in w-sz" type="text" id="sHeight"></div></div>
-</div>
-<div class="sc" data-i18n="Section.Launcher">Launcher</div>
-<div class="gp">
-<div class="cd"><span class="ri"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg></span>
-<div class="tx"><h4 data-i18n="Main.LanguageTitle">Language</h4><p data-i18n="Main.LanguageDesc">Select launcher language</p></div>
-<div class="sct"><div class="dd" id="sLanguage"></div></div></div>
-</div>
-</div>
-<div class="pn" id="pn-advanced">
-<h2 class="pt" data-i18n="Category.Advanced">Advanced</h2>
-<div class="sc" data-i18n="Section.Integrations">Integrations</div>
-<div class="gp">
-<div class="cd"><span class="ri"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/><path d="M9 10.5h.01M15 10.5h.01"/></svg></span>
-<div class="tx"><h4 data-i18n="Main.RpcTitle">Discord RPC</h4><p data-i18n="Main.RpcDesc">Enable Discord Rich Presence</p></div>
-<div class="sct"><label class="sw"><input type="checkbox" id="sRpc"><i></i></label></div></div>
-</div>
-<div class="sc" data-i18n="Section.Performance">Performance</div>
-<div class="gp">
-<div class="cd"><span class="ri"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9.5" y="9.5" width="5" height="5" rx=".8"/><path d="M9 2.5V6M15 2.5V6M9 18v3.5M15 18v3.5M2.5 9H6M2.5 15H6M18 9h3.5M18 15h3.5"/></svg></span>
-<div class="tx"><h4 data-i18n="Main.GpuTitle">GPU Acceleration</h4><p data-i18n="Main.GpuDesc">Moves more of the interface rendering and video decoding to the GPU. Turn off if you see graphical glitches. Requires a launcher restart.</p></div>
-<div class="sct"><label class="sw"><input type="checkbox" id="sGpu"><i></i></label></div></div>
-<div class="cd"><span class="ri"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18a8 8 0 1 1 16 0"/><path d="M12 18l4-6"/></svg></span>
-<div class="tx"><h4 data-i18n="Main.PerfTitle">Performance Mode</h4><p data-i18n="Main.PerfDesc">Disables blur effects, particles and the 3D character to reduce CPU and GPU usage, especially with custom wallpapers.</p></div>
-<div class="sct"><label class="sw"><input type="checkbox" id="sPerf"><i></i></label></div></div>
-</div>
-<div class="sc" data-i18n="Section.Launcher">Launcher</div>
-<div class="gp">
-<div class="cd"><span class="ri"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3M13 15h4"/></svg></span>
-<div class="tx"><h4 data-i18n="Main.OpenLoggerTitle">Open Logger When Launching</h4><p data-i18n="Main.OpenLoggerDesc">Automatically opens the log console when the game launches</p></div>
-<div class="sct"><label class="sw"><input type="checkbox" id="sLogger"><i></i></label></div></div>
-<div class="cd"><span class="ri"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7.5 3v5.5c0 4.4-3.1 8.2-7.5 9.5-4.4-1.3-7.5-5.1-7.5-9.5V6z"/><path d="M9 12l2 2 4-4"/></svg></span>
-<div class="tx"><h4 data-i18n="Main.WatchdogTitle">Crash &amp; Freeze Detection</h4><p data-i18n="Main.WatchdogDesc">If the game crashes or freezes and stays on screen, hides it, brings the launcher forward and asks what to do.</p></div>
-<div class="sct"><label class="sw"><input type="checkbox" id="sWatchdog"><i></i></label></div></div>
-<div class="cd"><span class="ri"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5"/></svg></span>
-<div class="tx"><h4 data-i18n="Main.RestartTitle">Restart Launcher</h4><p data-i18n="Main.RestartDesc">Having issues? Closes and reopens the launcher.</p></div>
-<div class="sct"><button class="dng" onclick="send('restart')" data-i18n="Main.RestartButton">Restart</button></div></div>
-</div>
 </div>
 <div class="pn" id="pn-info">
 <h2 class="pt" data-i18n="Category.Info">Info</h2>
-<div class="sc" data-i18n="Section.Changelog">Changelog</div>
 <div class="gp">
 <div class="cd"><span class="ri"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.6h.01"/></svg></span>
 <div class="tx"><h4 data-i18n="Main.VersionInfoTitle">Version Info</h4><p data-i18n="Main.VersionInfoDesc">Current launcher version</p></div>
@@ -313,9 +309,10 @@ function quickSave(){send("save_settings",collectSettings())}
 function settingsInit(){
 ddInit("sVersionType",[["Nelian",null,"Nelian"],["Vanilla",null,"Vanilla"]],()=>{syncFields();quickSave()});
 ddInit("sVersion",[],quickSave);
-ddInit("sNelianVersion",[["1.21",null,"1.21"],["1.8.9",null,"1.8.9"]],quickSave);
+ddInit("sNelianVersion",[["1.21",null,"1.21.11"],["1.8.9",null,"1.8.9"]],quickSave);
 ddInit("sBehavior",[["KeepOpen","Main.BehaviorKeepOpen","Keep Open"],["Minimize","Main.BehaviorMinimize","Minimize (Default)"],["Close","Main.BehaviorClose","Close"]],quickSave);
 ddInit("sLanguage",[["en",null,"English"],["tr",null,"Türkçe"]],quickSave);
+ddInit("sJava",[["","Main.JavaAuto","Automatic (recommended)"]],()=>send("java_set",{path:ddGet("sJava")}));
 ["sMemory","sWidth","sHeight"].forEach(k=>$(k).oninput=function(){this.value=this.value.replace(/\D/g,"")});
 $("sFullscreen").onchange=()=>{syncFields();quickSave()};
 // Settings apply as soon as they change (no Save button), like a native settings page.
@@ -333,6 +330,18 @@ $("sSkin3d").onchange=()=>{uiSet(fxRead());quickSave()};
 acRender();
 $("sGpu").onchange=()=>{quickSave();showRestartPrompt()};
 moveInd();
+}
+let javaData={sel:"",items:[]};
+function javaName(i){const h=i.path.replace(/[\\/]bin[\\/][^\\/]+$/,"").split(/[\\/]/).pop();return i.label+" ("+h+")"}
+function setJava(d){
+javaData={sel:d&&d.sel||"",items:d&&Array.isArray(d.items)?d.items:[]};
+const e=$("sJava");if(!e)return;
+e._o=[["","Main.JavaAuto","Automatic (recommended)"]].concat(javaData.items.map(i=>[i.path,null,javaName(i)]));
+e._v=javaData.sel;ddDraw(e);
+const it=javaData.items.find(i=>i.path===javaData.sel);
+let h=javaData.sel;
+if(it&&it.major>0&&it.major<21)h+="\n"+(i18n["Main.JavaOld"]||"Games that need a newer Java use the automatic one.");
+$("sJavaHint").textContent=h;$("sJavaHint").style.whiteSpace="pre-line"
 }
 function setSettings(d){settings=d&&typeof d==="object"?d:null;renderSettings()}
 function setVersions(l){versions=Array.isArray(l)?l:[];renderVersions()}
@@ -433,41 +442,23 @@ const b=document.querySelector("#tb button.on"),i=$("ind");if(!b)return;
 i.style.transform="translateY("+(b.offsetTop+(b.offsetHeight-18)/2)+"px)";
 const s=b.querySelector("span");txt("dpt",s?s.textContent:"")
 }
-// One scrolling page: the sidebar jumps to a section (like #anchors) and follows the scroll position.
-let spyLock=0;
-function setTab(n){
-const b=document.querySelector('#tb button[data-t="'+n+'"]');
-if(!b||b.classList.contains("on"))return;
+// One tab is shown at a time; switching starts it at the top.
+function selectTab(n){
+const p=$("pn-"+n),b=document.querySelector('#tb button[data-t="'+n+'"]');if(!p||!b)return;
+const same=p.classList.contains("on");
 document.querySelectorAll("#tb button").forEach(x=>x.classList.toggle("on",x===b));
-moveInd()
+document.querySelectorAll(".pn").forEach(x=>x.classList.toggle("on",x===p));
+if(!same)$("db").scrollTop=0;
+ddClose();moveInd()
 }
-function selectTab(n,instant){
-const p=$("pn-"+n),db=$("db");if(!p)return;
-setTab(n);
-spyLock=Date.now()+900;
-db.scrollTo({top:db.scrollTop+p.getBoundingClientRect().top-db.getBoundingClientRect().top-24,behavior:instant?"auto":"smooth"})
-}
-function spy(){
-if(Date.now()<spyLock)return;
-const db=$("db"),top=db.getBoundingClientRect().top+90;
-let cur=null;
-document.querySelectorAll(".pn").forEach(p=>{if(p.getBoundingClientRect().top<=top)cur=p});
-if(!cur)cur=document.querySelector(".pn");
-setTab(cur.id.slice(3))
-}
-function fitLast(){
-const db=$("db"),ps=document.querySelectorAll(".pn"),l=ps[ps.length-1];
-if(l)l.style.minHeight=Math.max(0,db.clientHeight-54)+"px"
-}
-$("db").addEventListener("scroll",spy,{passive:true});
-$("db").addEventListener("scrollend",()=>{spyLock=0;spy()});
-window.addEventListener("resize",()=>{if($("dr").classList.contains("open"))fitLast()});
+const spy=()=>{},fitLast=()=>{};
 function openSettings(t){
 if(busy)return;
 renderSettings();
 $("dr").classList.add("open");$("bd").classList.add("open");
 try{parent.__nel.nav.settings(true)}catch(e){}
-fitLast();spy();moveInd();
+moveInd();
+send("java_list");
 if(typeof t==="string")hlField(t);
 try{parent.__nel&&parent.__nel.tour&&parent.__nel.tour("settings")}catch(e){}
 }
@@ -476,6 +467,7 @@ let hlTimer=0;
 function hlField(id){
 const el=$(id),card=el&&el.closest(".cd");
 if(!card)return;
+const pn=card.closest(".pn");if(pn)selectTab(pn.id.slice(3));
 clearTimeout(hlTimer);
 document.querySelectorAll(".cd.hl").forEach(c=>c.classList.remove("hl"));
 setTimeout(()=>{

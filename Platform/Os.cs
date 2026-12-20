@@ -36,6 +36,12 @@ namespace Nelian.Platform
         public static string NelianData => Path.Combine(AppData, "Microsoft", "Game", "Nelian");
 
         /// <summary>
+        /// The shared Minecraft folder (versions, assets, libraries, worlds) every mode uses; the Nelian data
+        /// folder keeps only the launcher's own files, instances and Java runtimes.
+        /// </summary>
+        public static string MinecraftDir => Path.Combine(AppData, ".minecraft");
+
+        /// <summary>
         /// Folder for the client runtime, guard and updater. It lives in the user's own data folder
         /// on every platform so nothing needs administrator rights.
         /// </summary>

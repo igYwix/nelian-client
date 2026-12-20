@@ -114,8 +114,11 @@ namespace Nelian.Services.UI.Backend
         public MainBackend()
         {
 
-            _launcher = new MinecraftLauncher(new MinecraftPath(Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Microsoft", "Game", "Nelian")));
+            // vanilla plays in .minecraft like the official launcher; Java runtimes stay in Nelian's folder
+            _launcher = new MinecraftLauncher(new MinecraftPath(Os.MinecraftDir)
+            {
+                Runtime = Path.Combine(Os.NelianData, "runtime")
+            });
 
             SettingsHelper.SettingsChanged += OnSettings;
 
@@ -280,6 +283,20 @@ namespace Nelian.Services.UI.Backend
                         WpAdd();
                         break;
 
+                    case "java_list":
+                        _ = SendJava();
+                        break;
+
+                    case "java_set":
+                        if (!JavaSelection.Set(Str(root, "path")))
+                            Toast(T("Main.JavaInvalid"));
+                        _ = SendJava();
+                        break;
+
+                    case "java_browse":
+                        JavaBrowse();
+                        break;
+
                     case "wp_theme":
                         WpTheme(Str(root, "bg"), Str(root, "bar"));
                         break;
@@ -422,6 +439,50 @@ namespace Nelian.Services.UI.Backend
 
         private void Toast(string message, bool ok = false) =>
             SendJs("showToast(" + JsonSerializer.Serialize(message) + "," + (ok ? "true" : "false") + ");");
+
+        /// <summary>Java installations for the settings dropdown, plus the current choice ("" = automatic).</summary>
+        private async Task SendJava()
+        {
+            try
+            {
+                var list = await Task.Run(JavaSelection.Detect);
+                string sel = JavaSelection.Custom ?? "";
+                var items = list.Select(i => new
+                {
+                    path = i.Path,
+                    major = i.Major,
+                    label = (i.Version.Length > 0 ? "Java " + i.Version : "Java") + (i.Vendor.Length > 0 ? " · " + i.Vendor : "")
+                });
+                SendJs("window.nelian?.setJava(" + JsonSerializer.Serialize(new { sel, items }) + ");");
+            }
+            catch (Exception ex)
+            {
+                Logger.LogError($"SendJava error: {ex.Message}");
+            }
+        }
+
+        private void JavaBrowse()
+        {
+            try
+            {
+                using var dlg = new OpenFileDialog
+                {
+                    Title = T("Main.JavaBrowseTitle"),
+                    // java has no extension outside Windows, so no filter there
+                    Filter = Os.IsWindows ? "Java (javaw.exe, java.exe)|*.exe" : "",
+                    CheckFileExists = true
+                };
+                if (dlg.ShowDialog(FindForm()) != DialogResult.OK)
+                    return;
+                if (!JavaSelection.Set(dlg.FileName))
+                    Toast(T("Main.JavaInvalid"));
+                _ = SendJava();
+            }
+            catch (Exception ex)
+            {
+                Logger.LogError($"JavaBrowse error: {ex.Message}");
+            }
+        }
 
         private async void WpAdd()
         {
@@ -840,7 +901,7 @@ namespace Nelian.Services.UI.Backend
                     username = T("Main.Guest");
 
                 string type = SettingsHelper.GetVersionType();
-                string version = type == "Vanilla" ? "Minecraft " + SettingsHelper.GetSelectedVersion() : "Nelian Client " + SettingsHelper.GetNelianVersion();
+                string version = type == "Vanilla" ? "Minecraft " + SettingsHelper.GetSelectedVersion() : "Nelian Client " + SettingsHelper.NelianVersionLabel();
 
                 string server = SettingsHelper.GetServerIp();
                 if (string.IsNullOrWhiteSpace(server))
@@ -1479,6 +1540,7 @@ namespace Nelian.Services.UI.Backend
                 var o = new NelianLaunchOptions
                 {
                     gd = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), ".minecraft"),
+                    jp = JavaSelection.For(8, "Nelian Client 1.8.9"),
                     rf = rt,
                     vj = NelianVersion.Json
                         .Replace("\"id\": \"Nelian\"", $"\"id\": \"{tk}\"")
@@ -1622,7 +1684,8 @@ namespace Nelian.Services.UI.Backend
                     ScreenHeight = SettingsHelper.GetWindowHeight(),
                     GameLauncherName = "Nelian",
                     GameLauncherVersion = NelianNetworks.LauncherVersion(),
-                    ExtraGameArguments = new[] { new MArgument("--Integration") }
+                    ExtraGameArguments = new[] { new MArgument("--Integration") },
+                    JavaPath = JavaSelection.For(21, "Nelian Client 1.21.11")
                 };
                 var (ip, port) = Server(SettingsHelper.GetLaunchServer());
                 if (!string.IsNullOrWhiteSpace(ip))

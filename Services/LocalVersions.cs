@@ -2,6 +2,7 @@ using CmlLib.Core;
 using CmlLib.Core.Installers;
 using CmlLib.Core.ProcessBuilder;
 using CmlLib.Core.VersionLoader;
+using Nelian.Services.Java;
 using Nelian.Services.LogService;
 using System.Diagnostics;
 using System.Net.NetworkInformation;
@@ -39,11 +40,21 @@ namespace Nelian.Services
             IProgress<InstallerProgressChangedEventArgs>? files = null, IProgress<ByteProgress>? bytes = null)
         {
             if (!Online() && IsInstalled(path, version))
+            {
+                PickJava(path, version, option);
                 return await Launcher(path).BuildProcessAsync(version, option);
+            }
 
             try
             {
                 var launcher = new MinecraftLauncher(path);
+                if (JavaSelection.Custom != null && option.JavaPath == null)
+                {
+                    // the version json (with its Java requirement) is only there after the install step
+                    await launcher.InstallAsync(version, files, bytes, default);
+                    PickJava(path, version, option);
+                    return await launcher.BuildProcessAsync(version, option);
+                }
                 return files != null || bytes != null
                     ? await launcher.InstallAndBuildProcessAsync(version, option, files, bytes, default)
                     : await launcher.InstallAndBuildProcessAsync(version, option);
@@ -51,8 +62,16 @@ namespace Nelian.Services
             catch (Exception ex) when (IsInstalled(path, version))
             {
                 Logger.LogError($"Could not check {version} online ({ex.Message}); launching the local files.");
+                PickJava(path, version, option);
                 return await Launcher(path).BuildProcessAsync(version, option);
             }
+        }
+
+        /// <summary>The Java picked in settings, when it is new enough for this version (else CmlLib's own).</summary>
+        private static void PickJava(MinecraftPath path, string version, MLaunchOption option)
+        {
+            if (option.JavaPath == null && JavaSelection.Custom != null)
+                option.JavaPath = JavaSelection.For(JavaSelection.RequiredFor(path.Versions, version) ?? 8, "Minecraft " + version);
         }
 
         /// <summary>Install step only; returns false (and logs) when it failed but the version is already there.</summary>

@@ -24,6 +24,8 @@ namespace Nelian
         private readonly Dictionary<Type, WebPage> _pages = new();
         private readonly Dictionary<WebPage, string> _ids = new();
         private WebPage? _current;
+        // the Instances rail item comes back to Discover when that is where the user left the section
+        private bool _inDiscover;
         private MainBackend? _main;
         private Splash? _splash;
         private Task? _preload;
@@ -213,7 +215,7 @@ namespace Nelian
             var m = new MainBackend();
             _main = m;
             m.GoAccountManagerClicked += (s, e) => Show(Accounts());
-            m.OpenModrinthRequested += (s, e) => Show(Instances());
+            m.OpenModrinthRequested += (s, e) => Show(_inDiscover ? Discover() : Instances());
             m.OpenSkinsRequested += (s, e) => Show(Skins());
             m.ThemeChanged += AppHost.SetTheme;
             return m;
@@ -266,6 +268,8 @@ namespace Nelian
 
             var old = _current;
             _current = page;
+            if (page is ModrinthBackend) _inDiscover = true;
+            else if (page is ModrinthMainBackend) _inDiscover = false;
             AppHost.ShowPage(id);
             UpdateBackButton();
             page.Visible = true;
@@ -327,7 +331,8 @@ namespace Nelian
                     break;
                 case "instances":
                     LeaveSettings();
-                    Show(Instances());
+                    // from elsewhere: back where the section was left; on Discover itself: up to Instances
+                    Show(_inDiscover && _current is not ModrinthBackend ? Discover() : Instances());
                     break;
                 case "skins":
                     LeaveSettings();

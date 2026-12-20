@@ -84,8 +84,9 @@ namespace Nelian.Services
             {
                 _mode = Mode.Playing;
                 _game = game;
-                string host = detail == null ? LaunchHost() : "";
-                _detail = detail ?? (host.Length > 0 ? "Playing on " + host : "In game");
+                string any = detail == null ? LaunchHost() : "";
+                string host = PublicHost(any);
+                _detail = detail ?? (host.Length > 0 ? "Playing on " + host : any.Length > 0 ? "Playing on a server" : "In game");
                 SetServer(host, SettingsHelper.GetLaunchServer());
             }
             Push();
@@ -106,7 +107,10 @@ namespace Nelian.Services
                 {
                     case "menu": _detail = "In the main menu"; host = ""; break;
                     case "singleplayer": _detail = "Playing singleplayer"; host = ""; break;
-                    case "server" when host.Length > 0: _detail = "Playing on " + host; break;
+                    case "server" when host.Length > 0:
+                        host = PublicHost(host);
+                        _detail = host.Length > 0 ? "Playing on " + host : "Playing on a server";
+                        break;
                     default: return;
                 }
                 SetServer(host, server);
@@ -126,7 +130,7 @@ namespace Nelian.Services
             }
         }
 
-        public static string NelianGame() => "Nelian Client " + SettingsHelper.GetNelianVersion();
+        public static string NelianGame() => "Nelian Client " + SettingsHelper.NelianVersionLabel();
 
         private static string LaunchHost() => HostOf(SettingsHelper.GetLaunchServer());
 
@@ -136,6 +140,20 @@ namespace Nelian.Services
             string host = s.Split(':', 2)[0].Trim().TrimEnd('.');
             // a plain host name or IPv4 only; nothing that could break the image URL
             return host.Length is > 0 and <= 253 && host.All(c => char.IsAsciiLetterOrDigit(c) || c is '.' or '-') ? host : "";
+        }
+
+        /// <summary>
+        /// The host when it is a public server name that may be shown on the Discord profile and sent to
+        /// mcsrvstat.us; "" for IP addresses (often someone's home connection), localhost, LAN names and
+        /// single-label hosts. Those show "Playing on a server" and the Nelian logo.
+        /// </summary>
+        private static string PublicHost(string host)
+        {
+            if (host.Length == 0 || !host.Contains('.') || System.Net.IPAddress.TryParse(host, out _))
+                return "";
+            string[] local = { ".local", ".lan", ".home", ".internal", ".localhost", ".localdomain", ".home.arpa" };
+            return local.Any(l => host.EndsWith(l, StringComparison.OrdinalIgnoreCase)) || host.All(c => char.IsAsciiDigit(c) || c == '.')
+                ? "" : host;
         }
 
         /// <summary>Address for the icon lookup: host plus the port when it is not the default.</summary>

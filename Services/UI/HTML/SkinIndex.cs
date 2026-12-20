@@ -272,20 +272,20 @@ renderCapes()
 }
 async function renderCapes(){
 const h=$("kcp"),any=capes.some(c=>c.active);
-h.innerHTML=`<button class="kcc${any?"":" on"}" onclick="sk.cape('')">${esc(T("Skins.NoCape"))}</button>`+capes.map((c,i)=>`<button class="kcc${c.active?" on":""}" onclick="sk.cape('${esc(c.id)}')"><canvas id="kc${i}"></canvas></button>`).join("");
+h.innerHTML=`<button class="kcc${any?"":" on"}" onclick="sk.cape('')">${esc(T("Skins.NoCape"))}</button>`+capes.map((c,i)=>`<button class="kcc${c.active?" on":""}" onclick="sk.cape(${esc(JSON.stringify(c.id))})"><canvas id="kc${i}"></canvas></button>`).join("");
 for(let i=0;i<capes.length;i++)await capeThumb($("kc"+i),capes[i].png)
 }
 async function renderMCapes(){
 const h=$("kmcp");
 if(!capes.length){h.innerHTML="";h.style.display="none";return}
 h.style.display="";
-h.innerHTML=`<button class="kcc${mc?"":" on"}" onclick="sk.mcape('')">${esc(T("Skins.NoCape"))}</button>`+capes.map((c,i)=>`<button class="kcc${c.id===mc?" on":""}" title="${esc(capeName(c))}" onclick="sk.mcape('${esc(c.id)}')"><canvas id="kmc${i}"></canvas></button>`).join("");
+h.innerHTML=`<button class="kcc${mc?"":" on"}" onclick="sk.mcape('')">${esc(T("Skins.NoCape"))}</button>`+capes.map((c,i)=>`<button class="kcc${c.id===mc?" on":""}" title="${esc(capeName(c))}" onclick="sk.mcape(${esc(JSON.stringify(c.id))})"><canvas id="kmc${i}"></canvas></button>`).join("");
 for(let i=0;i<capes.length;i++)await capeThumb($("kmc"+i),capes[i].png)
 }
 async function renderLib(){
 const g=$("kg");
 if(!lib.length){g.innerHTML=`<div class="ke">${esc(T("Skins.Empty"))}</div>`;return}
-g.innerHTML=lib.map((s,i)=>`<div class="ki${s.id===pv?" on":""}" data-id="${esc(s.id)}" onclick="sk.pick('${esc(s.id)}')" style="animation-delay:${i*40}ms"><div class="kr2"><div class="kh8"><canvas id="kh${i}"></canvas></div><div class="kin"><b>${esc(s.name)}</b><div class="kvr">${esc(T(s.variant==="slim"?"Skins.Slim":"Skins.Classic"))}${s.cape!=null?" · "+esc(capeOf(s.cape)?capeName(capeOf(s.cape)):s.cape?T("Skins.Cape"):T("Skins.NoCape")):""}</div></div></div><div class="ka"><button class="bn p" onclick="event.stopPropagation();sk.use('${esc(s.id)}')">${esc(T("Skins.Apply"))}</button><button class="bn d" onclick="event.stopPropagation();sk.del('${esc(s.id)}')">${esc(T("Skins.Delete"))}</button></div></div>`).join("");
+g.innerHTML=lib.map((s,i)=>`<div class="ki${s.id===pv?" on":""}" data-id="${esc(s.id)}" onclick="sk.pick(${esc(JSON.stringify(s.id))})" style="animation-delay:${i*40}ms"><div class="kr2"><div class="kh8"><canvas id="kh${i}"></canvas></div><div class="kin"><b>${esc(s.name)}</b><div class="kvr">${esc(T(s.variant==="slim"?"Skins.Slim":"Skins.Classic"))}${s.cape!=null?" · "+esc(capeOf(s.cape)?capeName(capeOf(s.cape)):s.cape?T("Skins.Cape"):T("Skins.NoCape")):""}</div></div></div><div class="ka"><button class="bn p" onclick="event.stopPropagation();sk.use(${esc(JSON.stringify(s.id))})">${esc(T("Skins.Apply"))}</button><button class="bn d" onclick="event.stopPropagation();sk.del(${esc(JSON.stringify(s.id))})">${esc(T("Skins.Delete"))}</button></div></div>`).join("");
 for(let i=0;i<lib.length;i++){const c=$("kh"+i);if(c)head(c,await img(lib[i].png))}
 }
 async function openM(png,name,v){

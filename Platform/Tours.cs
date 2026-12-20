@@ -57,8 +57,8 @@ namespace Nelian.Platform
             {
                 new Step("#tb", "Tour.Settings.Tabs", 6),
                 new Step("#sMemory@.cd", "Tour.Settings.Memory", 6, true),
-                new Step("#pn-appearance .gp", "Tour.Settings.Look", 6, true),
-                new Step(".bkb", "Tour.Settings.Save", 21),
+                new Step("#sJava@.cd", "Tour.Settings.Java", 6, true),
+                new Step("[data-t=appearance]", "Tour.Settings.Look", 3),
             }, F: "main", W: "#dr.open"),
         };
 
