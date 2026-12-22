@@ -18,3 +18,26 @@
  import net.minecraft.client.renderer.ViewFrustum;
  import net.minecraft.client.renderer.WorldRenderer;
  import net.minecraft.client.renderer.culling.ICamera;
+@@ -445,14 +447,15 @@
+ 
+     private void initModelviewMatrix()
+     {
+-        GlStateManager.pushMatrix();
+-        GlStateManager.loadIdentity();
++        // Nelian: translate(-8) * scale(f) * translate(8), written directly. Reading it back from OpenGL made the
++        // game wait for the driver once per chunk section, hundreds of times whenever a chunk border was crossed.
+         float f = 1.000001F;
+-        GlStateManager.translate(-8.0F, -8.0F, -8.0F);
+-        GlStateManager.scale(f, f, f);
+-        GlStateManager.translate(8.0F, 8.0F, 8.0F);
+-        GlStateManager.getFloat(2982, this.modelviewMatrix);
+-        GlStateManager.popMatrix();
++        float t = -8.0F + f * 8.0F;
++
++        for (int i = 0; i < 16; ++i)
++        {
++            this.modelviewMatrix.put(i, i == 15 ? 1.0F : (i % 5 == 0 ? f : (i >= 12 ? t : 0.0F)));
++        }
+     }
+ 
+     public void multModelviewMatrix()

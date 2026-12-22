@@ -1,14 +1,12 @@
 package client.Nelian.mods;
 
 import client.Nelian.Nelianoptions;
-import net.minecraft.client.Minecraft;
 import net.minecraft.src.Config;
 import net.optifine.shaders.Shaders;
 
 public class Fullbright
 {
     public static boolean enabled = false;
-    private static Object lastWorld = null;
 
     public static boolean isShaderActive()
     {
@@ -31,20 +29,7 @@ public class Fullbright
 
     public static void tick()
     {
-        Minecraft mc = Minecraft.getMinecraft();
-
-        if (mc.theWorld != lastWorld)
-        {
-            lastWorld = mc.theWorld;
-            if (lastWorld != null)
-            {
-                enabled = Nelianoptions.fullbrightEnabled && !isShaderActive();
-            }
-        }
-
-        if (enabled && isShaderActive())
-        {
-            enabled = false;
-        }
+        // follows the option again as soon as the shader pack is switched off
+        enabled = Nelianoptions.fullbrightEnabled && !isShaderActive();
     }
 }

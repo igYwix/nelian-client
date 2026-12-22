@@ -1,0 +1,17 @@
+--- a/net/minecraft/server/integrated/IntegratedServer.java
++++ b/net/minecraft/server/integrated/IntegratedServer.java
+@@ -251,13 +251,7 @@
+ 
+         if (this.isGamePaused)
+         {
+-            synchronized (this.futureTaskQueue)
+-            {
+-                while (!this.futureTaskQueue.isEmpty())
+-                {
+-                    Util.runTask((FutureTask)this.futureTaskQueue.poll(), logger);
+-                }
+-            }
++            this.nelianRunTasks();
+         }
+         else
+         {

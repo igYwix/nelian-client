@@ -1,6 +1,6 @@
 --- a/net/minecraft/client/gui/GuiControls.java
 +++ b/net/minecraft/client/gui/GuiControls.java
-@@ -1,62 +1,407 @@
+@@ -1,62 +1,432 @@
  package net.minecraft.client.gui;
  
  import java.io.IOException;
@@ -14,10 +14,12 @@
 +import client.Nelian.gui.GlobalMenuBackground;
 +import client.Nelian.gui.NelianInterface;
  import net.minecraft.client.Minecraft;
++import net.minecraft.client.audio.PositionedSoundRecord;
 +import net.minecraft.client.renderer.GlStateManager;
  import net.minecraft.client.resources.I18n;
  import net.minecraft.client.settings.GameSettings;
  import net.minecraft.client.settings.KeyBinding;
++import net.minecraft.util.ResourceLocation;
 +import org.apache.commons.lang3.ArrayUtils;
 +import org.lwjgl.input.Keyboard;
 +import org.lwjgl.input.Mouse;
@@ -93,7 +95,15 @@
 +        String categoryRaw;
 +        String desc;
 +        boolean categoryRow;
++        GameSettings.Options option; // mouse setting (slider or on/off) instead of a key
 +    }
++
++    private static final int CONTROL_W = 152;
++    private static final GameSettings.Options[] MOUSE_OPTIONS = {
++        GameSettings.Options.SENSITIVITY, GameSettings.Options.INVERT_MOUSE, GameSettings.Options.TOUCHSCREEN
++    };
++    /** The slider being dragged, or null. */
++    private GameSettings.Options dragOption;
 +
      public GuiControls(GuiScreen screen, GameSettings settings)
      {
@@ -180,6 +190,20 @@
 +        KeyBinding[] akeybinding = (KeyBinding[])ArrayUtils.clone(this.mc.gameSettings.keyBindings);
 +        Arrays.sort((Object[])akeybinding);
 +        String s = null;
++
++        BindingRow mouse = new BindingRow();
++        mouse.categoryRow = true;
++        mouse.category = "Mouse";
++        this.allRows.add(mouse);
++
++        for (GameSettings.Options option : MOUSE_OPTIONS)
++        {
++            BindingRow r = new BindingRow();
++            r.option = option;
++            r.desc = I18n.format(option.getEnumString(), new Object[0]);
++            r.category = mouse.category;
++            this.allRows.add(r);
++        }
 +
 +        for (KeyBinding kb : akeybinding)
 +        {
@@ -399,6 +423,7 @@
 +
 +    public void onGuiClosed()
 +    {
++        this.endDrag();
 +        Keyboard.enableRepeatEvents(false);
 +    }
 +
@@ -427,7 +452,7 @@
          }
          else if (button.id == 201)
          {
-@@ -74,73 +419,391 @@
+@@ -74,73 +444,478 @@
          }
      }
  
@@ -551,6 +576,30 @@
 +
 +        BindingRow r = this.rows.get(i);
 +
++        if (r.option != null)
++        {
++            int cx = this.listX + this.cw - 160;
++            int cy = Math.round(this.viewTop + i * ROW - this.scrollCur) + (CARD_H - 20) / 2;
++            this.selected = i;
++
++            if (mouseX >= cx && mouseX < cx + CONTROL_W && mouseY >= cy && mouseY < cy + 20)
++            {
++                if (r.option.getEnumFloat())
++                {
++                    this.dragOption = r.option;
++                    this.dragTo(mouseX);
++                }
++                else
++                {
++                    this.options.setOptionValue(r.option, 1);
++                }
++
++                this.mc.getSoundHandler().playSound(PositionedSoundRecord.create(new ResourceLocation("gui.button.press"), 1.0F));
++            }
++
++            return;
++        }
++
 +        if (r.categoryRow || r.binding == null)
 +        {
 +            return;
@@ -593,26 +642,85 @@
      {
 -        if (state != 0 || !this.keyBindingList.mouseReleased(mouseX, mouseY, state))
 +        super.mouseReleased(mouseX, mouseY, state);
++        this.endDrag();
++    }
++
++    protected void mouseClickMove(int mouseX, int mouseY, int clickedMouseButton, long timeSinceLastClick)
++    {
++        super.mouseClickMove(mouseX, mouseY, clickedMouseButton, timeSinceLastClick);
++
++        if (this.dragOption != null)
+         {
+-            super.mouseReleased(mouseX, mouseY, state);
++            this.dragTo(mouseX);
+         }
+     }
+ 
+-    protected void keyTyped(char typedChar, int keyCode) throws IOException
++    private void dragTo(int mouseX)
+     {
+-        if (this.buttonId != null)
++        float v = clamp((mouseX - (this.listX + this.cw - 160) - 6) / (float)(CONTROL_W - 12));
++        this.options.setOptionFloatValue(this.dragOption, this.dragOption.denormalizeValue(v));
++    }
++
++    private void endDrag()
++    {
++        if (this.dragOption != null)
+         {
+-            if (keyCode == 1)
++            this.dragOption = null;
++            this.options.saveOptions();
++        }
++    }
++
++    /** "Sensitivity: 100%" without the name, which the card already shows. */
++    private String optionValue(BindingRow r)
++    {
++        String text = this.options.getKeyBinding(r.option);
++        return text.startsWith(r.desc + ": ") ? text.substring(r.desc.length() + 2) : text;
++    }
++
++    private void drawOptionControl(BindingRow r, int x, int y, float p, float hv)
++    {
++        int cx = x + this.cw - 160;
++        int cy = y + (CARD_H - 20) / 2;
++        client.Nelian.gui.GuiStyle.rect(cx, cy, CONTROL_W, 20, client.Nelian.gui.MenuStyle.RADIUS,
++                client.Nelian.gui.MenuStyle.alpha(client.Nelian.gui.MenuStyle.mix(0x14FFFFFF, 0x24FFFFFF, hv), p));
++        String text = this.optionValue(r);
++        this.fontRendererObj.drawString(text, cx + (CONTROL_W - this.fontRendererObj.getStringWidth(text)) / 2, cy + (r.option.getEnumFloat() ? 4 : 6), al(titlecolor, p));
++
++        if (r.option.getEnumFloat())
++        {
++            float tw = CONTROL_W - 12.0F;
++            float fill = tw * clamp(r.option.normalizeValue(this.options.getOptionFloatValue(r.option)));
++            client.Nelian.gui.GuiStyle.rect(cx + 6, cy + 15.5F, tw, 2.0F, 1.0F, client.Nelian.gui.MenuStyle.alpha(0x2EFFFFFF, p));
++
++            if (fill > 0.5F)
+             {
+-                this.options.setOptionKeyBinding(this.buttonId, 0);
++                client.Nelian.gui.GuiStyle.rect(cx + 6, cy + 15.5F, fill, 2.0F, 1.0F, client.Nelian.gui.MenuStyle.alpha(ACCENT, p));
+             }
+-            else if (keyCode != 0)
++
++            client.Nelian.gui.GuiStyle.rect(cx + 4 + fill, cy + 13.5F, 4.0F, 6.0F, 2.0F, al(0xFFFFFFFF, p));
++        }
 +    }
 +
 +    private float introP(int idx)
 +    {
 +        if (this.closing)
-         {
--            super.mouseReleased(mouseX, mouseY, state);
++        {
 +            return this.gt;
-         }
++        }
 +
 +        return ease(clamp((System.currentTimeMillis() - this.open - 60) / 260f));
-     }
- 
--    protected void keyTyped(char typedChar, int keyCode) throws IOException
++    }
++
 +    private void drawBackdrop()
-     {
--        if (this.buttonId != null)
++    {
 +        if (this.mc.theWorld != null)
-         {
--            if (keyCode == 1)
++        {
 +            client.Nelian.gui.BlurManager.backdrop();
 +        }
 +        else
@@ -629,10 +737,10 @@
 +        {
 +            if (p > 0.15F)
              {
--                this.options.setOptionKeyBinding(this.buttonId, 0);
+-                this.options.setOptionKeyBinding(this.buttonId, keyCode);
 +                this.fontRendererObj.drawString(r.category, x + 4, y + CARD_H - 12, client.Nelian.gui.MenuStyle.alpha(client.Nelian.gui.MenuStyle.TEXT_DIM, p));
              }
--            else if (keyCode != 0)
+-            else if (typedChar > 0)
 +
 +            return;
 +        }
@@ -643,15 +751,24 @@
 +
 +        if (p > 0.15F)
 +        {
-+            this.fontRendererObj.drawString(this.fontRendererObj.trimStringToWidth(r.desc, this.cw - 200), x + 14, y + 7, al(titlecolor, p));
++            this.fontRendererObj.drawString(this.fontRendererObj.trimStringToWidth(r.desc, this.cw - 200), x + 14, y + (r.option != null ? 18 : 7), al(titlecolor, p));
 +
++            if (r.option != null)
+             {
+-                this.options.setOptionKeyBinding(this.buttonId, typedChar + 256);
++                this.drawOptionControl(r, x, y, p, hv);
++                return;
+             }
+ 
+-            this.buttonId = null;
+-            this.time = Minecraft.getSystemTime();
+-            KeyBinding.resetKeyBindingArrayAndHash();
 +            String keyName = GameSettings.getKeyDisplayString(kb.getKeyCode());
 +            boolean active = this.buttonId == kb;
 +            boolean conflict = false;
 +
 +            if (kb.getKeyCode() != 0)
-             {
--                this.options.setOptionKeyBinding(this.buttonId, keyCode);
++            {
 +                for (KeyBinding other : this.mc.gameSettings.keyBindings)
 +                {
 +                    if (other != kb && other.getKeyCode() == kb.getKeyCode())
@@ -660,8 +777,7 @@
 +                        break;
 +                    }
 +                }
-             }
--            else if (typedChar > 0)
++            }
 +
 +            int btnChangeX = x + this.cw - 160;
 +            int btnResetX = x + this.cw - 80;
@@ -674,18 +790,14 @@
 +            String changeText = active ? "> " + keyName + " <" : keyName;
 +
 +            if (conflict && !active)
-             {
--                this.options.setOptionKeyBinding(this.buttonId, typedChar + 256);
++            {
 +                this.fontRendererObj.drawString(changeText, btnChangeX + (btnW - this.fontRendererObj.getStringWidth(changeText)) / 2, btnY + (btnH - 8) / 2, al(0xFFFF5555, p));
-             }
++            }
 +            else
 +            {
 +                this.fontRendererObj.drawString(changeText, btnChangeX + (btnW - this.fontRendererObj.getStringWidth(changeText)) / 2, btnY + (btnH - 8) / 2, al(active ? 0xFFFFFFFF : titlecolor, p));
 +            }
- 
--            this.buttonId = null;
--            this.time = Minecraft.getSystemTime();
--            KeyBinding.resetKeyBindingArrayAndHash();
++
 +            boolean canReset = kb.getKeyCode() != kb.getKeyCodeDefault();
 +            int resetBg = canReset ? client.Nelian.gui.MenuStyle.mix(0x14FFFFFF, 0x24FFFFFF, hv) : client.Nelian.gui.MenuStyle.FILL_OFF;
 +            client.Nelian.gui.GuiStyle.rect(btnResetX, btnY, btnW, btnH, client.Nelian.gui.MenuStyle.RADIUS, client.Nelian.gui.MenuStyle.alpha(resetBg, p));

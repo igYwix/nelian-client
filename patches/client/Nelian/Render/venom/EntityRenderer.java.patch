@@ -456,12 +456,14 @@
          }
      }
  
-@@ -1016,6 +1085,17 @@
+@@ -1016,6 +1085,19 @@
  
      private void updateLightmap(float partialTicks)
      {
 +        if (client.Nelian.mods.Fullbright.enabled)
 +        {
++            if (!this.lightmapUpdateNeeded) return; // once a tick is enough for a constant texture
++
 +            for (int i = 0; i < 256; ++i)
 +            {
 +                this.lightmapColors[i] = 0xFFFFFFFF;
@@ -474,7 +476,7 @@
          if (this.lightmapUpdateNeeded)
          {
              this.mc.mcProfiler.startSection("lightTex");
-@@ -1210,8 +1290,16 @@
+@@ -1210,8 +1292,16 @@
                  i = -1;
              }
  
@@ -492,7 +494,7 @@
                  this.smoothCamYaw += f2;
                  this.smoothCamPitch += f3;
                  float f4 = partialTicks - this.smoothCamPartialTicks;
-@@ -1248,7 +1336,7 @@
+@@ -1248,7 +1338,7 @@
                  long k = System.nanoTime() - nanoTime;
                  long l = Math.max((long)(1000000000 / j / 4) - k, 0L);
                  this.renderWorld(partialTicks, System.nanoTime() + l);
@@ -501,7 +503,7 @@
                  if (OpenGlHelper.shadersSupported)
                  {
                      this.mc.renderGlobal.renderEntityOutlineFramebuffer();
-@@ -1264,7 +1352,15 @@
+@@ -1264,7 +1354,15 @@
  
                      this.mc.getFramebuffer().bindFramebuffer(true);
                  }
@@ -517,7 +519,7 @@
                  this.renderEndNanoTime = System.nanoTime();
                  this.mc.mcProfiler.endStartSection("gui");
  
-@@ -1309,6 +1405,14 @@
+@@ -1309,6 +1407,14 @@
                      {
                          Reflector.callVoid(Reflector.ForgeHooksClient_drawScreen, new Object[] {this.mc.currentScreen, Integer.valueOf(k1), Integer.valueOf(l1), Float.valueOf(partialTicks)});
                      }
@@ -532,7 +534,7 @@
                      else
                      {
                          this.mc.currentScreen.drawScreen(k1, l1, partialTicks);
-@@ -1342,6 +1446,9 @@
+@@ -1342,6 +1448,9 @@
                      throw new ReportedException(crashreport);
                  }
              }
@@ -542,7 +544,7 @@
          }
  
          this.frameFinish();
-@@ -1353,6 +1460,7 @@
+@@ -1353,6 +1462,7 @@
          {
              this.mc.gameSettings.showDebugProfilerChart = true;
          }
@@ -550,7 +552,7 @@
      }
  
      public void renderStreamIndicator(float partialTicks)
-@@ -1484,6 +1592,7 @@
+@@ -1484,6 +1594,7 @@
          {
              GlStateManager.viewport(0, 0, this.mc.displayWidth, this.mc.displayHeight);
          }
@@ -558,7 +560,7 @@
  
          this.updateFogColor(partialTicks);
          GlStateManager.clear(16640);
-@@ -1506,12 +1615,22 @@
+@@ -1506,12 +1617,22 @@
          ClippingHelper clippinghelper = ClippingHelperImpl.getInstance();
          this.mc.mcProfiler.endStartSection("culling");
          clippinghelper.disabled = Config.isShaders() && !Shaders.isFrustumCulling();
@@ -581,7 +583,7 @@
          if (flag)
          {
              ShadersRender.setFrustrumPosition(icamera, d0, d1, d2);
-@@ -1521,6 +1640,11 @@
+@@ -1521,6 +1642,11 @@
              icamera.setPosition(d0, d1, d2);
          }
  
@@ -593,7 +595,7 @@
          if ((Config.isSkyEnabled() || Config.isSunMoonEnabled() || Config.isStarsEnabled()) && !Shaders.isShadowPass)
          {
              this.setupFog(-1, partialTicks);
-@@ -1611,6 +1735,12 @@
+@@ -1611,6 +1737,12 @@
              ShadersRender.beginTerrainCutoutMipped();
          }
  
@@ -606,7 +608,7 @@
          this.mc.getTextureManager().getTexture(TextureMap.locationBlocksTexture).setBlurMipmap(false, this.mc.gameSettings.mipmapLevels > 0);
          renderglobal.renderBlockLayer(EnumWorldBlockLayer.CUTOUT_MIPPED, (double)partialTicks, pass, entity);
          this.mc.getTextureManager().getTexture(TextureMap.locationBlocksTexture).restoreLastBlurMipmap();
-@@ -1621,6 +1751,11 @@
+@@ -1621,6 +1753,11 @@
              ShadersRender.beginTerrainCutout();
          }
  
@@ -618,7 +620,7 @@
          renderglobal.renderBlockLayer(EnumWorldBlockLayer.CUTOUT, (double)partialTicks, pass, entity);
          this.mc.getTextureManager().getTexture(TextureMap.locationBlocksTexture).restoreLastBlurMipmap();
  
-@@ -1646,8 +1781,9 @@
+@@ -1646,8 +1783,9 @@
                  Reflector.callVoid(Reflector.ForgeHooksClient_setRenderPass, new Object[] {Integer.valueOf(0)});
              }
  
@@ -629,7 +631,7 @@
              if (Reflector.ForgeHooksClient_setRenderPass.exists())
              {
                  Reflector.callVoid(Reflector.ForgeHooksClient_setRenderPass, new Object[] {Integer.valueOf(-1)});
-@@ -1789,6 +1925,7 @@
+@@ -1789,6 +1927,7 @@
              this.mc.mcProfiler.endStartSection("entities");
              Reflector.callVoid(Reflector.ForgeHooksClient_setRenderPass, new Object[] {Integer.valueOf(1)});
              this.mc.renderGlobal.renderEntities(entity, icamera, partialTicks);
@@ -637,7 +639,7 @@
              GlStateManager.tryBlendFuncSeparate(770, 771, 1, 0);
              Reflector.callVoid(Reflector.ForgeHooksClient_setRenderPass, new Object[] {Integer.valueOf(-1)});
              RenderHelper.disableStandardItemLighting();
-@@ -1901,7 +2038,7 @@
+@@ -1901,7 +2040,7 @@
                  BlockPos blockpos2 = blockpos1.down();
                  Block block = world.getBlockState(blockpos2).getBlock();
  
@@ -646,7 +648,7 @@
                  {
                      double d3 = this.random.nextDouble();
                      double d4 = this.random.nextDouble();
-@@ -2006,7 +2143,7 @@
+@@ -2006,7 +2145,7 @@
                      blockpos$mutableblockpos.set(l1, 0, k1);
                      BiomeGenBase biomegenbase = world.getBiomeGenForCoords(blockpos$mutableblockpos);
  
@@ -655,7 +657,7 @@
                      {
                          int j2 = world.getPrecipitationHeight(blockpos$mutableblockpos).getY();
                          int k2 = j - i1;
-@@ -2035,7 +2172,7 @@
+@@ -2035,7 +2174,7 @@
                              blockpos$mutableblockpos.set(l1, k2, k1);
                              float f1 = biomegenbase.getFloatTemperature(blockpos$mutableblockpos);
  
@@ -664,7 +666,7 @@
                              {
                                  if (j1 != 0)
                                  {
-@@ -2239,6 +2376,15 @@
+@@ -2239,6 +2378,15 @@
          this.fogColorRed *= f13;
          this.fogColorGreen *= f13;
          this.fogColorBlue *= f13;
@@ -680,7 +682,7 @@
          double d1 = (entity.lastTickPosY + (entity.posY - entity.lastTickPosY) * (double)partialTicks) * world.provider.getVoidFogYFactor();
  
          if (entity instanceof EntityLivingBase && ((EntityLivingBase)entity).isPotionActive(Potion.blindness))
-@@ -2319,7 +2465,13 @@
+@@ -2319,7 +2467,13 @@
              this.fogColorGreen = Reflector.getFieldValueFloat(object, Reflector.EntityViewRenderEvent_FogColors_green, this.fogColorGreen);
              this.fogColorBlue = Reflector.getFieldValueFloat(object, Reflector.EntityViewRenderEvent_FogColors_blue, this.fogColorBlue);
          }
@@ -695,7 +697,7 @@
          Shaders.setClearColor(this.fogColorRed, this.fogColorGreen, this.fogColorBlue, 0.0F);
      }
  
-@@ -2438,6 +2590,8 @@
+@@ -2438,6 +2592,8 @@
                  GlStateManager.setFogEnd(f3);
              }
  
@@ -704,7 +706,7 @@
              if (Reflector.ForgeHooksClient_onFogRender.exists())
              {
                  Reflector.callVoid(Reflector.ForgeHooksClient_onFogRender, new Object[] {this, entity, block, Float.valueOf(partialTicks), Integer.valueOf(startCoords), Float.valueOf(f3)});
-@@ -2556,23 +2710,36 @@
+@@ -2556,23 +2712,36 @@
          }
      }
  

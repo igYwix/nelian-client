@@ -404,7 +404,24 @@
          if (Reflector.ForgeWorldProvider_getSkyRenderer.exists())
          {
              WorldProvider worldprovider = this.mc.theWorld.provider;
-@@ -2290,6 +2483,11 @@
+@@ -2243,7 +2436,15 @@
+ 
+     public void updateChunks(long finishTimeNano)
+     {
+-        finishTimeNano = (long)((double)finishTimeNano + 1.0E8D);
++        // Nelian: OptiFine allowed 100 ms of uploads in one frame. A few milliseconds are enough to keep up; only a
++        // caller that wants everything at once (loadAllVisibleChunks) gives a much later time.
++        long now = System.nanoTime();
++
++        if (finishTimeNano - now < 500000000L)
++        {
++            finishTimeNano = now + 4000000L;
++        }
++
+         this.displayListEntitiesDirty |= this.renderDispatcher.runChunkUploads(finishTimeNano);
+ 
+         if (this.chunksToUpdateForced.size() > 0)
+@@ -2290,6 +2491,11 @@
  
              while (iterator1.hasNext())
              {
@@ -416,7 +433,7 @@
                  RenderChunk renderchunk1 = (RenderChunk)iterator1.next();
                  boolean flag = renderchunk1.isChunkRegionEmpty();
                  boolean flag1;
-@@ -2510,29 +2708,11 @@
+@@ -2510,29 +2716,11 @@
                  double d4 = (double)blockpos.getY() - d1;
                  double d5 = (double)blockpos.getZ() - d2;
                  Block block = this.theWorld.getBlockState(blockpos).getBlock();
@@ -450,7 +467,7 @@
                  if (flag)
                  {
                      if (d3 * d3 + d4 * d4 + d5 * d5 > 1024.0D)
-@@ -2594,7 +2774,16 @@
+@@ -2594,7 +2782,16 @@
                      axisalignedbb = BlockModelUtils.getOffsetBoundingBox(axisalignedbb, block$enumoffsettype, blockpos);
                  }
  
@@ -468,7 +485,7 @@
              }
  
              GlStateManager.depthMask(true);
-@@ -3352,4 +3541,3 @@
+@@ -3352,4 +3549,3 @@
          }
      }
  }

@@ -34,19 +34,20 @@ public final class OptimizationMods {
 
     public static final Setting.Slider CU_PER_SECOND = new Setting.Slider("Updates Per Second", 60.0F, 10.0F, 250.0F, 10.0F);
 
-    private static long chunkWindowStart;
-    private static int chunkUpdatesInWindow;
+    private static long chunkBudgetAt;
+    private static double chunkBudget;
 
     /** Called before each chunk rebuild is queued; false = wait for the next frame. */
     public static boolean allowChunkUpdate() {
         if (!Nelianoptions.chunkUpdateLimitEnabled) return true;
+        // The allowance refills continuously (at most 100 ms worth is saved up). A counter reset once a second let
+        // the whole second's updates run in the first frames and then froze every update until the next second.
         long now = System.nanoTime();
-        if (now - chunkWindowStart >= 1_000_000_000L) {
-            chunkWindowStart = now;
-            chunkUpdatesInWindow = 0;
-        }
-        if (chunkUpdatesInWindow >= CU_PER_SECOND.getInt()) return false;
-        chunkUpdatesInWindow++;
+        double perSecond = CU_PER_SECOND.getInt();
+        chunkBudget = Math.min(Math.max(1.0D, perSecond * 0.1D), chunkBudget + (now - chunkBudgetAt) / 1.0E9D * perSecond);
+        chunkBudgetAt = now;
+        if (chunkBudget < 1.0D) return false;
+        chunkBudget -= 1.0D;
         return true;
     }
 
@@ -79,8 +80,8 @@ public final class OptimizationMods {
 
     public static final Setting.Slider PL_MAX = new Setting.Slider("Max Particles", 1000.0F, 100.0F, 4000.0F, 100.0F);
 
-    /** Per-layer cap used by EffectRenderer.addEffect (vanilla: 4000). */
+    /** Cap over all layers together, used by EffectRenderer.addEffect; 0 = off (vanilla: 4000 per layer). */
     public static int particleCap() {
-        return Nelianoptions.particleLimitEnabled ? Math.max(25, PL_MAX.getInt() / 4) : 4000;
+        return Nelianoptions.particleLimitEnabled ? PL_MAX.getInt() : 0;
     }
 }

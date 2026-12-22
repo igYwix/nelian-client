@@ -1,0 +1,10 @@
+--- a/net/minecraft/client/renderer/chunk/ChunkRenderDispatcher.java
++++ b/net/minecraft/client/renderer/chunk/ChunkRenderDispatcher.java
+@@ -69,6 +69,7 @@
+         {
+             ChunkRenderWorker chunkrenderworker = new ChunkRenderWorker(this);
+             Thread thread = threadFactory.newThread(chunkrenderworker);
++            thread.setPriority(Thread.NORM_PRIORITY - 1);
+             thread.start();
+             this.listThreadedWorkers.add(chunkrenderworker);
+         }

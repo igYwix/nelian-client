@@ -9,8 +9,8 @@ public class Nelianinfo {
     private static boolean integrationArgumentPresent;
     private static boolean betaEnvironmentArgumentPresent;
     public static final String crtRENDER = "Venom v3";
-    private static final String BLD = "21021";
-    private static final String VER = "4.7.22";
+    private static final String BLD = "21022";
+    private static final String VER = "4.7.23";
     // Not compile-time constants on purpose (runtime()): javac copies constants into every class
     // that uses them, so a class compiled once (GuiMainMenu) kept showing an old version after
     // VER changed, because only changed files get recompiled.

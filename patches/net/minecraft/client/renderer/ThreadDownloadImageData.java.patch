@@ -1,6 +1,14 @@
 --- a/net/minecraft/client/renderer/ThreadDownloadImageData.java
 +++ b/net/minecraft/client/renderer/ThreadDownloadImageData.java
-@@ -263,6 +263,12 @@
+@@ -192,6 +192,7 @@
+             }
+         };
+         this.imageThread.setDaemon(true);
++        this.imageThread.setPriority(Thread.NORM_PRIORITY); // Nelian: not the game thread's higher priority
+         this.imageThread.start();
+     }
+ 
+@@ -263,6 +264,12 @@
          }
      }
  

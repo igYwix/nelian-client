@@ -7,7 +7,8 @@ import client.Nelian.Nelianoptions;
 import client.Nelian.mods.core.Setting;
 
 public class AutoGG {
-    private static final Pattern WIN_PATTERN = Pattern.compile("^(1st killer[\\s:-]+|1st place[\\s:-]+|winner[\\s:-]+).+|.+ won the game$");
+    // "won the game" only without a ":" or "<name>" before it, so a player typing it in chat does not trigger a GG
+    private static final Pattern WIN_PATTERN = Pattern.compile("^(1st killer[\\s:-]+|1st place[\\s:-]+|winner[\\s:-]+).+|[^:<>»]+ won the game[!.]?$");
 
     /** Chat limit of 1.8.9 servers. */
     public static final int MAX_LENGTH = 100;
@@ -59,7 +60,7 @@ public class AutoGG {
         if (!Nelianoptions.autoGGEnabled || mc == null || mc.thePlayer == null) {
             return;
         }
-        String text = message.replaceAll("§[0-9a-fk-or]", "").toLowerCase().trim();
+        String text = message.replaceAll("§[0-9a-fk-or]", "").toLowerCase(Locale.ROOT).trim();
         long now = System.currentTimeMillis();
         // Several lines of one game summary can match; send once.
         if (now - lastSent > 5000L && WIN_PATTERN.matcher(text).matches()) {

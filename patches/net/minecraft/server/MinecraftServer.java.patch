@@ -9,3 +9,54 @@
  
              if (this.getNetworkSystem() != null)
              {
+@@ -641,18 +641,36 @@
+         this.theProfiler.endSection();
+     }
+ 
+-    public void updateTimeLightAndEntities()
++    /**
++     * Nelian: runs the queued tasks without holding the queue's lock. A slow task (a teleport that generates chunks)
++     * used to block every thread that only wanted to queue something, the game thread included.
++     */
++    protected void nelianRunTasks()
+     {
+-        this.theProfiler.startSection("jobs");
+-
+-        synchronized (this.futureTaskQueue)
++        while (true)
+         {
+-            while (!this.futureTaskQueue.isEmpty())
++            FutureTask<?> task;
++
++            synchronized (this.futureTaskQueue)
+             {
+-                Util.runTask((FutureTask)this.futureTaskQueue.poll(), logger);
++                task = this.futureTaskQueue.poll();
+             }
++
++            if (task == null)
++            {
++                return;
++            }
++
++            Util.runTask(task, logger);
+         }
++    }
+ 
++    public void updateTimeLightAndEntities()
++    {
++        this.theProfiler.startSection("jobs");
++
++        this.nelianRunTasks();
++
+         this.theProfiler.endStartSection("levels");
+ 
+         for (int j = 0; j < this.worldServers.length; ++j)
+@@ -727,6 +745,7 @@
+     public void startServerThread()
+     {
+         this.serverThread = new Thread(this, "Server thread");
++        this.serverThread.setPriority(Thread.NORM_PRIORITY); // Nelian: not the game thread's higher priority
+         this.serverThread.start();
+     }
+ 

@@ -11,18 +11,54 @@
  
      public EffectRenderer(World worldIn, TextureManager rendererIn)
      {
-@@ -142,7 +146,9 @@
+@@ -142,8 +146,15 @@
                  int i = effect.getFXLayer();
                  int j = effect.getAlpha() != 1.0F ? 0 : 1;
  
 -                if (this.fxLayers[i][j].size() >= 4000)
 +                int cap = client.Nelian.mods.OptimizationMods.particleCap();
 +
-+                while (this.fxLayers[i][j].size() >= cap)
++                if (cap > 0)
                  {
++                    this.nelianLimitParticles(cap);
++                }
++
++                while (this.fxLayers[i][j].size() >= 4000)
++                {
                      this.fxLayers[i][j].remove(0);
                  }
-@@ -265,6 +271,11 @@
+ 
+@@ -152,6 +163,29 @@
+         }
+     }
+ 
++    /** Nelian Particle Limit: makes room for one more, dropping the oldest particles of the fullest layer. */
++    private void nelianLimitParticles(int cap)
++    {
++        while (true)
++        {
++            int total = 0;
++            List<EntityFX> fullest = null;
++
++            for (int i = 0; i < 4; ++i)
++            {
++                for (int j = 0; j < 2; ++j)
++                {
++                    List<EntityFX> layer = this.fxLayers[i][j];
++                    total += layer.size();
++                    if (fullest == null || layer.size() > fullest.size()) fullest = layer;
++                }
++            }
++
++            if (total < cap) return;
++            fullest.subList(0, Math.min(fullest.size(), Math.max(1, (total - cap) / 4 + 1))).clear();
++        }
++    }
++
+     public void updateEffects()
+     {
+         for (int i = 0; i < 4; ++i)
+@@ -265,6 +299,11 @@
          GlStateManager.alphaFunc(516, 0.003921569F);
          Block block = ActiveRenderInfo.getBlockAtEntityViewpoint(this.worldObj, entityIn, partialTicks);
          boolean flag = block.getMaterial() == Material.water;
@@ -34,7 +70,7 @@
  
          for (int i = 0; i < 3; ++i)
          {
-@@ -304,6 +315,12 @@
+@@ -304,6 +343,12 @@
                      {
                          final EntityFX entityfx = (EntityFX)this.fxLayers[i][j].get(k);
  

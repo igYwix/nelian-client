@@ -127,7 +127,10 @@ public final class VisualMods {
     private static long weatherNanos;
 
     private static boolean weatherForced() {
-        return Nelianoptions.atmosphereEnabled && !AT_WEATHER.is("Server");
+        if (!Nelianoptions.atmosphereEnabled || AT_WEATHER.is("Server")) return false;
+        // no forced rain in the Nether and the End
+        World world = mc().theWorld;
+        return world == null || world.provider.isSurfaceWorld();
     }
 
     /** Smoothly approaches the forced weather instead of jumping. */
@@ -239,7 +242,7 @@ public final class VisualMods {
     public static void itemPhysicsTransform(EntityItem item, double x, double y, double z, float partialTicks,
                                             boolean block, float groundScaleY) {
         float yaw = item.hoverStart * (180.0F / (float) Math.PI);
-        float spin = item.onGround ? 0.0F : ((float) item.getAge() + partialTicks) * 12.0F * IP_SPIN.getFloat();
+        float spin = item.onGround || item.isInWater() ? 0.0F : ((float) item.getAge() + partialTicks) * 12.0F * IP_SPIN.getFloat();
         if (block) {
             GlStateManager.translate((float) x, (float) y + 0.25F * groundScaleY - 0.06F, (float) z);
             GlStateManager.rotate(yaw + spin, 0.0F, 1.0F, 0.0F);

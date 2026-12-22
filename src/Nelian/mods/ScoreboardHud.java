@@ -107,22 +107,26 @@ public class ScoreboardHud {
         return Math.max(0, Math.min(pos, screen - size));
     }
 
-    public static int getX() {
+    public static int getX() { return getX(baseWidth()); }
+
+    private static int getX(int width) {
         ScaledResolution sr = new ScaledResolution(Minecraft.getMinecraft());
         float s = Nelianoptions.scoreboardHudScale;
-        int w = Math.round(baseWidth() * s);
+        int w = Math.round(width * s);
         if (Nelianoptions.scoreboardHudX < 0) return sr.getScaledWidth() - w - 5;
         // older saves have no size: take the first one seen as the size it was placed at
-        if (Nelianoptions.scoreboardHudBoxW <= 0) Nelianoptions.scoreboardHudBoxW = baseWidth();
+        if (Nelianoptions.scoreboardHudBoxW <= 0) Nelianoptions.scoreboardHudBoxW = width;
         return anchored(Nelianoptions.scoreboardHudX, Math.round(Nelianoptions.scoreboardHudBoxW * s), w, sr.getScaledWidth());
     }
 
-    public static int getY() {
+    public static int getY() { return getY(baseHeight()); }
+
+    private static int getY(int height) {
         ScaledResolution sr = new ScaledResolution(Minecraft.getMinecraft());
         float s = Nelianoptions.scoreboardHudScale;
-        int h = Math.round(baseHeight() * s);
+        int h = Math.round(height * s);
         if (Nelianoptions.scoreboardHudY < 0) return sr.getScaledHeight() / 2 - h / 2;
-        if (Nelianoptions.scoreboardHudBoxH <= 0) Nelianoptions.scoreboardHudBoxH = baseHeight();
+        if (Nelianoptions.scoreboardHudBoxH <= 0) Nelianoptions.scoreboardHudBoxH = height;
         return anchored(Nelianoptions.scoreboardHudY, Math.round(Nelianoptions.scoreboardHudBoxH * s), h, sr.getScaledHeight());
     }
 
@@ -130,7 +134,7 @@ public class ScoreboardHud {
         if (!Nelianoptions.scoreboardHudEnabled) return;
         Layout l = buildLayout(getObjective(), false);
         if (l == null) return;
-        draw(l, getX(), getY(), Nelianoptions.scoreboardHudScale);
+        draw(l, getX(l.width), getY(l.height), Nelianoptions.scoreboardHudScale);
     }
 
     public static void renderEditor() {

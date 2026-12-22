@@ -1457,7 +1457,7 @@ public class GuiNelianOverlay extends GuiScreen {
 		if (mc.isSingleplayer() || mc.getCurrentServerData() == null) return false;
 		String serverIP = mc.getCurrentServerData().serverIP;
 		if (serverIP == null) return false;
-		return serverIP.toLowerCase().contains("hypixel");
+		return serverIP.toLowerCase(java.util.Locale.ROOT).contains("hypixel");
 	}
 
 	public static boolean isFreelyMCServer() {
@@ -1465,7 +1465,7 @@ public class GuiNelianOverlay extends GuiScreen {
 		if (mc.isSingleplayer() || mc.getCurrentServerData() == null) return false;
 		String serverIP = mc.getCurrentServerData().serverIP;
 		if (serverIP == null) return false;
-		return serverIP.toLowerCase().contains("freelymc.com.tr");
+		return serverIP.toLowerCase(java.util.Locale.ROOT).contains("freelymc.com.tr");
 	}
 
 	@Override
