@@ -1,0 +1,148 @@
+{
+  "userControl": "Nelian.Pages.SkinItem",
+  "width": 220,
+  "height": 114,
+  "style": {
+    "borderRadius": 12,
+    "background": "var(--tile,rgba(255,255,255,.04))",
+    "border": "1px solid rgba(255,255,255,.065)",
+    "transition": "background .25s,border-color .25s",
+    "boxSizing": "border-box",
+    "minWidth": "100%",
+    "maxWidth": "100%"
+  },
+  "controls": [
+    {
+      "id": "picHead",
+      "type": "PictureBox",
+      "x": 14,
+      "y": 14,
+      "width": 40,
+      "height": 40,
+      "sizeMode": "stretch",
+      "style": {
+        "borderRadius": 8,
+        "overflow": "hidden",
+        "background": "rgba(255,255,255,.05)",
+        "imageRendering": "pixelated"
+      },
+      "events": {
+        "Click": "OnPick"
+      }
+    },
+    {
+      "id": "lblName",
+      "type": "Label",
+      "text": "",
+      "x": 65,
+      "y": 16,
+      "style": {
+        "fontSize": 12,
+        "fontWeight": 600,
+        "whiteSpace": "nowrap",
+        "overflow": "hidden",
+        "textOverflow": "ellipsis"
+      },
+      "width": 140,
+      "events": {
+        "Click": "OnPick"
+      },
+      "anchor": "top,left,right"
+    },
+    {
+      "id": "lblInfo",
+      "type": "Label",
+      "text": "",
+      "x": 65,
+      "y": 34,
+      "style": {
+        "fontSize": 10,
+        "fontWeight": 400,
+        "color": "#7f7f7f",
+        "whiteSpace": "nowrap",
+        "overflow": "hidden",
+        "textOverflow": "ellipsis"
+      },
+      "width": 140,
+      "events": {
+        "Click": "OnPick"
+      },
+      "anchor": "top,left,right"
+    },
+    {
+      "id": "rowButtons",
+      "type": "StackPanel",
+      "orientation": "horizontal",
+      "spacing": 7,
+      "surface": "none",
+      "x": 14,
+      "y": 66,
+      "width": 190,
+      "height": 32,
+      "anchor": "top,left,right",
+      "children": [
+        {
+          "id": "btnApply",
+          "type": "Button",
+          "height": 32,
+          "text": "@Skins.Apply",
+          "events": {
+            "Click": "OnApply"
+          },
+          "style": {
+            "minHeight": 0,
+            "padding": "0 14px",
+            "borderRadius": 6,
+            "fontSize": 12,
+            "color": "#fff",
+            "background": "rgba(var(--pr,111,95,208),.85)",
+            "border": "1px solid rgba(var(--plr,165,154,240),.2)",
+            "flex": "1 1 0",
+            "minWidth": 0
+          },
+          "states": {
+            "hover": {
+              "filter": "brightness(1.15)"
+            },
+            "disabled": {
+              "opacity": 0.45
+            }
+          }
+        },
+        {
+          "id": "btnDelete",
+          "type": "Button",
+          "height": 32,
+          "text": "@Skins.Delete",
+          "events": {
+            "Click": "OnDelete"
+          },
+          "style": {
+            "minHeight": 0,
+            "padding": "0 14px",
+            "borderRadius": 6,
+            "fontSize": 12,
+            "color": "#fff",
+            "background": "rgba(255,255,255,.05)",
+            "border": "1px solid rgba(255,255,255,.07)",
+            "flex": "1 1 0",
+            "minWidth": 0
+          },
+          "states": {
+            "hover": {
+              "filter": "brightness(1.15)"
+            },
+            "disabled": {
+              "opacity": 0.45
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "states": {
+    "hover": {
+      "background": "rgba(255,255,255,.065)"
+    }
+  }
+}

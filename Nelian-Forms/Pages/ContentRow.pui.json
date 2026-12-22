@@ -1,0 +1,63 @@
+{
+  "userControl": "Nelian.Pages.ContentRow",
+  "width": 764,
+  "height": 48,
+  "anchor": "top,left,right",
+  "style": {
+    "borderRadius": 6,
+    "background": "rgba(255,255,255,.035)",
+    "border": "1px solid transparent",
+    "transition": "background .2s,border-color .2s"
+  },
+  "states": {
+    "hover": {
+      "background": "rgba(255,255,255,.06)",
+      "borderColor": "var(--bd,rgba(255,255,255,.075))"
+    }
+  },
+  "controls": [
+    {
+      "id": "picIcon",
+      "type": "PictureBox",
+      "x": 9,
+      "y": 8,
+      "width": 30,
+      "height": 30,
+      "sizeMode": "zoom",
+      "image": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23666' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><path d='M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z'/><path d='M14 3v5h5'/></svg>",
+      "style": {
+        "borderRadius": 6,
+        "overflow": "hidden",
+        "background": "rgba(255,255,255,.05)",
+        "transition": "opacity .25s"
+      }
+    },
+    {
+      "id": "lblName",
+      "type": "Label",
+      "text": "",
+      "x": 51,
+      "y": 14,
+      "style": {
+        "fontSize": 12,
+        "fontWeight": 600,
+        "whiteSpace": "nowrap",
+        "overflow": "hidden",
+        "textOverflow": "ellipsis"
+      },
+      "width": 630,
+      "anchor": "top,left,right"
+    },
+    {
+      "id": "tgl",
+      "type": "ToggleSwitch",
+      "x": 708,
+      "y": 8,
+      "width": 40,
+      "anchor": "top,right",
+      "events": {
+        "CheckedChanged": "OnToggle"
+      }
+    }
+  ]
+}

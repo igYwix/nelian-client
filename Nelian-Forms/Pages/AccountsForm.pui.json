@@ -1,0 +1,606 @@
+{
+  "form": "Nelian.Pages.AccountsForm",
+  "title": "@Main.Accounts",
+  "width": 1100,
+  "height": 700,
+  "theme": "dark",
+  "transparent": true,
+  "controls": [
+    {
+      "id": "lblTitle",
+      "type": "Label",
+      "text": "@Main.Accounts",
+      "x": 28,
+      "y": 24,
+      "style": {
+        "fontSize": 24,
+        "fontWeight": 600
+      }
+    },
+    {
+      "id": "lblSub",
+      "type": "Label",
+      "text": "@AccountManager.Subtitle",
+      "x": 28,
+      "y": 58,
+      "style": {
+        "fontSize": 12,
+        "fontWeight": 400,
+        "color": "var(--mut,#9f9fa6)"
+      },
+      "width": 600
+    },
+    {
+      "id": "btnAdd",
+      "type": "Button",
+      "icon": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23fff' stroke-width='1.5' stroke-linecap='round'><path d='M8 3v10M3 8h10'/></svg>",
+      "x": 1036,
+      "y": 24,
+      "width": 36,
+      "height": 36,
+      "anchor": "top,right",
+      "tooltip": "@AccountManager.AddAccount",
+      "flyout": "flyAdd",
+      "style": {
+        "background": "rgba(var(--sf2r,44,44,44),var(--ga,.5))",
+        "border": "1px solid rgba(255,255,255,.08)",
+        "backdropFilter": "blur(calc(30px*var(--bk,1))) saturate(1.2)",
+        "minHeight": 0,
+        "padding": 0,
+        "borderRadius": 6,
+        "boxShadow": "0 8px 16px rgba(0,0,0,.14)",
+        "color": "#eee",
+        "fontSize": 12
+      },
+      "states": {
+        "hover": {
+          "filter": "brightness(1.2)"
+        }
+      }
+    },
+    {
+      "id": "col",
+      "type": "StackPanel",
+      "x": 28,
+      "y": 106,
+      "width": 1044,
+      "height": 594,
+      "anchor": "top,bottom,left,right",
+      "spacing": 0,
+      "autoScroll": true,
+      "surface": "none",
+      "padding": "0 0 30px",
+      "children": [
+        {
+          "id": "hdrMs",
+          "type": "StackPanel",
+          "orientation": "horizontal",
+          "spacing": 8,
+          "surface": "none",
+          "height": 18,
+          "style": {
+            "margin": "0 2px 8px"
+          },
+          "children": [
+            {
+              "id": "lblMs",
+              "type": "Label",
+              "text": "@AccountManager.MicrosoftSection",
+              "x": 0,
+              "y": 0,
+              "style": {
+                "fontSize": 13,
+                "fontWeight": 600,
+                "color": "rgba(255,255,255,.79)"
+              }
+            },
+            {
+              "id": "lblMsN",
+              "type": "Label",
+              "text": "",
+              "x": 0,
+              "y": 0,
+              "style": {
+                "fontSize": 13,
+                "fontWeight": 400,
+                "color": "var(--mut,#9f9fa6)"
+              }
+            }
+          ]
+        },
+        {
+          "id": "grpMs",
+          "type": "StackPanel",
+          "spacing": 0,
+          "surface": "none",
+          "anchor": "top,left,right",
+          "style": {
+            "background": "rgba(var(--sf2r,44,44,44),var(--ga,.5))",
+            "border": "1px solid rgba(255,255,255,.08)",
+            "backdropFilter": "blur(calc(30px*var(--bk,1))) saturate(1.2)",
+            "borderRadius": 12,
+            "overflow": "hidden"
+          }
+        },
+        {
+          "id": "hdrOff",
+          "type": "StackPanel",
+          "orientation": "horizontal",
+          "spacing": 8,
+          "surface": "none",
+          "height": 18,
+          "style": {
+            "margin": "24px 2px 8px"
+          },
+          "children": [
+            {
+              "id": "lblOff",
+              "type": "Label",
+              "text": "@AccountManager.OfflineSection",
+              "x": 0,
+              "y": 0,
+              "style": {
+                "fontSize": 13,
+                "fontWeight": 600,
+                "color": "rgba(255,255,255,.79)"
+              }
+            },
+            {
+              "id": "lblOffN",
+              "type": "Label",
+              "text": "",
+              "x": 0,
+              "y": 0,
+              "style": {
+                "fontSize": 13,
+                "fontWeight": 400,
+                "color": "var(--mut,#9f9fa6)"
+              }
+            }
+          ]
+        },
+        {
+          "id": "grpOff",
+          "type": "StackPanel",
+          "spacing": 0,
+          "surface": "none",
+          "anchor": "top,left,right",
+          "style": {
+            "background": "rgba(var(--sf2r,44,44,44),var(--ga,.5))",
+            "border": "1px solid rgba(255,255,255,.08)",
+            "backdropFilter": "blur(calc(30px*var(--bk,1))) saturate(1.2)",
+            "borderRadius": 12,
+            "overflow": "hidden"
+          }
+        },
+        {
+          "id": "empty",
+          "type": "Panel",
+          "surface": "none",
+          "height": 320,
+          "anchor": "top,left,right",
+          "visible": false,
+          "children": [
+            {
+              "id": "picEmpty",
+              "type": "PictureBox",
+              "image": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='rgba%28255,255,255,.38%29' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><circle cx='12' cy='8' r='3.6'/><path d='M4.8 20a7.2 7.2 0 0 1 14.4 0'/></svg>",
+              "x": 500,
+              "y": 96,
+              "width": 44,
+              "height": 44,
+              "anchor": "top"
+            },
+            {
+              "id": "lblEmpty",
+              "type": "Label",
+              "text": "@AccountManager.EmptyTitle",
+              "x": 322,
+              "y": 154,
+              "style": {
+                "fontSize": 14,
+                "fontWeight": 600,
+                "textAlign": "center"
+              },
+              "width": 400
+            },
+            {
+              "id": "lblEmptyDesc",
+              "type": "Label",
+              "text": "@AccountManager.EmptyDesc",
+              "x": 372,
+              "y": 178,
+              "style": {
+                "fontSize": 12,
+                "fontWeight": 400,
+                "color": "var(--mut,#9f9fa6)",
+                "textAlign": "center",
+                "lineHeight": 1.5
+              },
+              "width": 300
+            },
+            {
+              "id": "btnAdd2",
+              "type": "Button",
+              "icon": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23fff' stroke-width='1.5' stroke-linecap='round'><path d='M8 3v10M3 8h10'/></svg>",
+              "x": 504,
+              "y": 232,
+              "width": 36,
+              "height": 36,
+              "anchor": "top",
+              "flyout": "flyAdd",
+              "style": {
+                "background": "rgba(var(--sf2r,44,44,44),var(--ga,.5))",
+                "border": "1px solid rgba(255,255,255,.08)",
+                "backdropFilter": "blur(calc(30px*var(--bk,1))) saturate(1.2)",
+                "minHeight": 0,
+                "padding": 0,
+                "borderRadius": 6
+              },
+              "states": {
+                "hover": {
+                  "filter": "brightness(1.2)"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dim",
+      "type": "Panel",
+      "surface": "none",
+      "visible": false,
+      "x": 0,
+      "y": 0,
+      "width": 1100,
+      "height": 700,
+      "anchor": "top,bottom,left,right",
+      "style": {
+        "background": "rgba(8,8,12,.5)",
+        "backdropFilter": "blur(calc(6px*var(--bk,1)))",
+        "zIndex": 50
+      }
+    },
+    {
+      "id": "flyAdd",
+      "type": "Flyout",
+      "width": 292,
+      "height": 146,
+      "style": {
+        "padding": 0,
+        "borderRadius": 10,
+        "background": "rgb(var(--sf2r,44,44,44))",
+        "border": "1px solid rgba(255,255,255,.1)",
+        "boxShadow": "0 12px 28px rgba(0,0,0,.4)",
+        "backdropFilter": "none"
+      },
+      "children": [
+        {
+          "id": "lblMenuHead",
+          "type": "Label",
+          "text": "@AccountManager.AddAccount",
+          "x": 14,
+          "y": 10,
+          "style": {
+            "fontSize": 11,
+            "fontWeight": 600,
+            "color": "var(--mut,#9f9fa6)"
+          }
+        },
+        {
+          "id": "optMs",
+          "type": "Panel",
+          "surface": "none",
+          "x": 4,
+          "y": 32,
+          "width": 284,
+          "height": 52,
+          "style": {
+            "borderRadius": 6
+          },
+          "states": {
+            "hover": {
+              "background": "rgba(255,255,255,.065)"
+            },
+            "pressed": {
+              "background": "rgba(255,255,255,.09)"
+            }
+          },
+          "events": {
+            "Click": "OnAddMicrosoft"
+          },
+          "children": [
+            {
+              "id": "icoMs",
+              "type": "PictureBox",
+              "image": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><rect x='2' y='2' width='9.5' height='9.5' fill='%23F25022'/><rect x='12.5' y='2' width='9.5' height='9.5' fill='%237FBA00'/><rect x='2' y='12.5' width='9.5' height='9.5' fill='%2300A4EF'/><rect x='12.5' y='12.5' width='9.5' height='9.5' fill='%23FFB900'/></svg>",
+              "x": 10,
+              "y": 9,
+              "width": 34,
+              "height": 34,
+              "style": {
+                "borderRadius": 6,
+                "background": "rgba(255,255,255,.06)",
+                "border": "1px solid rgba(255,255,255,.07)",
+                "padding": 7,
+                "boxSizing": "border-box"
+              },
+              "events": {
+                "Click": "OnAddMicrosoft"
+              }
+            },
+            {
+              "id": "lblMsT",
+              "type": "Label",
+              "text": "@AccountManager.MicrosoftAccount",
+              "x": 56,
+              "y": 9,
+              "style": {
+                "fontSize": 13,
+                "fontWeight": 600
+              },
+              "events": {
+                "Click": "OnAddMicrosoft"
+              }
+            },
+            {
+              "id": "lblMsD",
+              "type": "Label",
+              "text": "@AccountManager.MicrosoftDesc",
+              "x": 56,
+              "y": 28,
+              "style": {
+                "fontSize": 11,
+                "fontWeight": 400,
+                "color": "var(--mut,#9f9fa6)"
+              },
+              "width": 220,
+              "events": {
+                "Click": "OnAddMicrosoft"
+              }
+            }
+          ]
+        },
+        {
+          "id": "optOff",
+          "type": "Panel",
+          "surface": "none",
+          "x": 4,
+          "y": 88,
+          "width": 284,
+          "height": 52,
+          "style": {
+            "borderRadius": 6
+          },
+          "states": {
+            "hover": {
+              "background": "rgba(255,255,255,.065)"
+            },
+            "pressed": {
+              "background": "rgba(255,255,255,.09)"
+            }
+          },
+          "events": {
+            "Click": "OnAddOffline"
+          },
+          "children": [
+            {
+              "id": "icoOff",
+              "type": "PictureBox",
+              "image": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23d4d4da' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><circle cx='12' cy='8' r='3.6'/><path d='M4.8 20a7.2 7.2 0 0 1 14.4 0'/></svg>",
+              "x": 10,
+              "y": 9,
+              "width": 34,
+              "height": 34,
+              "style": {
+                "borderRadius": 6,
+                "background": "rgba(255,255,255,.06)",
+                "border": "1px solid rgba(255,255,255,.07)",
+                "padding": 7,
+                "boxSizing": "border-box"
+              },
+              "events": {
+                "Click": "OnAddOffline"
+              }
+            },
+            {
+              "id": "lblOffT",
+              "type": "Label",
+              "text": "@AccountManager.OfflineAccount",
+              "x": 56,
+              "y": 9,
+              "style": {
+                "fontSize": 13,
+                "fontWeight": 600
+              },
+              "events": {
+                "Click": "OnAddOffline"
+              }
+            },
+            {
+              "id": "lblOffD",
+              "type": "Label",
+              "text": "@AccountManager.OfflineDesc",
+              "x": 56,
+              "y": 28,
+              "style": {
+                "fontSize": 11,
+                "fontWeight": 400,
+                "color": "var(--mut,#9f9fa6)"
+              },
+              "width": 220,
+              "events": {
+                "Click": "OnAddOffline"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "flyOffline",
+      "type": "Flyout",
+      "placement": "center",
+      "width": 380,
+      "height": 274,
+      "events": {
+        "Closed": "OnOfflineClosed"
+      },
+      "style": {
+        "padding": 0,
+        "borderRadius": 12,
+        "background": "rgba(var(--sf2r,44,44,44),.96)",
+        "border": "1px solid rgba(255,255,255,.1)",
+        "boxShadow": "0 30px 80px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.05)",
+        "zIndex": 60
+      },
+      "children": [
+        {
+          "id": "icoOff2",
+          "type": "PictureBox",
+          "image": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23d4d4da' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><circle cx='12' cy='8' r='3.6'/><path d='M4.8 20a7.2 7.2 0 0 1 14.4 0'/></svg>",
+          "x": 22,
+          "y": 22,
+          "width": 36,
+          "height": 36,
+          "style": {
+            "borderRadius": 6,
+            "background": "rgba(255,255,255,.06)",
+            "border": "1px solid rgba(255,255,255,.07)",
+            "padding": 8,
+            "boxSizing": "border-box"
+          }
+        },
+        {
+          "id": "lblOffTitle",
+          "type": "Label",
+          "text": "@AccountManager.OfflineTitle",
+          "x": 70,
+          "y": 31,
+          "style": {
+            "fontSize": 14,
+            "fontWeight": 600
+          },
+          "width": 290
+        },
+        {
+          "id": "lblOffDesc",
+          "type": "Label",
+          "text": "@AccountManager.OfflineDescription",
+          "x": 22,
+          "y": 70,
+          "style": {
+            "fontSize": 12,
+            "fontWeight": 400,
+            "color": "var(--mut,#9f9fa6)",
+            "lineHeight": 1.55
+          },
+          "width": 336
+        },
+        {
+          "id": "lblUser",
+          "type": "Label",
+          "text": "@AccountManager.Username",
+          "x": 22,
+          "y": 126,
+          "style": {
+            "fontSize": 11,
+            "fontWeight": 600,
+            "color": "#b9b9c2"
+          }
+        },
+        {
+          "id": "txtOffline",
+          "type": "TextBox",
+          "maxLength": 16,
+          "x": 22,
+          "y": 146,
+          "width": 336,
+          "height": 38,
+          "style": {
+            "fontSize": 13,
+            "padding": "0 12px",
+            "borderRadius": 6,
+            "background": "rgba(255,255,255,.05)",
+            "border": "1px solid rgba(255,255,255,.1)"
+          },
+          "events": {
+            "TextChanged": "OnOfflineText",
+            "Submit": "OnOfflineOk"
+          }
+        },
+        {
+          "id": "lblOffHint",
+          "type": "Label",
+          "text": "@AccountManager.UsernameHint",
+          "x": 22,
+          "y": 190,
+          "style": {
+            "fontSize": 11,
+            "fontWeight": 400,
+            "color": "var(--mut,#9f9fa6)"
+          },
+          "width": 336
+        },
+        {
+          "id": "btnOffCancel",
+          "type": "Button",
+          "text": "@AccountManager.Cancel",
+          "x": 158,
+          "y": 218,
+          "width": 92,
+          "height": 34,
+          "style": {
+            "minHeight": 0,
+            "fontSize": 12,
+            "fontWeight": 600,
+            "borderRadius": 6,
+            "background": "rgba(255,255,255,.07)",
+            "border": "1px solid rgba(255,255,255,.08)"
+          },
+          "states": {
+            "hover": {
+              "background": "rgba(255,255,255,.11)"
+            }
+          },
+          "events": {
+            "Click": "OnOfflineCancel"
+          }
+        },
+        {
+          "id": "btnOffOk",
+          "type": "Button",
+          "text": "@AccountManager.AddAccount",
+          "x": 266,
+          "y": 218,
+          "width": 92,
+          "height": 34,
+          "enabled": false,
+          "style": {
+            "minHeight": 0,
+            "fontSize": 12,
+            "fontWeight": 600,
+            "borderRadius": 6,
+            "color": "#fff",
+            "background": "rgb(var(--pr,111,95,208))",
+            "border": "1px solid rgba(255,255,255,.12)"
+          },
+          "states": {
+            "hover": {
+              "filter": "brightness(1.1)"
+            },
+            "disabled": {
+              "opacity": 0.45,
+              "filter": "none"
+            }
+          },
+          "events": {
+            "Click": "OnOfflineOk"
+          }
+        }
+      ]
+    }
+  ]
+}

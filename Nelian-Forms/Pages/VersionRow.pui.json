@@ -1,0 +1,107 @@
+{
+ "userControl": "Nelian.Pages.VersionRow",
+ "width": 700,
+ "height": 59,
+ "anchor": "top,left,right",
+ "style": {
+  "borderRadius": 12,
+  "background": "rgba(var(--sf2r,44,44,44),var(--ga,.5))",
+  "border": "1px solid rgba(255,255,255,.06)"
+ },
+ "controls": [
+  {
+   "id": "lblKind",
+   "type": "Label",
+   "text": "R",
+   "x": 14,
+   "y": 15,
+   "style": {
+    "fontSize": 11,
+    "fontWeight": 600,
+    "height": 26,
+    "lineHeight": "26px",
+    "textAlign": "center",
+    "borderRadius": 6
+   },
+   "width": 26
+  },
+  {
+   "id": "lblName",
+   "type": "Label",
+   "text": "",
+   "x": 54,
+   "y": 9,
+   "style": {
+    "fontSize": 13,
+    "fontWeight": 600,
+    "whiteSpace": "nowrap",
+    "overflow": "hidden",
+    "textOverflow": "ellipsis"
+   },
+   "width": 420,
+   "anchor": "top,left,right"
+  },
+  {
+   "id": "lblInfo",
+   "type": "Label",
+   "text": "",
+   "x": 54,
+   "y": 28,
+   "style": {
+    "fontSize": 11,
+    "fontWeight": 400,
+    "color": "#7d7d85",
+    "whiteSpace": "nowrap",
+    "overflow": "hidden",
+    "textOverflow": "ellipsis"
+   },
+   "width": 420,
+   "anchor": "top,left,right"
+  },
+  {
+   "id": "lblMeta",
+   "type": "Label",
+   "text": "",
+   "x": 452,
+   "y": 12,
+   "style": {
+    "fontSize": 11,
+    "fontWeight": 400,
+    "color": "#8a8a92",
+    "textAlign": "right",
+    "lineHeight": 1.5,
+    "whiteSpace": "pre-line"
+   },
+   "width": 150,
+   "anchor": "top,right"
+  },
+  {
+   "id": "btnInstall",
+   "type": "Button",
+   "x": 616,
+   "y": 13,
+   "height": 30,
+   "width": 70,
+   "text": "@Modrinth.Install",
+   "events": {
+    "Click": "OnInstall"
+   },
+   "style": {
+    "minHeight": 0,
+    "padding": "0 6px",
+    "borderRadius": 6,
+    "fontSize": 11,
+    "fontWeight": 600,
+    "color": "var(--pl,#a59af0)",
+    "background": "color-mix(in srgb,var(--pl,#a59af0) 14%,transparent)",
+    "border": "1px solid color-mix(in srgb,var(--pl,#a59af0) 28%,transparent)"
+   },
+   "states": {
+    "hover": {
+     "background": "color-mix(in srgb,var(--pl,#a59af0) 24%,transparent)"
+    }
+   },
+   "anchor": "top,right"
+  }
+ ]
+}

@@ -1,0 +1,83 @@
+{
+  "userControl": "Nelian.Pages.WallpaperTile",
+  "width": 160,
+  "height": 86,
+  "style": {
+    "borderRadius": 6,
+    "overflow": "hidden",
+    "background": "rgba(255,255,255,.06)",
+    "boxShadow": "0 0 0 1px rgba(255,255,255,.08)",
+    "transition": "box-shadow .083s linear",
+    "minWidth": "100%",
+    "maxWidth": "100%"
+  },
+  "controls": [
+    {
+      "id": "pic",
+      "type": "PictureBox",
+      "x": 0,
+      "y": 0,
+      "width": 160,
+      "height": 86,
+      "sizeMode": "cover",
+      "events": {
+        "Click": "OnChoose"
+      },
+      "anchor": "top,bottom,left,right"
+    },
+    {
+      "id": "lblName",
+      "type": "Label",
+      "x": 4,
+      "y": 64,
+      "style": {
+        "maxWidth": "152px",
+        "boxSizing": "border-box",
+        "padding": "1px 6px",
+        "borderRadius": 6,
+        "background": "rgba(0,0,0,.6)",
+        "color": "#fff",
+        "fontSize": 11,
+        "whiteSpace": "nowrap",
+        "overflow": "hidden",
+        "textOverflow": "ellipsis",
+        "lineHeight": "16px"
+      },
+      "events": {
+        "Click": "OnChoose"
+      },
+      "anchor": "bottom,left",
+      "height": 18
+    },
+    {
+      "id": "btnRemove",
+      "type": "Button",
+      "text": "×",
+      "x": 134,
+      "y": 4,
+      "width": 22,
+      "height": 22,
+      "style": {
+        "minHeight": 0,
+        "minWidth": 0,
+        "padding": 0,
+        "borderRadius": 6,
+        "border": "0",
+        "fontSize": 14,
+        "color": "#fff",
+        "background": "rgba(0,0,0,.6)",
+        "opacity": 0,
+        "transition": "opacity .083s linear,background-color .083s linear"
+      },
+      "states": {
+        "hover": {
+          "background": "#c42b1c"
+        }
+      },
+      "events": {
+        "Click": "OnRemove"
+      },
+      "anchor": "top,right"
+    }
+  ]
+}

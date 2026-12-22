@@ -1,0 +1,88 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Cross-platform build (Photino.NET: WebView2 on Windows, WKWebView on macOS, WebKitGTK on Linux).
+      Windows : dotnet publish -c Release -f net8.0-windows10.0.19041.0 -r win-x64
+      macOS   : dotnet publish -c Release -f net8.0 -r osx-arm64   (or osx-x64)
+      Linux   : dotnet publish -c Release -f net8.0 -r linux-x64
+    The Windows target additionally references WinForms, used only by XboxAuthNet's
+    built-in Microsoft login window.
+  -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFrameworks>net8.0;net8.0-windows10.0.19041.0</TargetFrameworks>
+    <Nullable>enable</Nullable>
+    <!-- A Windows-only API (DllImport marked SupportedOSPlatform("windows"), Registry, WinForms...) called outside an
+         OperatingSystem.IsWindows() / Os.IsWindows check crashes on macOS/Linux: fail the build instead. -->
+    <WarningsAsErrors>$(WarningsAsErrors);CA1416</WarningsAsErrors>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <StartupObject>Nelian.Program</StartupObject>
+    <ApplicationIcon>icon.ico</ApplicationIcon>
+    <AssemblyName>Nelian</AssemblyName>
+    <Product>Nelian Launcher</Product>
+    <AssemblyTitle>Nelian Launcher</AssemblyTitle>
+    <RootNamespace>Nelian</RootNamespace>
+    <NuGetAuditMode>direct</NuGetAuditMode>
+    <SatelliteResourceLanguages>en;tr</SatelliteResourceLanguages>
+    <!-- small heap: blocking GCs are short, no background GC thread and its extra memory -->
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(TargetFramework)' == 'net8.0-windows10.0.19041.0'">
+    <UseWindowsForms>true</UseWindowsForms>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <DefineConstants>$(DefineConstants);WINDOWS</DefineConstants>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(TargetFramework)' == 'net8.0-windows10.0.19041.0'">
+    <!-- Keep WinForms out of the global namespace so Nelian.Platform's dialog types are used. -->
+    <Using Remove="System.Windows.Forms" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="System.Drawing" />
+    <Using Include="Nelian.Platform" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="icon.ico" LogicalName="assets/icon.ico" />
+    <EmbeddedResource Include="Resources\bg.webp" LogicalName="assets/bg.webp" />
+    <EmbeddedResource Include="Resources\splash-logo.png" LogicalName="assets/splash-logo.png" />
+    <!-- Cheren in a santa hat: used in December when present (LocalServer.AppAssets.Seasonal) -->
+    <EmbeddedResource Include="Resources\logo_xmas.png" LogicalName="assets/logo_xmas.png" Condition="Exists('Resources\logo_xmas.png')" />
+    <EmbeddedResource Include="Resources\icon_xmas.ico" LogicalName="assets/icon_xmas.ico" Condition="Exists('Resources\icon_xmas.ico')" />
+    <None Remove="Resources\**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="CmlLib.Core" Version="4.0.6" />
+    <PackageReference Include="CmlLib.Core.Auth.Microsoft" Version="3.3.1" />
+    <PackageReference Include="CmlLib.Core.Installer.Forge" Version="1.1.1" />
+    <PackageReference Include="CmlLib.Core.Installer.NeoForge" Version="4.0.1" />
+    <PackageReference Include="DiscordRichPresence" Version="1.6.1.70" />
+    <PackageReference Include="Markdig" Version="1.4.0" />
+    <PackageReference Include="Photino.NET" Version="4.0.16" />
+  </ItemGroup>
+  <!-- The pages are Nelian.Forms forms (Pages/*.pui.json), like any project Cheren's IDE makes: the package
+       (in packages/, see nuget.config) brings the runtime, the source generator and the build props. -->
+  <ItemGroup>
+    <PackageReference Include="Nelian.Forms" Version="0.8.3" />
+    <PackageReference Include="System.Configuration.ConfigurationManager" Version="8.0.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Update="Properties\Settings.Designer.cs">
+      <DesignTimeSharedInput>True</DesignTimeSharedInput>
+      <AutoGen>True</AutoGen>
+      <DependentUpon>Settings.settings</DependentUpon>
+    </Compile>
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="Properties\Settings.settings">
+      <Generator>SettingsSingleFileGenerator</Generator>
+      <LastGenOutput>Settings.Designer.cs</LastGenOutput>
+    </None>
+  </ItemGroup>
+
+</Project>

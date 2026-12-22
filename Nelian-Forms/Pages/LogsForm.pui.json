@@ -1,0 +1,342 @@
+{
+ "form": "Nelian.Pages.LogsForm",
+ "title": "@logs",
+ "width": 820,
+ "height": 540,
+ "theme": "dark",
+ "backColor": "#1c1c1e",
+ "events": {
+  "Load": "OnLoad"
+ },
+ "controls": [
+  {
+   "id": "bar",
+   "type": "Panel",
+   "surface": "none",
+   "x": 0,
+   "y": 0,
+   "width": 820,
+   "height": 48,
+   "anchor": "top,left,right",
+   "style": {
+    "borderBottom": "1px solid rgba(255,255,255,.06)",
+    "borderRadius": 0
+   },
+   "children": [
+    {
+     "id": "seg",
+     "type": "StackPanel",
+     "orientation": "horizontal",
+     "spacing": 2,
+     "align": "center",
+     "surface": "none",
+     "x": 12,
+     "y": 9,
+     "height": 30,
+     "style": {
+      "padding": "2px",
+      "borderRadius": 8,
+      "background": "rgba(255,255,255,.06)"
+     },
+     "children": [
+      {
+       "id": "btnAll",
+       "type": "Button",
+       "text": "@logs.all",
+       "height": 26,
+       "style": {
+        "minHeight": 0,
+        "padding": "0 10px",
+        "gap": 6,
+        "borderRadius": 6,
+        "fontSize": 12,
+        "background": "transparent",
+        "border": "0",
+        "color": "rgba(255,255,255,.7)"
+       },
+       "states": {
+        "hover": {
+         "color": "#fff"
+        }
+       },
+       "events": {
+        "Click": "OnFilter"
+       }
+      },
+      {
+       "id": "btnErr",
+       "type": "Button",
+       "text": "@logs.errors",
+       "height": 26,
+       "style": {
+        "minHeight": 0,
+        "padding": "0 10px",
+        "gap": 6,
+        "borderRadius": 6,
+        "fontSize": 12,
+        "background": "transparent",
+        "border": "0",
+        "color": "rgba(255,255,255,.7)"
+       },
+       "states": {
+        "hover": {
+         "color": "#fff"
+        }
+       },
+       "events": {
+        "Click": "OnFilter"
+       }
+      },
+      {
+       "id": "btnWarn",
+       "type": "Button",
+       "text": "@logs.warnings",
+       "height": 26,
+       "style": {
+        "minHeight": 0,
+        "padding": "0 10px",
+        "gap": 6,
+        "borderRadius": 6,
+        "fontSize": 12,
+        "background": "transparent",
+        "border": "0",
+        "color": "rgba(255,255,255,.7)"
+       },
+       "states": {
+        "hover": {
+         "color": "#fff"
+        }
+       },
+       "events": {
+        "Click": "OnFilter"
+       }
+      }
+     ]
+    },
+    {
+     "id": "txtSearch",
+     "type": "TextBox",
+     "placeholder": "@logs.search",
+     "x": 330,
+     "y": 9,
+     "width": 220,
+     "height": 30,
+     "style": {
+      "fontSize": 12,
+      "padding": "0 10px 0 30px",
+      "borderRadius": 6,
+      "background": "rgba(255,255,255,.05)",
+      "border": "1px solid rgba(255,255,255,.07)"
+     },
+     "events": {
+      "TextChanged": "OnSearch"
+     }
+    },
+    {
+     "id": "picSearch",
+     "type": "PictureBox",
+     "image": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='rgba%28255,255,255,.45%29' stroke-width='1.8' stroke-linecap='round'><circle cx='11' cy='11' r='7'/><path d='M20 20l-3.5-3.5'/></svg>",
+     "x": 339,
+     "y": 17,
+     "width": 14,
+     "height": 14,
+     "style": {
+      "pointerEvents": "none"
+     }
+    },
+    {
+     "id": "btnFolder",
+     "type": "Button",
+     "icon": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='rgba%28255,255,255,.8%29' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'><path d='M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z'/></svg>",
+     "x": 662,
+     "y": 9,
+     "width": 34,
+     "height": 30,
+     "tooltip": "@logs",
+     "style": {
+      "minHeight": 0,
+      "padding": "0 10px",
+      "gap": 6,
+      "borderRadius": 6,
+      "fontSize": 12,
+      "background": "transparent",
+      "border": "0",
+      "color": "rgba(255,255,255,.86)"
+     },
+     "states": {
+      "hover": {
+       "background": "rgba(255,255,255,.07)"
+      },
+      "disabled": {
+       "opacity": 0.4
+      }
+     },
+     "anchor": "top,right",
+     "events": {
+      "Click": "OnFolder"
+     }
+    },
+    {
+     "id": "btnLatest",
+     "type": "Button",
+     "icon": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='rgba%28255,255,255,.8%29' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'><path d='M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z'/><path d='M14 3v5h5'/></svg>",
+     "x": 700,
+     "y": 9,
+     "width": 34,
+     "height": 30,
+     "tooltip": "@logs.openlatest",
+     "style": {
+      "minHeight": 0,
+      "padding": "0 10px",
+      "gap": 6,
+      "borderRadius": 6,
+      "fontSize": 12,
+      "background": "transparent",
+      "border": "0",
+      "color": "rgba(255,255,255,.86)"
+     },
+     "states": {
+      "hover": {
+       "background": "rgba(255,255,255,.07)"
+      },
+      "disabled": {
+       "opacity": 0.4
+      }
+     },
+     "anchor": "top,right",
+     "events": {
+      "Click": "OnLatest"
+     }
+    },
+    {
+     "id": "btnExport",
+     "type": "Button",
+     "icon": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='rgba%28255,255,255,.8%29' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'><path d='M12 15V4M7 9l5-5 5 5M5 20h14'/></svg>",
+     "x": 738,
+     "y": 9,
+     "width": 34,
+     "height": 30,
+     "tooltip": "@logs.export",
+     "style": {
+      "minHeight": 0,
+      "padding": "0 10px",
+      "gap": 6,
+      "borderRadius": 6,
+      "fontSize": 12,
+      "background": "transparent",
+      "border": "0",
+      "color": "rgba(255,255,255,.86)"
+     },
+     "states": {
+      "hover": {
+       "background": "rgba(255,255,255,.07)"
+      },
+      "disabled": {
+       "opacity": 0.4
+      }
+     },
+     "anchor": "top,right",
+     "events": {
+      "Click": "OnExport"
+     }
+    },
+    {
+     "id": "btnCopy",
+     "type": "Button",
+     "icon": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='rgba%28255,255,255,.8%29' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'><rect x='8.5' y='8.5' width='11' height='11' rx='2'/><path d='M15.5 8.5V6.5a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2'/></svg>",
+     "x": 776,
+     "y": 9,
+     "width": 34,
+     "height": 30,
+     "tooltip": "@logs.copy",
+     "style": {
+      "minHeight": 0,
+      "padding": "0 10px",
+      "gap": 6,
+      "borderRadius": 6,
+      "fontSize": 12,
+      "background": "transparent",
+      "border": "0",
+      "color": "rgba(255,255,255,.86)"
+     },
+     "states": {
+      "hover": {
+       "background": "rgba(255,255,255,.07)"
+      },
+      "disabled": {
+       "opacity": 0.4
+      }
+     },
+     "anchor": "top,right",
+     "events": {
+      "Click": "OnCopy"
+     }
+    }
+   ]
+  },
+  {
+   "id": "rtb",
+   "type": "RichTextBox",
+   "readOnly": true,
+   "wordWrap": true,
+   "x": 0,
+   "y": 49,
+   "width": 820,
+   "height": 467,
+   "anchor": "top,bottom,left,right",
+   "style": {
+    "font": "12.5px/1.55 \"Cascadia Mono\",Consolas,\"SF Mono\",Menlo,\"DejaVu Sans Mono\",\"Liberation Mono\",monospace",
+    "color": "rgba(255,255,255,.86)",
+    "background": "transparent",
+    "border": "0",
+    "borderRadius": 0,
+    "padding": "8px 14px 20px"
+   }
+  },
+  {
+   "id": "lblEmpty",
+   "type": "Label",
+   "text": "",
+   "x": 0,
+   "y": 220,
+   "style": {
+    "textAlign": "center",
+    "color": "rgba(255,255,255,.45)",
+    "fontSize": 13,
+    "pointerEvents": "none"
+   },
+   "width": 820,
+   "anchor": "none",
+   "visible": false
+  },
+  {
+   "id": "status",
+   "type": "Panel",
+   "surface": "none",
+   "x": 0,
+   "y": 516,
+   "width": 820,
+   "height": 24,
+   "anchor": "bottom,left,right",
+   "style": {
+    "borderTop": "1px solid rgba(255,255,255,.06)",
+    "borderRadius": 0
+   },
+   "children": [
+    {
+     "id": "lblLines",
+     "type": "Label",
+     "text": "",
+     "x": 14,
+     "y": 4,
+     "style": {
+      "fontSize": 11,
+      "color": "rgba(255,255,255,.45)",
+      "fontVariantNumeric": "tabular-nums"
+     },
+     "width": 400
+    }
+   ]
+  }
+ ]
+}

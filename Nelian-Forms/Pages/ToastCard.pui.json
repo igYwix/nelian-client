@@ -1,0 +1,96 @@
+{
+  "userControl": "Nelian.Pages.ToastCard",
+  "width": 340,
+  "height": 72,
+  "style": {
+    "borderRadius": 12,
+    "background": "var(--glass,rgba(44,44,44,.5))",
+    "border": "1px solid rgba(255,255,255,.08)",
+    "boxShadow": "0 8px 16px rgba(0,0,0,.14)",
+    "backdropFilter": "blur(calc(30px*var(--bk,1))) saturate(1.2)",
+    "transition": "opacity .17s linear,transform .25s cubic-bezier(0,0,0,1)"
+  },
+  "controls": [
+    {
+      "id": "ring",
+      "type": "Panel",
+      "surface": "none",
+      "x": 14,
+      "y": 23,
+      "width": 24,
+      "height": 24,
+      "style": {
+        "borderRadius": "50%",
+        "border": "2.5px solid rgba(255,255,255,.08)",
+        "borderTopColor": "var(--pl,#a59af0)",
+        "animation": "nf-spin .9s linear infinite"
+      }
+    },
+    {
+      "id": "lblMark",
+      "type": "Label",
+      "text": "",
+      "visible": false,
+      "x": 14,
+      "y": 17.5,
+      "width": 24,
+      "height": 24,
+      "style": {
+        "borderRadius": "50%",
+        "background": "#6ccb5f",
+        "color": "#000",
+        "fontSize": 12,
+        "fontWeight": 600,
+        "lineHeight": "24px",
+        "textAlign": "center"
+      }
+    },
+    {
+      "id": "lblTitle",
+      "type": "Label",
+      "text": "",
+      "x": 50,
+      "y": 12,
+      "width": 274,
+      "height": 17,
+      "style": {
+        "fontSize": 13,
+        "fontWeight": 600,
+        "lineHeight": "17px",
+        "whiteSpace": "nowrap",
+        "overflow": "hidden",
+        "textOverflow": "ellipsis"
+      }
+    },
+    {
+      "id": "lblText",
+      "type": "Label",
+      "text": "",
+      "x": 50,
+      "y": 31,
+      "width": 274,
+      "height": 16,
+      "style": {
+        "fontSize": 12,
+        "fontWeight": 400,
+        "lineHeight": "16px",
+        "color": "var(--mut,#9f9fa6)",
+        "whiteSpace": "nowrap",
+        "overflow": "hidden",
+        "textOverflow": "ellipsis"
+      }
+    },
+    {
+      "id": "bar",
+      "type": "ProgressBar",
+      "x": 50,
+      "y": 55,
+      "width": 274,
+      "height": 3,
+      "style": {
+        "--nf-accent": "var(--pl,#a59af0)",
+        "background": "rgba(255,255,255,.1)"
+      }
+    }
+  ]
+}

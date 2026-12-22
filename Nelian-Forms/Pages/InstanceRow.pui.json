@@ -1,0 +1,100 @@
+{
+ "userControl": "Nelian.Pages.InstanceRow",
+ "width": 236,
+ "height": 54,
+ "style": {
+  "borderRadius": 12,
+  "color": "#b4b4bc",
+  "transition": "background .2s,color .2s"
+ },
+ "states": {
+  "hover": {
+   "background": "rgba(255,255,255,.045)",
+   "color": "#eee"
+  }
+ },
+ "controls": [
+  {
+   "id": "selBar",
+   "type": "Panel",
+   "surface": "none",
+   "x": 0,
+   "y": 17,
+   "width": 3,
+   "height": 20,
+   "visible": false,
+   "style": {
+    "borderRadius": 2,
+    "background": "var(--pl,#a59af0)"
+   }
+  },
+  {
+   "id": "picIcon",
+   "type": "PictureBox",
+   "x": 10,
+   "y": 10,
+   "width": 34,
+   "height": 34,
+   "sizeMode": "zoom",
+   "style": {
+    "borderRadius": 8,
+    "overflow": "hidden",
+    "boxSizing": "border-box"
+   },
+   "events": {
+    "Click": "OnClick"
+   }
+  },
+  {
+   "id": "lblName",
+   "type": "Label",
+   "text": "",
+   "x": 55,
+   "y": 10,
+   "style": {
+    "fontSize": 13,
+    "fontWeight": 600,
+    "color": "inherit",
+    "whiteSpace": "nowrap",
+    "overflow": "hidden",
+    "textOverflow": "ellipsis"
+   },
+   "width": 150,
+   "events": {
+    "Click": "OnClick"
+   }
+  },
+  {
+   "id": "lblSub",
+   "type": "Label",
+   "text": "",
+   "x": 55,
+   "y": 29,
+   "style": {
+    "fontSize": 11,
+    "fontWeight": 400,
+    "color": "var(--mut,#9f9fa6)",
+    "whiteSpace": "nowrap",
+    "overflow": "hidden",
+    "textOverflow": "ellipsis"
+   },
+   "width": 150,
+   "events": {
+    "Click": "OnClick"
+   }
+  },
+  {
+   "id": "dot",
+   "type": "Panel",
+   "surface": "none",
+   "x": 216,
+   "y": 23,
+   "width": 8,
+   "height": 8,
+   "style": {
+    "borderRadius": "50%",
+    "transition": "background .3s"
+   }
+  }
+ ]
+}

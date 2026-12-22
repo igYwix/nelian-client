@@ -1,0 +1,25 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 18
+VisualStudioVersion = 18.10.12210.168 stable
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Nelian", "Nelian.csproj", "{F0DF7949-40C2-E010-E463-FBADFDF3F2EA}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{F0DF7949-40C2-E010-E463-FBADFDF3F2EA}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{F0DF7949-40C2-E010-E463-FBADFDF3F2EA}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{F0DF7949-40C2-E010-E463-FBADFDF3F2EA}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{F0DF7949-40C2-E010-E463-FBADFDF3F2EA}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {A5413AE7-59CB-4C17-976F-B768239E2948}
+	EndGlobalSection
+EndGlobal

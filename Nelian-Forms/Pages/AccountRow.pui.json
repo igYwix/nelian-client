@@ -1,0 +1,163 @@
+{
+  "userControl": "Nelian.Pages.AccountRow",
+  "width": 1044,
+  "height": 66,
+  "anchor": "top,left,right",
+  "style": {
+    "transition": "background .2s"
+  },
+  "states": {
+    "hover": {
+      "background": "rgba(255,255,255,.03)"
+    }
+  },
+  "controls": [
+    {
+      "id": "picHead",
+      "type": "PictureBox",
+      "x": 12,
+      "y": 13,
+      "width": 40,
+      "height": 40,
+      "sizeMode": "cover",
+      "style": {
+        "borderRadius": 8,
+        "overflow": "hidden",
+        "background": "var(--pu,#6f5fd0)",
+        "boxShadow": "0 0 0 1px rgba(255,255,255,.08)",
+        "imageRendering": "pixelated"
+      }
+    },
+    {
+      "id": "picBadge",
+      "type": "PictureBox",
+      "x": 39,
+      "y": 40,
+      "width": 17,
+      "height": 17,
+      "sizeMode": "zoom",
+      "style": {
+        "borderRadius": 6,
+        "background": "rgb(var(--sf2r,44,44,44))",
+        "boxShadow": "0 0 0 1px rgba(255,255,255,.12)",
+        "padding": 3.5,
+        "boxSizing": "border-box"
+      }
+    },
+    {
+      "id": "lblName",
+      "type": "Label",
+      "text": "",
+      "x": 66,
+      "y": 14,
+      "style": {
+        "fontSize": 13,
+        "fontWeight": 600,
+        "whiteSpace": "nowrap",
+        "overflow": "hidden",
+        "textOverflow": "ellipsis"
+      },
+      "width": 600
+    },
+    {
+      "id": "meta",
+      "type": "StackPanel",
+      "orientation": "horizontal",
+      "spacing": 8,
+      "align": "center",
+      "surface": "none",
+      "x": 66,
+      "y": 34,
+      "width": 600,
+      "height": 18,
+      "children": [
+        {
+          "id": "lblKind",
+          "type": "Label",
+          "text": "",
+          "x": 0,
+          "y": 0,
+          "style": {
+            "fontSize": 11,
+            "fontWeight": 400,
+            "color": "var(--mut,#9f9fa6)"
+          }
+        },
+        {
+          "id": "lblLast",
+          "type": "Label",
+          "text": "@AccountManager.LastUsed",
+          "visible": false,
+          "style": {
+            "fontSize": 10,
+            "fontWeight": 600,
+            "padding": "1px 7px",
+            "borderRadius": 12,
+            "color": "rgb(var(--plr,165,154,240))",
+            "background": "rgba(var(--pr,111,95,208),.16)"
+          }
+        }
+      ]
+    },
+    {
+      "id": "btnLogin",
+      "type": "Button",
+      "text": "@AccountManager.SignIn",
+      "x": 910,
+      "y": 18,
+      "width": 84,
+      "height": 30,
+      "anchor": "top,right",
+      "style": {
+        "minHeight": 0,
+        "padding": "0 14px",
+        "fontSize": 11,
+        "fontWeight": 600,
+        "borderRadius": 6,
+        "background": "rgba(255,255,255,.075)",
+        "border": "1px solid rgba(255,255,255,.08)",
+        "color": "#fff"
+      },
+      "states": {
+        "hover": {
+          "background": "rgba(255,255,255,.12)",
+          "borderColor": "rgba(255,255,255,.13)"
+        }
+      },
+      "events": {
+        "Click": "OnLogin"
+      }
+    },
+    {
+      "id": "btnRemove",
+      "type": "Button",
+      "icon": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%238a8a94' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'><path d='M2.75 4h10.5M6.5 4V2.75h3V4M4 4l.6 8.6a1 1 0 0 0 1 .9h4.8a1 1 0 0 0 1-.9L12 4M6.75 6.75v4M9.25 6.75v4'/></svg>",
+      "x": 1000,
+      "y": 18,
+      "width": 30,
+      "height": 30,
+      "anchor": "top,right",
+      "tooltip": "@AccountManager.Remove",
+      "style": {
+        "minHeight": 0,
+        "padding": 0,
+        "gap": 6,
+        "fontSize": 11,
+        "fontWeight": 600,
+        "borderRadius": 6,
+        "background": "transparent",
+        "border": "1px solid transparent",
+        "color": "#ff8a80",
+        "whiteSpace": "nowrap"
+      },
+      "states": {
+        "hover": {
+          "background": "rgba(255,255,255,.07)"
+        }
+      },
+      "events": {
+        "Click": "OnRemove"
+      }
+    }
+  ]
+}

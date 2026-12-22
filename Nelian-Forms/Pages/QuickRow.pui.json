@@ -1,0 +1,144 @@
+{
+  "userControl": "Nelian.Pages.QuickRow",
+  "width": 328,
+  "height": 52,
+  "anchor": "top,left,right",
+  "style": {
+    "borderRadius": 8,
+    "transition": "background-color .083s linear"
+  },
+  "states": {
+    "hover": {
+      "background": "rgba(255,255,255,.06)"
+    }
+  },
+  "controls": [
+    {
+      "id": "picIcon",
+      "type": "PictureBox",
+      "x": 8,
+      "y": 8,
+      "width": 36,
+      "height": 36,
+      "sizeMode": "cover",
+      "style": {
+        "borderRadius": 8,
+        "overflow": "hidden",
+        "background": "rgba(255,255,255,.06)",
+        "boxShadow": "0 0 0 1px rgba(255,255,255,.08)",
+        "imageRendering": "pixelated"
+      },
+      "events": {
+        "Click": "OnJoin"
+      }
+    },
+    {
+      "id": "lblLetter",
+      "type": "Label",
+      "text": "",
+      "x": 8,
+      "y": 8,
+      "style": {
+        "fontSize": 15,
+        "fontWeight": 600,
+        "color": "#ddd",
+        "height": 36,
+        "lineHeight": "36px",
+        "textAlign": "center",
+        "pointerEvents": "none"
+      },
+      "width": 36,
+      "events": {
+        "Click": "OnJoin"
+      }
+    },
+    {
+      "id": "lblAddr",
+      "type": "Label",
+      "text": "",
+      "x": 56,
+      "y": 8,
+      "style": {
+        "fontSize": 13,
+        "fontWeight": 600,
+        "whiteSpace": "nowrap",
+        "overflow": "hidden",
+        "textOverflow": "ellipsis"
+      },
+      "width": 230,
+      "events": {
+        "Click": "OnJoin"
+      },
+      "anchor": "top,left,right"
+    },
+    {
+      "id": "dot",
+      "type": "Panel",
+      "surface": "none",
+      "x": 56,
+      "y": 34,
+      "width": 6,
+      "height": 6,
+      "visible": false,
+      "style": {
+        "borderRadius": "50%",
+        "background": "#7bd88f"
+      },
+      "events": {
+        "Click": "OnJoin"
+      }
+    },
+    {
+      "id": "lblState",
+      "type": "Label",
+      "text": "",
+      "x": 56,
+      "y": 26,
+      "style": {
+        "fontSize": 12,
+        "fontWeight": 400,
+        "color": "var(--mut,#9f9fa6)",
+        "whiteSpace": "nowrap",
+        "overflow": "hidden",
+        "textOverflow": "ellipsis"
+      },
+      "width": 230,
+      "events": {
+        "Click": "OnJoin"
+      },
+      "anchor": "top,left,right"
+    },
+    {
+      "id": "btnRemove",
+      "type": "Button",
+      "x": 294,
+      "y": 13,
+      "height": 26,
+      "width": 26,
+      "text": "×",
+      "events": {
+        "Click": "OnRemove"
+      },
+      "style": {
+        "minHeight": 0,
+        "padding": 0,
+        "fontSize": 16,
+        "lineHeight": 1,
+        "borderRadius": 6,
+        "background": "transparent",
+        "border": "0",
+        "color": "rgba(255,255,255,.7)",
+        "opacity": 0,
+        "transition": "opacity .083s linear,background-color .083s linear"
+      },
+      "states": {
+        "hover": {
+          "color": "#fff",
+          "background": "rgba(255,255,255,.1)"
+        }
+      },
+      "tooltip": "@AccountManager.Remove",
+      "anchor": "top,right"
+    }
+  ]
+}

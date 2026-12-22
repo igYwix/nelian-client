@@ -1,0 +1,1053 @@
+{
+ "form": "Nelian.Pages.DiscoverForm",
+ "title": "Modrinth",
+ "width": 1100,
+ "height": 700,
+ "theme": "dark",
+ "transparent": true,
+ "events": {
+  "Load": "OnLoad"
+ },
+ "controls": [
+  {
+   "id": "pnBlur",
+   "type": "Panel",
+   "surface": "none",
+   "x": 0,
+   "y": 0,
+   "width": 1100,
+   "height": 700,
+   "anchor": "top,bottom,left,right",
+   "style": {
+    "backdropFilter": "blur(calc(30px*var(--bk,1))) saturate(1.2)",
+    "borderRadius": 0,
+    "pointerEvents": "none"
+   }
+  },
+  {
+   "id": "pnSearch",
+   "type": "Panel",
+   "surface": "none",
+   "x": 0,
+   "y": 0,
+   "width": 1100,
+   "height": 700,
+   "anchor": "top,bottom,left,right",
+   "children": [
+    {
+     "id": "lblTitle",
+     "type": "Label",
+     "text": "Modrinth",
+     "x": 92,
+     "y": 35,
+     "style": {
+      "fontSize": 24,
+      "fontWeight": 600
+     }
+    },
+    {
+     "id": "txtQuery",
+     "type": "TextBox",
+     "placeholder": "@Modrinth.SearchPlaceholder",
+     "x": 444,
+     "y": 27,
+     "width": 420,
+     "height": 36,
+     "anchor": "top,right",
+     "style": {
+      "background": "rgba(var(--sf2r,44,44,44),var(--ga,.5))",
+      "border": "1px solid rgba(255,255,255,.07)",
+      "fontSize": 12,
+      "padding": "0 16px 0 40px",
+      "borderRadius": 6
+     },
+     "events": {
+      "TextChanged": "OnQueryChanged",
+      "Submit": "OnQuerySubmit"
+     }
+    },
+    {
+     "id": "picSearch",
+     "type": "PictureBox",
+     "image": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23777' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><circle cx='11' cy='11' r='7'/><path d='M20 20l-3.5-3.5'/></svg>",
+     "x": 458,
+     "y": 36,
+     "width": 18,
+     "height": 18,
+     "anchor": "top,right",
+     "style": {
+      "pointerEvents": "none"
+     }
+    },
+    {
+     "id": "cbVer",
+     "type": "ComboBox",
+     "x": 874,
+     "y": 27,
+     "width": 190,
+     "height": 36,
+     "anchor": "top,right",
+     "style": {
+      "borderRadius": 6,
+      "--nf-ctl": "rgba(var(--sf2r,44,44,44),var(--ga,.5))"
+     },
+     "events": {
+      "SelectedIndexChanged": "OnVerChanged"
+     }
+    },
+    {
+     "id": "cbInst",
+     "type": "ComboBox",
+     "x": 874,
+     "y": 27,
+     "width": 190,
+     "height": 36,
+     "anchor": "top,right",
+     "style": {
+      "borderRadius": 6,
+      "--nf-ctl": "rgba(var(--sf2r,44,44,44),var(--ga,.5))"
+     },
+     "events": {
+      "SelectedIndexChanged": "OnInstChanged"
+     }
+    },
+    {
+     "id": "tabBar",
+     "type": "StackPanel",
+     "orientation": "horizontal",
+     "spacing": 6,
+     "surface": "none",
+     "x": 36,
+     "y": 80,
+     "width": 560,
+     "height": 34,
+     "children": [
+      {
+       "id": "tabMod",
+       "type": "Button",
+       "x": 0,
+       "y": 0,
+       "height": 34,
+       "text": "@Modrinth.TabMods",
+       "events": {
+        "Click": "OnTab"
+       },
+       "style": {
+        "minHeight": 0,
+        "padding": "0 16px",
+        "borderRadius": 6,
+        "fontSize": 12,
+        "fontWeight": 600,
+        "color": "#8a8a92",
+        "background": "rgba(var(--sf2r,44,44,44),var(--ga,.5))",
+        "border": "1px solid rgba(255,255,255,.06)",
+        "transition": "color .25s,background .2s,border-color .2s"
+       },
+       "states": {
+        "hover": {
+         "background": "rgba(255,255,255,.07)",
+         "color": "#ddd"
+        }
+       }
+      },
+      {
+       "id": "tabModpack",
+       "type": "Button",
+       "x": 0,
+       "y": 0,
+       "height": 34,
+       "text": "@Modrinth.TabModpacks",
+       "events": {
+        "Click": "OnTab"
+       },
+       "style": {
+        "minHeight": 0,
+        "padding": "0 16px",
+        "borderRadius": 6,
+        "fontSize": 12,
+        "fontWeight": 600,
+        "color": "#8a8a92",
+        "background": "rgba(var(--sf2r,44,44,44),var(--ga,.5))",
+        "border": "1px solid rgba(255,255,255,.06)",
+        "transition": "color .25s,background .2s,border-color .2s"
+       },
+       "states": {
+        "hover": {
+         "background": "rgba(255,255,255,.07)",
+         "color": "#ddd"
+        }
+       }
+      },
+      {
+       "id": "tabResourcepack",
+       "type": "Button",
+       "x": 0,
+       "y": 0,
+       "height": 34,
+       "text": "@Modrinth.TabResourcepacks",
+       "events": {
+        "Click": "OnTab"
+       },
+       "style": {
+        "minHeight": 0,
+        "padding": "0 16px",
+        "borderRadius": 6,
+        "fontSize": 12,
+        "fontWeight": 600,
+        "color": "#8a8a92",
+        "background": "rgba(var(--sf2r,44,44,44),var(--ga,.5))",
+        "border": "1px solid rgba(255,255,255,.06)",
+        "transition": "color .25s,background .2s,border-color .2s"
+       },
+       "states": {
+        "hover": {
+         "background": "rgba(255,255,255,.07)",
+         "color": "#ddd"
+        }
+       }
+      },
+      {
+       "id": "tabShader",
+       "type": "Button",
+       "x": 0,
+       "y": 0,
+       "height": 34,
+       "text": "@Modrinth.TabShaders",
+       "events": {
+        "Click": "OnTab"
+       },
+       "style": {
+        "minHeight": 0,
+        "padding": "0 16px",
+        "borderRadius": 6,
+        "fontSize": 12,
+        "fontWeight": 600,
+        "color": "#8a8a92",
+        "background": "rgba(var(--sf2r,44,44,44),var(--ga,.5))",
+        "border": "1px solid rgba(255,255,255,.06)",
+        "transition": "color .25s,background .2s,border-color .2s"
+       },
+       "states": {
+        "hover": {
+         "background": "rgba(255,255,255,.07)",
+         "color": "#ddd"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "id": "ldBar",
+     "type": "StackPanel",
+     "orientation": "horizontal",
+     "spacing": 6,
+     "align": "center",
+     "surface": "none",
+     "x": 624,
+     "y": 83,
+     "width": 440,
+     "height": 28,
+     "anchor": "top,right",
+     "style": {
+      "justifyContent": "flex-end"
+     },
+     "children": [
+      {
+       "id": "lblLoaderCap",
+       "type": "Label",
+       "text": "@Modrinth.Loader",
+       "x": 0,
+       "y": 0,
+       "style": {
+        "fontSize": 10,
+        "fontWeight": 400,
+        "color": "#686868",
+        "marginRight": 4
+       }
+      },
+      {
+       "id": "ldAll",
+       "type": "Button",
+       "x": 0,
+       "y": 0,
+       "height": 28,
+       "text": "@Modrinth.All",
+       "events": {
+        "Click": "OnLoaderChip"
+       },
+       "style": {
+        "minHeight": 0,
+        "padding": "0 13px",
+        "borderRadius": 6,
+        "fontSize": 10,
+        "fontWeight": 600,
+        "color": "#999",
+        "background": "rgba(var(--sf2r,44,44,44),var(--ga,.5))",
+        "border": "1px solid rgba(255,255,255,.06)",
+        "transition": "color .2s,background .2s,border-color .2s"
+       },
+       "states": {
+        "hover": {
+         "color": "#fff"
+        }
+       }
+      },
+      {
+       "id": "ldFabric",
+       "type": "Button",
+       "x": 0,
+       "y": 0,
+       "height": 28,
+       "text": "@Modrinth.Fabric",
+       "events": {
+        "Click": "OnLoaderChip"
+       },
+       "style": {
+        "minHeight": 0,
+        "padding": "0 13px",
+        "borderRadius": 6,
+        "fontSize": 10,
+        "fontWeight": 600,
+        "color": "#999",
+        "background": "rgba(var(--sf2r,44,44,44),var(--ga,.5))",
+        "border": "1px solid rgba(255,255,255,.06)",
+        "transition": "color .2s,background .2s,border-color .2s"
+       },
+       "states": {
+        "hover": {
+         "color": "#fff"
+        }
+       }
+      },
+      {
+       "id": "ldForge",
+       "type": "Button",
+       "x": 0,
+       "y": 0,
+       "height": 28,
+       "text": "@Modrinth.Forge",
+       "events": {
+        "Click": "OnLoaderChip"
+       },
+       "style": {
+        "minHeight": 0,
+        "padding": "0 13px",
+        "borderRadius": 6,
+        "fontSize": 10,
+        "fontWeight": 600,
+        "color": "#999",
+        "background": "rgba(var(--sf2r,44,44,44),var(--ga,.5))",
+        "border": "1px solid rgba(255,255,255,.06)",
+        "transition": "color .2s,background .2s,border-color .2s"
+       },
+       "states": {
+        "hover": {
+         "color": "#fff"
+        }
+       }
+      },
+      {
+       "id": "ldNeoforge",
+       "type": "Button",
+       "x": 0,
+       "y": 0,
+       "height": 28,
+       "text": "NeoForge",
+       "events": {
+        "Click": "OnLoaderChip"
+       },
+       "style": {
+        "minHeight": 0,
+        "padding": "0 13px",
+        "borderRadius": 6,
+        "fontSize": 10,
+        "fontWeight": 600,
+        "color": "#999",
+        "background": "rgba(var(--sf2r,44,44,44),var(--ga,.5))",
+        "border": "1px solid rgba(255,255,255,.06)",
+        "transition": "color .2s,background .2s,border-color .2s"
+       },
+       "states": {
+        "hover": {
+         "color": "#fff"
+        }
+       }
+      },
+      {
+       "id": "ldQuilt",
+       "type": "Button",
+       "x": 0,
+       "y": 0,
+       "height": 28,
+       "text": "@Modrinth.Quilt",
+       "events": {
+        "Click": "OnLoaderChip"
+       },
+       "style": {
+        "minHeight": 0,
+        "padding": "0 13px",
+        "borderRadius": 6,
+        "fontSize": 10,
+        "fontWeight": 600,
+        "color": "#999",
+        "background": "rgba(var(--sf2r,44,44,44),var(--ga,.5))",
+        "border": "1px solid rgba(255,255,255,.06)",
+        "transition": "color .2s,background .2s,border-color .2s"
+       },
+       "states": {
+        "hover": {
+         "color": "#fff"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "id": "lstResults",
+     "type": "StackPanel",
+     "spacing": 10,
+     "surface": "none",
+     "autoScroll": true,
+     "x": 36,
+     "y": 126,
+     "width": 1028,
+     "height": 512,
+     "anchor": "top,bottom,left,right",
+     "padding": "14px 8px 14px 0"
+    },
+    {
+     "id": "ring",
+     "type": "ProgressRing",
+     "active": true,
+     "size": 28,
+     "x": 536,
+     "y": 330,
+     "anchor": "none",
+     "visible": false
+    },
+    {
+     "id": "lblMessage",
+     "type": "Label",
+     "text": "",
+     "x": 36,
+     "y": 330,
+     "style": {
+      "fontSize": 12,
+      "fontWeight": 400,
+      "color": "#8a8a92",
+      "textAlign": "center"
+     },
+     "width": 1028,
+     "anchor": "none",
+     "visible": false
+    },
+    {
+     "id": "pager",
+     "type": "Panel",
+     "surface": "none",
+     "x": 36,
+     "y": 638,
+     "width": 1028,
+     "height": 62,
+     "anchor": "bottom,left,right",
+     "visible": false,
+     "style": {
+      "borderTop": "1px solid rgba(255,255,255,.06)"
+     },
+     "children": [
+      {
+       "id": "btnPrev",
+       "type": "Button",
+       "x": 395,
+       "y": 13,
+       "height": 34,
+       "width": 52,
+       "events": {
+        "Click": "OnPrev"
+       },
+       "style": {
+        "minHeight": 0,
+        "padding": 0,
+        "borderRadius": 6,
+        "background": "rgba(255,255,255,.05)",
+        "border": "1px solid rgba(255,255,255,.07)",
+        "color": "#aaa",
+        "fontSize": 11,
+        "fontWeight": 600
+       },
+       "states": {
+        "hover": {
+         "color": "#fff",
+         "background": "rgba(255,255,255,.09)"
+        },
+        "disabled": {
+         "opacity": 0.35
+        }
+       },
+       "anchor": "top",
+       "text": "◀"
+      },
+      {
+       "id": "lblPage",
+       "type": "Label",
+       "text": "",
+       "x": 459,
+       "y": 21,
+       "style": {
+        "fontSize": 11,
+        "fontWeight": 400,
+        "color": "#777",
+        "textAlign": "center"
+       },
+       "width": 110,
+       "anchor": "top"
+      },
+      {
+       "id": "btnNext",
+       "type": "Button",
+       "x": 581,
+       "y": 13,
+       "height": 34,
+       "width": 52,
+       "events": {
+        "Click": "OnNext"
+       },
+       "style": {
+        "minHeight": 0,
+        "padding": 0,
+        "borderRadius": 6,
+        "background": "rgba(255,255,255,.05)",
+        "border": "1px solid rgba(255,255,255,.07)",
+        "color": "#aaa",
+        "fontSize": 11,
+        "fontWeight": 600
+       },
+       "states": {
+        "hover": {
+         "color": "#fff",
+         "background": "rgba(255,255,255,.09)"
+        },
+        "disabled": {
+         "opacity": 0.35
+        }
+       },
+       "anchor": "top",
+       "text": "▶"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "pnDetail",
+   "type": "Panel",
+   "surface": "none",
+   "visible": false,
+   "x": 0,
+   "y": 0,
+   "width": 1100,
+   "height": 700,
+   "anchor": "top,bottom,left,right",
+   "children": [
+    {
+     "id": "picPv",
+     "type": "PictureBox",
+     "x": 94,
+     "y": 24,
+     "width": 84,
+     "height": 84,
+     "sizeMode": "cover",
+     "style": {
+      "borderRadius": 14,
+      "overflow": "hidden",
+      "border": "1px solid rgba(255,255,255,.07)",
+      "boxSizing": "border-box"
+     }
+    },
+    {
+     "id": "lblPvLetter",
+     "type": "Label",
+     "text": "",
+     "x": 94,
+     "y": 24,
+     "style": {
+      "fontSize": 28,
+      "fontWeight": 600,
+      "height": 84,
+      "lineHeight": "84px",
+      "textAlign": "center",
+      "pointerEvents": "none"
+     },
+     "width": 84
+    },
+    {
+     "id": "lblPvTitle",
+     "type": "Label",
+     "text": "",
+     "x": 194,
+     "y": 34,
+     "style": {
+      "fontSize": 24,
+      "fontWeight": 600,
+      "whiteSpace": "nowrap",
+      "overflow": "hidden",
+      "textOverflow": "ellipsis"
+     },
+     "width": 570,
+     "anchor": "top,left,right"
+    },
+    {
+     "id": "lblPvDesc",
+     "type": "Label",
+     "text": "",
+     "x": 194,
+     "y": 63,
+     "style": {
+      "fontSize": 12,
+      "fontWeight": 400,
+      "color": "#9a9aa2",
+      "whiteSpace": "nowrap",
+      "overflow": "hidden",
+      "textOverflow": "ellipsis"
+     },
+     "width": 570,
+     "anchor": "top,left,right"
+    },
+    {
+     "id": "lblPvMeta",
+     "type": "Label",
+     "text": "",
+     "x": 194,
+     "y": 86,
+     "style": {
+      "fontSize": 11,
+      "fontWeight": 400,
+      "color": "#7d7d85",
+      "whiteSpace": "pre",
+      "overflow": "hidden",
+      "textOverflow": "ellipsis"
+     },
+     "width": 570,
+     "anchor": "top,left,right",
+     "markup": true
+    },
+    {
+     "id": "btnPvWeb",
+     "type": "Button",
+     "x": 779,
+     "y": 46,
+     "height": 40,
+     "width": 157,
+     "text": "@Modrinth.OpenOnModrinth",
+     "icon": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23bbb' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><path d='M14 4h6v6'/><path d='M20 4l-9 9'/><path d='M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5'/></svg>",
+     "events": {
+      "Click": "OnPvWeb"
+     },
+     "style": {
+      "minHeight": 0,
+      "padding": "0 14px",
+      "gap": 7,
+      "borderRadius": 6,
+      "fontSize": 12,
+      "fontWeight": 600,
+      "color": "#bbb",
+      "background": "rgba(var(--sf2r,44,44,44),var(--ga,.5))",
+      "border": "1px solid rgba(255,255,255,.08)"
+     },
+     "states": {
+      "hover": {
+       "color": "#fff",
+       "background": "rgba(255,255,255,.09)"
+      }
+     },
+     "anchor": "top,right",
+     "iconSize": 14
+    },
+    {
+     "id": "btnPvInstall",
+     "type": "Button",
+     "x": 944,
+     "y": 46,
+     "height": 40,
+     "width": 120,
+     "text": "@Modrinth.Install",
+     "events": {
+      "Click": "OnPvInstall"
+     },
+     "style": {
+      "minHeight": 0,
+      "padding": "0 16px",
+      "borderRadius": 6,
+      "fontSize": 12,
+      "fontWeight": 600
+     },
+     "anchor": "top,right"
+    },
+    {
+     "id": "pvTabs",
+     "type": "StackPanel",
+     "orientation": "horizontal",
+     "spacing": 4,
+     "surface": "none",
+     "x": 36,
+     "y": 124,
+     "width": 600,
+     "height": 34,
+     "children": [
+      {
+       "id": "ptDesc",
+       "type": "Button",
+       "x": 0,
+       "y": 0,
+       "height": 34,
+       "text": "@Modrinth.TabDescription",
+       "events": {
+        "Click": "OnPvTab"
+       },
+       "style": {
+        "minHeight": 0,
+        "padding": "0 14px",
+        "fontSize": 12,
+        "fontWeight": 600,
+        "background": "transparent",
+        "border": "1px solid transparent",
+        "borderRadius": 6,
+        "color": "#777",
+        "transition": "color .25s,background .3s,border-color .3s",
+        "gap": 8
+       },
+       "states": {
+        "hover": {
+         "color": "#bbb"
+        }
+       }
+      },
+      {
+       "id": "ptVer",
+       "type": "Button",
+       "x": 0,
+       "y": 0,
+       "height": 34,
+       "text": "@Modrinth.TabVersions",
+       "events": {
+        "Click": "OnPvTab"
+       },
+       "style": {
+        "minHeight": 0,
+        "padding": "0 14px",
+        "fontSize": 12,
+        "fontWeight": 600,
+        "background": "transparent",
+        "border": "1px solid transparent",
+        "borderRadius": 6,
+        "color": "#777",
+        "transition": "color .25s,background .3s,border-color .3s",
+        "gap": 8
+       },
+       "states": {
+        "hover": {
+         "color": "#bbb"
+        }
+       }
+      },
+      {
+       "id": "ptGal",
+       "type": "Button",
+       "x": 0,
+       "y": 0,
+       "height": 34,
+       "text": "@Modrinth.TabGallery",
+       "events": {
+        "Click": "OnPvTab"
+       },
+       "style": {
+        "minHeight": 0,
+        "padding": "0 14px",
+        "fontSize": 12,
+        "fontWeight": 600,
+        "background": "transparent",
+        "border": "1px solid transparent",
+        "borderRadius": 6,
+        "color": "#777",
+        "transition": "color .25s,background .3s,border-color .3s",
+        "gap": 8
+       },
+       "states": {
+        "hover": {
+         "color": "#bbb"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "id": "pvLine",
+     "type": "Panel",
+     "surface": "none",
+     "x": 36,
+     "y": 162,
+     "width": 1028,
+     "height": 1,
+     "anchor": "top,left,right",
+     "style": {
+      "background": "rgba(255,255,255,.06)"
+     }
+    },
+    {
+     "id": "htmDesc",
+     "type": "HtmlView",
+     "x": 36,
+     "y": 177,
+     "width": 740,
+     "height": 523,
+     "anchor": "top,bottom,left,right",
+     "html": "",
+     "events": {
+      "Message": "OnDescMessage",
+      "Loaded": "OnDescLoaded"
+     }
+    },
+    {
+     "id": "pnVer",
+     "type": "Panel",
+     "surface": "none",
+     "visible": false,
+     "x": 36,
+     "y": 177,
+     "width": 740,
+     "height": 523,
+     "anchor": "top,bottom,left,right",
+     "children": [
+      {
+       "id": "verChips",
+       "type": "StackPanel",
+       "orientation": "horizontal",
+       "spacing": 6,
+       "align": "center",
+       "surface": "none",
+       "x": 0,
+       "y": 0,
+       "width": 420,
+       "height": 30,
+       "children": [
+        {
+         "id": "vkAll",
+         "type": "Button",
+         "x": 0,
+         "y": 0,
+         "height": 28,
+         "text": "@Modrinth.All",
+         "events": {
+          "Click": "OnVerKind"
+         },
+         "style": {
+          "minHeight": 0,
+          "padding": "0 13px",
+          "borderRadius": 6,
+          "fontSize": 10,
+          "fontWeight": 600,
+          "color": "#999",
+          "background": "rgba(var(--sf2r,44,44,44),var(--ga,.5))",
+          "border": "1px solid rgba(255,255,255,.06)",
+          "transition": "color .2s,background .2s,border-color .2s"
+         },
+         "states": {
+          "hover": {
+           "color": "#fff"
+          }
+         }
+        },
+        {
+         "id": "vkRelease",
+         "type": "Button",
+         "x": 0,
+         "y": 0,
+         "height": 28,
+         "text": "@Modrinth.Release",
+         "events": {
+          "Click": "OnVerKind"
+         },
+         "style": {
+          "minHeight": 0,
+          "padding": "0 13px",
+          "borderRadius": 6,
+          "fontSize": 10,
+          "fontWeight": 600,
+          "color": "#999",
+          "background": "rgba(var(--sf2r,44,44,44),var(--ga,.5))",
+          "border": "1px solid rgba(255,255,255,.06)",
+          "transition": "color .2s,background .2s,border-color .2s"
+         },
+         "states": {
+          "hover": {
+           "color": "#fff"
+          }
+         }
+        },
+        {
+         "id": "vkBeta",
+         "type": "Button",
+         "x": 0,
+         "y": 0,
+         "height": 28,
+         "text": "@Modrinth.Beta",
+         "events": {
+          "Click": "OnVerKind"
+         },
+         "style": {
+          "minHeight": 0,
+          "padding": "0 13px",
+          "borderRadius": 6,
+          "fontSize": 10,
+          "fontWeight": 600,
+          "color": "#999",
+          "background": "rgba(var(--sf2r,44,44,44),var(--ga,.5))",
+          "border": "1px solid rgba(255,255,255,.06)",
+          "transition": "color .2s,background .2s,border-color .2s"
+         },
+         "states": {
+          "hover": {
+           "color": "#fff"
+          }
+         }
+        },
+        {
+         "id": "vkAlpha",
+         "type": "Button",
+         "x": 0,
+         "y": 0,
+         "height": 28,
+         "text": "@Modrinth.Alpha",
+         "events": {
+          "Click": "OnVerKind"
+         },
+         "style": {
+          "minHeight": 0,
+          "padding": "0 13px",
+          "borderRadius": 6,
+          "fontSize": 10,
+          "fontWeight": 600,
+          "color": "#999",
+          "background": "rgba(var(--sf2r,44,44,44),var(--ga,.5))",
+          "border": "1px solid rgba(255,255,255,.06)",
+          "transition": "color .2s,background .2s,border-color .2s"
+         },
+         "states": {
+          "hover": {
+           "color": "#fff"
+          }
+         }
+        }
+       ]
+      },
+      {
+       "id": "tglCompat",
+       "type": "ToggleSwitch",
+       "x": 412,
+       "y": 0,
+       "width": 320,
+       "anchor": "top,right",
+       "style": {
+        "justifyContent": "flex-start",
+        "fontSize": 11,
+        "color": "#aaa",
+        "flexDirection": "row-reverse"
+       },
+       "events": {
+        "CheckedChanged": "OnCompat"
+       }
+      },
+      {
+       "id": "lstVer",
+       "type": "StackPanel",
+       "spacing": 8,
+       "surface": "none",
+       "autoScroll": true,
+       "x": 0,
+       "y": 38,
+       "width": 740,
+       "height": 485,
+       "anchor": "top,bottom,left,right",
+       "padding": "0 8px 24px 0"
+      }
+     ]
+    },
+    {
+     "id": "pnGal",
+     "type": "FlowLayoutPanel",
+     "spacing": 10,
+     "surface": "none",
+     "autoScroll": true,
+     "visible": false,
+     "x": 36,
+     "y": 177,
+     "width": 740,
+     "height": 523,
+     "anchor": "top,bottom,left,right",
+     "padding": "0 8px 24px 0",
+     "style": {
+      "display": "grid",
+      "gridTemplateColumns": "repeat(auto-fill,minmax(220px,1fr))",
+      "gap": "10px",
+      "alignContent": "start"
+     }
+    },
+    {
+     "id": "lstSide",
+     "type": "StackPanel",
+     "spacing": 12,
+     "surface": "none",
+     "autoScroll": true,
+     "x": 794,
+     "y": 177,
+     "width": 270,
+     "height": 523,
+     "anchor": "top,bottom,right",
+     "padding": "0 6px 24px 0"
+    }
+   ]
+  },
+  {
+   "id": "flyLightbox",
+   "type": "Flyout",
+   "placement": "center",
+   "width": 980,
+   "height": 620,
+   "style": {
+    "padding": 0,
+    "borderRadius": 12,
+    "overflow": "hidden",
+    "background": "rgba(10,10,12,.94)",
+    "border": "1px solid rgba(255,255,255,.1)"
+   },
+   "children": [
+    {
+     "id": "picLightbox",
+     "type": "PictureBox",
+     "sizeMode": "zoom",
+     "x": 12,
+     "y": 12,
+     "width": 956,
+     "height": 560
+    },
+    {
+     "id": "lblLightbox",
+     "type": "Label",
+     "text": "",
+     "x": 12,
+     "y": 584,
+     "style": {
+      "fontSize": 12,
+      "fontWeight": 400,
+      "color": "#ccc",
+      "textAlign": "center",
+      "whiteSpace": "nowrap",
+      "overflow": "hidden",
+      "textOverflow": "ellipsis"
+     },
+     "width": 956
+    }
+   ]
+  }
+ ]
+}

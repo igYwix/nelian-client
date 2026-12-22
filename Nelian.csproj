@@ -39,6 +39,13 @@
     <Using Remove="System.Windows.Forms" />
   </ItemGroup>
 
+  <!-- Projects of their own: Nelian-Forms/ (the launcher since 8.1.42) and Uninstaller/ -->
+  <ItemGroup>
+    <Compile Remove="Nelian-Forms\**;Uninstaller\**" />
+    <EmbeddedResource Remove="Nelian-Forms\**;Uninstaller\**" />
+    <None Remove="Nelian-Forms\**;Uninstaller\**" />
+  </ItemGroup>
+
   <ItemGroup>
     <Using Include="System.Drawing" />
     <Using Include="Nelian.Platform" />

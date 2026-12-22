@@ -1,0 +1,510 @@
+{
+  "form": "Nelian.Pages.SkinsForm",
+  "title": "@Skins.Title",
+  "width": 1100,
+  "height": 700,
+  "theme": "dark",
+  "transparent": true,
+  "events": {
+    "Load": "OnLoad"
+  },
+  "controls": [
+    {
+      "id": "lblTitle",
+      "type": "Label",
+      "text": "@Skins.Title",
+      "x": 28,
+      "y": 29,
+      "style": {
+        "fontSize": 24,
+        "fontWeight": 600
+      }
+    },
+    {
+      "id": "ring",
+      "type": "ProgressRing",
+      "active": true,
+      "size": 20,
+      "x": 1052,
+      "y": 34,
+      "anchor": "top,right",
+      "visible": false
+    },
+    {
+      "id": "cardLeft",
+      "type": "Panel",
+      "surface": "none",
+      "x": 28,
+      "y": 80,
+      "width": 300,
+      "height": 580,
+      "anchor": "top,bottom,left",
+      "style": {
+        "background": "rgba(var(--sf2r,44,44,44),var(--ga,.5))",
+        "border": "1px solid rgba(255,255,255,.08)",
+        "backdropFilter": "blur(calc(30px*var(--bk,1))) saturate(1.2)",
+        "borderRadius": 12
+      },
+      "children": [
+        {
+          "id": "htmPrev",
+          "type": "HtmlView",
+          "x": 16,
+          "y": 16,
+          "width": 260,
+          "height": 330,
+          "html": "",
+          "style": {
+            "borderRadius": 12,
+            "overflow": "hidden",
+            "background": "rgba(255,255,255,.03)"
+          },
+          "events": {
+            "Loaded": "OnPreviewLoaded"
+          }
+        },
+        {
+          "id": "lblName",
+          "type": "Label",
+          "text": "",
+          "x": 16,
+          "y": 358,
+          "style": {
+            "fontSize": 14,
+            "fontWeight": 600,
+            "whiteSpace": "nowrap",
+            "overflow": "hidden",
+            "textOverflow": "ellipsis"
+          },
+          "width": 260
+        },
+        {
+          "id": "lblVariant",
+          "type": "Label",
+          "text": "",
+          "x": 16,
+          "y": 377,
+          "style": {
+            "fontSize": 10,
+            "fontWeight": 400,
+            "color": "#7f7f7f"
+          },
+          "width": 260
+        },
+        {
+          "id": "btnSaveLib",
+          "type": "Button",
+          "x": 16,
+          "y": 407,
+          "width": 260,
+          "height": 32,
+          "text": "@Skins.SaveToLibrary",
+          "events": {
+            "Click": "OnSaveCurrent"
+          },
+          "style": {
+            "minHeight": 0,
+            "padding": "0 14px",
+            "borderRadius": 6,
+            "fontSize": 12,
+            "color": "#fff",
+            "background": "rgba(var(--pr,111,95,208),.85)",
+            "border": "1px solid rgba(var(--plr,165,154,240),.2)"
+          },
+          "states": {
+            "hover": {
+              "filter": "brightness(1.15)"
+            },
+            "disabled": {
+              "opacity": 0.45
+            }
+          }
+        },
+        {
+          "id": "lblCapes",
+          "type": "Label",
+          "text": "@Skins.Capes",
+          "x": 16,
+          "y": 455,
+          "style": {
+            "fontSize": 12,
+            "fontWeight": 400,
+            "color": "var(--mut,#9f9fa6)"
+          }
+        },
+        {
+          "id": "flowCapes",
+          "type": "FlowLayoutPanel",
+          "spacing": 8,
+          "surface": "none",
+          "x": 16,
+          "y": 481,
+          "width": 260,
+          "style": {
+            "paddingBottom": "16px"
+          }
+        }
+      ],
+      "autoScroll": true
+    },
+    {
+      "id": "cardRight",
+      "type": "Panel",
+      "surface": "none",
+      "x": 344,
+      "y": 80,
+      "width": 728,
+      "height": 580,
+      "anchor": "top,bottom,left,right",
+      "style": {
+        "background": "rgba(var(--sf2r,44,44,44),var(--ga,.5))",
+        "border": "1px solid rgba(255,255,255,.08)",
+        "backdropFilter": "blur(calc(30px*var(--bk,1))) saturate(1.2)",
+        "borderRadius": 12
+      },
+      "children": [
+        {
+          "id": "lblLib",
+          "type": "Label",
+          "text": "@Skins.Library",
+          "x": 16,
+          "y": 23,
+          "style": {
+            "fontSize": 13,
+            "fontWeight": 600
+          }
+        },
+        {
+          "id": "btnUpload",
+          "type": "Button",
+          "x": 618,
+          "y": 16,
+          "width": 92,
+          "height": 32,
+          "text": "@Skins.Upload",
+          "events": {
+            "Click": "OnUpload"
+          },
+          "style": {
+            "minHeight": 0,
+            "padding": "0 14px",
+            "borderRadius": 6,
+            "fontSize": 12,
+            "color": "#fff",
+            "background": "rgba(var(--pr,111,95,208),.85)",
+            "border": "1px solid rgba(var(--plr,165,154,240),.2)",
+            "width": "auto",
+            "left": "auto",
+            "right": "18px"
+          },
+          "states": {
+            "hover": {
+              "filter": "brightness(1.15)"
+            },
+            "disabled": {
+              "opacity": 0.45
+            }
+          },
+          "anchor": "top,right"
+        },
+        {
+          "id": "flowLib",
+          "type": "FlowLayoutPanel",
+          "spacing": 12,
+          "surface": "none",
+          "autoScroll": true,
+          "x": 17,
+          "y": 62,
+          "width": 694,
+          "height": 502,
+          "anchor": "top,bottom,left,right",
+          "padding": "3px 3px 20px 1px",
+          "style": {
+            "display": "grid",
+            "gridTemplateColumns": "repeat(auto-fill,minmax(200px,1fr))",
+            "gap": "12px",
+            "alignContent": "start"
+          }
+        },
+        {
+          "id": "lblLibEmpty",
+          "type": "Label",
+          "text": "@Skins.Empty",
+          "x": 16,
+          "y": 140,
+          "style": {
+            "fontSize": 11,
+            "fontWeight": 400,
+            "color": "#8a8a92",
+            "textAlign": "center",
+            "lineHeight": 1.6
+          },
+          "width": 696,
+          "anchor": "top,left,right",
+          "visible": false
+        }
+      ]
+    },
+    {
+      "id": "lblLocked",
+      "type": "Label",
+      "text": "@Skins.Locked",
+      "x": 28,
+      "y": 80,
+      "style": {
+        "fontSize": 12,
+        "fontWeight": 400,
+        "color": "#999",
+        "textAlign": "center",
+        "display": "flex",
+        "alignItems": "center",
+        "justifyContent": "center",
+        "borderRadius": 12,
+        "background": "rgba(var(--sf2r,44,44,44),var(--ga,.5))",
+        "border": "1px solid rgba(255,255,255,.08)",
+        "backdropFilter": "blur(calc(30px*var(--bk,1))) saturate(1.2)"
+      },
+      "width": 1044,
+      "anchor": "top,bottom,left,right",
+      "visible": false,
+      "height": 580
+    },
+    {
+      "id": "dim",
+      "type": "Panel",
+      "surface": "none",
+      "visible": false,
+      "x": 0,
+      "y": 0,
+      "width": 1100,
+      "height": 700,
+      "anchor": "top,bottom,left,right",
+      "style": {
+        "background": "rgba(8,8,12,.55)",
+        "zIndex": 50
+      }
+    },
+    {
+      "id": "flyModal",
+      "type": "Flyout",
+      "placement": "center",
+      "width": 330,
+      "height": 536,
+      "events": {
+        "Closed": "OnModalClosed"
+      },
+      "style": {
+        "padding": 0,
+        "borderRadius": 12,
+        "background": "rgba(45,45,45,.96)",
+        "border": "1px solid rgba(255,255,255,.1)",
+        "boxShadow": "0 30px 90px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.06)",
+        "zIndex": 60
+      },
+      "children": [
+        {
+          "id": "lblMTitle",
+          "type": "Label",
+          "text": "@Skins.ModalTitle",
+          "x": 22,
+          "y": 22,
+          "style": {
+            "fontSize": 14,
+            "fontWeight": 600
+          }
+        },
+        {
+          "id": "htmModal",
+          "type": "HtmlView",
+          "x": 22,
+          "y": 52,
+          "width": 286,
+          "height": 170,
+          "html": "",
+          "events": {
+            "Loaded": "OnModalLoaded"
+          }
+        },
+        {
+          "id": "txtMName",
+          "type": "TextBox",
+          "maxLength": 32,
+          "placeholder": "@Skins.NameHolder",
+          "x": 22,
+          "y": 234,
+          "width": 286,
+          "height": 42,
+          "style": {
+            "fontSize": 12,
+            "padding": "0 16px",
+            "borderRadius": 6,
+            "background": "rgba(255,255,255,.055)",
+            "border": "1px solid rgba(255,255,255,.08)"
+          },
+          "events": {
+            "Submit": "OnMSave"
+          }
+        },
+        {
+          "id": "btnClassic",
+          "type": "Button",
+          "x": 22,
+          "y": 288,
+          "width": 139,
+          "height": 36,
+          "text": "@Skins.Classic",
+          "events": {
+            "Click": "OnVariant"
+          },
+          "style": {
+            "minHeight": 0,
+            "padding": "0 14px",
+            "borderRadius": 6,
+            "fontSize": 11,
+            "color": "#fff",
+            "background": "rgba(255,255,255,.05)",
+            "border": "1px solid rgba(255,255,255,.07)"
+          },
+          "states": {
+            "hover": {
+              "filter": "brightness(1.15)"
+            },
+            "disabled": {
+              "opacity": 0.45
+            }
+          }
+        },
+        {
+          "id": "btnSlim",
+          "type": "Button",
+          "x": 169,
+          "y": 288,
+          "width": 139,
+          "height": 36,
+          "text": "@Skins.Slim",
+          "events": {
+            "Click": "OnVariant"
+          },
+          "style": {
+            "minHeight": 0,
+            "padding": "0 14px",
+            "borderRadius": 6,
+            "fontSize": 11,
+            "color": "#fff",
+            "background": "rgba(255,255,255,.05)",
+            "border": "1px solid rgba(255,255,255,.07)"
+          },
+          "states": {
+            "hover": {
+              "filter": "brightness(1.15)"
+            },
+            "disabled": {
+              "opacity": 0.45
+            }
+          }
+        },
+        {
+          "id": "flowMCapes",
+          "type": "FlowLayoutPanel",
+          "spacing": 8,
+          "surface": "none",
+          "autoScroll": true,
+          "x": 22,
+          "y": 336,
+          "width": 286,
+          "height": 136,
+          "style": {
+            "justifyContent": "center"
+          }
+        },
+        {
+          "id": "btnMCancel",
+          "type": "Button",
+          "x": 22,
+          "y": 484,
+          "width": 90,
+          "height": 36,
+          "text": "@Skins.Cancel",
+          "events": {
+            "Click": "OnMCancel"
+          },
+          "style": {
+            "minHeight": 0,
+            "padding": "0 14px",
+            "borderRadius": 6,
+            "fontSize": 11,
+            "color": "#fff",
+            "background": "rgba(255,255,255,.05)",
+            "border": "1px solid rgba(255,255,255,.07)"
+          },
+          "states": {
+            "hover": {
+              "filter": "brightness(1.15)"
+            },
+            "disabled": {
+              "opacity": 0.45
+            }
+          }
+        },
+        {
+          "id": "btnMSave",
+          "type": "Button",
+          "x": 120,
+          "y": 484,
+          "width": 90,
+          "height": 36,
+          "text": "@Skins.Save",
+          "events": {
+            "Click": "OnMSave"
+          },
+          "style": {
+            "minHeight": 0,
+            "padding": "0 14px",
+            "borderRadius": 6,
+            "fontSize": 11,
+            "color": "#fff",
+            "background": "rgba(255,255,255,.05)",
+            "border": "1px solid rgba(255,255,255,.07)"
+          },
+          "states": {
+            "hover": {
+              "filter": "brightness(1.15)"
+            },
+            "disabled": {
+              "opacity": 0.45
+            }
+          }
+        },
+        {
+          "id": "btnMApply",
+          "type": "Button",
+          "x": 218,
+          "y": 484,
+          "width": 90,
+          "height": 36,
+          "text": "@Skins.Apply",
+          "events": {
+            "Click": "OnMApply"
+          },
+          "style": {
+            "minHeight": 0,
+            "padding": "0 14px",
+            "borderRadius": 6,
+            "fontSize": 11,
+            "color": "#fff",
+            "background": "rgba(var(--pr,111,95,208),.85)",
+            "border": "1px solid rgba(var(--plr,165,154,240),.2)"
+          },
+          "states": {
+            "hover": {
+              "filter": "brightness(1.15)"
+            },
+            "disabled": {
+              "opacity": 0.45
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

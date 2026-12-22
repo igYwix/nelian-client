@@ -1,0 +1,53 @@
+{
+ "userControl": "Nelian.Pages.GalleryTile",
+ "width": 300,
+ "height": 158,
+ "style": {
+  "position": "relative",
+  "borderRadius": 12,
+  "overflow": "hidden",
+  "background": "rgba(255,255,255,.05)",
+  "border": "1px solid rgba(255,255,255,.06)",
+  "boxSizing": "border-box",
+  "minWidth": "100%",
+  "maxWidth": "100%"
+ },
+ "controls": [
+  {
+   "id": "pic",
+   "type": "PictureBox",
+   "x": 0,
+   "y": 0,
+   "width": 298,
+   "height": 156,
+   "sizeMode": "cover",
+   "anchor": "top,bottom,left,right",
+   "events": {
+    "Click": "OnOpen"
+   }
+  },
+  {
+   "id": "lblTitle",
+   "type": "Label",
+   "text": "",
+   "x": 0,
+   "y": 116,
+   "width": 298,
+   "height": 40,
+   "anchor": "bottom,left,right",
+   "style": {
+    "boxSizing": "border-box",
+    "padding": "18px 10px 7px",
+    "lineHeight": "15px",
+    "fontSize": 11,
+    "fontWeight": 600,
+    "color": "#fff",
+    "whiteSpace": "nowrap",
+    "overflow": "hidden",
+    "textOverflow": "ellipsis",
+    "background": "linear-gradient(transparent,rgba(0,0,0,.7))",
+    "pointerEvents": "none"
+   }
+  }
+ ]
+}

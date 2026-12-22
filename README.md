@@ -5,6 +5,9 @@ The C# source of Nelian Launcher: a cross-platform Minecraft launcher built on .
 See the [main page](https://github.com/igYwix/nelian-client) for features, downloads and privacy, and
 [Information.md](https://github.com/igYwix/nelian-client/blob/main/Information.md) for how it works.
 
+> **Since 8.1.42 the launcher is built with [Nelian.Forms](https://github.com/igYwix/Nelian.Forms). Its source is in
+> [`Nelian-Forms/`](./Nelian-Forms).** The files in this folder are the last version before that, 8.1.41.
+
 | Folder | What |
 |---|---|
 | `Platform/` | Window, shell, local server, client bridge, OS-specific paths, Microsoft sign-in |
