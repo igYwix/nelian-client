@@ -1,14 +1,23 @@
 --- a/net/minecraft/client/renderer/feature/NameTagFeatureRenderer.java
 +++ b/net/minecraft/client/renderer/feature/NameTagFeatureRenderer.java
-@@ -22,6 +22,7 @@
+@@ -22,6 +22,9 @@
  public class NameTagFeatureRenderer {
      public void render(SubmitNodeCollection p_423188_, MultiBufferSource.BufferSource p_424217_, Font p_425377_) {
          NameTagFeatureRenderer.Storage nametagfeaturerenderer$storage = p_423188_.getNameTagSubmits();
++        if (nametagfeaturerenderer$storage.isEmpty()) return;
++        net.irisshaders.iris.nelian.IrisHooks.beginNameTags(p_424217_); // Iris
 +        nametagfeaturerenderer$storage.nelianTags.render(p_424217_, p_425377_); // Nelian Nametags
          nametagfeaturerenderer$storage.nameTagSubmitsSeethrough.sort(Comparator.comparing(SubmitNodeStorage.NameTagSubmit::distanceToCameraSq).reversed());
  
          for (SubmitNodeStorage.NameTagSubmit submitnodestorage$nametagsubmit : nametagfeaturerenderer$storage.nameTagSubmitsSeethrough) {
-@@ -59,6 +60,7 @@
+@@ -53,12 +56,14 @@
+                 submitnodestorage$nametagsubmit1.lightCoords()
+             );
+         }
++        net.irisshaders.iris.nelian.IrisHooks.endNameTags(p_424217_); // Iris
+     }
+ 
+     @OnlyIn(Dist.CLIENT)
      public static class Storage {
          final List<SubmitNodeStorage.NameTagSubmit> nameTagSubmitsSeethrough = new ArrayList<>();
          final List<SubmitNodeStorage.NameTagSubmit> nameTagSubmitsNormal = new ArrayList<>();
@@ -16,7 +25,7 @@
  
          public void add(
              PoseStack p_427595_,
-@@ -70,7 +72,9 @@
+@@ -70,7 +75,9 @@
              double p_427806_,
              CameraRenderState p_428843_
          ) {
@@ -27,7 +36,14 @@
                  Minecraft minecraft = Minecraft.getInstance();
                  p_427595_.pushPose();
                  p_427595_.translate(p_424386_.x, p_424386_.y + 0.5, p_424386_.z);
-@@ -94,6 +98,7 @@
+@@ -91,9 +98,14 @@
+             }
+         }
+ 
++        boolean isEmpty() {
++            return this.nameTagSubmitsSeethrough.isEmpty() && this.nameTagSubmitsNormal.isEmpty() && this.nelianTags.isEmpty();
++        }
++
          public void clear() {
              this.nameTagSubmitsNormal.clear();
              this.nameTagSubmitsSeethrough.clear();

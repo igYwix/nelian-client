@@ -617,9 +617,13 @@ public abstract class RenderSectionManager {
     }
 
     public void uploadChunks() {
+        // Finished sections are spread over several frames: uploading everything a burst of new chunks produced at once
+        // stalls the driver. Rebuilds the render thread waited on are shown in this frame, whatever they cost.
+        boolean everything = this.blockingResultsPending;
         this.blockingResultsPending = false;
 
-        var results = this.collectChunkBuildResults();
+        var results = everything ? this.collectChunkBuildResults()
+                : this.collectChunkBuildResults(Math.max(UPLOADS_PER_FRAME, this.buildResults.size() / 4), UPLOAD_BYTES_PER_FRAME);
 
         if (results.isEmpty()) {
             return;
@@ -788,11 +792,34 @@ public abstract class RenderSectionManager {
         return new ArrayList<>(map.values());
     }
 
+    private static final int UPLOADS_PER_FRAME = 32;
+
+    private static final long UPLOAD_BYTES_PER_FRAME = 4L << 20;
+
+    private static long uploadSize(ChunkTaskOutput output) {
+        long bytes = 0;
+
+        if (output instanceof ChunkBuildOutput build) {
+            for (var mesh : build.meshes.values()) {
+                if (mesh.vertexBuffer() != null) {
+                    bytes += mesh.vertexBuffer().getLength();
+                }
+            }
+        }
+
+        return bytes;
+    }
+
     private ArrayList<ChunkJobResult.Success<? extends ChunkTaskOutput>> collectChunkBuildResults() {
+        return this.collectChunkBuildResults(Integer.MAX_VALUE, Long.MAX_VALUE);
+    }
+
+    private ArrayList<ChunkJobResult.Success<? extends ChunkTaskOutput>> collectChunkBuildResults(int maxResults, long maxBytes) {
+        long bytes = 0;
         ArrayList<ChunkJobResult.Success<? extends ChunkTaskOutput>> results = new ArrayList<>();
         ChunkJobResult<? extends ChunkTaskOutput> result;
 
-        while ((result = this.buildResults.poll()) != null) {
+        while (results.size() < maxResults && bytes < maxBytes && (result = this.buildResults.poll()) != null) {
             if (result instanceof ChunkJobResult.Success<? extends ChunkTaskOutput> successfulResult) {
                 this.jobMetricsTracker.collectMetrics(successfulResult);
 
@@ -800,6 +827,7 @@ public abstract class RenderSectionManager {
                     this.treeSortMetrics.collect(successfulResult.executionTimeNanos());
                 }
                 results.add(successfulResult);
+                bytes += uploadSize(successfulResult.output());
             } else if (result instanceof ChunkJobResult.Failure<? extends ChunkTaskOutput> failure) {
                 failure.abort();
             } else {

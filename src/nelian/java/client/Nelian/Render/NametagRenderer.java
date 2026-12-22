@@ -78,6 +78,10 @@ public final class NametagRenderer {
             this.tags.clear();
         }
 
+        public boolean isEmpty() {
+            return this.tags.isEmpty();
+        }
+
         /** Same arguments as {@code Storage.add}; {@code seeThrough} is vanilla's "not sneaking". */
         public void add(PoseStack pose, Vec3 pos, int y, Component text, boolean seeThrough, int light, double distanceSq, CameraRenderState camera) {
             add(pose, pos, y, text, !seeThrough, light, distanceSq, camera, nextBadge);

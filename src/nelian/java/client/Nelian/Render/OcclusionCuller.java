@@ -80,7 +80,8 @@ public final class OcclusionCuller {
     }
 
     public static boolean isVisible(Entity e) {
-        if (!active || e instanceof Player || e.getBoundingBox().getSize() > 8.0 || e == viewer || e.hasPassenger(viewer) || viewer.getVehicle() == e) {
+        if (!active || e instanceof Player || e.getBoundingBox().getSize() > 8.0 || e == viewer || e.hasPassenger(viewer) || viewer.getVehicle() == e
+                || drawnThroughWalls(e)) {
             return true;
         }
         long interval = e.nelianCulled ? HIDDEN_RECHECK_NS : VISIBLE_RECHECK_NS + (e.getId() & 15) * 2_000_000L;
@@ -94,8 +95,16 @@ public final class OcclusionCuller {
         return count(visible);
     }
 
+    /** Glowing outlines show behind blocks; the others are drawn (far) outside their bounding box. */
+    private static boolean drawnThroughWalls(Entity e) {
+        return e.isCurrentlyGlowing() || e instanceof net.minecraft.world.entity.projectile.FishingHook
+                || e instanceof net.minecraft.world.entity.LightningBolt
+                || e instanceof net.minecraft.world.entity.Display && !(e instanceof net.minecraft.world.entity.Display.TextDisplay);
+    }
+
     public static boolean isVisible(BlockEntity te) {
-        if (!active || te instanceof BeaconBlockEntity) return true;
+        if (!active || te instanceof BeaconBlockEntity || te instanceof net.minecraft.world.level.block.entity.TheEndGatewayBlockEntity
+                || te instanceof net.minecraft.world.level.block.entity.BoundingBoxRenderable) return true;
         long interval = te.nelianCulled ? HIDDEN_RECHECK_NS : VISIBLE_RECHECK_NS;
         if (te.nelianCullCheckedAt != 0L && frameNs - te.nelianCullCheckedAt < interval || tests >= MAX_TESTS_PER_FRAME) {
             return count(!te.nelianCulled);

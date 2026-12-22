@@ -264,6 +264,27 @@ public final class IrisHooks {
         }
     }
 
+    /** Attribute location of {@code iris_Entity} (ProgramCreator). */
+    private static final int ENTITY_ATTRIBUTE = 11;
+
+    /**
+     * Name tags are drawn with the pack's name_tag entity ID (packs switch off directional shading for it). Our text
+     * format has no {@code iris_Entity} element, so the ID goes in as the attribute's constant value, which applies to
+     * everything drawn until {@link #endNameTags}; hence the flushes.
+     */
+    public static void beginNameTags(net.minecraft.client.renderer.MultiBufferSource.BufferSource buffers) {
+        var ids = levelPipeline == null ? null : net.irisshaders.iris.shaderpack.materialmap.WorldRenderingSettings.INSTANCE.getEntityIds();
+        if (ids == null) return;
+        buffers.endBatch();
+        org.lwjgl.opengl.GL30C.glVertexAttribI3i(ENTITY_ATTRIBUTE, ids.applyAsInt(net.irisshaders.iris.layer.RenderContextIds.NAME_TAG), 0, 0);
+    }
+
+    public static void endNameTags(net.minecraft.client.renderer.MultiBufferSource.BufferSource buffers) {
+        if (levelPipeline == null) return;
+        buffers.endBatch();
+        org.lwjgl.opengl.GL30C.glVertexAttribI3i(ENTITY_ATTRIBUTE, 0, 0, 0);
+    }
+
     /** Sets a phase while the level is being drawn (sky parts, clouds, border, weather, debug, particles). */
     public static WorldRenderingPhase phase(WorldRenderingPhase phase) {
         WorldRenderingPhase previous = GbufferPrograms.getCurrentPhase();

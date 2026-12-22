@@ -31,6 +31,7 @@ import org.joml.Matrix4fc;
 import org.embeddedt.embeddium.impl.render.chunk.map.ChunkStatus;
 import org.embeddedt.embeddium.impl.render.chunk.map.ChunkTracker;
 import org.embeddedt.embeddium.impl.render.chunk.map.ChunkTrackerHolder;
+import org.embeddedt.embeddium.impl.compatibility.checks.LateDriverScanner;
 import org.embeddedt.embeddium.impl.render.frame.RenderAheadManager;
 import org.embeddedt.embeddium.impl.util.ProfilerUtil;
 import org.joml.Matrix4f;
@@ -42,6 +43,7 @@ import org.joml.Matrix4f;
  */
 public final class CeleritasHooks {
     private static final RenderAheadManager RENDER_AHEAD = new RenderAheadManager();
+    private static boolean driverChecked;
 
     private CeleritasHooks() {
     }
@@ -82,6 +84,11 @@ public final class CeleritasHooks {
     public static void preRender() {
         var profiler = ProfilerUtil.get();
         profiler.push("wait_for_gpu");
+        if (!driverChecked) {
+            driverChecked = true;
+            LateDriverScanner.onContextInitialized();
+        }
+
         RENDER_AHEAD.startFrame(Celeritas.options().advanced.cpuRenderAheadLimit);
         profiler.pop();
     }

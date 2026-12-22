@@ -4,8 +4,12 @@ import client.Nelian.Nelianoptions;
 import client.Nelian.Render.animation.Spring;
 import client.Nelian.gui.Draw;
 import client.Nelian.hud.HudGlass;
+import net.minecraft.client.AttackIndicatorStatus;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
@@ -18,6 +22,9 @@ import net.minecraft.world.level.GameType;
  */
 public final class CustomHotbar {
     public static final int SLOT = 20, PAD = 1, W = SLOT * 9 + PAD * 2, H = SLOT + PAD * 2;
+    private static final int SIDE_GAP = 6;
+    private static final Identifier ATTACK_BG = Identifier.withDefaultNamespace("hud/hotbar_attack_indicator_background");
+    private static final Identifier ATTACK_PROGRESS = Identifier.withDefaultNamespace("hud/hotbar_attack_indicator_progress");
     private static final Spring SELECT = Spring.smooth(0.0F);
     private static long lastNanos;
     private static boolean initialized;
@@ -56,7 +63,45 @@ public final class CustomHotbar {
         g.pose().pushMatrix();
         g.pose().translate(g.guiWidth() / 2 - 91, g.guiHeight() - 22);
         draw(g, partialTicks);
+        offhandAndAttack(g, partialTicks);
         g.pose().popMatrix();
+    }
+
+    /** Offhand item (own small surface) and the "Hotbar" attack indicator, on vanilla's sides. */
+    private static void offhandAndAttack(GuiGraphics g, float partialTicks) {
+        Minecraft mc = mc();
+        if (!(mc.getCameraEntity() instanceof Player player) || mc.player == null) return;
+        boolean offhandLeft = player.getMainArm() == HumanoidArm.RIGHT;
+        ItemStack stack = player.getOffhandItem();
+        if (!stack.isEmpty()) {
+            int x = offhandLeft ? -SIDE_GAP - H : W + SIDE_GAP;
+            HudGlass.surface(g, x, 0, H, H);
+            Draw.roundRect(g, x + PAD + 1, PAD + 1, SLOT - 2, SLOT - 2, 4, 0x14FFFFFF);
+            item(g, player, stack, x + PAD + 2, PAD + 2, partialTicks, 10);
+        }
+        if (mc.options.attackIndicator().get() == AttackIndicatorStatus.HOTBAR) {
+            float f = mc.player.getAttackStrengthScale(0.0F);
+            if (f < 1.0F) {
+                int x = offhandLeft ? W + 6 : -24;
+                int h = (int) (f * 19.0F);
+                g.blitSprite(RenderPipelines.GUI_TEXTURED, ATTACK_BG, x, 2, 18, 18);
+                g.blitSprite(RenderPipelines.GUI_TEXTURED, ATTACK_PROGRESS, 18, 18, 0, 18 - h, x, 20 - h, 18, h);
+            }
+        }
+    }
+
+    private static void item(GuiGraphics g, Player player, ItemStack stack, int ix, int iy, float partialTicks, int seed) {
+        float pop = stack.getPopTime() - partialTicks;
+        if (pop > 0.0F) {
+            float f = 1.0F + pop / 5.0F;
+            g.pose().pushMatrix();
+            g.pose().translate(ix + 8, iy + 12);
+            g.pose().scale(1.0F / f, (f + 1.0F) / 2.0F);
+            g.pose().translate(-(ix + 8), -(iy + 12));
+        }
+        g.renderItem(player, stack, ix, iy, seed);
+        if (pop > 0.0F) g.pose().popMatrix();
+        g.renderItemDecorations(mc().font, stack, ix, iy);
     }
 
     /** Draws the hotbar at (0, 0), unscaled (HUD editor and in game). */
@@ -80,18 +125,7 @@ public final class CustomHotbar {
         for (int i = 0; i < 9; i++) {
             ItemStack stack = player.getInventory().getItem(i);
             if (stack.isEmpty()) continue;
-            int ix = PAD + i * SLOT + 2, iy = PAD + 2;
-            float pop = stack.getPopTime() - partialTicks;
-            if (pop > 0.0F) {
-                float f = 1.0F + pop / 5.0F;
-                g.pose().pushMatrix();
-                g.pose().translate(ix + 8, iy + 12);
-                g.pose().scale(1.0F / f, (f + 1.0F) / 2.0F);
-                g.pose().translate(-(ix + 8), -(iy + 12));
-            }
-            g.renderItem(player, stack, ix, iy, i + 1);
-            if (pop > 0.0F) g.pose().popMatrix();
-            g.renderItemDecorations(mc.font, stack, ix, iy);
+            item(g, player, stack, PAD + i * SLOT + 2, PAD + 2, partialTicks, i + 1);
         }
     }
 }

@@ -118,6 +118,12 @@ Nelian's obfuscated jar. Never take code from upstream Iris after its licence ch
   "Shader Packs..." (`client/Nelian/gui/GuiShaderPacks`, dev `NELIAN_DEV_SCREEN=shaders`); "Pack Options..." opens
   Iris's own screen for the pack's options. Iris's key bindings (R reload, K toggle, O screen) are not registered.
 - Tested 3 Dec 2026 with Complementary Reimagined r5.10.1 (`./gradlew runclient`, `NELIAN_DEV_SHOT`).
+- Fixed 22 Dec 2026: `HorizonRenderer.PIPELINE` needs `withDepthWrite(false)` (terrain more than 16 blocks below the
+  camera, and the clouds, were hidden by the horizon's bottom plane). Name tags: the GLYPH `ShaderKey`s use the text
+  format without entity data, so `IrisHooks.beginNameTags/endNameTags` give `iris_Entity` a constant NAME_TAG id
+  (packs drew them black).
+- `LateDriverScanner.onContextInitialized` (NVIDIA threaded optimization workaround) is called from
+  `CeleritasHooks.preRender` on the first frame.
 
 Not ported (yet), so packs lose these: per-entity / block-entity / item ids for entities (`entity_render_context/*`,
 `MixinSubmits`), the extended vertex format for immediate geometry (`MixinBufferBuilder`, `MixinBufferSource`,

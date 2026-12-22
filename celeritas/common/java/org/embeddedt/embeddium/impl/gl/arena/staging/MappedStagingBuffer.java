@@ -157,6 +157,12 @@ public class MappedStagingBuffer implements StagingBuffer {
 
     @Override
     public void flip() {
+        // Asking a fence for its state makes the render thread wait for a threaded driver to catch up, so it is only
+        // done once half of the ring is in use.
+        if (this.remaining >= this.capacity / 2) {
+            return;
+        }
+
         while (!this.fencedRegions.isEmpty()) {
             var region = this.fencedRegions.first();
             var fence = region.fence();

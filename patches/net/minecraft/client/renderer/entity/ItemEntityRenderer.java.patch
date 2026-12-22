@@ -4,7 +4,7 @@
      public void extractRenderState(ItemEntity p_365788_, ItemEntityRenderState p_361751_, float p_369533_) {
          super.extractRenderState(p_365788_, p_361751_, p_369533_);
          p_361751_.bobOffset = p_365788_.bobOffs;
-+        p_361751_.nelianOnGround = p_365788_.onGround();
++        p_361751_.nelianOnGround = p_365788_.onGround() || p_365788_.isInWater();
          p_361751_.extractItemGroupRenderState(p_365788_, p_365788_.getItem(), this.itemModelResolver);
      }
  

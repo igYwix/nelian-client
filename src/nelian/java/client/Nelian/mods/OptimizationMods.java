@@ -61,8 +61,8 @@ public final class OptimizationMods {
 
     public static final Setting.Slider PL_MAX = new Setting.Slider("Max Particles", 1000.0F, 100.0F, 4000.0F, 100.0F);
 
-    /** Per-group cap used by ParticleGroup.add (vanilla: 16384). */
+    /** Per-group cap used by ParticleGroup.add (vanilla: 16384). Nearly all particles are in one group (SINGLE_QUADS). */
     public static int particleCap() {
-        return Nelianoptions.particleLimitEnabled ? Math.max(25, PL_MAX.getInt() / 4) : 16384;
+        return Nelianoptions.particleLimitEnabled ? PL_MAX.getInt() : 16384;
     }
 }

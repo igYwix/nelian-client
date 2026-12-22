@@ -17,7 +17,29 @@
                  this.inRenderPass = true;
                  this.device.debugLabels().pushDebugGroup(p_406861_);
                  int i = ((GlTextureView)p_408235_).getFbo(this.device.directStateAccess(), p_409576_ == null ? null : p_409576_.texture());
-@@ -828,13 +829,13 @@
+@@ -665,7 +666,7 @@
+             } else if (p_394461_.getDepthOrLayers() > 1) {
+                 throw new UnsupportedOperationException("Textures with multiple depths or layers are not yet supported for copying");
+             } else {
+-                GlStateManager.clearGlErrors();
++                // Nelian: no glGetError, it makes a threaded driver finish the whole frame first (the arguments are checked above)
+                 GlStateManager._disableScissorTest();
+                 boolean flag = p_394155_.getFormat().hasDepthAspect();
+                 int i = ((GlTexture)p_394155_).glId();
+@@ -688,12 +689,6 @@
+                         flag ? 256 : 16384,
+                         9728
+                     );
+-                int k = GlStateManager._getError();
+-                if (k != 0) {
+-                    throw new IllegalStateException(
+-                        "Couldn't perform copyToTexture for texture " + p_394155_.getLabel() + " to " + p_394461_.getLabel() + ": GL error " + k
+-                    );
+-                }
+             }
+         } else {
+             throw new IllegalArgumentException(
+@@ -828,13 +823,13 @@
          GlRenderPipeline p_410289_,
          int p_409245_
      ) {
@@ -33,7 +55,7 @@
                          p_406701_,
                          GlConst.toGl(p_407030_),
                          (long)p_409156_ * p_407030_.bytes,
-@@ -843,7 +844,7 @@
+@@ -843,7 +838,7 @@
                      );
                  } else {
                      GL31.glDrawElementsInstanced(
@@ -42,7 +64,7 @@
                          p_406701_,
                          GlConst.toGl(p_407030_),
                          (long)p_409156_ * p_407030_.bytes,
-@@ -852,21 +853,26 @@
+@@ -852,21 +847,26 @@
                  }
              } else if (p_407852_ > 0) {
                  GL32.glDrawElementsBaseVertex(
@@ -74,7 +96,7 @@
          if (GlRenderPass.VALIDATION) {
              if (p_396081_.pipeline == null) {
                  throw new IllegalStateException("Can't draw without a render pipeline");
-@@ -1015,6 +1021,18 @@
+@@ -1015,6 +1015,18 @@
          return true;
      }
  

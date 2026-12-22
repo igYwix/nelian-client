@@ -5,11 +5,12 @@ import client.Nelian.mods.core.Setting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.tags.EnchantmentTags;
+import net.minecraft.tags.EntityTypeTags;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
 
 /**
@@ -71,15 +72,16 @@ public final class VisualMods {
     public static final Setting.Bool PT_ALWAYS_CRIT = new Setting.Bool("Always Crits", false);
     public static final Setting.Bool PT_ALWAYS_SHARP = new Setting.Bool("Always Sharpness", false);
 
-    /** After the local player attacks an entity: more (or always) crit and sharpness particles. */
+    /** Right before the local player attacks an entity (the attack resets the strength read here): more (or always) crit and sharpness particles. */
     public static void onAttack(Entity target) {
         if (!Nelianoptions.particlesEnabled || !(target instanceof LivingEntity)) return;
         Minecraft mc = mc();
         LocalPlayer p = mc.player;
         if (p == null) return;
         boolean naturalCrit = p.fallDistance > 0.0F && !p.onGround() && !p.onClimbable() && !p.isInWater()
-                && !p.hasEffect(MobEffects.BLINDNESS) && !p.isPassenger();
-        boolean naturalSharp = hasDamageEnchant(p.getMainHandItem());
+                && !p.hasEffect(MobEffects.BLINDNESS) && !p.isPassenger()
+                && !p.isSprinting() && p.getAttackStrengthScale(0.5F) > 0.9F; // 1.9+ crit rules
+        boolean naturalSharp = hasDamageEnchant(p.getMainHandItem(), target);
         int m = PT_MULTIPLIER.getInt();
         int crits = naturalCrit ? m - 1 : (PT_ALWAYS_CRIT.isOn() ? m : 0);
         int sharp = naturalSharp ? m - 1 : (PT_ALWAYS_SHARP.isOn() ? m : 0);
@@ -87,10 +89,12 @@ public final class VisualMods {
         for (int i = 0; i < sharp; i++) mc.particleEngine.createTrackingEmitter(target, ParticleTypes.ENCHANTED_HIT);
     }
 
-    private static boolean hasDamageEnchant(ItemStack stack) {
+    private static boolean hasDamageEnchant(ItemStack stack, Entity target) {
         ItemEnchantments ench = stack.getEnchantments();
         for (var holder : ench.keySet()) {
-            if (holder.is(EnchantmentTags.DAMAGE_EXCLUSIVE)) return true;
+            if (holder.is(Enchantments.SHARPNESS)) return true;
+            if (holder.is(Enchantments.SMITE) && target.getType().is(EntityTypeTags.SENSITIVE_TO_SMITE)) return true;
+            if (holder.is(Enchantments.BANE_OF_ARTHROPODS) && target.getType().is(EntityTypeTags.SENSITIVE_TO_BANE_OF_ARTHROPODS)) return true;
         }
         return false;
     }

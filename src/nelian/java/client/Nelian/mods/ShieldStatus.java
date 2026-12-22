@@ -115,7 +115,8 @@ public final class ShieldStatus {
         Long until = DISABLED_UNTIL.get(player.getUUID());
         if (until != null) {
             float left = (until - (player.level().getGameTime() + partialTick())) / (float) AXE_TICKS;
-            if (left > 0.0F) return disabledColor(Math.min(1.0F, left));
+            if (left > 1.01F) DISABLED_UNTIL.remove(player.getUUID()); // other world, its clock is behind
+            else if (left > 0.0F) return disabledColor(Math.min(1.0F, left));
         }
         return usingColor(player, stack);
     }

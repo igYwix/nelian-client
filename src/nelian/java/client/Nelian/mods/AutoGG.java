@@ -7,7 +7,8 @@ import java.util.regex.Pattern;
 import net.minecraft.client.Minecraft;
 
 public class AutoGG {
-    private static final Pattern WIN_PATTERN = Pattern.compile("^(1st killer[\s:-]+|1st place[\s:-]+|winner[\s:-]+).+|.+ won the game$");
+    // "won the game" only without a ":" or "<name>" before it, so a player typing it in chat does not trigger a GG
+    private static final Pattern WIN_PATTERN = Pattern.compile("^(1st killer[\s:-]+|1st place[\s:-]+|winner[\s:-]+).+|[^:<>»]+ won the game[!.]?$");
 
     /** Same limit as 1.8.9 (shared settings file, and older servers cut at 100). */
     public static final int MAX_LENGTH = 100;
@@ -57,7 +58,7 @@ public class AutoGG {
     public void onChat(String message) {
         Minecraft mc = Minecraft.getInstance();
         if (!Nelianoptions.autoGGEnabled || mc.player == null || mc.getConnection() == null) return;
-        String text = message.replaceAll("§[0-9a-fk-or]", "").toLowerCase().trim();
+        String text = message.replaceAll("§[0-9a-fk-or]", "").toLowerCase(Locale.ROOT).trim();
         long now = System.currentTimeMillis();
         // Several lines of one game summary match; send once.
         if (now - lastSent > 5000L && WIN_PATTERN.matcher(text).matches()) {

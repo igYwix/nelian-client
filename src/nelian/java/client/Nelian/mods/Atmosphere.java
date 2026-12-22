@@ -26,7 +26,10 @@ public final class Atmosphere {
     private Atmosphere() { }
 
     private static boolean weatherForced() {
-        return Nelianoptions.atmosphereEnabled && !AT_WEATHER.is("Server");
+        if (!Nelianoptions.atmosphereEnabled || AT_WEATHER.is("Server")) return false;
+        // no forced rain in the Nether and the End
+        var level = net.minecraft.client.Minecraft.getInstance().level;
+        return level == null || level.canHaveWeather();
     }
 
     private static void step(float vanillaRain, float vanillaThunder) {

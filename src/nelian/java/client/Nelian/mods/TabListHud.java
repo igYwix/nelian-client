@@ -17,8 +17,6 @@ import net.minecraft.client.resources.DefaultPlayerSkin;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.FormattedCharSequence;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.player.PlayerModelPart;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.scores.Objective;
 import net.minecraft.world.scores.ReadOnlyScoreInfo;
@@ -71,8 +69,7 @@ public final class TabListHud {
             r.name = overlay.getNameForDisplay(info);
             r.ping = info.getLatency();
             r.skin = info.getSkin().body().texturePath();
-            Player p = mc.level == null ? null : mc.level.getPlayerByUUID(id);
-            r.hat = p != null && p.isModelPartShown(PlayerModelPart.HAT);
+            r.hat = info.showHat(); // also for players out of range
             r.spectator = info.getGameMode() == GameType.SPECTATOR;
             r.self = mc.player != null && id.equals(mc.player.getUUID());
             r.badge = BadgeManager.hasBadge(id);

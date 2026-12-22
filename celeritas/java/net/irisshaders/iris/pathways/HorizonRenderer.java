@@ -40,6 +40,7 @@ public class HorizonRenderer {
 		.withLocation(Identifier.fromNamespaceAndPath("iris", "pipeline/horizon"))
 		.withVertexShader("core/sky")
 		.withFragmentShader("core/sky")
+		.withDepthWrite(false) // the bottom plane is 16 blocks down: with depth it hid all terrain further below the camera
 		.withVertexFormat(DefaultVertexFormat.POSITION, VertexFormat.Mode.QUADS)
 		.build();
 

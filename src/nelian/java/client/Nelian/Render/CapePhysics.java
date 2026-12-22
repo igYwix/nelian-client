@@ -113,6 +113,11 @@ public final class CapePhysics {
         return true;
     }
 
+    /**
+     * Quads are wound counter-clockwise seen from the side their normal points to. The no-cull entity
+     * shader lights back faces with the flipped normal, so the other order lit the cape from below and
+     * it went dark as soon as it lifted (1.8.9's fixed-function lighting ignores the winding).
+     */
     private static void mesh(PoseStack.Pose p, VertexConsumer vc, int light, float[] g, float[] nb, int orows, int oc) {
         final int stride = oc + 1;
         final float uPixel = 1.0F / 64.0F;
@@ -131,10 +136,10 @@ public final class CapePhysics {
                 int d = ((r + 1) * stride + c) * 3, e = d + 3;
                 float u0 = (1.0F + c * uStep) * uPixel;
                 float u1 = (1.0F + (c + 1) * uStep) * uPixel;
-                vtx(vc, p, light, g[a], g[a + 1], g[a + 2], u0, v0, -nb[a], -nb[a + 1], -nb[a + 2]);
-                vtx(vc, p, light, g[b], g[b + 1], g[b + 2], u1, v0, -nb[b], -nb[b + 1], -nb[b + 2]);
-                vtx(vc, p, light, g[e], g[e + 1], g[e + 2], u1, v1, -nb[e], -nb[e + 1], -nb[e + 2]);
                 vtx(vc, p, light, g[d], g[d + 1], g[d + 2], u0, v1, -nb[d], -nb[d + 1], -nb[d + 2]);
+                vtx(vc, p, light, g[e], g[e + 1], g[e + 2], u1, v1, -nb[e], -nb[e + 1], -nb[e + 2]);
+                vtx(vc, p, light, g[b], g[b + 1], g[b + 2], u1, v0, -nb[b], -nb[b + 1], -nb[b + 2]);
+                vtx(vc, p, light, g[a], g[a + 1], g[a + 2], u0, v0, -nb[a], -nb[a + 1], -nb[a + 2]);
             }
         }
         // outside face, offset by the cape thickness
@@ -146,10 +151,10 @@ public final class CapePhysics {
                 int d = ((r + 1) * stride + c) * 3, e = d + 3;
                 float u0 = (1.0F + c * uStep) * uPixel;
                 float u1 = (1.0F + (c + 1) * uStep) * uPixel;
-                vtx(vc, p, light, g[b] + nb[b] * T, g[b + 1] + nb[b + 1] * T, g[b + 2] + nb[b + 2] * T, u1, v0, nb[b], nb[b + 1], nb[b + 2]);
-                vtx(vc, p, light, g[a] + nb[a] * T, g[a + 1] + nb[a + 1] * T, g[a + 2] + nb[a + 2] * T, u0, v0, nb[a], nb[a + 1], nb[a + 2]);
-                vtx(vc, p, light, g[d] + nb[d] * T, g[d + 1] + nb[d + 1] * T, g[d + 2] + nb[d + 2] * T, u0, v1, nb[d], nb[d + 1], nb[d + 2]);
                 vtx(vc, p, light, g[e] + nb[e] * T, g[e + 1] + nb[e + 1] * T, g[e + 2] + nb[e + 2] * T, u1, v1, nb[e], nb[e + 1], nb[e + 2]);
+                vtx(vc, p, light, g[d] + nb[d] * T, g[d + 1] + nb[d + 1] * T, g[d + 2] + nb[d + 2] * T, u0, v1, nb[d], nb[d + 1], nb[d + 2]);
+                vtx(vc, p, light, g[a] + nb[a] * T, g[a + 1] + nb[a + 1] * T, g[a + 2] + nb[a + 2] * T, u0, v0, nb[a], nb[a + 1], nb[a + 2]);
+                vtx(vc, p, light, g[b] + nb[b] * T, g[b + 1] + nb[b + 1] * T, g[b + 2] + nb[b + 2] * T, u1, v0, nb[b], nb[b + 1], nb[b + 2]);
             }
         }
         // left and right edges
@@ -168,15 +173,15 @@ public final class CapePhysics {
                 float tfx = g[t] + nb[t] * T, tfy = g[t + 1] + nb[t + 1] * T, tfz = g[t + 2] + nb[t + 2] * T;
                 float bfx = g[bt] + nb[bt] * T, bfy = g[bt + 1] + nb[bt + 1] * T, bfz = g[bt + 2] + nb[bt + 2] * T;
                 if (side == 0) {
-                    vtx(vc, p, light, tfx, tfy, tfz, ua, v0, nx, ny, nz);
-                    vtx(vc, p, light, g[t], g[t + 1], g[t + 2], ub, v0, nx, ny, nz);
-                    vtx(vc, p, light, g[bt], g[bt + 1], g[bt + 2], ub, v1, nx, ny, nz);
                     vtx(vc, p, light, bfx, bfy, bfz, ua, v1, nx, ny, nz);
+                    vtx(vc, p, light, g[bt], g[bt + 1], g[bt + 2], ub, v1, nx, ny, nz);
+                    vtx(vc, p, light, g[t], g[t + 1], g[t + 2], ub, v0, nx, ny, nz);
+                    vtx(vc, p, light, tfx, tfy, tfz, ua, v0, nx, ny, nz);
                 } else {
-                    vtx(vc, p, light, g[t], g[t + 1], g[t + 2], ua, v0, nx, ny, nz);
-                    vtx(vc, p, light, tfx, tfy, tfz, ub, v0, nx, ny, nz);
-                    vtx(vc, p, light, bfx, bfy, bfz, ub, v1, nx, ny, nz);
                     vtx(vc, p, light, g[bt], g[bt + 1], g[bt + 2], ua, v1, nx, ny, nz);
+                    vtx(vc, p, light, bfx, bfy, bfz, ub, v1, nx, ny, nz);
+                    vtx(vc, p, light, tfx, tfy, tfz, ub, v0, nx, ny, nz);
+                    vtx(vc, p, light, g[t], g[t + 1], g[t + 2], ua, v0, nx, ny, nz);
                 }
             }
         }
@@ -190,10 +195,10 @@ public final class CapePhysics {
             float u1 = (1.0F + (c + 1) * uStep) * uPixel;
             edgeNormal(g, ((last - 1) * stride + c) * 3, a, 1.0F, nrm);
             float nx = nrm[0], ny = nrm[1], nz = nrm[2];
-            vtx(vc, p, light, g[a], g[a + 1], g[a + 2], u0, v0, nx, ny, nz);
-            vtx(vc, p, light, g[b], g[b + 1], g[b + 2], u1, v0, nx, ny, nz);
-            vtx(vc, p, light, g[b] + nb[b] * T, g[b + 1] + nb[b + 1] * T, g[b + 2] + nb[b + 2] * T, u1, v1, nx, ny, nz);
             vtx(vc, p, light, g[a] + nb[a] * T, g[a + 1] + nb[a + 1] * T, g[a + 2] + nb[a + 2] * T, u0, v1, nx, ny, nz);
+            vtx(vc, p, light, g[b] + nb[b] * T, g[b + 1] + nb[b + 1] * T, g[b + 2] + nb[b + 2] * T, u1, v1, nx, ny, nz);
+            vtx(vc, p, light, g[b], g[b + 1], g[b + 2], u1, v0, nx, ny, nz);
+            vtx(vc, p, light, g[a], g[a + 1], g[a + 2], u0, v0, nx, ny, nz);
         }
     }
 

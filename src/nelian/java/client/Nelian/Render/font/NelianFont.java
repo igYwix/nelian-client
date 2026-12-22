@@ -2,7 +2,6 @@ package client.Nelian.Render.font;
 
 import client.Nelian.Nelianoptions;
 import com.mojang.blaze3d.font.GlyphProvider;
-import com.mojang.blaze3d.font.TrueTypeGlyphProvider;
 import com.mojang.blaze3d.systems.RenderSystem;
 import java.io.File;
 import java.io.InputStream;
@@ -115,8 +114,19 @@ public final class NelianFont {
     /** {@code GlyphStitcher}/{@code FontTexture}: a TrueType glyph of the Nelian font set goes to a LINEAR page. */
     public static boolean wantsSmooth(@Nullable GlyphStitcher stitcher, com.mojang.blaze3d.font.GlyphBitmap bitmap) {
         if (stitcher == null || !stitcher.nelianSmooth) return false;
-        Class<?> c = bitmap.getClass().getEnclosingClass();
-        return c != null && c.getEnclosingClass() == TrueTypeGlyphProvider.class;
+        return bitmap instanceof SmoothGlyphProvider.Glyph;
+    }
+
+    /**
+     * A new page starts as transparent white. Texture memory is undefined until written, and LINEAR sampling
+     * at a glyph's edge reads the gap next to it, which showed as faint boxes around the letters.
+     */
+    public static void clearPage(com.mojang.blaze3d.textures.GpuTexture texture) {
+        int w = texture.getWidth(0), h = texture.getHeight(0);
+        try (com.mojang.blaze3d.platform.NativeImage image = new com.mojang.blaze3d.platform.NativeImage(com.mojang.blaze3d.platform.NativeImage.Format.RGBA, w, h, false)) {
+            image.fillRect(0, 0, w, h, 0x00FFFFFF);
+            RenderSystem.getDevice().createCommandEncoder().writeToTexture(texture, image);
+        }
     }
 
     public static void smoothView(com.mojang.blaze3d.textures.GpuTextureView view) {
@@ -244,7 +254,7 @@ public final class NelianFont {
                     if (h > 10.0F) cap = h;
                 }
                 float size = CAP_HEIGHT * 100.0F / cap;
-                return new TrueTypeGlyphProvider(buf, face, size, oversample, 0.0F, 0.0F, "");
+                return new SmoothGlyphProvider(buf, face, size, oversample);
             }
         } catch (Throwable t) {
             synchronized (FreeTypeUtil.LIBRARY_LOCK) {

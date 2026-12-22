@@ -21,7 +21,8 @@ public final class TimeChanger
     {
         if (!isActive()) return realTime;
         update();
-        return current;
+        // keep the real day number: the moon phase and day-based resource pack skies come from it
+        return Math.floorDiv(realTime, 24000L) * 24000L + current;
     }
 
     private static void update()

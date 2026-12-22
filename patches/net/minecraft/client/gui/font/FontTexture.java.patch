@@ -8,7 +8,7 @@
      private final FontTexture.Node root;
  
      public FontTexture(Supplier<String> p_394627_, GlyphRenderTypes p_285000_, boolean p_285085_) {
-@@ -34,8 +35,21 @@
+@@ -34,8 +35,22 @@
          this.renderTypes = p_285000_;
      }
  
@@ -22,6 +22,7 @@
 +        if (smooth) {
 +            this.sampler = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR);
 +            client.Nelian.Render.font.NelianFont.smoothView(this.textureView);
++            client.Nelian.Render.font.NelianFont.clearPage(this.texture);
 +        }
 +    }
 +

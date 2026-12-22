@@ -119,22 +119,26 @@ public final class ScoreboardHud {
         return Math.max(0, Math.min(pos, screen - size));
     }
 
-    public static int getX() {
+    public static int getX() { return getX(baseWidth()); }
+
+    private static int getX(int width) {
         int screen = Minecraft.getInstance().getWindow().getGuiScaledWidth();
         float s = Nelianoptions.scoreboardHudScale;
-        int w = Math.round(baseWidth() * s);
+        int w = Math.round(width * s);
         if (Nelianoptions.scoreboardHudX < 0) return screen - w - 5;
         // older saves have no size: take the first one seen as the size it was placed at
-        if (Nelianoptions.scoreboardHudBoxW <= 0) Nelianoptions.scoreboardHudBoxW = baseWidth();
+        if (Nelianoptions.scoreboardHudBoxW <= 0) Nelianoptions.scoreboardHudBoxW = width;
         return anchored(Nelianoptions.scoreboardHudX, Math.round(Nelianoptions.scoreboardHudBoxW * s), w, screen);
     }
 
-    public static int getY() {
+    public static int getY() { return getY(baseHeight()); }
+
+    private static int getY(int height) {
         int screen = Minecraft.getInstance().getWindow().getGuiScaledHeight();
         float s = Nelianoptions.scoreboardHudScale;
-        int h = Math.round(baseHeight() * s);
+        int h = Math.round(height * s);
         if (Nelianoptions.scoreboardHudY < 0) return screen / 2 - h / 2;
-        if (Nelianoptions.scoreboardHudBoxH <= 0) Nelianoptions.scoreboardHudBoxH = baseHeight();
+        if (Nelianoptions.scoreboardHudBoxH <= 0) Nelianoptions.scoreboardHudBoxH = height;
         return anchored(Nelianoptions.scoreboardHudY, Math.round(Nelianoptions.scoreboardHudBoxH * s), h, screen);
     }
 
@@ -142,7 +146,7 @@ public final class ScoreboardHud {
     public static boolean renderInGame(GuiGraphics g, Objective objective) {
         if (!Nelianoptions.scoreboardHudEnabled) return false;
         Layout l = buildLayout(objective, false);
-        if (l != null) draw(g, l, getX(), getY(), Nelianoptions.scoreboardHudScale);
+        if (l != null) draw(g, l, getX(l.width), getY(l.height), Nelianoptions.scoreboardHudScale);
         return true;
     }
 
