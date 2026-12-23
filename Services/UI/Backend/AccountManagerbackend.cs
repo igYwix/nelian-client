@@ -1,8 +1,8 @@
 ﻿using CmlLib.Core.Auth;
 using CmlLib.Core.Auth.Microsoft;
 using CmlLib.Core.Auth.Microsoft.Sessions;
+using Nelian.Pages;
 using Nelian.Platform;
-using Nelian.Services.UI.HTML;
 using Nelian.Services.UI.LanguageService;
 using System;
 using System.Collections.Generic;
@@ -18,7 +18,8 @@ namespace Nelian.Services.UI.Backend
     public partial class AccountManagerbackend : WebPage
     {
         public event Action<MSession>? OpenMainRequested;
-        private WebView webView21 = null!;
+        private FormView _view = null!;
+        private readonly AccountsForm _form = new();
         private readonly JELoginHandler _loginHandler;
         private bool _isAuthenticating = false;
         private bool _autoLoginDone = false;
@@ -27,20 +28,26 @@ namespace Nelian.Services.UI.Backend
         public AccountManagerbackend(JELoginHandler loginHandler)
         {
             _loginHandler = loginHandler;
-            InitializeWebView();
+            // The page is a Nelian.Forms form (Pages/AccountsForm); this class keeps the sign-in logic.
+            _form.LoginRequested += item => Run(item.Offline ? OfflineLogin(item.Name) : LoginAccountAsync(item.Identifier));
+            _form.RemoveRequested += item => Run(item.Offline ? OfflineRemoveAsync(item.Name) : RemoveAccountAsync(item.Identifier));
+            _form.AddMicrosoftRequested += () => Run(PerformMicrosoftLogin());
+            _form.AddOfflineRequested += name => Run(PerformOfflineLogin(name));
+            InitializeView();
         }
 
-        private async void InitializeWebView()
+        private async void Run(Task task)
+        {
+            try { await task; }
+            catch (Exception ex) { Debug.Print(ex.ToString()); SendErrorToUI(ex.Message); }
+        }
+
+        private async void InitializeView()
         {
             try
             {
-                webView21 = new WebView("accounts");
-                webView21.WebMessageReceived += WebView_WebMessageReceived;
-                await WallpaperService.NavigateAsync(webView21, "accounts", AccountIndex.Html);
-
-                await Task.Delay(150);
-
-                SendLanguageToUI();
+                _view = new FormView("accounts", _form);
+                await _view.LoadAsync();
                 await AutoLoginAsync();
                 SendAccountsToUI();
             }
@@ -55,158 +62,18 @@ namespace Nelian.Services.UI.Backend
         {
             base.OnVisibleChanged(e);
 
-            if (!Visible)
+            if (!Visible || _view == null)
                 return;
 
-            if (webView21 == null)
-                return;
-
-            SendLanguageToUI();
+            FormView.UseLauncherStrings();   // the language may have changed in Settings
+            if (!_isAuthenticating) HideLoading();
             SendAccountsToUI();
-            ExecuteScript("window.wpSync&&wpSync();");
-        }
-
-        private void SendLanguageToUI()
-        {
-            if (webView21 == null)
-                return;
-
-            try
-            {
-                string G(string k) => LanguageManager.Get(k);
-                var language = new Dictionary<string, string>
-                {
-                    ["accounts"] = G("Main.Accounts"),
-                    ["subtitle"] = G("AccountManager.Subtitle"),
-                    ["addAccount"] = G("AccountManager.AddAccount"),
-                    ["microsoft"] = G("AccountManager.Microsoft"),
-                    ["microsoftDesc"] = G("AccountManager.MicrosoftDesc"),
-                    ["offline"] = G("AccountManager.OfflineMode"),
-                    ["offlineDesc"] = G("AccountManager.OfflineDesc"),
-                    ["microsoftAccount"] = G("AccountManager.MicrosoftAccount"),
-                    ["offlineAccount"] = G("AccountManager.OfflineAccount"),
-                    ["microsoftSection"] = G("AccountManager.MicrosoftSection"),
-                    ["offlineSection"] = G("AccountManager.OfflineSection"),
-                    ["lastUsed"] = G("AccountManager.LastUsed"),
-                    ["offlineTitle"] = G("AccountManager.OfflineTitle"),
-                    ["offlineDescription"] = G("AccountManager.OfflineDescription"),
-                    ["username"] = G("AccountManager.Username"),
-                    ["usernameHint"] = G("AccountManager.UsernameHint"),
-                    ["invalidUsername"] = G("AccountManager.InvalidUsername"),
-                    ["cancel"] = G("AccountManager.Cancel"),
-                    ["login"] = G("AccountManager.SignIn"),
-                    ["remove"] = G("AccountManager.Remove"),
-                    ["removeConfirm"] = G("AccountManager.RemoveConfirm"),
-                    ["loggingIn"] = G("AccountManager.GettingReady"),
-                    ["noAccounts"] = G("AccountManager.EmptyTitle"),
-                    ["noAccountsDescription"] = G("AccountManager.EmptyDesc")
-                };
-
-                string json = JsonSerializer.Serialize(language);
-                ExecuteScript($"applyLanguage({json});");
-            }
-            catch (Exception ex)
-            {
-                Debug.Print(ex.ToString());
-            }
-        }
-
-        private async void WebView_WebMessageReceived(
-            object? sender,
-            WebMessageEventArgs e)
-        {
-            try
-            {
-                string message = e.TryGetWebMessageAsString();
-
-                if (string.IsNullOrWhiteSpace(message))
-                    return;
-
-                using JsonDocument doc = JsonDocument.Parse(message);
-
-                if (!doc.RootElement.TryGetProperty(
-                    "action",
-                    out JsonElement actionElement))
-                {
-                    return;
-                }
-
-                string? action = actionElement.GetString();
-
-                switch (action)
-                {
-                    case "get_accounts":
-                        SendAccountsToUI();
-                        break;
-
-                    case "login":
-                        if (doc.RootElement.TryGetProperty(
-                            "identifier",
-                            out JsonElement loginId))
-                        {
-                            await LoginAccountAsync(loginId.GetString());
-                        }
-                        break;
-
-                    case "remove":
-                        if (doc.RootElement.TryGetProperty(
-                            "identifier",
-                            out JsonElement removeId))
-                        {
-                            await RemoveAccountAsync(removeId.GetString());
-                        }
-                        break;
-
-                    case "offline_login":
-                        if (doc.RootElement.TryGetProperty(
-                            "username",
-                            out JsonElement offlineLogin))
-                        {
-                          await OfflineLogin(offlineLogin.GetString());
-                        }
-                        break;
-
-                    case "offline_remove":
-                        if (doc.RootElement.TryGetProperty(
-                            "username",
-                            out JsonElement offlineRemove))
-                        {
-                            await OfflineRemoveAsync(offlineRemove.GetString());
-                        }
-                        break;
-
-                    case "add_microsoft":
-                        BeginInvoke(new Action(async () =>
-                        {
-                            await PerformMicrosoftLogin();
-                        }));
-                        break;
-
-                    case "add_offline":
-                        if (doc.RootElement.TryGetProperty(
-                            "username",
-                            out JsonElement offlineAdd))
-                        {
-                            PerformOfflineLogin(offlineAdd.GetString());
-                        }
-                        break;
-
-                    case "refresh":
-                        SendAccountsToUI();
-                        break;
-                }
-            }
-            catch (Exception ex)
-            {
-                Debug.Print(ex.ToString());
-                SendErrorToUI(ex.Message);
-            }
         }
 
         private string GetOfflineKeyFilePath()
         {
             return Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+                Os.AppData,
                 "Microsoft",
                 "Game",
                 "Nelian",
@@ -237,19 +104,6 @@ namespace Nelian.Services.UI.Backend
                 Directory.CreateDirectory(directory);
 
             File.WriteAllLines(keyFile, usernames);
-        }
-
-        private object CreateAccountDto(JEGameAccount account)
-        {
-            return new
-            {
-                type = "microsoft",
-                identifier = account.Identifier,
-                username = GetAccountUsername(account),
-                // the face is looked up by UUID (like the client); a name lookup can return a stale or default skin
-                uuid = (account.Profile?.UUID ?? account.Identifier ?? "").Replace("-", ""),
-                active = account.Identifier == Properties.Settings.Default.LastAccountId
-            };
         }
 
         private string GetAccountUsername(JEGameAccount account)
@@ -291,38 +145,31 @@ namespace Nelian.Services.UI.Backend
 
         private void SendAccountsToUI()
         {
-            if (webView21 == null)
+            if (_view == null)
                 return;
 
             try
             {
-                var accounts = new List<object>();
+                var items = new List<AccountItem>();
 
-                var microsoftAccounts = _loginHandler
+                _cachedAccounts = _loginHandler
                     .AccountManager
                     .GetAccounts()
                     .OfType<JEGameAccount>()
                     .ToList();
 
-                _cachedAccounts = microsoftAccounts;
-
-                foreach (JEGameAccount account in microsoftAccounts)
+                string lastId = Properties.Settings.Default.LastAccountId;
+                foreach (JEGameAccount account in _cachedAccounts)
                 {
-                    accounts.Add(CreateAccountDto(account));
+                    // the face is looked up by UUID (like the client); a name lookup can return a stale or default skin
+                    string uuid = (account.Profile?.UUID ?? account.Identifier ?? "").Replace("-", "");
+                    items.Add(new AccountItem(account.Identifier, GetAccountUsername(account), false, uuid, account.Identifier == lastId));
                 }
 
                 foreach (string username in ReadOfflineUsernames())
-                {
-                    accounts.Add(new
-                    {
-                        type = "offline",
-                        identifier = username,
-                        username = username
-                    });
-                }
+                    items.Add(new AccountItem(username, username, true, username, false));
 
-                string json = JsonSerializer.Serialize(accounts);
-                ExecuteScript($"loadAccounts({json});");
+                BeginInvoke(new Action(() => _form.SetAccounts(items)));
             }
             catch (Exception ex)
             {
@@ -416,7 +263,7 @@ namespace Nelian.Services.UI.Backend
             }
 
             _isAuthenticating = true;
-            ShowLoading();
+            ShowLoading(account.Identifier);
 
             try
             {
@@ -474,8 +321,7 @@ namespace Nelian.Services.UI.Backend
                 return;
 
             _isAuthenticating = true;
-            ShowLoading();
-
+            ShowLoading("add");
 
             try
             {
@@ -575,35 +421,13 @@ namespace Nelian.Services.UI.Backend
             }
         }
 
-        private void ShowLoading()
-        {
-            ExecuteScript("showLoading();");
-        }
+        private void ShowLoading(string? key = null) => BeginInvoke(new Action(() => _form.SetBusy(true, key)));
 
-        private void HideLoading()
-        {
-            ExecuteScript("hideLoading();");
-        }
+        private void HideLoading() => BeginInvoke(new Action(() => _form.SetBusy(false)));
 
-        private void SendErrorToUI(string message)
-        {
-            string json = JsonSerializer.Serialize(message);
-            ExecuteScript($"showError({json});");
-        }
+        // Like the old page: errors are a toast (the shell's InfoBar).
+        private void SendErrorToUI(string message) => AppHost.PageToast(message);
 
-        private void ExecuteScript(string script)
-        {
-            if (webView21 == null)
-                return;
-
-            try
-            {
-                webView21.ExecuteScriptAsync(script);
-            }
-            catch
-            {
-            }
-        }
         private bool _leaving;
 
         private async Task OpenMainAsync(MSession session)
@@ -615,7 +439,6 @@ namespace Nelian.Services.UI.Backend
 
             try
             {
-                ExecuteScript("leaveAccounts();");
                 await Task.Yield();
                 OpenMainRequested?.Invoke(session);
             }
@@ -627,19 +450,7 @@ namespace Nelian.Services.UI.Backend
         protected override void Dispose(bool disposing)
         {
             if (disposing)
-            {
-                if (webView21 != null)
-                {
-                    if (webView21 != null)
-                    {
-                        webView21.WebMessageReceived -=
-                            WebView_WebMessageReceived;
-                    }
-
-                    webView21.Dispose();
-                    webView21 = null!;
-                }
-            }
+                _view?.Dispose();
 
             base.Dispose(disposing);
         }

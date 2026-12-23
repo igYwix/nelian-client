@@ -1,4 +1,4 @@
-﻿namespace Nelian.Services.UI.HTML
+namespace Nelian.Services.UI.HTML
 {
     internal static class MainIndex
     {
@@ -173,7 +173,7 @@ body.perf .home>.qjw,body.perf .home>.cbar{animation:none}
 <div class="chd"><h3 data-i18n="Main.WhatsNew">What's new</h3><div class="seg" id="nws"><i></i><button data-k="client">Client</button><button data-k="launcher">Launcher</button></div></div>
 <div class="nwv" id="nwv"></div>
 <ul class="nwl" id="nwl"></ul>
-<button class="lnk" id="nwa" onclick="openSettings('changelog')" data-i18n="Main.SeeAll">See all</button>
+<button class="lnk" id="nwa" onclick="send('open_settings',{s:'changelog'})" data-i18n="Main.SeeAll">See all</button>
 </div>
 </div>
 <div class="stage" id="stage"><div class="pc glass" id="pc"><div class="pci"><b id="pcn"></b><span id="pct"></span></div><button class="pcb" onclick="openSkins()" data-i18n="Main.Skins">Skins</button></div></div>

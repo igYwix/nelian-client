@@ -1,0 +1,1167 @@
+{
+  "form": "Nelian.Pages.SettingsForm",
+  "title": "@Main.Settings",
+  "width": 1220,
+  "height": 724,
+  "theme": "dark",
+  "accent": "#6F5FD0",
+  "style": {
+    "background": "rgb(var(--sfr,32,32,32))"
+  },
+  "events": {
+    "Load": "OnLoad"
+  },
+  "controls": [
+    {
+      "id": "side",
+      "type": "Panel",
+      "surface": "none",
+      "width": 240,
+      "dock": "left",
+      "children": [
+        {
+          "id": "lblSettings",
+          "type": "Label",
+          "x": 20,
+          "y": 20,
+          "text": "@Main.SettingsTitle",
+          "style": {
+            "fontSize": 20,
+            "fontWeight": "600",
+            "lineHeight": "28px"
+          }
+        },
+        {
+          "id": "nav",
+          "type": "NavigationView",
+          "x": 8,
+          "y": 64,
+          "width": 224,
+          "height": 644,
+          "anchor": "top,bottom,left",
+          "compact": false,
+          "selectedIndex": 0,
+          "style": {
+            "padding": 0
+          },
+          "events": {
+            "SelectionChanged": "OnNav"
+          },
+          "children": [
+            {
+              "id": "navGame",
+              "type": "NavigationItem",
+              "text": "@Category.Game",
+              "icon": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='%23fff'><path d='M9.69 2.8a2 2 0 0 1 1.38-.24l.81.16.23.05a2 2 0 0 1 1.18 1c1.02 2 1.79 3.64 2.08 5.03.3 1.43.1 2.65-.83 3.76-.57.69-1.56.55-2.07-.03l-1.35-1.55a1.5 1.5 0 0 0-1.14-.53H6.03c-.44 0-.86.2-1.14.53l-1.35 1.55c-.52.58-1.5.72-2.08.03A4.1 4.1 0 0 1 .63 8.8c.3-1.4 1.06-3.02 2.09-5.03a2 2 0 0 1 1.4-1.05l.81-.15.18-.03a2 2 0 0 1 1.2.26q.26.15.55.15h2.28q.3 0 .55-.15m1.2.75a1 1 0 0 0-.7.11q-.49.3-1.05.29H6.86q-.56 0-1.05-.28a1 1 0 0 0-.6-.14l-.09.02-.81.15a1 1 0 0 0-.7.53C2.58 6.25 1.87 7.77 1.6 9c-.25 1.2-.08 2.08.62 2.9.1.14.37.17.56-.04.4-.47.88-1 1.34-1.55a2.5 2.5 0 0 1 1.9-.87h3.95c.73 0 1.42.32 1.9.87l1.34 1.55c.19.21.45.18.56.05.7-.83.87-1.72.61-2.92-.26-1.23-.96-2.75-2-4.77a1 1 0 0 0-.58-.5l-.11-.03zM7.98 5.2a.75.75 0 1 1 0 1.5.75.75 0 0 1 0-1.5'/></svg>"
+            },
+            {
+              "id": "navLauncher",
+              "type": "NavigationItem",
+              "text": "@Category.Launcher",
+              "icon": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='%23fff'><path d='M4.9 12.9a.5.5 0 0 1 .7.7l-.75.75a.5.5 0 0 1-.7-.7zm-1.25-1.25a.5.5 0 0 1 .7.7l-1.5 1.5a.5.5 0 1 1-.7-.7zM12.5 1A2.5 2.5 0 0 1 15 3.5v.43a5.5 5.5 0 0 1-1.61 3.89l-.51.5c.5.95.36 2.15-.44 2.95l-1.09 1.08a.5.5 0 0 1-.7 0l-.95-.94a1.5 1.5 0 0 1-1.76-.26l-.36-.37-.66 1a.5.5 0 0 1-.77.07l-2-2a.5.5 0 0 1 .07-.77l1-.66-.37-.36A1.5 1.5 0 0 1 4.6 6.3l-.94-.95a.5.5 0 0 1 0-.7l1.08-1.09c.8-.8 2-.94 2.94-.44l.51-.5A5.5 5.5 0 0 1 12.08 1zM2.4 10.4a.5.5 0 0 1 .7.7l-.75.75a.5.5 0 0 1-.7-.7zm8.06.35.54.54.73-.73c.4-.4.53-.96.38-1.47zM5.28 9.58l1.14 1.13.44-.65-.92-.92zM12.08 2a4.5 4.5 0 0 0-3.2 1.32L5.57 6.65a.5.5 0 0 0 0 .7l3.09 3.09c.2.2.5.2.7 0l3.33-3.33A4.5 4.5 0 0 0 14 3.93V3.5c0-.83-.67-1.5-1.5-1.5zM10 4.25a1.75 1.75 0 1 1 0 3.5 1.75 1.75 0 0 1 0-3.5m0 1a.75.75 0 1 0 0 1.5.75.75 0 0 0 0-1.5M6.9 3.88a1.5 1.5 0 0 0-1.46.39L4.7 5l.54.54z'/></svg>",
+              "events": {
+                "Click": "OnNavLauncherClick"
+              }
+            },
+            {
+              "id": "navLook",
+              "type": "NavigationItem",
+              "text": "@Category.Appearance",
+              "icon": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='%23fff'><path d='M3.5 1a.5.5 0 0 0-.5.5V9c0 1.1.9 2 2 2h1v2a2 2 0 1 0 4 0v-2h1a2 2 0 0 0 2-2V1.5a.5.5 0 0 0-.5-.5zM4 7V2h4v1.5a.5.5 0 0 0 1 0V2h1v2.5a.5.5 0 0 0 1 0V2h1v5zm0 1h8v1a1 1 0 0 1-1 1H9.5a.5.5 0 0 0-.5.5V13a1 1 0 1 1-2 0v-2.5a.5.5 0 0 0-.5-.5H5a1 1 0 0 1-1-1z'/></svg>"
+            },
+            {
+              "id": "navInfo",
+              "type": "NavigationItem",
+              "text": "@Category.Info",
+              "icon": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='%23fff'><path d='M8.5 7.5a.5.5 0 1 0-1 0v3a.5.5 0 0 0 1 0zm.25-2a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1M2 8a6 6 0 1 1 12 0A6 6 0 0 1 2 8'/></svg>"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pages",
+      "type": "TabControl",
+      "dock": "fill",
+      "headerVisible": false,
+      "transition": "fade",
+      "style": {
+        "border": "0",
+        "background": "transparent"
+      },
+      "children": [
+        {
+          "id": "pgGame",
+          "type": "TabPage",
+          "children": [
+            {
+              "id": "stGame",
+              "type": "StackPanel",
+              "dock": "fill",
+              "padding": "20px max(40px, calc(100% - 1020px)) 40px 40px",
+              "spacing": 4,
+              "autoScroll": true,
+              "children": [
+                {
+                  "id": "lblGame",
+                  "type": "Label",
+                  "text": "@Category.Game",
+                  "style": {
+                    "fontSize": 28,
+                    "fontWeight": "600",
+                    "lineHeight": "36px"
+                  }
+                },
+                {
+                  "id": "cardMemory",
+                  "type": "SettingsCard",
+                  "text": "@Main.MemoryAllocation",
+                  "description": "@Main.MemoryDesc",
+                  "icon": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%23fff'><path d='M16.04 4q.39 0 .74.16A2.1 2.1 0 0 1 18 5.96V11a2 2 0 0 1-1 1.73v1.77a1.5 1.5 0 0 1-.44 1.05q-.2.21-.48.33-.28.14-.58.12h-4a.5.5 0 0 1-.35-.15L10 14.7l-1.15 1.15q-.14.15-.35.15h-4a1.5 1.5 0 0 1-1.05-.44q-.21-.2-.33-.48A1.3 1.3 0 0 1 3 14.5v-1.77q-.45-.26-.73-.73A2 2 0 0 1 2 11V5.96q0-.38.16-.74A2.1 2.1 0 0 1 3.96 4zM17 6a1 1 0 0 0-.08-.38 1 1 0 0 0-.2-.32A1 1 0 0 0 16 5H3.99a1 1 0 0 0-.7.29q-.14.14-.22.32A1 1 0 0 0 3 6v5q0 .2.08.4.08.17.2.31.15.14.32.21T4 12h12a1 1 0 0 0 .7-.29q.14-.14.22-.32A1 1 0 0 0 17 11zm-2 0q.2 0 .38.08t.32.2q.15.14.22.33A1 1 0 0 1 16 7v3a1 1 0 0 1-.29.7q-.14.14-.32.22A1 1 0 0 1 15 11H5a1 1 0 0 1-.4-.08 1 1 0 0 1-.31-.2 1 1 0 0 1-.21-.32A1 1 0 0 1 4 10V7a1 1 0 0 1 .29-.7q.14-.14.32-.22A1 1 0 0 1 5 6zM7.5 7H5v3h2.5zm4 3V7h-3v3zm1 0H15V7h-2.5zm3.5 3H4v1.5q0 .2.15.35t.35.15h3.8l1.35-1.35q.14-.15.35-.15t.35.15L11.71 15h3.79q.2 0 .35-.15t.15-.35z'/></svg>",
+                  "children": [
+                    {
+                      "id": "txtMemory",
+                      "type": "TextBox",
+                      "width": 110,
+                      "style": {
+                        "textAlign": "right"
+                      },
+                      "events": {
+                        "Leave": "OnMemory",
+                        "Submit": "OnMemory"
+                      }
+                    },
+                    {
+                      "id": "lblMb",
+                      "type": "Label",
+                      "text": "MB",
+                      "style": {
+                        "color": "var(--mut,#9f9fa6)",
+                        "fontSize": 13
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "cardJava",
+                  "type": "SettingsCard",
+                  "text": "@Main.JavaTitle",
+                  "description": "@Main.JavaDesc",
+                  "icon": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%23fff'><path d='M5 2.5a.5.5 0 0 0-1 0c0 1 .69 1.52 1.16 1.87l.04.03c.53.4.8.63.8 1.1a.5.5 0 0 0 1 0c0-1-.69-1.52-1.16-1.87L5.8 3.6c-.53-.4-.8-.63-.8-1.1m10 5.43V9h1a3 3 0 1 1 0 6h-1.8A6 6 0 0 1 3 12V7.93c0-.51.42-.93.93-.93h10.14c.51 0 .93.42.93.93M4 8v4a5 5 0 0 0 10 0V8zm11 4q0 1.05-.34 2H16a2 2 0 1 0 0-4h-1zM7.5 2c.28 0 .5.22.5.5 0 .47.27.7.8 1.1l.04.03C9.31 3.98 10 4.5 10 5.5a.5.5 0 0 1-1 0c0-.47-.27-.7-.8-1.1l-.04-.03C7.69 4.02 7 3.5 7 2.5c0-.28.22-.5.5-.5m3.5.5a.5.5 0 0 0-1 0c0 1 .69 1.52 1.16 1.87l.04.03c.53.4.8.63.8 1.1a.5.5 0 0 0 1 0c0-1-.69-1.52-1.16-1.87l-.04-.03c-.53-.4-.8-.63-.8-1.1'/></svg>",
+                  "children": [
+                    {
+                      "id": "cmbJava",
+                      "type": "ComboBox",
+                      "width": 300,
+                      "events": {
+                        "SelectedIndexChanged": "OnJava"
+                      }
+                    },
+                    {
+                      "id": "btnJava",
+                      "type": "Button",
+                      "text": "@Main.JavaBrowse",
+                      "events": {
+                        "Click": "OnJavaBrowse"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "cardFullscreen",
+                  "type": "SettingsCard",
+                  "text": "@Main.FullscreenTitle",
+                  "description": "@Main.FullscreenDesc",
+                  "icon": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%23fff'><path d='M3 5c0-1.1.9-2 2-2h2a.5.5 0 0 1 0 1H5a1 1 0 0 0-1 1v2a.5.5 0 0 1-1 0zm9.5-1.5c0-.28.22-.5.5-.5h2a2 2 0 0 1 2 2v2a.5.5 0 0 1-1 0V5a1 1 0 0 0-1-1h-2a.5.5 0 0 1-.5-.5m-9 9c.28 0 .5.22.5.5v2a1 1 0 0 0 1 1h2a.5.5 0 0 1 0 1H5a2 2 0 0 1-2-2v-2c0-.28.22-.5.5-.5m13 0c.28 0 .5.22.5.5v2a2 2 0 0 1-2 2h-2a.5.5 0 0 1 0-1h2a1 1 0 0 0 1-1v-2c0-.28.22-.5.5-.5'/></svg>",
+                  "children": [
+                    {
+                      "id": "tglFullscreen",
+                      "type": "ToggleSwitch",
+                      "events": {
+                        "CheckedChanged": "OnFullscreen"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "cardWindow",
+                  "type": "SettingsCard",
+                  "text": "@Main.WindowSizeTitle",
+                  "description": "@Main.WindowSizeDesc",
+                  "icon": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%23fff'><path d='M8.5 3H6a3 3 0 0 0-3 3v.5a.5.5 0 0 0 1 0V6c0-1.1.9-2 2-2h2.5a.5.5 0 0 0 0-1M5.8 15.99A2 2 0 0 1 4 14v-3c0-1.1.9-2 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H6zM3 14a3 3 0 0 0 3 3h3a3 3 0 0 0 3-3v-3a3 3 0 0 0-3-3H6a3 3 0 0 0-3 3zm10.5 3a.5.5 0 0 1 0-1h.5a2 2 0 0 0 2-2v-2.5a.5.5 0 0 1 1 0V14a3 3 0 0 1-3 3zM17 8.5a.5.5 0 0 1-1 0V6a2 2 0 0 0-2-2h-2.5a.5.5 0 0 1 0-1H14a3 3 0 0 1 3 3z'/></svg>",
+                  "children": [
+                    {
+                      "id": "txtWidth",
+                      "type": "TextBox",
+                      "width": 92,
+                      "style": {
+                        "textAlign": "right"
+                      },
+                      "events": {
+                        "Leave": "OnWindowSize",
+                        "Submit": "OnWindowSize"
+                      }
+                    },
+                    {
+                      "id": "lblX",
+                      "type": "Label",
+                      "text": "×",
+                      "style": {
+                        "color": "var(--mut,#9f9fa6)",
+                        "fontSize": 13
+                      }
+                    },
+                    {
+                      "id": "txtHeight",
+                      "type": "TextBox",
+                      "width": 92,
+                      "style": {
+                        "textAlign": "right"
+                      },
+                      "events": {
+                        "Leave": "OnWindowSize",
+                        "Submit": "OnWindowSize"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "cardServer",
+                  "type": "SettingsCard",
+                  "text": "@Main.ServerTitle",
+                  "description": "@Main.ServerDesc",
+                  "icon": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%23fff'><path d='M7.5 5a.5.5 0 0 0 0 1h5a.5.5 0 0 0 0-1zM7 12.5c0-.28.22-.5.5-.5h5a.5.5 0 0 1 0 1h-5a.5.5 0 0 1-.5-.5m.5 1.5a.5.5 0 0 0 0 1h5a.5.5 0 0 0 0-1zM5 4.5A2.5 2.5 0 0 1 7.5 2h5A2.5 2.5 0 0 1 15 4.5v11a2.5 2.5 0 0 1-2.5 2.5h-5A2.5 2.5 0 0 1 5 15.5zM7.5 3C6.67 3 6 3.67 6 4.5v11c0 .83.67 1.5 1.5 1.5h5c.83 0 1.5-.67 1.5-1.5v-11c0-.83-.67-1.5-1.5-1.5z'/></svg>",
+                  "children": [
+                    {
+                      "id": "txtServer",
+                      "type": "TextBox",
+                      "width": 260,
+                      "placeholder": "play.example.com:25565",
+                      "events": {
+                        "Leave": "OnServer",
+                        "Submit": "OnServer"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "pgLauncher",
+          "type": "TabPage",
+          "children": [
+            {
+              "id": "stLauncher",
+              "type": "StackPanel",
+              "dock": "fill",
+              "padding": "20px max(40px, calc(100% - 1020px)) 40px 40px",
+              "spacing": 4,
+              "autoScroll": true,
+              "children": [
+                {
+                  "id": "lblLauncher",
+                  "type": "Label",
+                  "text": "@Category.Launcher",
+                  "style": {
+                    "fontSize": 28,
+                    "fontWeight": "600",
+                    "lineHeight": "36px"
+                  }
+                },
+                {
+                  "id": "cardLanguage",
+                  "type": "SettingsCard",
+                  "text": "@Main.LanguageTitle",
+                  "description": "@Main.LanguageDesc",
+                  "icon": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%23fff'><path d='M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16m0-15c.66 0 1.4.59 2.02 1.9q.33.71.56 1.6H7.42q.23-.89.56-1.6C8.59 3.6 9.34 3 10 3M7.07 4.49q-.4.9-.68 2.01H3.94A7 7 0 0 1 7.7 3.38q-.36.5-.64 1.1M6.2 7.5a16 16 0 0 0 0 5H3.46a7 7 0 0 1 0-5zm.2 6q.26 1.12.68 2.01.28.61.64 1.1a7 7 0 0 1-3.77-3.11zm1.03 0h5.16a9 9 0 0 1-.56 1.6C11.41 16.4 10.66 17 10 17s-1.4-.59-2.02-1.9q-.33-.71-.56-1.6m5.37-1H7.21a15 15 0 0 1 0-5h5.58a15 15 0 0 1 0 5m.82 1h2.45a7 7 0 0 1-3.77 3.12q.36-.5.64-1.1.4-.9.68-2.02m2.93-1h-2.73a16 16 0 0 0 0-5h2.73a7 7 0 0 1 0 5m-4.25-9.12a7 7 0 0 1 3.77 3.12h-2.45a11 11 0 0 0-.68-2.01q-.28-.61-.64-1.1'/></svg>",
+                  "children": [
+                    {
+                      "id": "cmbLanguage",
+                      "type": "ComboBox",
+                      "width": 200,
+                      "items": [
+                        "Türkçe",
+                        "English"
+                      ],
+                      "events": {
+                        "SelectedIndexChanged": "OnLanguage"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "cardBehavior",
+                  "type": "SettingsCard",
+                  "text": "@Main.BehaviorTitle",
+                  "description": "@Main.BehaviorDesc",
+                  "icon": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%23fff'><path d='M3 5.5A2.5 2.5 0 0 1 5.5 3h9A2.5 2.5 0 0 1 17 5.5v4.1q-.48-.24-1-.4V7H4v7.5c0 .83.67 1.5 1.5 1.5h3.7q.16.52.4 1H5.5A2.5 2.5 0 0 1 3 14.5zM14.5 4h-9C4.67 4 4 4.67 4 5.5V6h12v-.5c0-.83-.67-1.5-1.5-1.5m0 15a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9m2.35-4.85a.5.5 0 1 1-.7.7L15 13.71v2.79a.5.5 0 0 1-1 0v-2.8l-1.15 1.15a.5.5 0 1 1-.7-.7l2-2a.5.5 0 0 1 .35-.15.5.5 0 0 1 .35.14z'/></svg>",
+                  "children": [
+                    {
+                      "id": "cmbBehavior",
+                      "type": "ComboBox",
+                      "width": 200,
+                      "items": [
+                        "@Main.BehaviorMinimize",
+                        "@Main.BehaviorKeepOpen",
+                        "@Main.BehaviorClose"
+                      ],
+                      "events": {
+                        "SelectedIndexChanged": "OnBehavior"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "cardRpc",
+                  "type": "SettingsCard",
+                  "text": "@Main.RpcTitle",
+                  "description": "@Main.RpcDesc",
+                  "icon": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%23fff'><path d='M10 2a8 8 0 1 1-3.61 15.14l-.12-.07-3.65.92a.5.5 0 0 1-.62-.45v-.08l.01-.08.92-3.64-.07-.12a8 8 0 0 1-.83-2.9l-.02-.37L2 10a8 8 0 0 1 8-8m0 1a7 7 0 0 0-6.1 10.42.5.5 0 0 1 .06.28l-.02.1-.75 3.01 3.02-.75.19-.01.09.02.09.04A7 7 0 1 0 10 3m.5 8a.5.5 0 0 1 .09 1H7.5a.5.5 0 0 1-.09-1h3.09m2-3a.5.5 0 0 1 .09 1H7.5a.5.5 0 0 1-.09-1h5.09'/></svg>",
+                  "children": [
+                    {
+                      "id": "tglRpc",
+                      "type": "ToggleSwitch",
+                      "events": {
+                        "CheckedChanged": "OnToggle"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "lblInGame",
+                  "type": "Label",
+                  "text": "@Section.InGame",
+                  "style": {
+                    "fontSize": 14,
+                    "fontWeight": "600",
+                    "lineHeight": "20px",
+                    "marginTop": 20,
+                    "marginBottom": 4
+                  }
+                },
+                {
+                  "id": "cardLogger",
+                  "type": "SettingsCard",
+                  "text": "@Main.OpenLoggerTitle",
+                  "description": "@Main.OpenLoggerDesc",
+                  "icon": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%23fff'><path d='M5.65 9.15c.2-.2.5-.2.7 0l2 2a.5.5 0 0 1 0 .7l-2 2a.5.5 0 0 1-.7-.7l1.64-1.65-1.64-1.65a.5.5 0 0 1 0-.7M14.5 13h-5a.5.5 0 0 0 0 1h5a.5.5 0 0 0 0-1M3 5.5A2.5 2.5 0 0 1 5.5 3h9A2.5 2.5 0 0 1 17 5.5v9a2.5 2.5 0 0 1-2.5 2.5h-9A2.5 2.5 0 0 1 3 14.5zM16 6v-.5c0-.83-.68-1.5-1.5-1.5h-9C4.67 4 4 4.67 4 5.5V6zM4 7v7.5c0 .83.67 1.5 1.5 1.5h9c.82 0 1.5-.67 1.5-1.5V7z'/></svg>",
+                  "children": [
+                    {
+                      "id": "tglLogger",
+                      "type": "ToggleSwitch",
+                      "events": {
+                        "CheckedChanged": "OnToggle"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "cardWatchdog",
+                  "type": "SettingsCard",
+                  "text": "@Main.WatchdogTitle",
+                  "description": "@Main.WatchdogDesc",
+                  "icon": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%23fff'><path d='M9.72 2.08a.5.5 0 0 1 .56 0q2.9 1.94 6.3 2.43A.5.5 0 0 1 17 5v4.6q-.48-.25-1-.4V5.44a16 16 0 0 1-5.6-2.08L10 3.1l-.4.25A16 16 0 0 1 4 5.43V9.5c0 3.24 1.8 5.64 5.48 7.25q.3.65.74 1.2l-.04.02a.5.5 0 0 1-.36 0C5.31 16.23 3 13.39 3 9.5V5a.5.5 0 0 1 .43-.5 15 15 0 0 0 6.3-2.42M19 14.5a4.5 4.5 0 1 1-9 0 4.5 4.5 0 0 1 9 0m-2.15-1.85a.5.5 0 0 0-.7 0l-2.65 2.64-.65-.64a.5.5 0 0 0-.7.7l1 1c.2.2.5.2.7 0l3-3a.5.5 0 0 0 0-.7'/></svg>",
+                  "children": [
+                    {
+                      "id": "tglWatchdog",
+                      "type": "ToggleSwitch",
+                      "events": {
+                        "CheckedChanged": "OnToggle"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "lblSystem",
+                  "type": "Label",
+                  "text": "@Section.System",
+                  "style": {
+                    "fontSize": 14,
+                    "fontWeight": "600",
+                    "lineHeight": "20px",
+                    "marginTop": 20,
+                    "marginBottom": 4
+                  }
+                },
+                {
+                  "id": "cardGpu",
+                  "type": "SettingsCard",
+                  "text": "@Main.GpuTitle",
+                  "description": "@Main.GpuDesc",
+                  "icon": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%23fff'><path d='M10 7a3 3 0 1 0 0 6 3 3 0 0 0 0-6m-2 3a2 2 0 1 1 4 0 2 2 0 0 1-4 0m-.5-8c.28 0 .5.22.5.5V4h1.5V2.5a.5.5 0 0 1 1 0V4H12V2.5a.5.5 0 0 1 1 0V4h.5A2.5 2.5 0 0 1 16 6.5V7h1.5a.5.5 0 0 1 0 1H16v1.5h1.5a.5.5 0 0 1 0 1H16V12h1.5a.5.5 0 0 1 0 1H16v.5a2.5 2.5 0 0 1-2.5 2.5H13v1.5a.5.5 0 0 1-1 0V16h-1.5v1.5a.5.5 0 0 1-1 0V16H8v1.5a.5.5 0 0 1-1 0V16h-.5A2.5 2.5 0 0 1 4 13.5V13H2.5a.5.5 0 0 1 0-1H4v-1.5H2.5a.5.5 0 0 1 0-1H4V8H2.5a.5.5 0 0 1 0-1H4v-.5A2.5 2.5 0 0 1 6.5 4H7V2.5c0-.28.22-.5.5-.5M15 6.5c0-.83-.67-1.5-1.5-1.5h-7C5.67 5 5 5.67 5 6.5v7c0 .83.67 1.5 1.5 1.5h7c.83 0 1.5-.67 1.5-1.5z'/></svg>",
+                  "children": [
+                    {
+                      "id": "tglGpu",
+                      "type": "ToggleSwitch",
+                      "events": {
+                        "CheckedChanged": "OnToggle"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "cardPerf",
+                  "type": "SettingsCard",
+                  "text": "@Main.PerfTitle",
+                  "description": "@Main.PerfDesc",
+                  "icon": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%23fff'><path d='M10 2a8 8 0 0 1 5.44 13.87l-.08.06a.5.5 0 0 1-.6-.8l.25-.24a7 7 0 0 0 1.97-4.39h-1.5A.5.5 0 0 1 15 10c0-.27.2-.5.48-.5h1.5a7 7 0 0 0-6.48-6.48v1.5A.5.5 0 0 1 10 5c-.27 0-.5-.2-.5-.48v-1.5A7 7 0 0 0 5.42 4.7l1.06 1.06c.2.2.17.5-.02.7-.18.18-.5.2-.69.01L4.71 5.42A7 7 0 0 0 3.02 9.5h1.5c.27 0 .48.23.48.5s-.2.5-.48.5h-1.5c.12 1.7.85 3.24 1.97 4.39l.25.24.07.08a.5.5 0 0 1-.75.66A8 8 0 0 1 10 2m3.2 4.1a.5.5 0 0 1 .74.64l-.01.01-.02.04-.08.14a195 195 0 0 1-2.1 3.64l-.37.6q-.15.24-.3.39a1.5 1.5 0 0 1-2.12-2.12c.12-.12.46-.4.86-.72a153 153 0 0 1 3.23-2.5q.08-.05.12-.09l.04-.02'/></svg>",
+                  "children": [
+                    {
+                      "id": "tglPerf",
+                      "type": "ToggleSwitch",
+                      "events": {
+                        "CheckedChanged": "OnToggle"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "cardRestart",
+                  "type": "SettingsCard",
+                  "text": "@Main.RestartTitle",
+                  "description": "@Main.RestartDesc",
+                  "icon": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%23fff'><path d='M4 10a6 6 0 0 1 10.47-4H12.5a.5.5 0 0 0 0 1h3a.5.5 0 0 0 .5-.5v-3a.5.5 0 0 0-1 0v1.6a7 7 0 1 0 1.98 4.36.5.5 0 1 0-1 .08L16 10a6 6 0 0 1-12 0'/></svg>",
+                  "children": [
+                    {
+                      "id": "btnRestart",
+                      "type": "Button",
+                      "text": "@Main.RestartButton",
+                      "style": {
+                        "background": "#c42b1c",
+                        "border": "1px solid rgba(255,255,255,.08)"
+                      },
+                      "states": {
+                        "hover": {
+                          "background": "#b52a1c"
+                        },
+                        "pressed": {
+                          "background": "#a32617"
+                        }
+                      },
+                      "events": {
+                        "Click": "OnRestart"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "pgLook",
+          "type": "TabPage",
+          "children": [
+            {
+              "id": "stLook",
+              "type": "StackPanel",
+              "dock": "fill",
+              "padding": "20px max(40px, calc(100% - 1020px)) 40px 40px",
+              "spacing": 4,
+              "autoScroll": true,
+              "children": [
+                {
+                  "id": "lblLook",
+                  "type": "Label",
+                  "text": "@Category.Appearance",
+                  "style": {
+                    "fontSize": 28,
+                    "fontWeight": "600",
+                    "lineHeight": "36px"
+                  }
+                },
+                {
+                  "id": "cardAccent",
+                  "type": "SettingsCard",
+                  "text": "@Main.AccentTitle",
+                  "description": "@Main.AccentDesc",
+                  "icon": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%23fff'><path d='M10 2a8 8 0 0 1 3.39 15.25c-1.09.5-2.33.44-3.3-.06a2.9 2.9 0 0 1-1.64-2.73q.04-.68.14-1.24.1-.59.14-1.02.03-.44-.08-.73-.09-.3-.45-.57a1 1 0 0 0-.84-.24q-.43.09-1.02.39c-.73.36-1.77.94-2.97.33-1.1-.56-1.43-1.87-1.22-2.92A8 8 0 0 1 10 2m0 1a7 7 0 0 0-6.87 5.66c-.15.78.13 1.54.69 1.83.68.35 1.25.07 2.08-.34.38-.18.83-.4 1.31-.48.52-.07 1.06.03 1.59.43q.58.44.79 1.02c.14.38.16.77.14 1.14s-.1.75-.15 1.12q-.1.55-.13 1.12c-.03.8.42 1.44 1.1 1.8.7.36 1.62.42 2.41.04A7 7 0 0 0 10 3m2.5 10a1 1 0 1 1 0 2 1 1 0 0 1 0-2m2-2.5a1 1 0 1 1 0 2 1 1 0 0 1 0-2m0-3a1 1 0 1 1 0 2 1 1 0 0 1 0-2m-2-2.5a1 1 0 1 1 0 2 1 1 0 0 1 0-2m-3-.5a1 1 0 1 1 0 2 1 1 0 0 1 0-2'/></svg>",
+                  "children": [
+                    {
+                      "id": "rowAccent",
+                      "type": "StackPanel",
+                      "orientation": "horizontal",
+                      "spacing": 9,
+                      "surface": "none",
+                      "children": [
+                        {
+                          "id": "btnAccAuto",
+                          "type": "Button",
+                          "text": "",
+                          "width": 24,
+                          "height": 24,
+                          "tooltip": "@Main.AccentAuto",
+                          "style": {
+                            "minWidth": 0,
+                            "minHeight": 0,
+                            "padding": 0,
+                            "flex": "none",
+                            "border": "0",
+                            "borderRadius": "50%",
+                            "background": "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 20 20' fill='none' stroke='white' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6.5 14.5 10 5.5l3.5 9M7.8 11.5h4.4'/%3E%3C/svg%3E\") center/20px 20px no-repeat, radial-gradient(circle, rgb(43,43,46) 9.5px, transparent 10.5px), conic-gradient(from 200deg,#e5484d,#eab308,#22c55e,#06b6d4,#6366f1,#d946ef,#e5484d)",
+                            "boxShadow": "inset 0 0 0 1px rgba(255,255,255,.1)",
+                            "transition": "box-shadow .083s linear"
+                          },
+                          "events": {
+                            "Click": "OnAccent"
+                          }
+                        },
+                        {
+                          "id": "btnAcc1",
+                          "type": "Button",
+                          "text": "",
+                          "width": 24,
+                          "height": 24,
+                          "style": {
+                            "minWidth": 0,
+                            "minHeight": 0,
+                            "padding": 0,
+                            "flex": "none",
+                            "border": "0",
+                            "borderRadius": "50%",
+                            "background": "#4735b5",
+                            "boxShadow": "inset 0 0 0 1px rgba(255,255,255,.1)",
+                            "transition": "box-shadow .083s linear"
+                          },
+                          "events": {
+                            "Click": "OnAccent"
+                          }
+                        },
+                        {
+                          "id": "btnAcc2",
+                          "type": "Button",
+                          "text": "",
+                          "width": 24,
+                          "height": 24,
+                          "style": {
+                            "minWidth": 0,
+                            "minHeight": 0,
+                            "padding": 0,
+                            "flex": "none",
+                            "border": "0",
+                            "borderRadius": "50%",
+                            "background": "#0a5ce0",
+                            "boxShadow": "inset 0 0 0 1px rgba(255,255,255,.1)",
+                            "transition": "box-shadow .083s linear"
+                          },
+                          "events": {
+                            "Click": "OnAccent"
+                          }
+                        },
+                        {
+                          "id": "btnAcc3",
+                          "type": "Button",
+                          "text": "",
+                          "width": 24,
+                          "height": 24,
+                          "style": {
+                            "minWidth": 0,
+                            "minHeight": 0,
+                            "padding": 0,
+                            "flex": "none",
+                            "border": "0",
+                            "borderRadius": "50%",
+                            "background": "#06c4e4",
+                            "boxShadow": "inset 0 0 0 1px rgba(255,255,255,.1)",
+                            "transition": "box-shadow .083s linear"
+                          },
+                          "events": {
+                            "Click": "OnAccent"
+                          }
+                        },
+                        {
+                          "id": "btnAcc4",
+                          "type": "Button",
+                          "text": "",
+                          "width": 24,
+                          "height": 24,
+                          "style": {
+                            "minWidth": 0,
+                            "minHeight": 0,
+                            "padding": 0,
+                            "flex": "none",
+                            "border": "0",
+                            "borderRadius": "50%",
+                            "background": "#23c85f",
+                            "boxShadow": "inset 0 0 0 1px rgba(255,255,255,.1)",
+                            "transition": "box-shadow .083s linear"
+                          },
+                          "events": {
+                            "Click": "OnAccent"
+                          }
+                        },
+                        {
+                          "id": "btnAcc5",
+                          "type": "Button",
+                          "text": "",
+                          "width": 24,
+                          "height": 24,
+                          "style": {
+                            "minWidth": 0,
+                            "minHeight": 0,
+                            "padding": 0,
+                            "flex": "none",
+                            "border": "0",
+                            "borderRadius": "50%",
+                            "background": "#e3ae08",
+                            "boxShadow": "inset 0 0 0 1px rgba(255,255,255,.1)",
+                            "transition": "box-shadow .083s linear"
+                          },
+                          "events": {
+                            "Click": "OnAccent"
+                          }
+                        },
+                        {
+                          "id": "btnAcc6",
+                          "type": "Button",
+                          "text": "",
+                          "width": 24,
+                          "height": 24,
+                          "style": {
+                            "minWidth": 0,
+                            "minHeight": 0,
+                            "padding": 0,
+                            "flex": "none",
+                            "border": "0",
+                            "borderRadius": "50%",
+                            "background": "#e56106",
+                            "boxShadow": "inset 0 0 0 1px rgba(255,255,255,.1)",
+                            "transition": "box-shadow .083s linear"
+                          },
+                          "events": {
+                            "Click": "OnAccent"
+                          }
+                        },
+                        {
+                          "id": "btnAcc7",
+                          "type": "Button",
+                          "text": "",
+                          "width": 24,
+                          "height": 24,
+                          "style": {
+                            "minWidth": 0,
+                            "minHeight": 0,
+                            "padding": 0,
+                            "flex": "none",
+                            "border": "0",
+                            "borderRadius": "50%",
+                            "background": "#d81212",
+                            "boxShadow": "inset 0 0 0 1px rgba(255,255,255,.1)",
+                            "transition": "box-shadow .083s linear"
+                          },
+                          "events": {
+                            "Click": "OnAccent"
+                          }
+                        },
+                        {
+                          "id": "btnAcc8",
+                          "type": "Button",
+                          "text": "",
+                          "width": 24,
+                          "height": 24,
+                          "style": {
+                            "minWidth": 0,
+                            "minHeight": 0,
+                            "padding": 0,
+                            "flex": "none",
+                            "border": "0",
+                            "borderRadius": "50%",
+                            "background": "#d51674",
+                            "boxShadow": "inset 0 0 0 1px rgba(255,255,255,.1)",
+                            "transition": "box-shadow .083s linear"
+                          },
+                          "events": {
+                            "Click": "OnAccent"
+                          }
+                        },
+                        {
+                          "id": "btnAccCustom",
+                          "type": "Button",
+                          "text": "",
+                          "width": 24,
+                          "height": 24,
+                          "tooltip": "@Main.AccentCustom",
+                          "style": {
+                            "minWidth": 0,
+                            "minHeight": 0,
+                            "padding": 0,
+                            "flex": "none",
+                            "border": "0",
+                            "borderRadius": "50%",
+                            "background": "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='white' stroke-opacity='.85' stroke-width='1.5' stroke-linecap='round'%3E%3Cpath d='M12 7.5v9M7.5 12h9'/%3E%3C/svg%3E\") center/24px 24px no-repeat, rgba(255,255,255,.08)",
+                            "boxShadow": "inset 0 0 0 1px rgba(255,255,255,.1)",
+                            "transition": "box-shadow .083s linear"
+                          },
+                          "events": {
+                            "Click": "OnAccent"
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "cardTheme",
+                  "type": "SettingsCard",
+                  "text": "@Main.ThemeTitle",
+                  "description": "@Main.ThemeDesc",
+                  "icon": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%23fff'><path d='M10 3a7 7 0 1 1 0 14zm0-1a8 8 0 1 0 0 16 8 8 0 0 0 0-16'/></svg>",
+                  "children": [
+                    {
+                      "id": "cmbTheme",
+                      "type": "ComboBox",
+                      "width": 200,
+                      "items": [
+                        "@Main.ThemeDefault",
+                        "@Main.ThemeOled",
+                        "@Main.ThemeGraphite"
+                      ],
+                      "events": {
+                        "SelectedIndexChanged": "OnTheme"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "cardBlur",
+                  "type": "SettingsCard",
+                  "text": "@Main.BlurTitle",
+                  "description": "@Main.BlurDesc",
+                  "icon": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%23fff'><path d='M10 2a8 8 0 1 0 5.3 14H10v1a7 7 0 1 1 0-14h3.88A8 8 0 0 0 10 2m0 2h5.3q.51.45.95 1H10zm6.93 2H10v1h7.42q-.2-.52-.49-1M10 8h7.75q.12.5.19 1H10zm8 2h-8v1h7.94q.06-.5.06-1m-8 2h7.75q-.14.51-.33 1H10zm6.93 2H10v1h6.25a8 8 0 0 0 .68-1'/></svg>",
+                  "children": [
+                    {
+                      "id": "lblBlur",
+                      "type": "Label",
+                      "width": 40,
+                      "textAlign": "right",
+                      "style": {
+                        "color": "var(--mut,#9f9fa6)",
+                        "fontSize": 13,
+                        "fontVariantNumeric": "tabular-nums"
+                      }
+                    },
+                    {
+                      "id": "trkBlur",
+                      "type": "TrackBar",
+                      "width": 190,
+                      "minimum": 0,
+                      "maximum": 200,
+                      "step": 5,
+                      "events": {
+                        "ValueChanged": "OnLookSlider"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "cardTransparency",
+                  "type": "SettingsCard",
+                  "text": "@Main.TransparencyTitle",
+                  "description": "@Main.TransparencyDesc",
+                  "icon": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%23fff'><path d='M6 3a3 3 0 0 0-3 3v8a3 3 0 0 0 3 3h8a3 3 0 0 0 3-3V6a3 3 0 0 0-3-3zM4 6c0-1.1.9-2 2-2h1v3H4zm0 4h3V7h3V4h3v3h3v3h-3v3h3v1a2 2 0 0 1-2 2h-1v-3h-3v3H7v-3H4zm6 0V7h3v3zm0 0H7v3h3z'/></svg>",
+                  "children": [
+                    {
+                      "id": "lblTransparency",
+                      "type": "Label",
+                      "width": 40,
+                      "textAlign": "right",
+                      "style": {
+                        "color": "var(--mut,#9f9fa6)",
+                        "fontSize": 13,
+                        "fontVariantNumeric": "tabular-nums"
+                      }
+                    },
+                    {
+                      "id": "trkTransparency",
+                      "type": "TrackBar",
+                      "width": 190,
+                      "minimum": 0,
+                      "maximum": 100,
+                      "step": 5,
+                      "events": {
+                        "ValueChanged": "OnLookSlider"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "card3d",
+                  "type": "SettingsCard",
+                  "text": "@Main.Skin3DTitle",
+                  "description": "@Main.Skin3DDesc",
+                  "icon": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%23fff'><path d='M10 2a4 4 0 1 0 0 8 4 4 0 0 0 0-8M7 6a3 3 0 1 1 6 0 3 3 0 0 1-6 0m-2 5a2 2 0 0 0-2 2c0 1.7.83 2.97 2.13 3.8A9 9 0 0 0 10 18c1.85 0 3.58-.39 4.87-1.2A4.4 4.4 0 0 0 17 13a2 2 0 0 0-2-2zm-1 2a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1c0 1.3-.62 2.28-1.67 2.95A8 8 0 0 1 10 17a8 8 0 0 1-4.33-1.05A3.4 3.4 0 0 1 4 13'/></svg>",
+                  "children": [
+                    {
+                      "id": "tgl3d",
+                      "type": "ToggleSwitch",
+                      "events": {
+                        "CheckedChanged": "On3d"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "lblPerfNote",
+                  "type": "Label",
+                  "text": "@Main.PerfOverrides",
+                  "visible": false,
+                  "style": {
+                    "color": "var(--mut,#9f9fa6)",
+                    "fontSize": 12,
+                    "marginTop": 2
+                  }
+                },
+                {
+                  "id": "lblWallpaper",
+                  "type": "Label",
+                  "text": "@Section.Wallpaper",
+                  "style": {
+                    "fontSize": 14,
+                    "fontWeight": "600",
+                    "lineHeight": "20px",
+                    "marginTop": 20,
+                    "marginBottom": 4
+                  }
+                },
+                {
+                  "id": "boxWp",
+                  "type": "StackPanel",
+                  "spacing": 0,
+                  "surface": "card",
+                  "style": {
+                    "background": "rgba(255,255,255,.05)",
+                    "border": "1px solid rgba(0,0,0,.1)",
+                    "borderRadius": 6
+                  },
+                  "children": [
+                    {
+                      "id": "cardWp",
+                      "type": "SettingsCard",
+                      "text": "@Main.WallpaperTitle",
+                      "description": "@Main.WallpaperDesc",
+                      "icon": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%23fff'><path d='M14 7.5a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0m-1 0a.5.5 0 1 0-1 0 .5.5 0 0 0 1 0M3 6a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3zm3-2a2 2 0 0 0-2 2v8q0 .56.28 1.02l4.67-4.59a1.5 1.5 0 0 1 2.1 0l4.67 4.59Q16 14.56 16 14V6a2 2 0 0 0-2-2zm0 12h8a2 2 0 0 0 1.01-.27l-4.66-4.58a.5.5 0 0 0-.7 0l-4.66 4.58A2 2 0 0 0 6 16'/></svg>",
+                      "style": {
+                        "background": "transparent",
+                        "border": "0",
+                        "minHeight": 0,
+                        "padding": "12px 16px 0"
+                      },
+                      "children": [
+                        {
+                          "id": "btnWpAdd",
+                          "type": "Button",
+                          "text": "@Main.Add",
+                          "variant": "accent",
+                          "events": {
+                            "Click": "OnWallpaperAdd"
+                          },
+                          "style": {
+                            "transform": "translateY(9px)"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "id": "lblWpWarn",
+                      "type": "Label",
+                      "text": "@Main.WallpaperWarn",
+                      "style": {
+                        "margin": "1px 16px 0 52px",
+                        "color": "#ff9a8c",
+                        "fontSize": 12,
+                        "lineHeight": "16px"
+                      }
+                    },
+                    {
+                      "id": "wpRow",
+                      "type": "StackPanel",
+                      "orientation": "horizontal",
+                      "spacing": 14,
+                      "align": "start",
+                      "padding": "0px",
+                      "children": [
+                        {
+                          "id": "wpPreview",
+                          "type": "Panel",
+                          "surface": "none",
+                          "width": 340,
+                          "height": 191,
+                          "style": {
+                            "flex": "none",
+                            "borderRadius": 6,
+                            "overflow": "hidden",
+                            "background": "#0b0b0d",
+                            "border": "1px solid rgba(255,255,255,.08)"
+                          },
+                          "children": [
+                            {
+                              "id": "picWpPreview",
+                              "type": "PictureBox",
+                              "sizeMode": "cover",
+                              "x": 0,
+                              "y": 0,
+                              "width": 338,
+                              "height": 189
+                            },
+                            {
+                              "id": "wpShade",
+                              "type": "Panel",
+                              "surface": "none",
+                              "x": 0,
+                              "y": 0,
+                              "width": 338,
+                              "height": 189,
+                              "style": {
+                                "background": "rgba(8,8,10,.32)"
+                              }
+                            },
+                            {
+                              "id": "wpBar",
+                              "type": "Panel",
+                              "surface": "none",
+                              "x": 0,
+                              "y": 159,
+                              "width": 338,
+                              "height": 30,
+                              "style": {
+                                "background": "rgba(var(--sf2r,44,44,44),.8)",
+                                "borderTop": "1px solid rgba(255,255,255,.08)"
+                              },
+                              "children": [
+                                {
+                                  "id": "wpLine",
+                                  "type": "Panel",
+                                  "surface": "none",
+                                  "x": 20,
+                                  "y": 10,
+                                  "width": 206,
+                                  "height": 8,
+                                  "style": {
+                                    "borderRadius": 2,
+                                    "background": "rgba(255,255,255,.18)"
+                                  }
+                                },
+                                {
+                                  "id": "wpPlay",
+                                  "type": "Panel",
+                                  "surface": "none",
+                                  "x": 246,
+                                  "y": 7,
+                                  "width": 72,
+                                  "height": 15,
+                                  "style": {
+                                    "borderRadius": 2,
+                                    "background": "rgb(111,95,208)"
+                                  }
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "id": "flowWp",
+                          "type": "FlowLayoutPanel",
+                          "spacing": 8,
+                          "padding": "0px",
+                          "surface": "none",
+                          "style": {
+                            "flex": "1 1 320px",
+                            "minWidth": 0,
+                            "display": "grid",
+                            "gridTemplateColumns": "repeat(auto-fill,minmax(150px,1fr))",
+                            "gap": "8px"
+                          }
+                        }
+                      ],
+                      "style": {
+                        "margin": "11px 16px 16px 52px"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "pgInfo",
+          "type": "TabPage",
+          "children": [
+            {
+              "id": "stInfo",
+              "type": "StackPanel",
+              "dock": "fill",
+              "padding": "20px max(40px, calc(100% - 1020px)) 40px 40px",
+              "spacing": 4,
+              "autoScroll": true,
+              "children": [
+                {
+                  "id": "lblInfo",
+                  "type": "Label",
+                  "text": "@Category.Info",
+                  "style": {
+                    "fontSize": 28,
+                    "fontWeight": "600",
+                    "lineHeight": "36px"
+                  }
+                },
+                {
+                  "id": "cardVersion",
+                  "type": "SettingsCard",
+                  "text": "@Main.VersionInfoTitle",
+                  "description": "@Main.VersionInfoDesc",
+                  "icon": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%23fff'><path d='M10.5 8.91a.5.5 0 0 0-1 .09v4.6a.5.5 0 0 0 1-.1V8.91m.3-2.16a.75.75 0 1 0-1.5 0 .75.75 0 0 0 1.5 0M18 10a8 8 0 1 0-16 0 8 8 0 0 0 16 0M3 10a7 7 0 1 1 14 0 7 7 0 0 1-14 0'/></svg>",
+                  "children": [
+                    {
+                      "id": "lblVersion",
+                      "type": "Label",
+                      "style": {
+                        "fontWeight": "600"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "cardEngine",
+                  "type": "SettingsCard",
+                  "text": "Nelian.Forms",
+                  "description": "@Main.FormsDesc",
+                  "icon": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%23fff'><path d='M12.64 1.02a.5.5 0 0 1 .34.62l-5 17a.5.5 0 0 1-.96-.28l5-17a.5.5 0 0 1 .62-.34M5.13 5.17a.5.5 0 0 1 .74.66L2.17 10l3.7 4.17a.5.5 0 0 1-.74.66l-4-4.5a.5.5 0 0 1 0-.66zm9.04-.04a.5.5 0 0 1 .7.04l4 4.5a.5.5 0 0 1 0 .66l-4 4.5a.5.5 0 0 1-.74-.66l3.7-4.17-3.7-4.17a.5.5 0 0 1 .04-.7'/></svg>",
+                  "children": [
+                    {
+                      "id": "lblEngine",
+                      "type": "Label",
+                      "style": {
+                        "fontWeight": "600"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "expAdvanced",
+                  "type": "Expander",
+                  "text": "@Main.AdvancedInfo",
+                  "description": "@Main.AdvancedInfoDesc",
+                  "expanded": false,
+                  "icon": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%23fff'><path d='M10 2a1 1 0 0 1 .4.08l6.5 2.8a1 1 0 0 1 .6.92v8.4a1 1 0 0 1-.6.92l-6.5 2.8a1 1 0 0 1-.8 0l-6.5-2.8a1 1 0 0 1-.6-.92V5.8a1 1 0 0 1 .6-.92l6.5-2.8A1 1 0 0 1 10 2m-6.5 4.76v7.44l6 2.58V9.33zm7 2.57v7.45l6-2.58V6.76zM10 3 4.27 5.47 10 7.93l5.73-2.46z'/></svg>",
+                  "style": {
+                    "flex": "none",
+                    "background": "rgba(255,255,255,.05)",
+                    "border": "1px solid rgba(0,0,0,.1)",
+                    "borderRadius": 6
+                  },
+                  "children": [
+                    {
+                      "id": "boxAdvanced",
+                      "type": "StackPanel",
+                      "spacing": 6,
+                      "surface": "none",
+                      "padding": "12px 16px 16px 52px", "style": { "position": "relative", "left": "0", "top": "0", "width": "100%", "height": "auto", "boxSizing": "border-box" },
+                      "children": [
+                        {
+                          "id": "lblPackages",
+                          "type": "Label",
+                          "text": "@Main.AdvancedPackages",
+                          "style": {
+                            "fontSize": 13,
+                            "fontWeight": "600",
+                            "margin": "0 0 2px"
+                          }
+                        },
+                        {
+                          "id": "tblPackages",
+                          "type": "TableLayoutPanel",
+                          "columns": "minmax(0, 1fr) auto",
+                          "spacing": 6,
+                          "style": {
+                            "fontSize": 12,
+                            "lineHeight": "18px"
+                          }
+                        },
+                        {
+                          "id": "lblServices",
+                          "type": "Label",
+                          "text": "@Main.AdvancedServices",
+                          "style": {
+                            "fontSize": 13,
+                            "fontWeight": "600",
+                            "margin": "12px 0 2px"
+                          }
+                        },
+                        {
+                          "id": "tblServices",
+                          "type": "TableLayoutPanel",
+                          "columns": "180px minmax(0, 1fr)",
+                          "spacing": 6,
+                          "style": {
+                            "fontSize": 12,
+                            "lineHeight": "18px"
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "cardWarning",
+                  "type": "SettingsCard",
+                  "text": "@Main.WarningTitle",
+                  "description": "@Main.WarningText",
+                  "icon": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%23eab308'><path d='M7.37 3.56a3 3 0 0 1 5.26 0l5.5 10A3 3 0 0 1 15.5 18h-11a3 3 0 0 1-2.63-4.44zm4.38.48a2 2 0 0 0-3.5 0l-5.5 10A2 2 0 0 0 4.5 17h11a2 2 0 0 0 1.75-2.96zM10 12.75a.75.75 0 1 1 0 1.5.75.75 0 0 1 0-1.5m0-6.25c.28 0 .5.22.5.5v4a.5.5 0 0 1-1 0V7c0-.28.22-.5.5-.5'/></svg>",
+                  "style": {
+                    "background": "rgba(234,179,8,.07)",
+                    "border": "1px solid rgba(234,179,8,.22)"
+                  }
+                },
+                {
+                  "id": "boxChangelog",
+                  "type": "StackPanel",
+                  "spacing": 0,
+                  "surface": "card",
+                  "style": {
+                    "background": "rgba(255,255,255,.05)",
+                    "border": "1px solid rgba(0,0,0,.1)",
+                    "borderRadius": 6
+                  },
+                  "children": [
+                    {
+                      "id": "cardChangelog",
+                      "type": "SettingsCard",
+                      "text": "@Main.ChangelogTitle",
+                      "description": "@Main.ChangelogDesc",
+                      "icon": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%23fff'><path d='M6.5 10a.5.5 0 0 0 0 1h7a.5.5 0 0 0 0-1zm0 2a.5.5 0 0 0 0 1h7a.5.5 0 0 0 0-1zm0 2a.5.5 0 0 0 0 1h7a.5.5 0 0 0 0-1zM4 4c0-1.1.9-2 2-2h4.59q.62.01 1.06.44l3.91 3.91c.28.28.44.67.44 1.06V16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zm2-1a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V8h-3.5A1.5 1.5 0 0 1 10 6.5V3zm5.5 4h3.3L11 3.2v3.3c0 .28.22.5.5.5'/></svg>",
+                      "style": {
+                        "background": "transparent",
+                        "border": "0"
+                      }
+                    },
+                    {
+                      "id": "listChangelog",
+                      "type": "StackPanel",
+                      "spacing": 0,
+                      "autoScroll": true,
+                      "surface": "none",
+                      "padding": "12px 14px",
+                      "style": {
+                        "margin": "0 16px 16px 52px",
+                        "maxHeight": "340px",
+                        "borderRadius": 6,
+                        "background": "rgba(0,0,0,.2)",
+                        "border": "1px solid rgba(255,255,255,.05)",
+                        "color": "rgba(255,255,255,.79)",
+                        "fontSize": 12,
+                        "lineHeight": "1.6"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

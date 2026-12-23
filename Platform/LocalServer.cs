@@ -1,4 +1,4 @@
-using System.Net;
+﻿using System.Net;
 using System.Net.Sockets;
 using System.Text;
 using Nelian.Services.LogService;
@@ -54,7 +54,7 @@ namespace Nelian.Platform
             }
 
             if (_listener == null)
-                throw new InvalidOperationException("Could not start the local UI server.");
+                throw new InvalidOperationException(Nelian.Services.UI.LanguageService.LanguageManager.Get("Err.LocalServer"));
 
             _ = Task.Run(LoopAsync);
             if (bridge)
@@ -142,7 +142,7 @@ namespace Nelian.Platform
 
                 if (path == "/logs")
                 {
-                    WriteBytes(ctx, Encoding.UTF8.GetBytes(Nelian.LogViewer.Html), "text/html; charset=utf-8");
+                    WriteBytes(ctx, Encoding.UTF8.GetBytes(Nelian.LogViewer.PageHtml ?? Nelian.LogViewer.Html), "text/html; charset=utf-8");
                     return;
                 }
 

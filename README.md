@@ -5,16 +5,17 @@ The C# source of Nelian Launcher: a cross-platform Minecraft launcher built on .
 See the [main page](https://github.com/igYwix/nelian-client) for features, downloads and privacy, and
 [Information.md](https://github.com/igYwix/nelian-client/blob/main/Information.md) for how it works.
 
-> **Since 8.1.42 the launcher is built with [Nelian.Forms](https://github.com/igYwix/Nelian.Forms). Its source is in
-> [`Nelian-Forms/`](./Nelian-Forms).** The files in this folder are the last version before that, 8.1.41.
+Since 8.1.42 every page and the log window are built with [Nelian.Forms](https://github.com/igYwix/Nelian.Forms), our
+open-source C# UI framework. The older source (8.1.41) is in this branch's history.
 
 | Folder | What |
 |---|---|
+| `Pages/` | The pages: `*.pui.json` (layout) + `*.cs` (code). They open in the designer of [Cheren's IDE](https://github.com/igYwix/Cherens-IDE) |
 | `Platform/` | Window, shell, local server, client bridge, OS-specific paths, Microsoft sign-in |
 | `Services/` | Updates, Java, Modrinth, Discord, Quick Join, offline launch, page backends |
 | `Api/` | Nelian Client 1.8.9 / 1.21 and Modrinth APIs |
 | `Thread/`, `UserControls/` | Page switching, splash, log viewer |
-| `Uninstaller/` | Legacy Windows uninstaller |
+| `packages/` | The Nelian.Forms package the project uses (it is not on nuget.org yet) |
 
 ## Building
 
@@ -37,3 +38,4 @@ Self-compiled builds are used entirely at your own risk. Official builds are on 
 ## License
 
 [PolyForm Noncommercial License 1.0.0](./LICENSE). Third-party components: [NOTICE](./NOTICE).
+Artwork: [Resources/LICENSE](./Resources/LICENSE).

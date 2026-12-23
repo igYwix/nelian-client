@@ -15,8 +15,8 @@ namespace Nelian.Api.NelianAPI
     /// Nelian Client 1.21. CmlLib installs vanilla <see cref="BaseVersion"/> into .minecraft (libraries,
     /// natives, assets, its Java 21 runtime); the game then runs as a per-launch version that inherits it,
     /// with the Nelian jar as its client jar (versions/&lt;token&gt;/&lt;token&gt;.jar, removed by DelToken
-    /// after the game ends, like the 1.8.9 launch). The jar lives in <see cref="RuntimePath"/> and is
-    /// checked against Updates/Client/1.21/Client.hash before each launch.
+    /// after the game ends, like the 1.8.9 launch). <see cref="ClientOverlay"/> makes that jar from vanilla
+    /// 1.21.11 and the published overlay (<see cref="RuntimePath"/>, no Minecraft in it) and checks it before each launch.
     /// The Celeritas renderer (LGPL-3.0) is a separate, unobfuscated jar (<see cref="CeleritasPath"/>,
     /// Updates/Client/1.21/celeritas.jar + celeritas.hash); the per-launch version lists it as a library.
     /// </summary>
@@ -24,7 +24,10 @@ namespace Nelian.Api.NelianAPI
     {
         public const string BaseVersion = "1.21.11";
 
-        public static string RuntimePath => Path.Combine(Os.InstallRoot, "Nelian-1.21.runtime");
+        public static string RuntimePath => Path.Combine(Os.InstallRoot, "Nelian-1.21.overlay");
+
+        /// <summary>The complete client jar that launchers up to 8.1.43 installed.</summary>
+        private static string LegacyPath => Path.Combine(Os.InstallRoot, "Nelian-1.21.runtime");
 
         public static string CeleritasPath => Path.Combine(Os.InstallRoot, "Celeritas-1.21.runtime");
 
@@ -32,7 +35,7 @@ namespace Nelian.Api.NelianAPI
         private const string CeleritasLibrary = "org.taumc:celeritas:nelian";
 
         /// <summary>Shared Minecraft folder: libraries, assets and versions (same as the 1.8.9 launch).</summary>
-        public static string SharedDir => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), ".minecraft");
+        public static string SharedDir => Path.Combine(Os.AppData, ".minecraft");
 
         /// <summary>
         /// The 1.21 game folder (options.txt, saves, resource packs, logs). Separate from .minecraft because 1.21
@@ -112,11 +115,6 @@ namespace Nelian.Api.NelianAPI
         /// <summary>Installs the base version and builds the game process (not started).</summary>
         public static async Task<Process> CreateProcessAsync(string versionId, MLaunchOption option, IProgress<string>? status = null)
         {
-            if (!File.Exists(RuntimePath))
-                throw new FileNotFoundException(LanguageManager.Get("Main.RuntimeNotFound"), RuntimePath);
-            if (!File.Exists(CeleritasPath))
-                throw new FileNotFoundException(LanguageManager.Get("Main.RuntimeNotFound"), CeleritasPath);
-
             Directory.CreateDirectory(GameDir);
             // first run: start from the player's .minecraft settings and server list. 1.21 upgrades an old
             // options.txt itself (language, key bindings, FOV ...) and only ever writes its own copy.
@@ -141,9 +139,15 @@ namespace Nelian.Api.NelianAPI
             };
             var launcher = new MinecraftLauncher(path);
 
-            status?.Report($"Preparing Minecraft {BaseVersion}...");
+            status?.Report(string.Format(LanguageManager.Get("Main.PreparingMinecraft"), BaseVersion));
+            ClientOverlay.UseOwnCopy(BaseVersion);
             // offline: keeps going with the installed 1.21.11 instead of failing on Mojang's version list
             await LocalVersions.TryInstallAsync(launcher, BaseVersion);
+
+            string jar = await ClientOverlay.PrepareOrLegacyAsync(RuntimePath, LegacyPath,
+                () => EnsureClientAsync(status), () => JavaAsync(path, option), status);
+            if (!File.Exists(CeleritasPath))
+                await EnsureClientAsync(status);
 
             // per-launch version: inherits everything from vanilla, but runs the Nelian jar
             string dir = Path.Combine(path.Versions, versionId);
@@ -159,7 +163,7 @@ namespace Nelian.Api.NelianAPI
                 ["libraries"] = new object[] { new Dictionary<string, object> { ["name"] = CeleritasLibrary } }
             };
             await File.WriteAllTextAsync(Path.Combine(dir, versionId + ".json"), JsonSerializer.Serialize(json));
-            File.Copy(RuntimePath, Path.Combine(dir, versionId + ".jar"), true);
+            File.Copy(jar, Path.Combine(dir, versionId + ".jar"), true);
             string celeritasLib = Path.Combine(path.Library, "org", "taumc", "celeritas", "nelian", "celeritas-nelian.jar");
             Directory.CreateDirectory(Path.GetDirectoryName(celeritasLib)!);
             File.Copy(CeleritasPath, celeritasLib, true);
@@ -167,6 +171,18 @@ namespace Nelian.Api.NelianAPI
             // BuildProcessAsync does not install, so CmlLib never "repairs" the jar back to vanilla
             // local versions only: works offline (everything it needs was just written or installed)
             return await LocalVersions.Launcher(path).BuildProcessAsync(versionId, option);
+        }
+
+        /// <summary>The Java that makes the client jar: the one picked for the game, Nelian's JDK, or the one CmlLib just installed.</summary>
+        private static async Task<string> JavaAsync(MinecraftPath path, MLaunchOption option)
+        {
+            if (option.JavaPath != null)
+                return option.JavaPath;
+            if (Nelian.Services.Java.JavaUtil.GetJavawPath() is { } own)
+                return own;
+            var local = LocalVersions.Launcher(path);
+            return local.GetJavaPath(await local.GetVersionAsync(BaseVersion))
+                ?? throw new FileNotFoundException(LanguageManager.Get("Main.JavaMissing"));
         }
 
         private static Task<string> Sha256Async(string file) => Task.Run(() =>

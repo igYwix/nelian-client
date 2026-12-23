@@ -1,3 +1,4 @@
+﻿using Nelian.Pages;
 using Nelian.Platform;
 using Nelian.Helper;
 using Nelian.Services.LogService;
@@ -22,7 +23,8 @@ namespace Nelian.Services.UI.Backend
 
         public Func<Instance, IProgress<Prog>, Task<Process?>>? LaunchFunc { get; set; }
 
-        private WebView webView21 = null!;
+        private FormView _view = null!;
+        private readonly InstancesForm _form = new();
         private bool _ready;
         private bool _busy;
         private List<string> _keys = new List<string>();
@@ -30,6 +32,9 @@ namespace Nelian.Services.UI.Backend
         public ModrinthMainBackend()
         {
 
+            // The page is a Nelian.Forms form (Pages/InstancesForm); it sends the old page's { action } messages.
+            _form.Send += root => _ = HandleAsync(root);
+            _form.Toasted += (m, ok) => AppHost.PageToast(m, ok);
             SettingsHelper.SettingsChanged += OnSettingsChanged;
             MainBackend.GameStateChanged += OnGameStateChanged;
 
@@ -43,9 +48,8 @@ namespace Nelian.Services.UI.Backend
         {
             try
             {
-                webView21 = new WebView("modrinth");
-                webView21.WebMessageReceived += WebView_WebMessageReceived;
-                await WallpaperService.NavigateAsync(webView21, "modrinth", ModrinthMainIndex.Html);
+                _view = new FormView("modrinth", _form);
+                await _view.LoadAsync();
 
                 _ready = true;
             }
@@ -61,9 +65,8 @@ namespace Nelian.Services.UI.Backend
 
             if (Visible && _ready)
             {
-                SendLanguage();
+                FormView.UseLauncherStrings();
                 LoadInstances();
-                Js("window.wpSync&&wpSync();");
             }
         }
 
@@ -72,7 +75,7 @@ namespace Nelian.Services.UI.Backend
         {
             if (IsDisposed || !_ready)
                 return;
-            Js("window.mr?.setGame(" + (running ? "true" : "false") + ");");
+            Ui(f => f.SetGame(running));
         }
 
         private void OnSettingsChanged(object? sender, EventArgs e)
@@ -83,16 +86,10 @@ namespace Nelian.Services.UI.Backend
             LoadInstances();
         }
 
-        private async void WebView_WebMessageReceived(object? sender, WebMessageEventArgs e)
+        private async Task HandleAsync(JsonElement root)
         {
             try
             {
-                string raw;
-                try { raw = e.TryGetWebMessageAsString(); }
-                catch (ArgumentException) { raw = e.WebMessageAsJson; }
-
-                using JsonDocument document = JsonDocument.Parse(raw);
-                JsonElement root = document.RootElement;
 
                 string? action = GetStr(root, "action");
                 string? name = GetStr(root, "name");
@@ -227,12 +224,12 @@ namespace Nelian.Services.UI.Backend
             try
             {
                 var list = await LoaderVersions.GetGameVersionsAsync(loader);
-                Js($"window.mr?.setGameVersions({Q(loader)},{JsonSerializer.Serialize(list)});");
+                Ui(f => f.SetGameVersions(loader, list.ToList()));
             }
             catch (Exception ex)
             {
                 Logger.LogError($"Game versions error ({loader}): {ex.Message}");
-                Js($"window.mr?.versionsFailed({Q(string.Format(GetOr("Modrinth.VersionsError", "Could not load versions: {0}"), ex.Message))});");
+                Ui(f => f.VersionsFailed(string.Format(GetOr("Modrinth.VersionsError", "Could not load versions: {0}"), ex.Message)));
             }
         }
 
@@ -241,13 +238,13 @@ namespace Nelian.Services.UI.Backend
             try
             {
                 var list = await LoaderVersions.GetLoaderVersionsAsync(loader, mc);
-                var data = list.Select(v => new { v = v.V, s = v.S });
-                Js($"window.mr?.setLoaderVersions({Q(loader)},{Q(mc)},{JsonSerializer.Serialize(data)});");
+                var data = list.Select(v => (v.V, v.S)).ToList();
+                Ui(f => f.SetLoaderVersions(loader, mc, data));
             }
             catch (Exception ex)
             {
                 Logger.LogError($"Loader versions error ({loader} {mc}): {ex.Message}");
-                Js($"window.mr?.versionsFailed({Q(string.Format(GetOr("Modrinth.VersionsError", "Could not load versions: {0}"), ex.Message))});");
+                Ui(f => f.VersionsFailed(string.Format(GetOr("Modrinth.VersionsError", "Could not load versions: {0}"), ex.Message)));
             }
         }
 
@@ -274,7 +271,7 @@ namespace Nelian.Services.UI.Backend
                 // Loader ilk "Oynat"ta ResolveVersionAsync ile kurulur.
                 InstanceManager.Create(name, mc, loader, loader == "vanilla" ? "" : lv);
                 LoadInstances();
-                Js($"window.mr?.created({Q(name)},{Q(Get("Modrinth.InstanceCreated"))});");
+                Ui(f => f.Created(name, Get("Modrinth.InstanceCreated")));
             }
             catch (Exception ex)
             {
@@ -307,7 +304,7 @@ namespace Nelian.Services.UI.Backend
                 ShowProgress(status, 0, 100, instance.Name);
                 await MrPackExporter.ExportAsync(instance, dialog.FileName,
                     (step, pct) => ShowProgress(status, pct, 100, instance.Name));
-                Js($"window.mr?.ok({Q(string.Format(GetOr("Modrinth.Exported", "Exported '{0}'"), instance.Name))});");
+                Ui(f => f.Toast(string.Format(GetOr("Modrinth.Exported", "Exported '{0}'"), instance.Name), true));
             }
             catch (Exception ex)
             {
@@ -409,7 +406,8 @@ namespace Nelian.Services.UI.Backend
                     _ => "image/png"
                 };
                 string uri = "data:" + mime + ";base64," + Convert.ToBase64String(File.ReadAllBytes(file));
-                Js($"iconCrop({Q(instance.Name)},{Q(uri)})");
+                string name = instance.Name;
+                _ = CropAndSave(name, uri);
             }
             catch (Exception ex)
             {
@@ -470,8 +468,11 @@ namespace Nelian.Services.UI.Backend
                 return;
             bool yes = await AppHost.ConfirmAsync(Get("Modrinth.DeleteTitle"), string.Format(Get("Modrinth.DeleteText"), i.Name),
                 Get("Modrinth.Delete"), Get("Main.CloseCancel"), danger: true);
-            if (yes)
-                Js($"delOut({JsonSerializer.Serialize(i.Name)})");
+            if (yes && Find(i.Name) is Instance del && !MainBackend.IsInstanceRunning(del))
+            {
+                InstanceManager.Delete(del.Name);
+                LoadInstances();
+            }
         }
 
         /// <summary>Rename in the shell dialog (text field); the page keeps its selection on the new name.</summary>
@@ -481,42 +482,37 @@ namespace Nelian.Services.UI.Backend
                 return;
             string? v = await AppHost.InputAsync(Get("Modrinth.RenameTitle"), null, i.Name, Get("Modrinth.Save"), Get("Main.CloseCancel"), max: 64);
             if (!string.IsNullOrWhiteSpace(v) && v != i.Name)
-                Js($"renameTo({JsonSerializer.Serialize(i.Name)},{JsonSerializer.Serialize(v)})");
+            {
+                _form.Renamed(i.Name, v);
+                Rename(i, v);
+            }
         }
 
-        private void Js(string script)
+        /// <summary>Runs on the form's (UI) thread.</summary>
+        private void Ui(Action<InstancesForm> action)
         {
             if (IsDisposed)
                 return;
-
             if (InvokeRequired)
             {
                 if (IsHandleCreated)
-                    BeginInvoke(new Action(() => Js(script)));
+                    BeginInvoke(new Action(() => Ui(action)));
                 return;
             }
-
-            if (!_ready || webView21 == null)
-                return;
-
-            try { _ = webView21.ExecuteScriptAsync(script); }
-            catch (Exception ex) { Logger.LogError($"ModrinthMainBackend JS error: {ex.Message}"); }
+            try { action(_form); }
+            catch (Exception ex) { Logger.LogError($"ModrinthMainBackend UI error: {ex.Message}"); }
         }
 
-        private void SendLanguage()
+        /// <summary>The picked picture cover-cropped to 256 px by the page, then saved as the instance's icon.png.</summary>
+        private async Task CropAndSave(string name, string uri)
         {
-            var strings = new Dictionary<string, string>();
-
-            foreach (string key in _keys)
-            {
-                string value = Get(key);
-
-                if (!string.IsNullOrEmpty(value) && value != key)
-                    strings[key] = value;
-            }
-
-            Js("window.mr?.applyLanguage(" + JsonSerializer.Serialize(new { strings }) + ");");
+            string? png = await _view.CropImageAsync(uri, 256);
+            if (png == null) { SendError(Get("Modrinth.IconFailed")); return; }
+            if (Find(name) is Instance i) SaveIcon(i, png);
         }
+
+        // The form translates its own "@key" texts.
+        private void SendLanguage() { }
 
         public void LoadInstances()
         {
@@ -528,22 +524,14 @@ namespace Nelian.Services.UI.Backend
                 var data = instances.Select(i =>
                 {
                     var (label, color) = GetLoader(i.Loader);
+                    return new InstanceItem(i.Name,
+                        string.Format(Get("Modrinth.VersionFormat"), i.MinecraftVersion, label, i.LoaderVersion),
+                        color, (i.Loader ?? "").ToLowerInvariant(), label, i.MinecraftVersion ?? "", i.LoaderVersion ?? "",
+                        InstanceManager.IconDataUri(i));
+                }).ToList();
 
-                    return new
-                    {
-                        name = i.Name,
-                        sub = string.Format(Get("Modrinth.VersionFormat"), i.MinecraftVersion, label, i.LoaderVersion),
-                        color,
-                        loader = (i.Loader ?? "").ToLowerInvariant(),
-                        label,
-                        mc = i.MinecraftVersion,
-                        lv = i.LoaderVersion,
-                        icon = InstanceManager.IconDataUri(i)
-                    };
-                });
-
-                Js("window.mr?.setInstances(" + JsonSerializer.Serialize(data) + ");");
-                Js("window.mr?.setGame(" + (MainBackend.IsGameRunning ? "true" : "false") + ");");
+                bool game = MainBackend.IsGameRunning;
+                Ui(f => { f.SetInstances(data); f.SetGame(game); });
             }
             catch (Exception ex)
             {
@@ -556,23 +544,23 @@ namespace Nelian.Services.UI.Backend
             max = Math.Max(1, max);
             value = Math.Clamp(value, 0, max);
 
-            Js($"window.mr?.progress({Q(status)},{value},{max},{Q(detail)});");
+            Ui(f => f.Progress(status, value, max, detail));
             LaunchStatusChanged?.Invoke(this, status);
         }
 
-        public void HideProgress() => Js("window.mr?.hideProgress();");
+        public void HideProgress() => Ui(f => f.HideProgress());
 
         private void SetBusy(bool busy)
         {
             _busy = busy;
-            Js("window.mr?.setBusy(" + (busy ? "true" : "false") + ");");
+            Ui(f => f.SetBusy(busy));
         }
 
         private void CardState(string name, string state, string text) =>
-            Js($"window.mr?.setCard({Q(name)},{Q(state)},{Q(text)});");
+            Ui(f => f.SetCard(name, state, text));
 
         private void SendError(string message) =>
-            Js($"window.mr?.error({Q(message)});");
+            Ui(f => f.Toast(message));
 
         public void NotifyGameClosed(string instanceName, bool crashed)
         {
@@ -669,7 +657,7 @@ namespace Nelian.Services.UI.Backend
                 HideProgress();
                 CardState(instance.Name, "run", Get("Modrinth.Running"));
                 SetBusy(false);
-                Js("window.mr?.setGame(true);");
+                Ui(f => f.SetGame(true));
 
                 bool crashed = false;
 
@@ -741,9 +729,10 @@ namespace Nelian.Services.UI.Backend
 
                 var data = scans.ToDictionary(
                     x => x.tab,
-                    x => x.entries.Select(e => new { file = e.File, name = e.Base, on = e.On }).ToList());
+                    x => x.entries.Select(e => new ContentItem { File = e.File, Name = e.Base, On = e.On }).ToList());
 
-                Js($"window.mr?.setContent({Q(instance.Name)},{JsonSerializer.Serialize(data)});");
+                string n = instance.Name;
+                Ui(f => f.SetContent(n, data));
 
                 foreach (var (tab, entries) in scans)
                     _ = LoadIconsAsync(instance.Name, tab, entries);
@@ -751,7 +740,8 @@ namespace Nelian.Services.UI.Backend
             catch (Exception ex)
             {
                 Logger.LogError($"SendContent error: {ex.Message}");
-                Js($"window.mr?.contentFailed({Q(instance.Name)},{Q(string.Format(Get("Modrinth.ContentLoadError"), ex.Message))});");
+                string n = instance.Name, m = string.Format(Get("Modrinth.ContentLoadError"), ex.Message);
+                Ui(f => f.ContentFailed(n, m));
             }
         }
 
@@ -823,7 +813,8 @@ namespace Nelian.Services.UI.Backend
                 SendError(string.Format(GetOr("Modrinth.ToggleError", "Couldn't change the file state: {0}"), ex.Message));
             }
 
-            Js($"window.mr?.contentToggled({Q(instance.Name)},{Q(tab)},{Q(file)},{Q(newName)},{(ok ? "true" : "false")});");
+            string inst = instance.Name, nn = newName;
+            Ui(f => f.ContentToggled(inst, tab, file, nn, ok));
         }
 
         private async Task LoadIconsAsync(string instanceName, string tab, List<Entry> entries)
@@ -855,7 +846,10 @@ namespace Nelian.Services.UI.Backend
             }
 
             if (!icons.IsEmpty)
-                Js($"window.mr?.setIcons({Q(instanceName)},{Q(tab)},{JsonSerializer.Serialize(icons)});");
+            {
+                var map = new Dictionary<string, string>(icons);
+                Ui(f => f.SetIcons(instanceName, tab, map));
+            }
         }
 
         private static string? TryGetIcon(Entry entry, string tab)
@@ -1043,14 +1037,7 @@ namespace Nelian.Services.UI.Backend
                 SettingsHelper.SettingsChanged -= OnSettingsChanged;
                 MainBackend.GameStateChanged -= OnGameStateChanged;
 
-                if (webView21 != null)
-                {
-                    if (webView21 != null)
-                        webView21.WebMessageReceived -= WebView_WebMessageReceived;
-
-                    webView21.Dispose();
-                    webView21 = null!;
-                }
+                _view?.Dispose();
             }
 
             base.Dispose(disposing);

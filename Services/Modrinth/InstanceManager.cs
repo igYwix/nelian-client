@@ -7,7 +7,7 @@ namespace Nelian.Services.Modrinth
     public class InstanceManager
     {
         private static readonly string AppDataPath = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+            Os.AppData,
             "Microsoft", "Game", "Nelian"
         );
 
@@ -89,17 +89,17 @@ namespace Nelian.Services.Modrinth
         {
             newName = (newName ?? "").Trim();
             if (newName.Length == 0)
-                throw new ArgumentException("Name cannot be empty.");
+                throw new ArgumentException(Nelian.Services.UI.LanguageService.LanguageManager.Get("Err.NameEmpty"));
 
             var all = GetAll();
             var instance = all.FirstOrDefault(i => i.Name == oldName)
-                ?? throw new InvalidOperationException($"Instance '{oldName}' not found.");
+                ?? throw new InvalidOperationException(Nelian.Services.UI.LanguageService.LanguageManager.GetFormatted("Err.InstanceNotFound", oldName));
 
             if (newName == instance.Name)
                 return instance;
 
             if (all.Any(i => i != instance && string.Equals(i.Name, newName, StringComparison.OrdinalIgnoreCase)))
-                throw new InvalidOperationException($"An instance named '{newName}' already exists.");
+                throw new InvalidOperationException(Nelian.Services.UI.LanguageService.LanguageManager.GetFormatted("Modrinth.RenameExists", newName));
 
             string target = Path.Combine(InstancesPath, SanitizeFolderName(newName));
             bool sameFolder = string.Equals(Path.GetFullPath(target), Path.GetFullPath(instance.Path), StringComparison.OrdinalIgnoreCase);

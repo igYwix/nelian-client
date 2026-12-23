@@ -1,4 +1,4 @@
-using System.Text.Json;
+﻿using System.Text.Json;
 using Nelian.Helper;
 using Nelian.Services.LogService;
 using Nelian.Services.UI.LanguageService;
@@ -24,27 +24,37 @@ namespace Nelian.Platform
         /// <param name="W">selector that must match before the tour starts</param>
         private sealed record Def(Step[] Steps, string? F = null, string? W = null);
 
+        // Pages are Nelian.Forms forms: a selector is "#<control id>".
         private static readonly Dictionary<string, Def> Defs = new()
         {
+            ["main"] = new(new[]
+            {
+                new Step("#btnLaunch", "Tutorial.Launch", 6),
+                new Step("#cbType", "Tutorial.S1", 6),
+                new Step("#cbVersion", "Tutorial.S2", 6),
+                new Step("#cardQuick", "Tutorial.QuickJoin", 12),
+                new Step("#btnMem", "Tutorial.Memory", 6),
+                new Step("#btnSrv", "Tutorial.Server", 6),
+            }),
             ["accounts"] = new(new[]
             {
-                new Step("#addb", "Tour.Accounts.Add", 6),
-                new Step("#gr", "Tour.Accounts.List", 12),
+                new Step("#btnAdd", "Tour.Accounts.Add", 6),
+                new Step("#col", "Tour.Accounts.List", 12),
             }),
             ["modrinth"] = new(new[]
             {
-                new Step("#dsc", "Tour.Instances.Discover", 6),
-                new Step("#addb", "Tour.Instances.Add", 6),
-                new Step("#gr", "Tour.Instances.List", 12),
+                new Step("#btnDiscover", "Tour.Instances.Discover", 6),
+                new Step("#btnAdd", "Tour.Instances.Add", 6),
+                new Step("#lstInst", "Tour.Instances.List", 12),
             }),
             ["modrinth_discover"] = new(new[]
             {
-                new Step(".mh .sb", "Tour.Discover.Search", 6),
-                new Step("#inst", "Tour.Discover.Inst", 6),
-                new Step("#ver", "Tour.Discover.Ver", 6),
-                new Step("#tabs", "Tour.Discover.Tabs", 6),
-                new Step("#lp", "Tour.Discover.Loader", 6),
-                new Step("#rs", "Tour.Discover.Results", 12),
+                new Step("#txtQuery", "Tour.Discover.Search", 8),
+                new Step("#cbInst", "Tour.Discover.Inst", 8),
+                new Step("#cbVer", "Tour.Discover.Ver", 8),
+                new Step("#tabBar", "Tour.Discover.Tabs", 6),
+                new Step("#ldBar", "Tour.Discover.Loader", 6),
+                new Step("#lstResults", "Tour.Discover.Results", 12),
             }),
             ["skins"] = new(new[]
             {
@@ -52,14 +62,13 @@ namespace Nelian.Platform
                 new Step("#kcp", "Tour.Skins.Capes", 6),
                 new Step(".kr", "Tour.Skins.Library", 12),
             }),
-            // the settings drawer lives inside the main page
             ["settings"] = new(new[]
             {
-                new Step("#tb", "Tour.Settings.Tabs", 6),
-                new Step("#sMemory@.cd", "Tour.Settings.Memory", 6, true),
-                new Step("#sJava@.cd", "Tour.Settings.Java", 6, true),
-                new Step("[data-t=appearance]", "Tour.Settings.Look", 3),
-            }, F: "main", W: "#dr.open"),
+                new Step("#nav", "Tour.Settings.Tabs", 6),
+                new Step("#cardMemory", "Tour.Settings.Memory", 6, true),
+                new Step("#cardJava", "Tour.Settings.Java", 6, true),
+                new Step("#navLook", "Tour.Settings.Look", 4),
+            }),
         };
 
         public static void Attach()
@@ -101,7 +110,7 @@ namespace Nelian.Platform
             {
                 t = "tours",
                 defs,
-                seen = Load(),
+                seen = SeenWithOldTutorial(),
                 ui = new
                 {
                     skip = LanguageManager.Get("Tutorial.Skip"),
@@ -110,6 +119,15 @@ namespace Nelian.Platform
                     done = LanguageManager.Get("Tutorial.Done")
                 }
             });
+        }
+
+        // The Home page had its own tutorial before it became a form: its old marker counts as the Home tour seen.
+        private static List<string> SeenWithOldTutorial()
+        {
+            var seen = Load();
+            string old = Path.Combine(Os.AppData, "Microsoft", "Game", "Nelian", "memory", "fdwx");
+            if (File.Exists(old) && !seen.Contains("main")) seen.Add("main");
+            return seen;
         }
 
         private static List<string> Load()

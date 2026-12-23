@@ -19,7 +19,8 @@ namespace Nelian.Services.UI.Backend
 {
     public class MainBackend : WebPage
     {
-        private WebView web = null!;
+        private FormView? web;
+        private readonly Nelian.Pages.HomeForm _home = new();
         private bool _ready;
         private bool _busy;
         private bool _exiting;
@@ -29,8 +30,9 @@ namespace Nelian.Services.UI.Backend
         /// <summary>Crash/hang watchdog of the running game (null when none runs).</summary>
         private GameWatchdog? _watch;
         private string _token = "";
-        private string _error = "Unknown error";
+        private string _error = Nelian.Services.UI.LanguageService.LanguageManager.Get("Err.Unknown");
         private string _walkerSent = "";
+        private string _walkerFor = "";
         private NelianLauncher? _nelian;
         private TaskCompletionSource<bool>? _javaTcs;
         private List<string> _keys = new();
@@ -40,6 +42,31 @@ namespace Nelian.Services.UI.Backend
         private static readonly JsonSerializerOptions WebJson = new(JsonSerializerDefaults.Web);
 
         public event EventHandler? GoAccountManagerClicked;
+
+        // ------------------------------------------------------------ the Nelian.Forms settings page (porting)
+
+        /// <summary>The main page asked for the settings page ("See all" changelog: section "changelog").</summary>
+        internal event Action<string?>? SettingsRequested;
+
+        /// <summary>Wallpapers were added, removed or selected.</summary>
+        internal event Action? WallpapersChanged;
+
+        internal void SelectWallpaper(string name)
+        {
+            WallpaperService.Select(name);
+            _ = SendWallpapers();
+        }
+
+        internal void AddWallpapers() => WpAdd();
+        internal Task DeleteWallpaper(string name) => WpDelete(name);
+        internal Task AskRestartFromForm() => AskRestart();
+
+        internal void RestartLauncher()
+        {
+            Os.Restart();
+            Environment.Exit(0);
+        }
+
         public event EventHandler? OpenModrinthRequested;
         public event EventHandler? OpenSkinsRequested;
         public event Action<Color, Color>? ThemeChanged;
@@ -94,7 +121,7 @@ namespace Nelian.Services.UI.Backend
         private static string T(string key) => LanguageManager.Get(key);
 
         private static readonly string TutorialFile = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Microsoft", "Game", "Nelian", "memory", "fdwx");
+            Os.AppData, "Microsoft", "Game", "Nelian", "memory", "fdwx");
 
         private static void MarkTutorial()
         {
@@ -113,7 +140,8 @@ namespace Nelian.Services.UI.Backend
 
         public MainBackend()
         {
-
+            // the shell's theme service measured the wallpaper: same as the page's old wp_theme message
+            AppHost.WallpaperTheme += (bg, bar) => WpTheme(bg, bar);
             // vanilla plays in .minecraft like the official launcher; Java runtimes stay in Nelian's folder
             _launcher = new MinecraftLauncher(new MinecraftPath(Os.MinecraftDir)
             {
@@ -164,14 +192,14 @@ namespace Nelian.Services.UI.Backend
         {
             try
             {
-                web = new WebView("main");
-                web.WebMessageReceived += OnMsg;
-
+                // The page is a Nelian.Forms form (Pages/HomeForm); it sends the old page's { action } messages.
                 Directory.CreateDirectory(WallpaperService.Dir);
-                string html = MainIndex.Html;
-                string url = await Task.Run(() => WallpaperService.WriteUi(html));
-                web.Navigate(url);
+                _home.Send += root => Handle(root);
+                _home.Toasted += m => AppHost.PageToast(m);
+                web = new FormView("main", _home);
+                _home.Cards = web.Cards;
                 _ready = true;
+                await web.LoadAsync();
             }
             catch (Exception ex)
             {
@@ -204,16 +232,10 @@ namespace Nelian.Services.UI.Backend
             }
         }
 
-        private void OnMsg(object? sender, WebMessageEventArgs e)
+        private void Handle(JsonElement root)
         {
             try
             {
-                string raw;
-                try { raw = e.TryGetWebMessageAsString(); }
-                catch (ArgumentException) { raw = e.WebMessageAsJson; }
-
-                using JsonDocument doc = JsonDocument.Parse(raw);
-                JsonElement root = doc.RootElement;
 
                 switch (Str(root, "action"))
                 {
@@ -256,7 +278,14 @@ namespace Nelian.Services.UI.Backend
                         SendQuickJoin();
                         _ = RefreshQuickJoin();
                         if (!File.Exists(TutorialFile))
-                            SendJs("window.nelian?.showTutorial();");
+                        {
+                            AppHost.ShowTour("main", true);
+                            MarkTutorial();
+                        }
+                        break;
+
+                    case "open_settings":
+                        SettingsRequested?.Invoke(Str(root, "s"));
                         break;
 
                     case "open_accounts":
@@ -314,8 +343,7 @@ namespace Nelian.Services.UI.Backend
                         break;
 
                     case "restart":
-                        Os.Restart();
-                        Environment.Exit(0);
+                        RestartLauncher();
                         break;
 
                     case "kill":
@@ -351,13 +379,20 @@ namespace Nelian.Services.UI.Backend
 
         private async Task SendWallpapers()
         {
+            WallpapersChanged?.Invoke();
+            try
+            {
+                // the shell plays it and derives the accent / theme colours from it (theme service)
+                AppHost.SetWallpapers(JsonSerializer.SerializeToElement(WallpaperService.Snapshot(), WebJson));
+            }
+            catch (Exception ex) { Logger.LogError($"SendWallpapers (shell) error: {ex.Message}"); }
             if (!_ready || web == null)
                 return;
 
             try
             {
                 string json = await Task.Run(() => JsonSerializer.Serialize(WallpaperService.Snapshot(), WebJson));
-                SendJs("window.wpSet&&wpSet(" + json + ");");
+                _ = json;   // the shell's theme service plays it (SetWallpapers above)
             }
             catch (Exception ex)
             {
@@ -377,7 +412,7 @@ namespace Nelian.Services.UI.Backend
             return Color.FromArgb(Math.Clamp(r, 0, 255), Math.Clamp(g, 0, 255), Math.Clamp(b, 0, 255));
         }
 
-        private void WpTheme(string? bg, string? bar)
+        internal void WpTheme(string? bg, string? bar)
         {
             Color b = Rgb(bg) ?? Color.FromArgb(11, 6, 20);
             Color t = Rgb(bar) ?? Color.FromArgb(22, 13, 38);
@@ -397,7 +432,8 @@ namespace Nelian.Services.UI.Backend
 
             try
             {
-                SendJs("window.nelian?.setQuick(" + JsonSerializer.Serialize(new { max = QuickJoin.Max, items = QuickJoin.Snapshot() }, WebJson) + ");");
+                var q = JsonSerializer.SerializeToElement(new { max = QuickJoin.Max, items = QuickJoin.Snapshot() }, WebJson);
+                Home(h => h.SetQuick(q));
             }
             catch (Exception ex)
             {
@@ -438,7 +474,7 @@ namespace Nelian.Services.UI.Backend
         }
 
         private void Toast(string message, bool ok = false) =>
-            SendJs("showToast(" + JsonSerializer.Serialize(message) + "," + (ok ? "true" : "false") + ");");
+            AppHost.PageToast(message, ok);
 
         /// <summary>Java installations for the settings dropdown, plus the current choice ("" = automatic).</summary>
         private async Task SendJava()
@@ -453,7 +489,7 @@ namespace Nelian.Services.UI.Backend
                     major = i.Major,
                     label = (i.Version.Length > 0 ? "Java " + i.Version : "Java") + (i.Vendor.Length > 0 ? " · " + i.Vendor : "")
                 });
-                SendJs("window.nelian?.setJava(" + JsonSerializer.Serialize(new { sel, items }) + ");");
+                _ = (sel, items);   // the Settings form asks JavaSelection itself
             }
             catch (Exception ex)
             {
@@ -461,7 +497,7 @@ namespace Nelian.Services.UI.Backend
             }
         }
 
-        private void JavaBrowse()
+        internal void JavaBrowse()
         {
             try
             {
@@ -507,7 +543,7 @@ namespace Nelian.Services.UI.Backend
                     files = dlg.FileNames;
                 }
 
-                SendJs("window.wpBusy&&wpBusy(true);");
+
 
                 var (last, skipped) = await Task.Run(() => WallpaperService.Import(files));
                 await SendWallpapers();
@@ -520,7 +556,7 @@ namespace Nelian.Services.UI.Backend
             catch (Exception ex)
             {
                 Logger.LogError($"WpAdd error: {ex.Message}");
-                SendJs("window.wpBusy&&wpBusy(false);");
+
             }
         }
 
@@ -596,8 +632,8 @@ namespace Nelian.Services.UI.Backend
                 return;
             }
 
-            SendJs("window.nelian?.setGame(" + (running ? "true" : "false") + ");");
-            SendJs("window.wpPause&&wpPause(" + (running ? "true" : "false") + ");");
+            Home(h => h.SetGame(running));
+            AppHost.PauseWallpaper(running);
 
             if (!running)
                 _runningInstancePath = null;
@@ -630,6 +666,13 @@ namespace Nelian.Services.UI.Backend
 
         private static bool? Bool(JsonElement r, string n) =>
             r.TryGetProperty(n, out var v) && (v.ValueKind == JsonValueKind.True || v.ValueKind == JsonValueKind.False) ? v.GetBoolean() : null;
+
+        /// <summary>The Nelian.Forms settings page: same keys and effects as the old page's "save_settings".</summary>
+        internal void SaveSettingsFrom(object values)
+        {
+            using var doc = JsonDocument.Parse(JsonSerializer.Serialize(values));
+            SaveSettings(doc.RootElement);
+        }
 
         private void SaveSettings(JsonElement r)
         {
@@ -709,7 +752,7 @@ namespace Nelian.Services.UI.Backend
 
             SendSettings();
             SendMainState();
-            SendJs("window.nelian?.settingsSaved(false);");
+
         }
 
         internal void OpenLog()
@@ -798,7 +841,7 @@ namespace Nelian.Services.UI.Backend
 
             _runningGameProcess = p;
             _runningInstancePath = instance.Path;
-            _error = "Unknown error";
+            _error = Nelian.Services.UI.LanguageService.LanguageManager.Get("Err.Unknown");
             _killed = false;
 
             Output(p);
@@ -920,7 +963,9 @@ namespace Nelian.Services.UI.Backend
                     server
                 };
 
-                SendJs("window.nelian?.setState(" + JsonSerializer.Serialize(state) + ");");
+                var st = JsonSerializer.SerializeToElement(state);
+                Home(h => h.SetState(st));
+                AppHost.SetNavAccount(state.loggedIn ? username : "", state.avatar);
             }
             catch (Exception ex)
             {
@@ -939,19 +984,38 @@ namespace Nelian.Services.UI.Backend
             try
             {
                 string token = _session?.AccessToken ?? "";
-                WalkerData? data = await SkinService.GetWalkerAsync(token, _session?.Username);
+                string who = _session?.UUID + "|" + _session?.Username;
+                WalkerData? data;
+                try { data = await SkinService.GetWalkerAsync(token, _session?.Username); }
+                catch (Exception ex)
+                {
+                    // Mojang can refuse a request (too many) or the network can drop. The character on screen is
+                    // still right for the same account, so it stays; another account's must not.
+                    Logger.LogWarning($"Skin for the 3D character not loaded: {ex.Message}");
+                    if (who == _walkerFor) return;
+                    data = null;
+                }
+                _walkerFor = who;
                 string json = data == null ? "null" : JsonSerializer.Serialize(data, WebJson);
 
                 if (json == _walkerSent)
                     return;
 
                 _walkerSent = json;
-                SendJs("window.nelian?.setWalker(" + json + ");");
+                JsonElement? w = data == null ? null : JsonSerializer.SerializeToElement(data, WebJson);
+                Home(h => h.SetWalker(w));
             }
             catch (Exception ex)
             {
                 Logger.LogError($"SendWalker error: {ex.Message}");
             }
+        }
+
+        /// <summary>"Recommended: 4096 MB (4 GB)": the same suggestion as quick setup, from this machine's RAM.</summary>
+        internal static string MemoryHint()
+        {
+            int rec = QuickSetup.MemoryAdvice().RecMb;
+            return string.Format(LanguageManager.Get("Main.MemoryRecommend"), rec, (rec / 1024.0).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture));
         }
 
         public void SendMainLanguage()
@@ -971,14 +1035,8 @@ namespace Nelian.Services.UI.Backend
                 foreach (string k in _keys)
                     strings[k] = T(k);
 
-                // same suggestion as quick setup, from this machine's RAM
-                if (_keys.Contains("Main.MemoryRecommend"))
-                {
-                    int rec = QuickSetup.MemoryAdvice().RecMb;
-                    strings["Main.MemoryRecommend"] = string.Format(T("Main.MemoryRecommend"), rec, (rec / 1024.0).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture));
-                }
-
-                SendJs("window.nelian?.applyLanguage(" + JsonSerializer.Serialize(new { strings }) + ");");
+                _ = strings;
+                FormView.UseLauncherStrings();   // the form translates its own "@key" texts
             }
             catch (Exception ex)
             {
@@ -1020,7 +1078,12 @@ namespace Nelian.Services.UI.Backend
                     dock = s.Dock
                 };
 
-                SendJs("window.nelian?.setSettings(" + JsonSerializer.Serialize(data) + ");");
+                // the look (blur, transparency, 3D, accent, theme) goes to the shell's theme service for every page
+                AppHost.SetUi(new { blur = s.UiBlurLevel, transp = s.UiTransparencyLevel, skin3d = s.UiSkin3D, accent = s.Accent, theme = s.Theme, dock = s.Dock }, s.PerformanceMode);
+                string vt = s.VersionType ?? "Nelian", sv = s.SelectedVersion ?? "", nv = s.NelianVersion ?? "1.8.9";
+                Home(h => h.SetSettings(vt, sv, nv));
+                bool card = s.UiSkin3D && !s.PerformanceMode;   // 3D Character off: the player card is hidden (user rule)
+                Home(h => h.SetPlayerCard(card));
             }
             catch (Exception ex)
             {
@@ -1033,7 +1096,8 @@ namespace Nelian.Services.UI.Backend
             if (!_ready || web == null || _versions.Count == 0)
                 return;
 
-            SendJs("window.nelian?.setVersions(" + JsonSerializer.Serialize(_versions) + ");");
+            var vs = _versions.ToList();
+            Home(h => h.SetVersions(vs));
         }
 
         /// <summary>Language of the changelog on the page (null = not sent yet).</summary>
@@ -1075,18 +1139,19 @@ namespace Nelian.Services.UI.Backend
             string version = "";
             try { version = NelianNetworks.LauncherVersion(); } catch { }
 
-            SendJs("window.nelian?.setInfo(" + JsonSerializer.Serialize(new { changelog, entries, version, client = new { v189 = c189, v121 = c121 } }) + ");");
+            var info = JsonSerializer.SerializeToElement(new { changelog, entries, version, client = new { v189 = c189, v121 = c121 } });
+            Home(h => h.SetInfo(info));
         }
 
-        public void SetMainStatus(string message, bool isError = false, int percent = -1)
+        public void SetMainStatus(string message, bool isError = false)
         {
             if (InvokeRequired)
             {
-                BeginInvoke(new Action<string, bool, int>(SetMainStatus), message, isError, percent);
+                BeginInvoke(new Action<string, bool>(SetMainStatus), message, isError);
                 return;
             }
 
-            SendJs("window.nelian?.updateStatus(" + JsonSerializer.Serialize(message) + "," + (isError ? "true" : "false") + "," + percent + ");");
+            Home(h => h.UpdateStatus(message, isError));
         }
 
         public void SetMainLaunching(bool launching, string? message = null)
@@ -1097,7 +1162,8 @@ namespace Nelian.Services.UI.Backend
                 return;
             }
 
-            SendJs("window.nelian?.setLaunching(" + (launching ? "true" : "false") + "," + JsonSerializer.Serialize(message ?? T("Main.PreparingFiles")) + ");");
+            string lm = message ?? T("Main.PreparingFiles");
+            Home(h => h.SetLaunching(launching, lm));
         }
 
         public void SendMainError(string message)
@@ -1109,18 +1175,28 @@ namespace Nelian.Services.UI.Backend
             }
 
             _busy = false;
-            SendJs("window.nelian?.showError(" + JsonSerializer.Serialize(message) + ");");
+            Home(h => h.ShowError(message));
             SetMainLaunching(false);
         }
 
-        private void SendJs(string js)
+        /// <summary>Runs on the form's (UI) thread.</summary>
+        private void Home(Action<Nelian.Pages.HomeForm> action)
         {
-            if (!_ready || web == null)
+            if (IsDisposed)
                 return;
-
-            try { _ = web.ExecuteScriptAsync(js); }
-            catch (Exception ex) { Logger.LogError($"MainBackend JS error: {ex.Message}"); }
+            if (InvokeRequired)
+            {
+                try { BeginInvoke(new Action(() => Home(action))); } catch { }
+                return;
+            }
+            try { action(_home); }
+            catch (Exception ex) { Logger.LogError($"MainBackend UI error: {ex.Message}"); }
         }
+
+        /// <summary>A download card (Discover's installs); every page shows it (<see cref="FormView"/>).</summary>
+        public static event Action<string, string, int, string, string>? DownloadCard;
+        internal static void ReportDownload(string id, string title, int pct, string state, string label) =>
+            DownloadCard?.Invoke(id, title, pct, state, label);
 
         private void Lock()
         {
@@ -1136,7 +1212,7 @@ namespace Nelian.Services.UI.Backend
                 DiscordPresence.Launcher();
         }
 
-        private void Status(string text, bool error = false, int percent = -1) => SetMainStatus(text, error, percent);
+        private void Status(string text, bool error = false) => SetMainStatus(text, error);
 
         private void Fail(string message)
         {
@@ -1154,7 +1230,8 @@ namespace Nelian.Services.UI.Backend
                 return;
             }
 
-            SendJs("window.nelian?.setButtonsEnabled(" + (enabled ? "true" : "false") + ");");
+            Home(h => h.SetButtonsEnabled(enabled));
+            AppHost.SetNavBusy(!enabled);
         }
 
         public void RefreshUITexts()
@@ -1207,7 +1284,7 @@ namespace Nelian.Services.UI.Backend
             }
 
             _ = SendWalker();
-            SendJs("window.nelian?.enter();");
+
         }
 
         public void SetSession(MSession session)
@@ -1223,7 +1300,7 @@ namespace Nelian.Services.UI.Backend
             if (string.IsNullOrEmpty(_token))
                 return;
 
-            string app = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+            string app = Os.AppData;
 
             foreach (string root in new[] { Path.Combine(app, "Microsoft", "Game", "Nelian", "versions"), Path.Combine(app, ".minecraft", "versions") })
             {
@@ -1396,7 +1473,7 @@ namespace Nelian.Services.UI.Backend
                 // Never started: don't leave a dead Process behind as the "running game".
                 if (_runningGameProcess == p)
                     _runningGameProcess = null;
-                throw new InvalidOperationException($"Could not start Java ({exe}): {ex.Message}", ex);
+                throw new InvalidOperationException(Nelian.Services.UI.LanguageService.LanguageManager.GetFormatted("Err.JavaStart", exe, ex.Message), ex);
             }
             var watch = Watch(p, game);
             p.BeginOutputReadLine();
@@ -1500,25 +1577,28 @@ namespace Nelian.Services.UI.Backend
                 Status(T("Main.VerifyingAssets"));
                 await AssetsManager.CopyAssetsToMinecraftAsync();
 
-                string rt = UpdateManager.LocalClientPath;
-
-                // Play only downloads the runtime when it is missing; updates are installed from the splash
-                // question or the update button, so declining an update keeps the installed client.
-                bool ready = File.Exists(rt);
-                if (!ready)
+                // The published client holds no Minecraft: the game jar is made here from the player's vanilla 1.8.9.
+                string rt;
+                try
                 {
-                    Status(T("Main.DownloadingClient"));
-                    void OnProgress(int pct) => Ui.Post(() => Status(LanguageManager.GetFormatted("Main.DownloadingClientPercent", pct)));
-                    UpdateManager.ProgressChanged += OnProgress;
-                    try { ready = await UpdateManager.EnsureClientAsync(); }
-                    finally { UpdateManager.ProgressChanged -= OnProgress; }
+                    rt = await ClientOverlay.PrepareOrLegacyAsync(UpdateManager.LocalClientPath, UpdateManager.LegacyClientPath, async () =>
+                    {
+                        Status(T("Main.DownloadingClient"));
+                        void OnProgress(int pct) => Ui.Post(() => Status(LanguageManager.GetFormatted("Main.DownloadingClientPercent", pct)));
+                        UpdateManager.ProgressChanged += OnProgress;
+                        try
+                        {
+                            if (!await UpdateManager.EnsureClientAsync())
+                                throw new InvalidOperationException(T("Main.RuntimeNotFound"));
+                        }
+                        finally { UpdateManager.ProgressChanged -= OnProgress; }
+                    }, () => Task.FromResult(JavaUtil.GetJavawPath()!), new Progress<string>(m => Status(m)));
                 }
-
-                if (!ready || !File.Exists(rt))
+                catch (Exception ex)
                 {
-                    string key = File.Exists(rt) ? "Main.UpdateFailed" : "Main.RuntimeNotFound";
-                    Status(T(key), true);
-                    Fail(T(key));
+                    Logger.LogError($"Nelian 1.8.9 could not be prepared: {ex}");
+                    Status(ex.Message, true);
+                    Fail(ex.Message);
                     return;
                 }
 
@@ -1539,7 +1619,7 @@ namespace Nelian.Services.UI.Backend
 
                 var o = new NelianLaunchOptions
                 {
-                    gd = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), ".minecraft"),
+                    gd = Path.Combine(Os.AppData, ".minecraft"),
                     jp = JavaSelection.For(8, "Nelian Client 1.8.9"),
                     rf = rt,
                     vj = NelianVersion.Json
@@ -1594,7 +1674,7 @@ namespace Nelian.Services.UI.Backend
                 }
 
                 _runningGameProcess = p;
-                _error = "Unknown error";
+                _error = Nelian.Services.UI.LanguageService.LanguageManager.Get("Err.Unknown");
 
                 Output(p);
                 Status(T("Main.Launching"));
@@ -1656,23 +1736,6 @@ namespace Nelian.Services.UI.Backend
                 DiscordPresence.Preparing(DiscordPresence.NelianGame());
                 Status(T("Main.PreparingFiles"));
                 var status = new Progress<string>(m => Status(m));
-                try
-                {
-                    // only when missing; updates come from the splash question / update button
-                    if (!File.Exists(Nelian121.RuntimePath) || !File.Exists(Nelian121.CeleritasPath))
-                        await Nelian121.EnsureClientAsync(status);
-                }
-                catch (Exception ex)
-                {
-                    // offline or GitHub down: an existing jar still launches
-                    Logger.LogError($"Nelian 1.21 update check failed: {ex.Message}");
-                    if (!File.Exists(Nelian121.RuntimePath))
-                    {
-                        Fail(T("Main.RuntimeNotFound"));
-                        return;
-                    }
-                }
-
                 string tk = Token();
                 _token = tk;
                 var option = new MLaunchOption
@@ -1709,7 +1772,7 @@ namespace Nelian.Services.UI.Backend
                 }
 
                 _runningGameProcess = p;
-                _error = "Unknown error";
+                _error = Nelian.Services.UI.LanguageService.LanguageManager.Get("Err.Unknown");
                 Output(p);
                 Status(T("Main.Launching"));
 
@@ -1782,7 +1845,7 @@ namespace Nelian.Services.UI.Backend
 
                 var p = await LocalVersions.InstallAndBuildAsync(_launcher.MinecraftPath, version, option);
                 _runningGameProcess = p;
-                _error = "Unknown error";
+                _error = Nelian.Services.UI.LanguageService.LanguageManager.Get("Err.Unknown");
                 Output(p);
 
                 LaunchBehavior behavior = SettingsHelper.GetLaunchBehavior();
@@ -1884,14 +1947,7 @@ namespace Nelian.Services.UI.Backend
                 _javaTcs?.TrySetResult(false);
                 DiscordPresence.Shutdown();
 
-                if (web != null)
-                {
-                    if (web != null)
-                        web.WebMessageReceived -= OnMsg;
-
-                    web.Dispose();
-                    web = null!;
-                }
+                web?.Dispose();
             }
 
             base.Dispose(disposing);

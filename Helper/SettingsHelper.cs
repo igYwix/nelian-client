@@ -10,13 +10,13 @@
     public static class SettingsHelper
     {
         public static string ConfigPath => Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+            Os.AppData,
             ".minecraft",
             "NelianLauncherProperties.txt"
         );
 
         private static string LanguageFilePath => Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+            Os.AppData,
             "Microsoft",
             "Game",
             "Nelian",

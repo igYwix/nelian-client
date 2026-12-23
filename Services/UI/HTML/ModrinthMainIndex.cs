@@ -53,7 +53,7 @@ namespace Nelian.Services.UI.HTML
 .ih.in{animation:up .45s var(--e) backwards}
 .bic{width:68px;height:68px;flex:none;display:grid;place-items:center;border-radius:12px;color:var(--c);background:color-mix(in srgb,var(--c) 16%,transparent);border:1px solid color-mix(in srgb,var(--c) 22%,transparent)}
 .bic svg{width:30px;height:30px}
-button.bic{position:relative;padding:0;font:inherit;cursor:pointer;transition:transform .25s var(--e)}
+button.bic{position:relative;padding:0;font:inherit;cursor:default;transition:transform .25s var(--e)}
 button.bic:active{}
 .bie{position:absolute;inset:0;display:grid;place-items:center;border-radius:inherit;color:#fff;background:rgba(0,0,0,.5);opacity:0;transition:opacity .2s}
 .bie svg{width:22px;height:22px}

@@ -3,7 +3,7 @@
     public static async Task CopyAssetsToMinecraftAsync()
     {
         string source = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+            Os.AppData,
             "Microsoft",
             "Game",
             "Nelian",
@@ -11,7 +11,7 @@
         );
 
         string destination = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+            Os.AppData,
             ".minecraft",
             "assets"
         );

@@ -18,7 +18,7 @@ namespace Nelian.Services.Modrinth
             string id = doc.RootElement.GetProperty("id").GetString();
             // the id becomes a folder name under versions/
             if (string.IsNullOrWhiteSpace(id) || id.Contains("..") || id.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
-                throw new InvalidDataException("Invalid Fabric version id");
+                throw new InvalidDataException(Nelian.Services.UI.LanguageService.LanguageManager.Get("Err.FabricVersion"));
 
             string versionsDir = Path.Combine(minecraftFolder, "versions", id);
             Directory.CreateDirectory(versionsDir);

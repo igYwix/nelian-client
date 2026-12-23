@@ -63,7 +63,7 @@ namespace Nelian
 
         private void EnsureFolders()
         {
-            string appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+            string appData = Os.AppData;
 
             pfr = Os.InstallRoot;
             mcr = Path.Combine(appData, ".minecraft");
@@ -120,7 +120,13 @@ namespace Nelian
                 var found = await UpdatePrompt.CheckAsync().ConfigureAwait(false);
                 nu = found.Launcher;
                 // only the updates left checked in the prompt are installed; unchecked ones wait (top bar icon)
-                if (found.Any && !_disposed && await UpdatePrompt.AskAsync(found).ConfigureAwait(false) is { } chosen)
+                var chosen = found.Any && !_disposed ? await UpdatePrompt.AskAsync(found).ConfigureAwait(false) : null;
+                if (found.Force && chosen == null)
+                {
+                    Ui.Post(() => AppHost.Window?.Close()); // "Exit": not usable without this update
+                    return;
+                }
+                if (chosen != null)
                 {
                     tp = 0;
                     if (!await UpdatePrompt.InstallAsync(chosen, UpdateStatus).ConfigureAwait(false))

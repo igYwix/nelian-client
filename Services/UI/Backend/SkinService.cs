@@ -133,7 +133,7 @@ namespace Nelian.Services.UI.Backend
             png = await Dl($"https://mc-heads.net/skin/{Uri.EscapeDataString(username)}");
 
             if (!SkinLibrary.Valid(png))
-                return null;
+                throw new IOException(Nelian.Services.UI.LanguageService.LanguageManager.Get("Err.SkinDownload"));
 
             lock (_offline)
                 _offline[username] = (png, DateTime.UtcNow);
@@ -141,29 +141,24 @@ namespace Nelian.Services.UI.Backend
             return new WalkerData(DataUri(png), "auto", null);
         }
 
+        /// <summary>The account's skin and cape; null = it has none. Throws when it could not be asked (offline, rate limit).</summary>
         public static async Task<WalkerData?> GetWalkerAsync(string token, string? username = null)
         {
             if (string.IsNullOrWhiteSpace(token) || token == "0")
-            {
-                try { return await GetOfflineWalkerAsync(username); }
-                catch { return null; }
-            }
+                return await GetOfflineWalkerAsync(username);
 
-            try
-            {
-                SkinProfile p = await GetProfileAsync(token, false);
+            SkinProfile p;
+            try { p = await GetProfileAsync(token, false); }
+            catch (NotPremiumException) { return null; }
 
-                if (p.Skin == null || p.Skin.Png.Length == 0)
-                    return null;
-
-                CapeInfo? cape = p.Capes.FirstOrDefault(c => c.Active && c.Png.Length > 0);
-
-                return new WalkerData(DataUri(p.Skin.Png), p.Skin.Variant, cape == null ? null : DataUri(cape.Png));
-            }
-            catch
-            {
+            if (p.Skin == null)
                 return null;
-            }
+            if (p.Skin.Png.Length == 0)
+                throw new IOException(Nelian.Services.UI.LanguageService.LanguageManager.Get("Err.SkinDownload"));
+
+            CapeInfo? cape = p.Capes.FirstOrDefault(c => c.Active && c.Png.Length > 0);
+
+            return new WalkerData(DataUri(p.Skin.Png), p.Skin.Variant, cape == null ? null : DataUri(cape.Png));
         }
 
         public static async Task ApplySkinAsync(string token, byte[] png, string variant)
@@ -200,7 +195,7 @@ namespace Nelian.Services.UI.Backend
     internal static class SkinLibrary
     {
         private static readonly string Dir = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Microsoft", "Game", "Nelian", "skins");
+            Os.AppData, "Microsoft", "Game", "Nelian", "skins");
 
         private static string Index => Path.Combine(Dir, "skins.json");
         private static readonly object Lock = new();

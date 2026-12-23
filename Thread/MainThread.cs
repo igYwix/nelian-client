@@ -20,7 +20,20 @@ namespace Nelian
         private const int DefaultWidth = 1254, DefaultHeight = 682, MinWidth = 940, MinHeight = 580;
         private static readonly string WindowCfg = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Nelian", "window.cfg");
 
-        private readonly JELoginHandler _login = JELoginHandlerBuilder.BuildDefault();
+        private readonly JELoginHandler _login = BuildLogin();
+        private static JELoginHandler BuildLogin()
+        {
+#if DEBUG
+            // NELIAN_DEV_APPDATA: tests must not touch the real accounts
+            if (Environment.GetEnvironmentVariable("NELIAN_DEV_APPDATA") is { Length: > 0 })
+            {
+                Directory.CreateDirectory(Os.MinecraftDir);
+                return new JELoginHandlerBuilder().WithAccountManager(Path.Combine(Os.MinecraftDir, "cml_accounts.json")).Build();
+            }
+#endif
+            return JELoginHandlerBuilder.BuildDefault();
+        }
+
         private readonly Dictionary<Type, WebPage> _pages = new();
         private readonly Dictionary<WebPage, string> _ids = new();
         private WebPage? _current;
@@ -214,10 +227,18 @@ namespace Nelian
         {
             var m = new MainBackend();
             _main = m;
+            // The main page's "See all" opens the Nelian.Forms settings page at the changelog.
+            m.SettingsRequested += section =>
+            {
+                var page = SettingsPage();
+                Show(page);
+                if (page.Form is Nelian.Pages.SettingsForm sf) sf.ShowSection(section);
+            };
             m.GoAccountManagerClicked += (s, e) => Show(Accounts());
             m.OpenModrinthRequested += (s, e) => Show(_inDiscover ? Discover() : Instances());
             m.OpenSkinsRequested += (s, e) => Show(Skins());
             m.ThemeChanged += AppHost.SetTheme;
+            if (AppHost.LastWallpaperTheme is { } th) m.WpTheme(th.Bg, th.Bar);
             return m;
         });
 
@@ -226,6 +247,14 @@ namespace Nelian
             var s = new ModrinthBackend();
             s.BackRequested += (a, b) => Show(Instances());
             return s;
+        });
+
+        private FormPage SettingsPage() => Get("settings", () =>
+        {
+            var form = new Nelian.Pages.SettingsForm(Main());
+            var page = new FormPage("settings", form);
+            form.WallpaperInfo = page.View.WallpaperInfoAsync;
+            return page;
         });
 
         private SkinBackend Skins() => Get("skins", () =>
@@ -240,7 +269,7 @@ namespace Nelian
             var m = new ModrinthMainBackend();
             m.BackRequested += BackToMain;
             m.DiscoverRequested += (s, e) => Show(Discover());
-            m.LaunchFunc = (i, p) => _main?.LaunchModrinthAsync(i, p) ?? throw new InvalidOperationException("MainBackend isnt ready yet.");
+            m.LaunchFunc = (i, p) => _main?.LaunchModrinthAsync(i, p) ?? throw new InvalidOperationException(Nelian.Services.UI.LanguageService.LanguageManager.Get("Err.NotReady"));
             return m;
         });
 
@@ -326,8 +355,8 @@ namespace Nelian
                     else BackToMain(this, EventArgs.Empty);
                     break;
                 case "settings":
-                    if (_current is not MainBackend) BackToMain(this, EventArgs.Empty);
-                    _ = AppHost.EvalInView("main", "window.openSettings&&openSettings()");
+                    // the settings page is a Nelian.Forms form (Pages/SettingsForm)
+                    Show(SettingsPage());
                     break;
                 case "instances":
                     LeaveSettings();
@@ -341,11 +370,8 @@ namespace Nelian
             }
         }
 
-        private void LeaveSettings()
-        {
-            if (_main != null)
-                _ = AppHost.EvalInView("main", "window.navAway&&navAway()");
-        }
+        // The old settings drawer saved when it was left; the settings form saves every change at once.
+        private void LeaveSettings() { }
 
         private void OnBack()
         {
@@ -357,6 +383,18 @@ namespace Nelian
             {
                 if (MainBackend._session != null)
                     BackToMain(this, EventArgs.Empty);
+                return;
+            }
+
+            // Form pages have no page script: their back logic is in C# (closes a detail view first, then leaves).
+            if (page is ModrinthBackend discover)
+            {
+                discover.GoBack();
+                return;
+            }
+            if (page is SkinBackend skins)
+            {
+                skins.GoBack();
                 return;
             }
 
@@ -408,6 +446,9 @@ namespace Nelian
                 var r = Instances();
                 var s = Discover();
                 var k = Skins();
+                // Every page is ready behind the splash, so the first click on the rail never waits.
+                Accounts();
+                SettingsPage();
                 await Task.WhenAny(Task.WhenAll(m.ReadyTask, r.ReadyTask, s.ReadyTask, k.ReadyTask), Task.Delay(10000));
             }
             catch (Exception ex) { Debug.WriteLine(ex); }
@@ -422,7 +463,9 @@ namespace Nelian
             _splash?.Dispose();
             _splash = null;
 
-            Show(Accounts());
+            // The accounts page signs in while it loads behind the splash; if that is done the main page is already up.
+            if (_current == null)
+                Show(Accounts());
             AppHost.SetSplash(show: false);
             AppHost.SetUpdateIndicator(visible: true);
             Tours.Send();

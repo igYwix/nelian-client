@@ -23,7 +23,8 @@ namespace Nelian.Services.UI.Backend
         private static readonly HttpClient Http = CreateClient();
         private static List<string>? _gameVersions;
 
-        private WebView webView21 = null!;
+        private FormView _view = null!;
+        private readonly Nelian.Pages.DiscoverForm _form = new();
         private bool _webViewReady;
         private List<string> _i18nKeys = new List<string>();
         private CancellationTokenSource? _searchCts;
@@ -32,10 +33,11 @@ namespace Nelian.Services.UI.Backend
 
         private readonly TaskCompletionSource _readyTcs = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public Task ReadyTask => _readyTcs.Task;
+        // dlCard: the download card; like the HTML pages, every page shows it (MainBackend.DownloadCard, FormView.Cards).
         private void Global(string fn, params object?[] args)
         {
-            string joined = string.Join(",", args.Select(a => JsonSerializer.Serialize(a)));
-            SendJavascript($"window.{fn}&&{fn}({joined});");
+            if (fn == "dlCard" && args.Length >= 5)
+                MainBackend.ReportDownload(args[0]?.ToString() ?? "", args[1]?.ToString() ?? "", args[2] is int p ? p : 0, args[3]?.ToString() ?? "", args[4]?.ToString() ?? "");
         }
 
         private static string L(string key, string fallback)
@@ -73,9 +75,12 @@ namespace Nelian.Services.UI.Backend
         {
             try
             {
-                webView21 = new WebView("modrinth_discover");
-                webView21.WebMessageReceived += WebView_WebMessageReceived;
-                await WallpaperService.NavigateAsync(webView21, "modrinth_discover", Nelian.Services.UI.HTML.ModrinthIndex.Html);
+                // The page is a Nelian.Forms form (Pages/DiscoverForm); it sends the old page's { action } messages.
+                _form.Send += Handle;
+                _form.Toasted += m => AppHost.PageToast(m);
+                _form.LinkRequested += url => _ = AskOpenLink(url);
+                _view = new FormView("modrinth_discover", _form);
+                await _view.LoadAsync();
 
                 _webViewReady = true;
             }
@@ -91,8 +96,8 @@ namespace Nelian.Services.UI.Backend
             if (Visible && _webViewReady)
             {
                 // The language may have changed in Settings while this page was hidden.
+                FormView.UseLauncherStrings();
                 SendLanguage();
-                SendJavascript("window.wpSync&&wpSync();");
             }
         }
         private static string? GetStr(JsonElement r, string name) =>
@@ -101,16 +106,10 @@ namespace Nelian.Services.UI.Backend
         private static int? GetInt(JsonElement r, string name) =>
             r.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.Number && v.TryGetInt32(out int i) ? i : null;
 
-        private void WebView_WebMessageReceived(object? sender, WebMessageEventArgs e)
+        private void Handle(JsonElement root)
         {
             try
             {
-                string raw;
-                try { raw = e.TryGetWebMessageAsString(); }
-                catch (ArgumentException) { raw = e.WebMessageAsJson; }
-
-                using JsonDocument document = JsonDocument.Parse(raw);
-                JsonElement root = document.RootElement.Clone();
 
                 switch (GetStr(root, "action"))
                 {
@@ -155,28 +154,38 @@ namespace Nelian.Services.UI.Backend
             }
         }
 
-        private void SendJavascript(string javascript)
+        /// <summary>The old page's window.nelian.fn(args): now a call into the form, on its thread.</summary>
+        private void Call(string fn, params object?[] args)
         {
             if (IsDisposed)
                 return;
-
+            var a = args.Select(x => JsonSerializer.SerializeToElement(x)).ToArray();
             if (InvokeRequired)
             {
-                try { BeginInvoke(new Action<string>(SendJavascript), javascript); } catch { }
+                try { BeginInvoke(new Action(() => Deliver(fn, a))); } catch { }
                 return;
             }
-
-            if (!_webViewReady || webView21 == null)
-                return;
-
-            try { _ = webView21.ExecuteScriptAsync(javascript); }
-            catch (Exception ex) { Logger.LogError($"ModrinthBackend JS execution error: {ex.Message}"); }
+            Deliver(fn, a);
         }
 
-        private void Call(string fn, params object?[] args)
+        private void Deliver(string fn, JsonElement[] a)
         {
-            string joined = string.Join(",", args.Select(a => JsonSerializer.Serialize(a)));
-            SendJavascript($"window.nelian?.{fn}({joined});");
+            try { _form.Receive(fn, a); }
+            catch (Exception ex) { Logger.LogError($"ModrinthBackend {fn}: {ex.Message}"); }
+        }
+
+        /// <summary>Esc / the shell's back button.</summary>
+        public void GoBack() => _form.GoBack();
+
+        /// <summary>Links leave the launcher only after a yes in the shell dialog (the old page's own box).</summary>
+        private async Task AskOpenLink(string url)
+        {
+            if (!Uri.TryCreate(url, UriKind.Absolute, out var u) || (u.Scheme != Uri.UriSchemeHttps && u.Scheme != Uri.UriSchemeHttp))
+                return;
+            bool yes = await AppHost.ConfirmAsync(LanguageManager.Get("Modrinth.LinkTitle"), LanguageManager.Get("Modrinth.LinkText") + "\n" + u.AbsoluteUri,
+                LanguageManager.Get("Modrinth.LinkOpen"), LanguageManager.Get("AccountManager.Cancel"));
+            if (yes)
+                OpenLink(u.AbsoluteUri);
         }
 
         public void PlayEnterAnimation() => Call("enter");
@@ -328,7 +337,7 @@ namespace Nelian.Services.UI.Backend
             {
                 using HttpResponseMessage response = await Http.GetAsync(url, token);
                 if (!response.IsSuccessStatusCode)
-                    throw new Exception($"API Error: {(int)response.StatusCode} {response.ReasonPhrase}");
+                    throw new Exception(Nelian.Services.UI.LanguageService.LanguageManager.GetFormatted("Err.ModrinthApi", (int)response.StatusCode));
 
                 string json = await response.Content.ReadAsStringAsync(token);
                 token.ThrowIfCancellationRequested();
@@ -431,7 +440,7 @@ namespace Nelian.Services.UI.Backend
                         if (required)
                             throw new Exception(res.StatusCode == System.Net.HttpStatusCode.NotFound
                                 ? LanguageManager.GetFormatted("Modrinth.ProjectNotFound", id)
-                                : $"API Error: {(int)res.StatusCode} {res.ReasonPhrase}");
+                                : Nelian.Services.UI.LanguageService.LanguageManager.GetFormatted("Err.ModrinthApi", (int)res.StatusCode));
                         return null;
                     }
                     return JsonDocument.Parse(await res.Content.ReadAsStringAsync(token));
@@ -640,7 +649,7 @@ namespace Nelian.Services.UI.Backend
 
             using HttpResponseMessage response = await Http.GetAsync(url);
             if (!response.IsSuccessStatusCode)
-                throw new Exception($"API Error: {(int)response.StatusCode} {response.ReasonPhrase}");
+                throw new Exception(Nelian.Services.UI.LanguageService.LanguageManager.GetFormatted("Err.ModrinthApi", (int)response.StatusCode));
 
             return JsonDocument.Parse(await response.Content.ReadAsStringAsync());
         }
@@ -706,7 +715,7 @@ namespace Nelian.Services.UI.Backend
         {
             using HttpResponseMessage response = await Http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, ct);
             if (!response.IsSuccessStatusCode)
-                throw new Exception($"Download failed: {response.StatusCode}");
+                throw new Exception(Nelian.Services.UI.LanguageService.LanguageManager.GetFormatted("Err.Download", (int)response.StatusCode));
 
             long? total = response.Content.Headers.ContentLength;
 
@@ -820,8 +829,8 @@ namespace Nelian.Services.UI.Backend
                 progress(100);
                 return missing;
             }
-            catch (HttpRequestException ex) { throw new Exception($"Network error: {ex.Message}"); }
-            catch (JsonException ex) { throw new Exception($"Invalid API response: {ex.Message}"); }
+            catch (HttpRequestException ex) { throw new Exception(Nelian.Services.UI.LanguageService.LanguageManager.GetFormatted("Err.Network", ex.Message)); }
+            catch (JsonException ex) { throw new Exception(Nelian.Services.UI.LanguageService.LanguageManager.GetFormatted("Err.ModrinthResponse", ex.Message)); }
         }
 
         /// <summary>Newest compatible version, preferring releases over betas/alphas.</summary>
@@ -937,7 +946,7 @@ namespace Nelian.Services.UI.Backend
             string url = $"https://api.modrinth.com/v2/version/{Uri.EscapeDataString(versionId)}";
             using HttpResponseMessage response = await Http.GetAsync(url);
             if (!response.IsSuccessStatusCode)
-                throw new Exception($"API Error: {(int)response.StatusCode} {response.ReasonPhrase}");
+                throw new Exception(Nelian.Services.UI.LanguageService.LanguageManager.GetFormatted("Err.ModrinthApi", (int)response.StatusCode));
             return JsonDocument.Parse(await response.Content.ReadAsStringAsync());
         }
         private async Task InstallModpackAsync(string projectId, string requestedVersionId,
@@ -971,8 +980,8 @@ namespace Nelian.Services.UI.Backend
                         string what = string.Join(" ", new[] { LoaderName(loader), gameVersion }
                             .Where(x => !string.IsNullOrEmpty(x)));
                         throw new Exception(what.Length == 0
-                            ? "No versions found for this modpack."
-                            : $"This modpack has no version for {what}.");
+                            ? Nelian.Services.UI.LanguageService.LanguageManager.Get("Err.ModpackNoVersion")
+                            : Nelian.Services.UI.LanguageService.LanguageManager.GetFormatted("Err.ModpackNoVersionFor", what));
                     }
                     static bool HasMrpack(JsonElement v) => v.GetProperty("files").EnumerateArray()
                         .Any(f => (GetStr(f, "filename") ?? "")
@@ -1020,8 +1029,8 @@ namespace Nelian.Services.UI.Backend
                 }
                 finally { try { File.Delete(tempPath); } catch { } }
             }
-            catch (HttpRequestException ex) { throw new Exception($"Network error: {ex.Message}"); }
-            catch (JsonException ex) { throw new Exception($"Invalid API response: {ex.Message}"); }
+            catch (HttpRequestException ex) { throw new Exception(Nelian.Services.UI.LanguageService.LanguageManager.GetFormatted("Err.Network", ex.Message)); }
+            catch (JsonException ex) { throw new Exception(Nelian.Services.UI.LanguageService.LanguageManager.GetFormatted("Err.ModrinthResponse", ex.Message)); }
         }
 
         protected override void Dispose(bool disposing)
@@ -1031,14 +1040,7 @@ namespace Nelian.Services.UI.Backend
                 try { _searchCts?.Cancel(); } catch { }
                 MainBackend.GameStateChanged -= OnGameStateChanged;
 
-                if (webView21 != null)
-                {
-                    if (webView21 != null)
-                        webView21.WebMessageReceived -= WebView_WebMessageReceived;
-
-                    webView21.Dispose();
-                    webView21 = null!;
-                }
+                _view?.Dispose();
             }
 
             base.Dispose(disposing);

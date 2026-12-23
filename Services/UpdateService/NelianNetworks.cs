@@ -34,13 +34,11 @@ namespace Nelian.Services.UpdateService
                 return LauncherRelease + "Updater.exe";
             return $"{LauncherRelease}NelianSetup-{Platform.Os.Rid}";
         }
-        public static string GetRuntimeLink()
+        // The clients are overlays without any Minecraft in them (see ClientOverlay). Nelian.jar + Client.hash in the
+        // same releases were the complete jars that launchers up to 8.1.43 download.
+        public static string GetClientOverlayLink()
         {
-            return Client189Release + "Nelian.jar";
-        }
-        public static string GetVanillaLink()
-        {
-            return "https://piston-data.mojang.com/v1/objects/0983f08be6a4e624f5d85689d1aca869ed99c738/client.jar";
+            return Client189Release + "Nelian-overlay.jar";
         }
 
         //Java
@@ -63,18 +61,18 @@ namespace Nelian.Services.UpdateService
 
         public static string GetClientHashLink()
         {
-            return Client189Release + "Client.hash";
+            return Client189Release + "Overlay.hash";
         }
 
-        // Nelian Client 1.21 (jar and its SHA-256 side by side)
+        // Nelian Client 1.21 (overlay and its SHA-256 side by side)
         public static string GetClient121Link()
         {
-            return Client121Release + "Nelian.jar";
+            return Client121Release + "Nelian-overlay.jar";
         }
 
         public static string GetClient121HashLink()
         {
-            return Client121Release + "Client.hash";
+            return Client121Release + "Overlay.hash";
         }
 
         // Celeritas renderer (LGPL-3.0) for 1.21: its own unobfuscated jar next to the client jar

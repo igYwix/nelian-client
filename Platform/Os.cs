@@ -30,7 +30,22 @@ namespace Nelian.Platform
         public static string MinecraftOsName => IsWindows ? "windows" : IsMac ? "osx" : "linux";
 
         /// <summary>Roaming application data (Windows: %AppData%, macOS: ~/Library/Application Support, Linux: ~/.config).</summary>
-        public static string AppData => Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+        public static string AppData { get; } = FindAppData();
+
+        private static string FindAppData()
+        {
+#if DEBUG
+            // debug builds only: a clean, separate world for tests (Nelian data, .minecraft, accounts)
+            if (Environment.GetEnvironmentVariable("NELIAN_DEV_APPDATA") is { Length: > 0 } dev)
+            {
+                Directory.CreateDirectory(dev);
+                // the game looks for bridge.json and its settings there too
+                Environment.SetEnvironmentVariable(OperatingSystem.IsWindows() ? "APPDATA" : "XDG_CONFIG_HOME", Path.GetFullPath(dev));
+                return Path.GetFullPath(dev);
+            }
+#endif
+            return Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+        }
 
         /// <summary>Nelian's own data folder. The Windows layout is kept so existing installs keep their data.</summary>
         public static string NelianData => Path.Combine(AppData, "Microsoft", "Game", "Nelian");
@@ -97,7 +112,8 @@ namespace Nelian.Platform
                 {
                     string file = Path.Combine(src, name);
                     string dst = Path.Combine(InstallRoot, name);
-                    if (File.Exists(file) && !File.Exists(dst))
+                    // not needed any more once the client overlay is there (UpdateManager.LocalClientPath)
+                    if (File.Exists(file) && !File.Exists(dst) && !File.Exists(Path.Combine(InstallRoot, "Nelian-1.8.9.overlay")))
                     {
                         try { File.Copy(file, dst); } catch { }
                     }

@@ -26,7 +26,7 @@ namespace Nelian.Services.UI.HTML
 .kc{min-height:0;padding:16px;border-radius:12px;background:rgba(var(--sf2r),.74);border:1px solid rgba(255,255,255,.08);-webkit-backdrop-filter:blur(calc(30px*var(--bk,1))) saturate(1.2);backdrop-filter:blur(calc(30px*var(--bk,1))) saturate(1.2)}
 .kl{overflow-y:auto}
 .kv,.kvm{position:relative;perspective:900px;overflow:hidden;border-radius:12px;background:rgba(255,255,255,.03)}
-.kv,.kv *,.kvm,.kvm *{cursor:grab}
+.kv,.kv *,.kvm,.kvm *{cursor:default}
 .kv{height:330px}
 .kvm{height:170px;margin-top:14px}
 .kn{margin-top:12px;font-size:14px;font-weight:600}
@@ -52,7 +52,7 @@ namespace Nelian.Services.UI.HTML
 .ki{padding:14px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.065);animation:up .5s var(--e) backwards;transition:transform .3s var(--e),background .25s}
 .ki:hover{background:rgba(255,255,255,.065)}
 .ki.on{border-color:var(--pl);background:rgba(var(--pr),.12)}
-.ki,.ki .kr2,.ki .kr2 *{cursor:pointer}
+.ki,.ki .kr2,.ki .kr2 *{cursor:default}
 .kr2{display:flex;align-items:center;gap:11px}
 .kh8{width:40px;height:40px;flex:none;overflow:hidden;border-radius:6px;background:rgba(255,255,255,.05)}
 .kh8 canvas{width:100%;height:100%;display:block;image-rendering:pixelated}

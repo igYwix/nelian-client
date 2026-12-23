@@ -15,6 +15,12 @@ namespace Nelian
         private static readonly object Sync = new();
         private static readonly List<string> Buffer = new();
         private static PhotinoWindow? _window;
+        // the content is a Nelian.Forms form (Pages/LogsForm) in this window; Photino's window.external is its bridge
+        private static Nelian.Pages.LogsForm? _form;
+        private static Nelian.Forms.Hosting.EmbeddedHost? _host;
+
+        /// <summary>The page LocalServer serves at /logs (built when the window is created).</summary>
+        internal static string? PageHtml { get; private set; }
         private static bool _ready;
         private static bool _hooked;
         private static System.Threading.Timer? _flush;
@@ -24,7 +30,7 @@ namespace Nelian
         private const int Width = 820, Height = 540;
 
         private static readonly string LogPath = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), ".minecraft", "logs");
+            Os.AppData, ".minecraft", "logs");
 
         public static bool IsOpen => _window != null && !_hidden;
 
@@ -117,11 +123,21 @@ namespace Nelian
                 }
 
                 _window = null;
+                _form = null;
+                _host = null;
                 _ready = false;
                 return false;
             });
 
             _window = w;
+            FormView.UseLauncherStrings();
+            var form = new Nelian.Pages.LogsForm();
+            form.FolderRequested += () => { if (Directory.Exists(LogPath)) Os.OpenFolder(LogPath); };
+            form.LatestRequested += () => { string latest = Path.Combine(LogPath, "latest.log"); if (File.Exists(latest)) Os.Open(latest); };
+            form.ExportRequested += Export;
+            _form = form;
+            _host = new Nelian.Forms.Hosting.EmbeddedHost(form, json => Ui.Post(() => { try { if (_window == w) w.SendWebMessage(json); } catch { } }));
+            PageHtml = _host.BuildPage("");
             w.Load(new Uri(LocalServer.Origin + "/logs"));
             // Photino's message loop is already running, so this only creates the window.
             w.WaitForClose();
@@ -200,98 +216,46 @@ namespace Nelian
                 Buffer.Clear();
             }
 
-            Send(new { t = "append", lines });
+            Ui.Post(() => _form?.Append(lines));
         }
 
         private static void OnMessage(string raw)
         {
             try
             {
-                using var doc = JsonDocument.Parse(raw);
-                var r = doc.RootElement;
-                string t = r.TryGetProperty("t", out var tv) ? tv.GetString() ?? "" : "";
+                // the form's own messages (events, "ready" when the page has rendered)
+                _host?.Receive(raw);
+                if (!raw.Contains("\"t\":\"ready\"", StringComparison.Ordinal))
+                    return;
 
-                switch (t)
+                lock (Sync) Buffer.Clear();
+                _ready = true;
+                _form?.SetHistory(Logger.GetHistory());
+                // Photino sets its own (host exe) icon after WindowCreated; set ours again, like the main window.
+                if (Os.IsWindows && _window != null)
+                    AppWindow.Native.SetIcon(_window.WindowHandle, AppHost.IconFile);
+                if (!_placed && _window != null)
                 {
-                    case "ready":
-                        lock (Sync) Buffer.Clear();
-                        _ready = true;
-                        // Photino sets its own (host exe) icon after WindowCreated; set ours again, like the main window.
-                        if (Os.IsWindows && _window != null)
-                            AppWindow.Native.SetIcon(_window.WindowHandle, AppHost.IconFile);
-                        if (!_placed && _window != null)
+                    _placed = true;
+                    var w = _window;
+                    // Give the page a frame to paint before it becomes visible on screen.
+                    _ = Task.Delay(60).ContinueWith(_ => Ui.Post(() =>
+                    {
+                        if (_window != w) return;
+                        // The taskbar button was made while the window still had the host's (.NET) icon and
+                        // keeps it; hiding and showing again rebuilds the button with ours. It is off-screen here.
+                        if (Os.IsWindows)
                         {
-                            _placed = true;
-                            var w = _window;
-                            // Give the page a frame to paint before it becomes visible on screen.
-                            _ = Task.Delay(60).ContinueWith(_ => Ui.Post(() =>
-                            {
-                                if (_window != w) return;
-                                // The taskbar button was made while the window still had the host's (.NET) icon and
-                                // keeps it; hiding and showing again rebuilds the button with ours. It is off-screen here.
-                                if (Os.IsWindows)
-                                {
-                                    AppWindow.Native.ShowWindow(w.WindowHandle, AppWindow.Native.SW_HIDE);
-                                    AppWindow.Native.SetIcon(w.WindowHandle, AppHost.IconFile);
-                                }
-                                PlaceOverMain(w);
-                                if (Os.IsWindows)
-                                {
-                                    AppWindow.Native.ShowWindow(w.WindowHandle, AppWindow.Native.SW_SHOW);
-                                    AppWindow.Native.SetForegroundWindow(w.WindowHandle);
-                                }
-                            }));
+                            AppWindow.Native.ShowWindow(w.WindowHandle, AppWindow.Native.SW_HIDE);
+                            AppWindow.Native.SetIcon(w.WindowHandle, AppHost.IconFile);
                         }
-                        Send(new
+                        PlaceOverMain(w);
+                        if (Os.IsWindows)
                         {
-                            t = "init",
-                            lines = Logger.GetHistory(),
-                            labels = new
-                            {
-                                lfolder = L("logs", "Open Logs File"),
-                                llatest = L("logs.openlatest", "Open latest.log"),
-                                lexport = L("logs.export", "Export"),
-                                lcopy = L("logs.copy", "Copy"),
-                                copied = L("logs.coppied", "Copied!"),
-                                all = L("logs.all", "All"),
-                                errors = L("logs.errors", "Errors"),
-                                warnings = L("logs.warnings", "Warnings"),
-                                search = L("logs.search", "Search logs"),
-                                jump = L("logs.jump", "Jump to latest"),
-                                lines = L("logs.lines", "{0} lines"),
-                                empty = L("logs.empty", "No log lines yet."),
-                                nomatch = L("logs.nomatch", "No matching lines.")
-                            }
-                        });
-                        break;
-
-                    case "folder":
-                        if (Directory.Exists(LogPath))
-                            Os.OpenFolder(LogPath);
-                        break;
-
-                    case "latest":
-                        string latest = Path.Combine(LogPath, "latest.log");
-                        if (File.Exists(latest))
-                            Os.Open(latest);
-                        break;
-
-                    case "export":
-                        string text = r.TryGetProperty("text", out var tx) && tx.ValueKind == JsonValueKind.String ? tx.GetString() ?? "" : "";
-                        using (var sfd = new SaveFileDialog
-                        {
-                            Filter = "Text|*.txt",
-                            DefaultExt = "txt",
-                            FileName = $"Log_{DateTime.Now:yyyyMMdd_HHmmss}.txt"
-                        })
-                        {
-                            if (sfd.ShowDialog() == DialogResult.OK)
-                            {
-                                try { File.WriteAllText(sfd.FileName, text); }
-                                catch (Exception ex) { Logger.LogError($"Log export failed: {ex.Message}"); }
-                            }
+                            AppWindow.Native.ShowWindow(w.WindowHandle, AppWindow.Native.SW_SHOW);
+                            AppWindow.Native.SetForegroundWindow(w.WindowHandle);
                         }
-                        break;
+                    }));
                 }
             }
             catch (Exception ex)
@@ -300,6 +264,21 @@ namespace Nelian
             }
         }
 
+        private static void Export(string text)
+        {
+            using var sfd = new SaveFileDialog
+            {
+                Filter = "Text|*.txt",
+                DefaultExt = "txt",
+                FileName = $"Log_{DateTime.Now:yyyyMMdd_HHmmss}.txt"
+            };
+            if (sfd.ShowDialog() != DialogResult.OK)
+                return;
+            try { File.WriteAllText(sfd.FileName, text); }
+            catch (Exception ex) { Logger.LogError($"Log export failed: {ex.Message}"); }
+        }
+
+        // The old HTML page (unused since the content is a form; kept for reference).
         internal const string Html = """
 <!doctype html>
 <html><head><meta charset="utf-8"><title>Logs</title>
@@ -308,7 +287,8 @@ namespace Nelian
 html,body{height:100%;overflow:hidden;background:#1c1c1e;color:#fff;font:12px "Segoe UI Variable Text","Segoe UI",-apple-system,BlinkMacSystemFont,"Ubuntu","Cantarell","Noto Sans",sans-serif;user-select:none;-webkit-user-select:none;-webkit-font-smoothing:antialiased}
 body{display:flex;flex-direction:column}
 button,input{font:inherit;color:inherit}
-button{border:0;background:none;cursor:pointer}
+button{border:0;background:none;cursor:default}
+html:not(.kbd) :focus-visible{outline:none!important}
 :focus{outline:none}
 button:focus-visible,input:focus-visible{outline:2px solid rgba(255,255,255,.9);outline-offset:1px}
 #lh{flex:none;display:flex;align-items:center;gap:6px;height:48px;padding:0 10px 0 12px;border-bottom:1px solid rgba(255,255,255,.06)}
@@ -367,6 +347,7 @@ button:focus-visible,input:focus-visible{outline:2px solid rgba(255,255,255,.9);
 <div id="wrap"><div id="lt"></div><div id="em"></div><button id="jb"><svg viewBox="0 0 24 24"><path d="M12 5v13M6.5 12.5 12 18l5.5-5.5"/></svg><span>Jump to latest</span></button></div>
 <div id="st"><span id="ln"></span></div>
 <script>
+(function(){var d=document.documentElement;addEventListener('keydown',function(e){if(e.key==='Tab')d.classList.add('kbd')},true);addEventListener('mousedown',function(){d.classList.remove('kbd')},true)})();
 (function(){
 const ext=window.external,$=id=>document.getElementById(id);
 const send=o=>{try{ext.sendMessage(JSON.stringify(o))}catch(e){}};

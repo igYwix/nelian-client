@@ -18,7 +18,7 @@ namespace Nelian.Services.UpdateService
 
         private static readonly string MANIFEST_URL = NelianNetworks.GetManifestLink();
         private static readonly string HASH_CHECK_URL = NelianNetworks.GetClientHashLink();
-        private static readonly string CLIENT_DOWNLOAD_URL = NelianNetworks.GetRuntimeLink();
+        private static readonly string CLIENT_DOWNLOAD_URL = NelianNetworks.GetClientOverlayLink();
         private static readonly string UPDATER_DOWNLOAD_URL = NelianNetworks.GetUpdaterLink();
 
         private static readonly TimeSpan CacheTtl = TimeSpan.FromMinutes(5);
@@ -34,12 +34,15 @@ namespace Nelian.Services.UpdateService
         private static string ProgramFilesRoot => Os.InstallRoot;
 
         private static string TempFolder => Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+            Os.AppData,
             "Microsoft", "Game", "Nelian", "temp");
 
         private static string DiskCachePath => Path.Combine(TempFolder, "httpcache.json");
         private static string LocalManifestPath => Path.Combine(Os.LauncherRoot, "manifest.json");
-        public static string LocalClientPath => Path.Combine(ProgramFilesRoot, "Nelian.runtime");
+        /// <summary>The 1.8.9 client overlay (Nelian without Minecraft; <see cref="Nelian.Api.NelianAPI.ClientOverlay"/> makes the game jar from it).</summary>
+        public static string LocalClientPath => Path.Combine(ProgramFilesRoot, "Nelian-1.8.9.overlay");
+        /// <summary>The complete client jar that launchers up to 8.1.43 installed.</summary>
+        public static string LegacyClientPath => Path.Combine(ProgramFilesRoot, "Nelian.runtime");
         /// <summary>Nelian Setup next to the launcher ("Updater.exe" on Windows, "NelianSetup" elsewhere).</summary>
         private static string UpdaterPath => Path.Combine(Os.LauncherRoot, Os.SetupFileName);
 
@@ -201,7 +204,13 @@ namespace Nelian.Services.UpdateService
 
         private static async Task<Manifest?> GetManifestAsync()
         {
-            string? json = await GetTextAsync(MANIFEST_URL);
+            string? json = null;
+#if DEBUG
+            // tests: a manifest file instead of the server's ("force-update", "min-supported")
+            if (Environment.GetEnvironmentVariable("NELIAN_DEV_MANIFEST") is { Length: > 0 } dev)
+                json = await File.ReadAllTextAsync(dev);
+#endif
+            json ??= await GetTextAsync(MANIFEST_URL);
             if (string.IsNullOrWhiteSpace(json))
                 return null;
             try { return JsonSerializer.Deserialize<Manifest>(json); }
@@ -317,6 +326,36 @@ namespace Nelian.Services.UpdateService
             {
                 return null;
             }
+        }
+
+        /// <summary>What the server's manifest says about this launcher's version. Nothing without a connection.</summary>
+        /// <param name="Force">"force-update": the launcher can't be used without this update.</param>
+        /// <param name="Current">The installed version.</param>
+        /// <param name="MinSupported">"min-supported" when the installed version is older than it, else null.</param>
+        public sealed record Policy(bool Force, string Current, string? MinSupported);
+
+        public static async Task<Policy> GetPolicyAsync()
+        {
+            string current = await GetLocalLauncherVersionAsync() ?? Nelian.Helper.BuildInfo.LauncherVersion;
+            try
+            {
+                if (await GetManifestAsync() is { } remote)
+                    return Evaluate(current, remote.version, remote.forceUpdate, remote.minSupported);
+            }
+            catch (Exception ex) { Logger.LogWarning("Update policy: " + ex.Message); }
+            return new Policy(false, current, null);
+        }
+
+        private static Policy Evaluate(string current, string? remote, JsonElement force, string? min)
+        {
+            static Version? V(string? s) => Version.TryParse(s?.Trim().TrimStart('v'), out var v) ? v : null;
+            // an unreadable version never locks anyone out
+            if (V(current) is not { } cur)
+                return new Policy(false, current, null);
+            bool newer = V(remote) is { } r && cur < r; // there has to be something to update to
+            bool forced = newer && (force.ValueKind == JsonValueKind.True
+                || force.ValueKind == JsonValueKind.String && V(force.GetString()) is { } below && cur < below);
+            return new Policy(forced, current, newer && V(min) is { } m && cur < m ? min!.Trim() : null);
         }
 
         public static async Task<bool> CheckLauncherUpdateAsync()
@@ -663,6 +702,10 @@ namespace Nelian.Services.UpdateService
         private class Manifest
         {
             public string version { get; set; }
+            /// <summary>true, or a version: launchers older than it have to update before they can be used.</summary>
+            [System.Text.Json.Serialization.JsonPropertyName("force-update")] public JsonElement forceUpdate { get; set; }
+            /// <summary>Launchers older than this are told that they will stop being supported.</summary>
+            [System.Text.Json.Serialization.JsonPropertyName("min-supported")] public string minSupported { get; set; }
             public List<FileEntry> files { get; set; }
         }
 

@@ -20,12 +20,16 @@ namespace Nelian.Services.UpdateService
     /// line shows that version's changelog (in the launcher's language) inside the same panel.
     /// Client versions come from the changelog (channels "client" and "client-1.21"); the launcher version
     /// from the server's manifest. A client that is not installed yet is not an update (Play downloads it).
+    /// "force-update" in the manifest makes the launcher update a condition: its line can't be unchecked and the other
+    /// button closes the launcher. "min-supported" only adds a warning.
     /// <c>NELIAN_UPDATE_PROMPT=1</c> shows the question without updates, for testing (installing does nothing then).
     /// </summary>
     internal static class UpdatePrompt
     {
-        public sealed record Found(bool Launcher, bool Client189, bool Client121, bool Test = false)
+        public sealed record Found(bool Launcher, bool Client189, bool Client121, bool Test = false, UpdateManager.Policy? Policy = null)
         {
+            /// <summary>The launcher can't be used without its update.</summary>
+            public bool Force => Launcher && Policy is { Force: true };
             public bool Any => Launcher || Client189 || Client121 || Test;
         }
 
@@ -43,10 +47,12 @@ namespace Nelian.Services.UpdateService
             try { await Task.WhenAll(launcher, c189, c121).ConfigureAwait(false); } catch { }
 
             bool Ok(Task<bool> t) => t.IsCompletedSuccessfully && t.Result;
-            return new Found(Ok(launcher), Ok(c189), Ok(c121), test);
+            var policy = Ok(launcher) ? await UpdateManager.GetPolicyAsync().ConfigureAwait(false) : null;
+            return new Found(Ok(launcher), Ok(c189), Ok(c121), test, policy);
         }
 
-        /// <summary>Shows the question; the updates the user left checked, or null for "Later" (or nothing checked).</summary>
+        /// <summary>Shows the question; the updates the user left checked, or null for "Later" (or nothing checked).
+        /// With <see cref="Found.Force"/> null means "Exit": the caller has to close the launcher.</summary>
         public static async Task<Found?> AskAsync(Found f)
         {
             var lines = new List<object>();
@@ -120,23 +126,25 @@ namespace Nelian.Services.UpdateService
                 {
                     t = "qs_ask",
                     id,
-                    title = T("Update.Title"),
-                    sub = T("Update.Sub"),
+                    title = T(f.Force ? "Update.ForceTitle" : "Update.Title"),
+                    sub = T(f.Force ? "Update.ForceSub" : "Update.Sub"),
                     lines,
-                    q = T("Update.Question"),
-                    yes = T("Update.Install"),
-                    no = T("Update.Later"),
+                    force = f.Force,
+                    warn = !f.Force && f.Policy?.MinSupported is { } min ? LanguageManager.GetFormatted("Update.OldWarning", f.Policy.Current, min) : null,
+                    q = T(f.Force ? "Update.ForceQuestion" : "Update.Question"),
+                    yes = T(f.Force ? "Update.Download" : "Update.Install"),
+                    no = T(f.Force ? "Update.Exit" : "Update.Later"),
                     notes = T("Update.WhatsNew"),
                     back = T("Tutorial.Back")
                 });
                 var sel = await tcs.Task.ConfigureAwait(false);
                 // The test prompt (NELIAN_UPDATE_PROMPT=1) never installs anything.
                 var chosen = sel == null ? null : new Found(
-                    f.Launcher && sel.Contains("launcher"),
+                    f.Force || f.Launcher && sel.Contains("launcher"),
                     f.Client189 && sel.Contains("c189"),
                     f.Client121 && sel.Contains("c121"));
                 Logger.LogInfo($"Update prompt: {string.Join(" | ", log)} -> "
-                    + (sel == null ? "later" : sel.Count == 0 ? "nothing selected" : "install " + string.Join(", ", sel)));
+                    + (f.Force ? "(forced) " : "") + (sel == null ? f.Force ? "exit" : "later" : sel.Count == 0 ? "nothing selected" : "install " + string.Join(", ", sel)));
                 return chosen is { Any: true } ? chosen : null;
             }
             finally

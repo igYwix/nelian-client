@@ -388,7 +388,7 @@ namespace Nelian.Services.Modrinth
                 algorithm = HashAlgorithmName.SHA1;
             }
             if (string.IsNullOrWhiteSpace(expected))
-                throw new InvalidDataException("missing hash");
+                throw new InvalidDataException(Nelian.Services.UI.LanguageService.LanguageManager.Get("Err.NoChecksum"));
 
             using var res = await Http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead);
             res.EnsureSuccessStatusCode();
@@ -409,7 +409,7 @@ namespace Nelian.Services.Modrinth
             }
 
             if (!Convert.ToHexString(hash.GetHashAndReset()).Equals(expected.Trim(), StringComparison.OrdinalIgnoreCase))
-                throw new InvalidDataException("hash mismatch");
+                throw new InvalidDataException(Nelian.Services.UI.LanguageService.LanguageManager.Get("Err.Checksum"));
         }
 
         private static int Pct(long bytes, long total, int completed, int count)

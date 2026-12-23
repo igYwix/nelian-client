@@ -50,6 +50,30 @@ namespace Nelian.Platform
         public static event Action? BackClicked;
         /// <summary>A nav rail item was clicked: main, instances, skins, settings, logs or accounts.</summary>
         public static event Action<string>? NavClicked;
+
+        /// <summary>The shell's theme service measured the wallpaper's colours (window background, bar).</summary>
+        public static event Action<string, string>? WallpaperTheme;
+
+        /// <summary>The last one: the shell sends it once, maybe before anyone listens (it remembers the wallpaper's colours).</summary>
+        public static (string Bg, string Bar)? LastWallpaperTheme { get; private set; }
+
+        /// <summary>UI preferences for the shell's theme service (blur, transp, skin3d, accent, theme, dock) and Performance Mode.</summary>
+        public static void SetUi(object ui, bool perf) => PostShell(new { t = "uiset", d = ui, perf });
+
+        /// <summary>The wallpaper list { selected, items } for the shell's theme service (it plays the selected one).</summary>
+        public static void SetWallpapers(object list) => PostShell(new { t = "wpset", d = list });
+
+        /// <summary>The account shown at the bottom of the nav rail (name, head URL).</summary>
+        public static void SetNavAccount(string name, string avatar) => PostShell(new { t = "navacc", name, avatar });
+
+        /// <summary>While a game starts the rail locks Instances, Accounts and Settings.</summary>
+        public static void SetNavBusy(bool on) => PostShell(new { t = "navbusy", on });
+
+        /// <summary>Shows a page's spotlight tour (Platform/Tours.cs); force = even if it was seen.</summary>
+        public static void ShowTour(string page, bool force = false) => PostShell(new { t = "tour", k = page, force });
+
+        /// <summary>Pauses the wallpaper video while a game runs.</summary>
+        public static void PauseWallpaper(bool on) => PostShell(new { t = "wppause", on });
         public static event Action? FocusIn;
         public static event Action? FocusOut;
 
@@ -129,6 +153,7 @@ namespace Nelian.Platform
                 if (location != null && !IsOnScreen(w))
                     w.Center();
                 Ui.Attach(w);
+                Nelian.Forms.UiDispatcher.UseWindow(w);   // Nelian.Forms pages run their work on this window's thread
                 if (OperatingSystem.IsWindows())
                 {
                     AppWindow.Native.StyleTitleBar(w.WindowHandle, Color.FromArgb(22, 13, 38));
@@ -254,6 +279,11 @@ namespace Nelian.Platform
                         BackClicked?.Invoke();
                         break;
 
+                    case "wptheme":
+                        LastWallpaperTheme = (Str(r, "bg") ?? "", Str(r, "bar") ?? "");
+                        WallpaperTheme?.Invoke(LastWallpaperTheme.Value.Bg, LastWallpaperTheme.Value.Bar);
+                        break;
+
                     case "go":
                         if (Str(r, "p") is string go)
                             NavClicked?.Invoke(go);
@@ -322,6 +352,9 @@ namespace Nelian.Platform
 
         internal static void NavigateView(string id, string url) => PostShell(new { t = "nav", p = id, url });
 
+        /// <summary>A message for a page's chrome.webview "message" listeners (Nelian.Forms pages).</summary>
+        internal static void DeliverToView(string id, string data) => PostShell(new { t = "deliver", p = id, d = data });
+
         internal static Task<string> EvalInView(string id, string js)
         {
             long n = Interlocked.Increment(ref _seq);
@@ -372,6 +405,9 @@ namespace Nelian.Platform
         }
 
         public static void Toast(string title, string text, int ms = 5000) => PostShell(new { t = "toast", title, text, ms });
+
+        /// <summary>A page's message like the old pages showed it: one line, green when it worked, red when not.</summary>
+        public static void PageToast(string text, bool ok = false) => PostShell(new { t = "toast", title = "", text, ms = 4200, ok });
 
         /// <summary>Shows an in-app text prompt. Returns null when cancelled.</summary>
         public static Task<string?> PromptAsync(string title, string text, string placeholder = "", string ok = "OK", string cancel = "Cancel")

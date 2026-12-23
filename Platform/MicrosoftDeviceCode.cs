@@ -42,7 +42,7 @@ namespace Nelian.Platform
             using var doc = JsonDocument.Parse(await start.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false));
             var s = doc.RootElement;
             if (!s.TryGetProperty("device_code", out var dc) || !s.TryGetProperty("user_code", out var uc))
-                throw new InvalidOperationException("Microsoft did not return a sign-in code.");
+                throw new InvalidOperationException(Nelian.Services.UI.LanguageService.LanguageManager.Get("Err.MicrosoftNoCode"));
 
             return new Code(
                 uc.GetString()!,
@@ -74,7 +74,7 @@ namespace Nelian.Platform
 
                     if (poll.IsSuccessStatusCode)
                         return JsonSerializer.Deserialize<MicrosoftOAuthResponse>(body)
-                            ?? throw new InvalidOperationException("Empty Microsoft response.");
+                            ?? throw new InvalidOperationException(Nelian.Services.UI.LanguageService.LanguageManager.Get("Err.MicrosoftFailed"));
 
                     string error = "";
                     try
@@ -92,18 +92,18 @@ namespace Nelian.Platform
                             interval += 5;
                             continue;
                         case "authorization_declined":
-                            throw new OperationCanceledException("Microsoft login cancelled.");
+                            throw new OperationCanceledException(Nelian.Services.UI.LanguageService.LanguageManager.Get("Err.MicrosoftCancelled"));
                         case "expired_token":
                             throw new TimeoutException(L("AccountManager.DeviceCodeExpired", "The sign-in code expired. Try again."));
                         default:
                             Logger.LogError($"Microsoft device code sign-in failed: {error} (HTTP {(int)poll.StatusCode})");
-                            throw new InvalidOperationException("Microsoft sign-in failed.");
+                            throw new InvalidOperationException(Nelian.Services.UI.LanguageService.LanguageManager.Get("Err.MicrosoftFailed"));
                     }
                 }
             }
             catch (TaskCanceledException) when (cancellationToken.IsCancellationRequested)
             {
-                throw new OperationCanceledException("Microsoft login cancelled.");
+                throw new OperationCanceledException(Nelian.Services.UI.LanguageService.LanguageManager.Get("Err.MicrosoftCancelled"));
             }
         }
 

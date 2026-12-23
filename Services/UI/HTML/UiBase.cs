@@ -1,4 +1,4 @@
-﻿namespace Nelian.Services.UI.HTML
+namespace Nelian.Services.UI.HTML
 {
     internal static class UiBase
     {
@@ -13,6 +13,8 @@
 :root{--tx:#fff;--mut:#9f9fa6;--pu:#6f5fd0;--pl:#a59af0;--pd:#5a4bb8;--pdr:90,75,184;--pr:111,95,208;--plr:165,154,240;--sfr:32,32,32;--sf2r:44,44,44;--bd:rgba(255,255,255,.075);--bh:rgba(255,255,255,.13);--fill:rgba(255,255,255,.06);--fill2:rgba(255,255,255,.084);--fill3:rgba(255,255,255,.035);--card:rgba(255,255,255,.05);--e:cubic-bezier(0,0,0,1);--defbg:url("%%BG%%")}
 *{box-sizing:border-box;margin:0;padding:0;cursor:default;user-select:none;-webkit-user-select:none;-webkit-user-drag:none}
 input{cursor:text;user-select:text;-webkit-user-select:text}
+/* focus rings only after the Tab key (native), not when a page opens or after a click */
+html:not(.kbd) :focus-visible{outline:none!important}
 html,body{width:100%;height:100%;overflow:hidden;background:transparent!important}
 body{position:relative;isolation:isolate;color:var(--tx);font:12px "Segoe UI Variable Text","Segoe UI",-apple-system,BlinkMacSystemFont,"SF Pro Text","Ubuntu","Cantarell","Noto Sans",sans-serif;-webkit-font-smoothing:antialiased}
 body::before{content:"";position:fixed;inset:0;z-index:-2;background:var(--defbg) center/cover no-repeat #0b0b0d}
@@ -139,6 +141,7 @@ const $=id=>document.getElementById(id);
 const wpHost=(()=>{try{const p=window.parent;return p!==window&&p.__nelWp?p.__nelWp:null}catch(e){return null}})();
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const txt=(id,v)=>{const e=$(id);if(e)e.textContent=v??""};
+(function(){var d=document.documentElement;addEventListener('keydown',function(e){if(e.key==='Tab')d.classList.add('kbd')},true);addEventListener('mousedown',function(){d.classList.remove('kbd')},true)})();
 function send(action,data={}){const w=window.chrome&&window.chrome.webview;if(w)try{w.postMessage(JSON.stringify({action,...data}))}catch(e){console.error(e)}}
 let toastT;
 function showToast(m,ok){const e=$("toast");e.textContent=m||"";e.classList.toggle("ok",!!ok);e.classList.add("show");clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove("show"),4200)}

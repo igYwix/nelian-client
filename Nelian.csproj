@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <!--
     Cross-platform build (Photino.NET: WebView2 on Windows, WKWebView on macOS, WebKitGTK on Linux).
@@ -39,13 +39,6 @@
     <Using Remove="System.Windows.Forms" />
   </ItemGroup>
 
-  <!-- Projects of their own: Nelian-Forms/ (the launcher since 8.1.42) and Uninstaller/ -->
-  <ItemGroup>
-    <Compile Remove="Nelian-Forms\**;Uninstaller\**" />
-    <EmbeddedResource Remove="Nelian-Forms\**;Uninstaller\**" />
-    <None Remove="Nelian-Forms\**;Uninstaller\**" />
-  </ItemGroup>
-
   <ItemGroup>
     <Using Include="System.Drawing" />
     <Using Include="Nelian.Platform" />
@@ -69,6 +62,11 @@
     <PackageReference Include="DiscordRichPresence" Version="1.6.1.70" />
     <PackageReference Include="Markdig" Version="1.4.0" />
     <PackageReference Include="Photino.NET" Version="4.0.16" />
+  </ItemGroup>
+  <!-- The pages are Nelian.Forms forms (Pages/*.pui.json), like any project Cheren's IDE makes: the package
+       (in packages/, see nuget.config) brings the runtime, the source generator and the build props. -->
+  <ItemGroup>
+    <PackageReference Include="Nelian.Forms" Version="0.8.4" />
     <PackageReference Include="System.Configuration.ConfigurationManager" Version="8.0.1" />
   </ItemGroup>
 

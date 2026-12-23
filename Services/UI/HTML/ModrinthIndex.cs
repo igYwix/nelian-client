@@ -1,4 +1,4 @@
-﻿namespace Nelian.Services.UI.HTML
+namespace Nelian.Services.UI.HTML
 {
     internal static class ModrinthIndex
     {
@@ -19,7 +19,7 @@
 :root{--ez:cubic-bezier(.16,1,.3,1);--ac:var(--pl)}
 html,body{height:100%;overflow:hidden}
 button,input,select{font:inherit;color:inherit}
-button{background:none;border:0;cursor:pointer}
+button{background:none;border:0;cursor:default}
 @keyframes mup{from{opacity:0;transform:translateY(14px)}}
 @keyframes msh{to{background-position:-200% 0}}
 @keyframes menter{from{transform:translateY(14px)}}
@@ -39,7 +39,7 @@ button{background:none;border:0;cursor:pointer}
 .sb input{width:100%;height:42px;padding:0 16px 0 40px;border-radius:6px;outline:0;font-size:12px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.07);transition:border-color .25s,background .25s}
 .sb input::placeholder{color:#686868}
 .sb input:focus{background:rgba(255,255,255,.07);border-color:color-mix(in srgb,var(--ac) 55%,transparent)}
-.dd{position:relative;height:42px;min-width:120px;max-width:190px;padding:0 32px 0 15px;display:flex;align-items:center;border-radius:6px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.07);font-size:11px;font-weight:600;color:#ddd;cursor:pointer;user-select:none;transition:border-color .25s,background-color .25s}
+.dd{position:relative;height:42px;min-width:120px;max-width:190px;padding:0 32px 0 15px;display:flex;align-items:center;border-radius:6px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.07);font-size:11px;font-weight:600;color:#ddd;cursor:default;user-select:none;transition:border-color .25s,background-color .25s}
 .dd:hover{border-color:rgba(255,255,255,.14);background-color:rgba(255,255,255,.08)}
 .dd.open{border-color:color-mix(in srgb,var(--ac) 55%,transparent)}
 .dd .dv{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -95,7 +95,7 @@ button{background:none;border:0;cursor:pointer}
 .pb:active{}
 .pb:disabled{opacity:.35;pointer-events:none}
 .pi2{min-width:90px;text-align:center;color:#777;font-size:11px}
-.cd{cursor:pointer}
+.cd{cursor:default}
 .mp.away{opacity:0;pointer-events:none;transform:translateX(-24px);transition:opacity .3s var(--ez),transform .45s var(--ez)}
 .pv{position:fixed;inset:0;display:flex;flex-direction:column;padding:24px 36px 0;opacity:0;pointer-events:none;transform:translateX(28px);transition:opacity .3s var(--ez),transform .45s var(--ez)}
 .pv.show{opacity:1;pointer-events:auto;transform:none}
@@ -129,7 +129,7 @@ button{background:none;border:0;cursor:pointer}
 .kv{display:flex;justify-content:space-between;gap:10px;padding:4px 0;font-size:12px}
 .kv span:first-child{flex:none;color:#8a8a92}
 .kv span:last-child{min-width:0;overflow:hidden;color:#eee;text-align:right;text-overflow:ellipsis;white-space:nowrap}
-.kv a{color:var(--ac);cursor:pointer}
+.kv a{color:var(--ac);cursor:default}
 .chs{display:flex;flex-wrap:wrap;gap:6px}
 .cp{padding:4px 10px;border-radius:12px;font-size:11px;font-weight:600;color:#ccc;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.06)}
 .lk{display:flex;align-items:center;gap:9px;width:calc(100% + 16px);margin:0 -8px;padding:7px 8px;border-radius:12px;font-size:12px;color:#ccc;text-align:left;transition:background .15s,color .15s}
@@ -148,7 +148,7 @@ button{background:none;border:0;cursor:pointer}
 .md h1{font-size:20px}.md h2{font-size:20px}.md h3{font-size:14px}.md h4,.md h5,.md h6{font-size:13px}
 .md>:first-child{margin-top:0}
 .md p{margin:8px 0}
-.md a,.md a *{color:var(--ac);text-decoration:none;cursor:pointer}
+.md a,.md a *{color:var(--ac);text-decoration:none;cursor:default}
 .md a:hover{text-decoration:underline}
 .md img{max-width:100%;height:auto;border-radius:12px;vertical-align:middle}
 .md ul,.md ol{margin:8px 0;padding-left:22px}
@@ -160,14 +160,14 @@ button{background:none;border:0;cursor:pointer}
 .md hr{margin:16px 0;border:0;border-top:1px solid rgba(255,255,255,.1)}
 .md table{display:block;margin:10px 0;overflow-x:auto;border-collapse:collapse}
 .md th,.md td{padding:6px 10px;border:1px solid rgba(255,255,255,.1)}
-.md summary{font-weight:600;cursor:pointer}
+.md summary{font-weight:600;cursor:default}
 .md center,.md [align=center]{text-align:center}
 .vf{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:10px}
 .vf .sp{flex:1}
 .vch{height:28px;padding:0 13px;border-radius:6px;font-size:10px;font-weight:600;color:#999;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.06);transition:color .2s,background .2s,border-color .2s}
 .vch:hover{color:#fff}
 .vch.on{color:#fff;background:color-mix(in srgb,var(--ac) 22%,transparent);border-color:color-mix(in srgb,var(--ac) 45%,transparent)}
-.tg{display:flex;align-items:center;gap:8px;font-size:11px;color:#aaa;cursor:pointer}
+.tg{display:flex;align-items:center;gap:8px;font-size:11px;color:#aaa;cursor:default}
 .tg i{position:relative;width:30px;height:18px;border-radius:9px;background:rgba(255,255,255,.12);transition:background .2s}
 .tg i::after{content:"";position:absolute;left:2px;top:2px;width:14px;height:14px;border-radius:50%;background:#fff;transition:transform .25s var(--ez)}
 .tg.on i{background:var(--ac)}
@@ -199,7 +199,7 @@ button{background:none;border:0;cursor:pointer}
 .vb:active{}
 .vmore{display:block;margin:10px auto 0}
 .gl{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
-.gi{position:relative;aspect-ratio:16/9;overflow:hidden;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.06);cursor:pointer}
+.gi{position:relative;aspect-ratio:16/9;overflow:hidden;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.06);cursor:default}
 .gi img{width:100%;height:100%;object-fit:cover;transition:transform .4s var(--ez)}
 .gi:hover img{transform:scale(1.04)}
 .gi span{position:absolute;left:0;right:0;bottom:0;padding:18px 10px 7px;font-size:11px;font-weight:600;background:linear-gradient(transparent,rgba(0,0,0,.7))}

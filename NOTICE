@@ -11,10 +11,10 @@ GNU Lesser General Public License, version 3 (celeritas/COPYING.LESSER on that b
 licence in LICENSE. Upstream: https://git.taumc.org/embeddedt/celeritas
 Nelian ships it as a separate, unobfuscated jar (celeritas.jar in the client-1.21-latest release) that can be replaced.
 
-Nelian-Forms/ uses Nelian.Forms (Nelian-Forms/packages), distributed under the Mozilla Public License 2.0.
+The launcher uses Nelian.Forms (packages/), distributed under the Mozilla Public License 2.0.
 Source: https://github.com/igYwix/Nelian.Forms
 
-The icons of the Settings page in Nelian-Forms/ are from Fluent UI System Icons
+The icons of the Settings page are from Fluent UI System Icons
 (https://github.com/microsoft/fluentui-system-icons), Copyright (c) 2020 Microsoft Corporation, MIT License:
 
   Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated

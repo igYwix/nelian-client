@@ -9,7 +9,7 @@ namespace Nelian.Services.UI.LanguageService
         public static string CurrentLanguage => _currentLanguage;
 
         private static string LanguageFilePath => Path.Combine(
-            System.Environment.GetFolderPath(System.Environment.SpecialFolder.ApplicationData),
+            Os.AppData,
             "Microsoft",
             "Game",
             "Nelian",
@@ -47,6 +47,30 @@ namespace Nelian.Services.UI.LanguageService
             ("Common.Save", "Kaydet", "Save"),
             ("Common.GotIt", "Anladım", "Got it"),
             ("Common.OK", "Tamam", "OK"),
+
+            // messages of errors that are shown as they are
+            ("Err.Unknown", "Bilinmeyen hata", "Unknown error"),
+            ("Err.NotReady", "Launcher henüz hazır değil. Birazdan tekrar dene.", "The launcher is not ready yet. Try again in a moment."),
+            ("Err.LocalServer", "Arayüz başlatılamadı: yerel sunucu açılamadı.", "The interface could not start: the local server could not be opened."),
+            ("Err.NewerLauncher", "Bu Nelian Client sürümü daha yeni bir Nelian Launcher istiyor. Launcher'ı güncelle.", "This Nelian Client version needs a newer Nelian Launcher. Update the launcher."),
+            ("Err.MojangFileChanged", "Mojang, Minecraft {0} dosyalarını değiştirmiş; Nelian Client'ın güncellenmesi gerekiyor.", "Mojang has changed the files of Minecraft {0}; Nelian Client needs an update."),
+            ("Err.NotInMojangList", "Minecraft {0}, Mojang'ın sürüm listesinde yok.", "Minecraft {0} is not in Mojang's version list."),
+            ("Err.NameEmpty", "İsim boş olamaz.", "The name can't be empty."),
+            ("Err.InstanceNotFound", "'{0}' profili bulunamadı.", "Instance '{0}' was not found."),
+            ("Err.FabricVersion", "Fabric sürümü geçersiz.", "The Fabric version is not valid."),
+            ("Err.NoChecksum", "Dosyanın doğrulama kodu (hash) yok.", "The file has no checksum."),
+            ("Err.Checksum", "İndirilen dosya bozuk (hash uyuşmuyor).", "The downloaded file is damaged (checksum mismatch)."),
+            ("Err.SkinDownload", "Skin resmi indirilemedi.", "The skin picture could not be downloaded."),
+            ("Err.JavaStart", "Java başlatılamadı ({0}): {1}", "Could not start Java ({0}): {1}"),
+            ("Err.MicrosoftNoCode", "Microsoft giriş kodu vermedi. Tekrar dene.", "Microsoft did not return a sign-in code. Try again."),
+            ("Err.MicrosoftFailed", "Microsoft girişi başarısız oldu.", "Microsoft sign-in failed."),
+            ("Err.MicrosoftCancelled", "Microsoft girişi iptal edildi.", "Microsoft sign-in was cancelled."),
+            ("Err.ModrinthApi", "Modrinth bir hata döndürdü ({0}).", "Modrinth returned an error ({0})."),
+            ("Err.ModrinthResponse", "Modrinth'ten geçersiz yanıt geldi: {0}", "Invalid response from Modrinth: {0}"),
+            ("Err.Download", "İndirme başarısız ({0}).", "The download failed ({0})."),
+            ("Err.Network", "Bağlantı hatası: {0}", "Network error: {0}"),
+            ("Err.ModpackNoVersion", "Bu mod paketinin hiç sürümü yok.", "No versions found for this modpack."),
+            ("Err.ModpackNoVersionFor", "Bu mod paketinin {0} için sürümü yok.", "This modpack has no version for {0}."),
 
             ("Main.Kill", "Oyunu Kapat", "Kill Game"),
             ("Main.Description", "Hazır olduğunda başlat.", "Launch whenever you're ready."),
@@ -94,6 +118,9 @@ namespace Nelian.Services.UI.LanguageService
             ("Main.LaunchingVanilla", "{0} başlatılıyor...", "Launching {0}..."),
             ("Main.VerifyingAssets", "Varlıklar doğrulanıyor...", "Verifying Assets..."),
             ("Main.PreparingFiles", "Dosyalar hazırlanıyor...", "Preparing files..."),
+            ("Main.PreparingMinecraft", "Minecraft {0} hazırlanıyor...", "Preparing Minecraft {0}..."),
+            ("Main.BuildingClient", "Nelian Client Minecraft üzerine kuruluyor...", "Setting up Nelian Client on Minecraft..."),
+            ("Main.BuildingClientFailed", "Nelian Client, Minecraft üzerine kurulamadı. Ayrıntılar loglarda.", "Nelian Client could not be set up on Minecraft. See the logs for details."),
             ("Main.Launching", "Başlatılıyor...", "Launching..."),
             ("Main.VersionTypeTitle", "Sürüm", "Version"),
             ("Main.SettingsSaved", "Kaydedildi", "Saved"),
@@ -245,6 +272,15 @@ namespace Nelian.Services.UI.LanguageService
             ("Main.ChangelogTitle", "Değişiklik Günlüğü", "Changelog"),
             ("Main.ChangelogDesc", "Nelian Launcher'ın son sürüm notları", "Latest release notes for Nelian Launcher"),
             ("Main.VersionInfoTitle", "Sürüm Bilgisi", "Version Info"),
+            ("Main.FormsDesc", "Bu proje arayüzü çizmek için Nelian.Forms framework'ünü kullanıyor.", "This project uses the Nelian.Forms framework for rendering."),
+            ("Main.AdvancedInfo", "Gelişmiş bilgi", "Advanced info"),
+            ("Main.AdvancedInfoDesc", "Kullanılan kütüphaneler ve bağlanılan servisler", "Libraries in use and the services it connects to"),
+            ("Main.AdvancedPackages", "Kütüphaneler", "Libraries"),
+            ("Info.MojangVersions", "Mojang · sürümler", "Mojang · versions"),
+            ("Info.MojangFiles", "Mojang · oyun dosyaları", "Mojang · game files"),
+            ("Info.MojangLibraries", "Mojang · kütüphaneler", "Mojang · libraries"),
+            ("Info.MojangAssets", "Mojang · ses ve dokular", "Mojang · assets"),
+            ("Main.AdvancedServices", "Servisler ve API adresleri", "Services and API addresses"),
             ("Main.VersionInfoDesc", "Mevcut launcher sürümü", "Current launcher version"),
             ("Main.NoChangelog", "Değişiklik günlüğü bulunamadı.", "No changelog found."),
             ("Main.OpenLoggerTitle", "Oyun Başlatırken Günlük Yöneticisini Aç", "Open Logger When Launching"),
@@ -543,6 +579,12 @@ namespace Nelian.Services.UI.LanguageService
             ("Update.Question", "Seçili güncellemeler şimdi yüklensin mi?", "Install the selected updates now?"),
             ("Update.Install", "Şimdi yükle", "Install now"),
             ("Update.Later", "Sonra", "Later"),
+            ("Update.ForceTitle", "Güncelleme gerekli", "Update required"),
+            ("Update.ForceSub", "Bu güncellemeyi yapmadan launcher'ı kullanamazsın.", "You can't use the launcher without this update."),
+            ("Update.ForceQuestion", "Güncelleme şimdi indirilsin mi?", "Download the update now?"),
+            ("Update.Download", "İndir", "Download"),
+            ("Update.Exit", "Çıkış yap", "Exit"),
+            ("Update.OldWarning", "Sende {0} sürümü var. {1} altındaki sürümler yakında kullanılamayacak.", "You have version {0}. Versions older than {1} will stop working soon."),
             ("Update.WhatsNew", "Yenilikler", "What's new"),
             ("Update.Downloading", "{0} indiriliyor...", "Downloading {0}..."),
             ("Tour.Accounts.AddTitle", "Hesap ekle", "Add an account"),
@@ -586,6 +628,36 @@ namespace Nelian.Services.UI.LanguageService
         };
 
         private static readonly Dictionary<string, (string TR, string EN)> Strings = BuildStrings();
+
+        /// <summary>
+        /// Debug builds only: writes every text (aliases included) to the project's strings.json, which Cheren's
+        /// designer reads so the forms show words instead of "@key"s. Rewritten only when something changed.
+        /// </summary>
+        [System.Diagnostics.Conditional("DEBUG")]
+        public static void ExportDesignStrings()
+        {
+            try
+            {
+                string? dir = AppContext.BaseDirectory;
+                for (int i = 0; i < 6 && dir != null && !Directory.EnumerateFiles(dir, "*.csproj").Any(); i++)
+                    dir = Path.GetDirectoryName(dir.TrimEnd(Path.DirectorySeparatorChar));
+                if (dir == null || !Directory.EnumerateFiles(dir, "*.csproj").Any()) return;
+                var en = new SortedDictionary<string, string>(StringComparer.Ordinal);
+                var tr = new SortedDictionary<string, string>(StringComparer.Ordinal);
+                foreach (var (k, v) in Strings) { en[k] = v.EN; tr[k] = v.TR; }
+                foreach (var (alias, key) in Aliases)
+                    if (Strings.TryGetValue(key, out var v) && !en.ContainsKey(alias)) { en[alias] = v.EN; tr[alias] = v.TR; }
+                string json = System.Text.Json.JsonSerializer.Serialize(new Dictionary<string, object>
+                {
+                    ["_comment"] = "Design-time texts for Cheren's designer, written by LanguageManager.ExportDesignStrings (debug runs).",
+                    ["en"] = en,
+                    ["tr"] = tr
+                }, new System.Text.Json.JsonSerializerOptions { WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
+                string file = Path.Combine(dir, "strings.json");
+                if (!File.Exists(file) || File.ReadAllText(file) != json) File.WriteAllText(file, json);
+            }
+            catch { /* a design aid: never break the launcher */ }
+        }
 
         private static Dictionary<string, (string TR, string EN)> BuildStrings()
         {

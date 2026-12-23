@@ -1,4 +1,4 @@
-using Nelian.Platform;
+﻿using Nelian.Platform;
 using Nelian.Services.LogService;
 using Nelian.Services.UI.HTML;
 using Nelian.Services.UI.LanguageService;
@@ -10,7 +10,8 @@ namespace Nelian.Services.UI.Backend
     {
         public event EventHandler? BackRequested;
 
-        private WebView web = null!;
+        private FormView? web;
+        private readonly Nelian.Pages.SkinsForm _form = new();
         private bool _ready;
         private bool _busy;
         private List<string> _keys = new();
@@ -37,10 +38,13 @@ namespace Nelian.Services.UI.Backend
         {
             try
             {
-                web = new WebView("skins");
-                web.WebMessageReceived += OnMsg;
-                await WallpaperService.NavigateAsync(web, "skins", SkinIndex.Html);
+                // The page is a Nelian.Forms form (Pages/SkinsForm); it sends the old page's { action } messages.
+                _form.Send += root => OnMsg(root);
+                web = new FormView("skins", _form);
+                var view = web;
+                _form.RenderRegion = (png, w, h, parts) => view.RenderRegionAsync(png, w, h, parts);
                 _ready = true;
+                await web.LoadAsync();
             }
             catch (Exception ex)
             {
@@ -59,16 +63,10 @@ namespace Nelian.Services.UI.Backend
             }
         }
 
-        private async void OnMsg(object? sender, WebMessageEventArgs e)
+        private async void OnMsg(JsonElement r)
         {
             try
             {
-                string raw;
-                try { raw = e.TryGetWebMessageAsString(); }
-                catch (ArgumentException) { raw = e.WebMessageAsJson; }
-
-                using JsonDocument doc = JsonDocument.Parse(raw);
-                JsonElement r = doc.RootElement;
                 string tk = Token;
 
                 switch (S(r, "action"))
@@ -190,7 +188,7 @@ namespace Nelian.Services.UI.Backend
             }
 
             var data = new { png = Uri(b), name = Path.GetFileNameWithoutExtension(dialog.FileName) };
-            Js("window.sk?.staged(" + JsonSerializer.Serialize(data) + ");");
+            Form(f => f.Staged(data.png, data.name));
         }
 
         private async Task Do(Func<Task> work, string okKey, string okFallback)
@@ -199,7 +197,7 @@ namespace Nelian.Services.UI.Backend
                 return;
 
             _busy = true;
-            Js("showLoading();");
+            Form(f => f.SetBusy(true));
 
             try
             {
@@ -210,7 +208,7 @@ namespace Nelian.Services.UI.Backend
             }
             catch (NotPremiumException)
             {
-                Js("window.sk?.locked();");
+                Form(f => f.SetLocked(true));
             }
             catch (Exception ex)
             {
@@ -220,7 +218,7 @@ namespace Nelian.Services.UI.Backend
             finally
             {
                 _busy = false;
-                Js("hideLoading();");
+                Form(f => f.SetBusy(false));
             }
         }
 
@@ -232,7 +230,7 @@ namespace Nelian.Services.UI.Backend
 
             if (string.IsNullOrWhiteSpace(tk))
             {
-                Js("window.sk?.locked();");
+                Form(f => f.SetLocked(true));
                 return;
             }
 
@@ -247,11 +245,12 @@ namespace Nelian.Services.UI.Backend
                     capes = p.Capes.Select(c => new { id = c.Id, alias = c.Alias, active = c.Active, png = Uri(c.Png) })
                 };
 
-                Js("window.sk?.setProfile(" + JsonSerializer.Serialize(dto) + ");");
+                var pe = JsonSerializer.SerializeToElement(dto);
+                Form(f => f.SetProfile(pe));
             }
             catch (NotPremiumException)
             {
-                Js("window.sk?.locked();");
+                Form(f => f.SetLocked(true));
             }
             catch (Exception ex)
             {
@@ -272,7 +271,8 @@ namespace Nelian.Services.UI.Backend
                     list.Add(new { id = s.Id, name = s.Name, variant = s.Variant, cape = s.Cape, png = Uri(png) });
             }
 
-            Js("window.sk?.setLibrary(" + JsonSerializer.Serialize(list) + ");");
+            var le = JsonSerializer.SerializeToElement(list);
+            Form(f => f.SetLibrary(le));
         }
 
         private void SendLang()
@@ -287,40 +287,34 @@ namespace Nelian.Services.UI.Backend
                     strings[k] = v;
             }
 
-            Js("window.sk?.applyLanguage(" + JsonSerializer.Serialize(new { strings }) + ");");
+            _ = strings;
+            FormView.UseLauncherStrings();   // the form translates its own "@key" texts
         }
 
-        private void Toast(string message, bool ok) => Js($"showToast({Q(message)},{(ok ? "true" : "false")});");
+        private void Toast(string message, bool ok) => AppHost.PageToast(message, ok);
 
-        private void Js(string script)
+        /// <summary>Runs on the form's (UI) thread.</summary>
+        private void Form(Action<Nelian.Pages.SkinsForm> action)
         {
             if (IsDisposed)
                 return;
-
             if (InvokeRequired)
             {
                 if (IsHandleCreated)
-                    BeginInvoke(new Action(() => Js(script)));
+                    BeginInvoke(new Action(() => Form(action)));
                 return;
             }
-
-            if (!_ready || web == null)
-                return;
-
-            try { _ = web.ExecuteScriptAsync(script); }
-            catch (Exception ex) { Logger.LogError($"SkinBackend JS error: {ex.Message}"); }
+            try { action(_form); }
+            catch (Exception ex) { Logger.LogError($"SkinBackend UI error: {ex.Message}"); }
         }
+
+        /// <summary>Esc / the shell's back button.</summary>
+        public void GoBack() => BackRequested?.Invoke(this, EventArgs.Empty);
 
         protected override void Dispose(bool disposing)
         {
-            if (disposing && web != null)
-            {
-                if (web != null)
-                    web.WebMessageReceived -= OnMsg;
-
-                web.Dispose();
-                web = null!;
-            }
+            if (disposing)
+                web?.Dispose();
 
             base.Dispose(disposing);
         }
