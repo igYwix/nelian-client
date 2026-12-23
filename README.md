@@ -13,6 +13,7 @@ See the [main page](https://github.com/igYwix/nelian-client) for features, downl
 | `Core/Integration.cs` | Shortcuts, Windows "Apps" entry, macOS `.app` bundle, Linux `.desktop` file |
 | `Core/Host.cs` | Platform helpers (processes, folders, starting the launcher) |
 | `UI/MainWindow.cs`, `Strings.cs` | Window and translations |
+| `Assets/legal/`, `tools/legal.py` | Terms of Use and Privacy Policy shown before installing, and the script that copies them from the website source |
 
 ## Install locations
 
@@ -34,7 +35,8 @@ A copy of Setup is kept in the launcher folder (`Updater.exe` on Windows, the na
 --update --dir D [--wait PID] [--no-launch]  update D, then start the launcher again
 --maintain [--dir D]                       update / repair / uninstall page
 --uninstall [--dir D] [--quiet]
---install --dir D [--desktop] [--menu]     install without the first page (used after elevation)
+--install --dir D [--desktop] [--menu]     install without the first pages (used after elevation)
+--lang tr|en                               language, instead of the system's
 ```
 
 ## Building

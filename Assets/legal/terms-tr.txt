@@ -1,0 +1,39 @@
+# Kullanım Şartları
+= Son güncelleme: 23 Aralık 2026
+= Kapsam: Nelian Launcher, Nelian Client (1.8.9 ve 1.21), Nelian Setup ve nelianclient.com
+Bu şartlar Nelian Launcher, Nelian Client (1.8.9 ve 1.21), Nelian Setup, Nelian kozmetik ve rozet hizmeti ve bu web sitesi (hepsi birlikte “Nelian”) için geçerlidir. Nelian, Ywix (“biz”) tarafından yürütülen ücretsiz ve ticari olmayan bir projedir. Nelian'ı indirerek, kurarak ya da kullanarak bu şartları kabul etmiş olursun. Kabul etmiyorsan lütfen Nelian'ı kullanma.
+## Özet
+- Nelian ücretsizdir, reklamsızdır ve Windows, macOS ve Linux'ta çalışır.
+- Nelian Launcher ve Nelian Client'ın kaynak kodu herkese açıktır. Kullanabilir, değiştirebilir ve paylaşabilirsin, ama yalnızca ticari olmayan amaçlarla (PolyForm Noncommercial 1.0.0).
+- Nelian'ı yalnızca nelianclient.com'dan ya da GitHub depomuzdan indir.
+- Nelian olduğu gibi sunulur. Her sunucunun kurallarına uy; nasıl kullandığından sen sorumlusun.
+Bu özet yalnızca kolaylık içindir. Geçerli olan, aşağıdaki tam metindir.
+## 1. Nelian nedir
+Nelian; performansa, rahatlığa ve kişiselleştirmeye odaklanan bir Minecraft başlatıcısı ve özel bir Minecraft client'ıdır. Hile, hack ya da diğer oyunculara karşı haksız avantaj sağlamaya yönelik özellik içermez. Nelian bağımsız bir projedir; Mojang Studios ya da Microsoft ile bağlantılı değildir, onlar tarafından onaylanmamış ya da desteklenmemiştir. Minecraft, Mojang Studios'un ticari markasıdır.
+## 2. Minecraft ve diğer hizmetler
+Minecraft'ı Nelian üzerinden oynamak yine Minecraft EULA (https://www.minecraft.net/eula)'sına ve Microsoft'un şartlarına tabidir. Nelian üzerinden kullandığın Modrinth, Discord, Fabric, Forge, NeoForge gibi hizmetlerin ve katıldığın sunucuların kendi şartları vardır; onları kullanırken bu şartlara uymayı kabul edersin. Bazı sunucular özel client'lara ya da belirli modlara izin vermez; her sunucunun kurallarını kontrol edip uymak senin sorumluluğundadır.
+Nelian Launcher 8.2'den itibaren Nelian Client, Minecraft'ı içermez. Başlatıcı, bilgisayarında zaten bulunan Minecraft dosyalarını kullanır ya da onları Mojang'dan indirir ve Nelian'ın değişikliklerini bu dosyaların bir kopyasına bilgisayarında ekler.
+Nelian, Minecraft'ı satmaz ya da ücretsiz olarak dağıtmaz. Nelian'ı kullanmak için Minecraft: Java Edition'ı satın almış bir Microsoft hesabın olmalıdır. Çevrimdışı hesaplar yalnızca internet bağlantın olmadığında ya da Microsoft ve Minecraft hizmetlerine ulaşılamadığında, satın aldığın oyunu oynamaya devam edebilmen için vardır. Nelian bu durumda Minecraft'ın sunucularıyla hesabını doğrulayamaz. Çevrimdışı hesapları oyunu satın almadan oynamak için kullanmak bu şartlara ve Minecraft EULA'sına aykırıdır.
+## 3. Lisans ve kaynak kodu
+Nelian Launcher, Nelian Client ve Nelian Setup için yazılan özgün kod GitHub (https://github.com/igYwix/nelian-client)'da PolyForm Noncommercial License 1.0.0 (https://polyformproject.org/licenses/noncommercial/1.0.0) ile yayınlanır. Bu lisansta anlatıldığı şekilde yalnızca ticari olmayan amaçlarla kullanabilir, inceleyebilir, değiştirebilir, derleyebilir ve yeniden dağıtabilirsin; “Copyright (c) 2026 Nelian / Ywix” bildirimini korumalısın. Üçüncü taraf kodlar ve kütüphaneler kendi lisanslarına tabidir. Minecraft'ın kendi kodu Nelian'ın kaynak kodunun parçası değildir.
+Bu web sitesi (nelianclient.com) açık kaynak değildir ve bu lisansa dahil değildir. Sitenin kodu, metinleri ve tasarımının tüm hakları saklıdır.
+Nelian adı, logosu, Cheren karakteri ve bu sitedeki çizimler Nelian'a ve sanatçılarına aittir. Bunları, derlemenin, sunucunun ya da ürününün resmi Nelian olduğunu düşündürecek şekilde kullanma.
+## 4. Kabul edilebilir kullanım
+Nelian'ı kullanırken şunları yapmamayı kabul edersin:
+- Nelian'ı satmak, ücret almak ya da herhangi bir ticari amaçla kullanmak;
+- değiştirilmiş ya da yeniden paketlenmiş derlemeleri resmi Nelian gibi yayınlamak ya da yanına zararlı yazılım eklemek;
+- rozet ve kozmetik hizmetini kötüye kullanmak; örneğin istek yağdırmak, sahte veri yazmak ya da diğer oyuncuların kayıtlarına erişmeye çalışmak;
+- Nelian'ı yasaları, Minecraft EULA'sını ya da bir sunucunun kurallarını çiğnemek için kullanmak.
+Bu şartları çiğnersen rozet ve kozmetik gibi çevrimiçi özelliklere erişimini durdurabiliriz.
+## 5. İndirmeler, güvenlik uyarıları ve güncellemeler
+Resmi indirmeler yalnızca nelianclient.com'da ve GitHub depomuzda bulunur. Nelian Setup kod imzalı olmadığı için Windows SmartScreen, Akıllı Uygulama Denetimi (Smart App Control) ya da macOS Gatekeeper ilk çalıştırmada uyarı verebilir. Başka bir kaynaktan alınan ya da kendi derlediğin sürümleri kullanma riski sana aittir.
+Nelian'ın yalnızca en son sürümü desteklenir. Eski sürümler herhangi bir zamanda çalışmayı bırakabilir ve dosyalarını kaldırabiliriz. 8.2'den eski Nelian Launcher sürümlerinin desteği yakında sona erecek.
+Nelian güncellemeleri denetler ve kurmadan önce sana sorar. Bazı güncellemeler zorunlu olabilir; o zaman güncellemeyi kurana kadar başlatıcı kullanılamaz. Özellikleri değiştirebilir, ekleyebilir ya da kaldırabiliriz; rozet ve kozmetik gibi çevrimiçi özellikleri istediğimiz zaman durdurabiliriz.
+## 6. Gizlilik
+Nelian'ın verilerini nasıl işlediği Gizlilik Politikası'nda anlatılır.
+## 7. Garanti yoktur
+Nelian ücretsiz olarak, “olduğu gibi” ve “mevcut haliyle”, belirli bir amaca uygunluk, kesintisiz çalışma ya da hatasız olma dahil açık veya örtülü hiçbir garanti ya da koşul olmadan sunulur. Dünyalarını ve profillerini yedekle; Nelian'ı kullanma riski sana aittir.
+## 8. Sorumluluğun sınırlandırılması
+Yasaların izin verdiği ölçüde; kayıp dünyalar ya da veriler, sunucuların veya üçüncü tarafların hesabına uyguladığı işlemler, üçüncü taraf hizmetlerin ya da resmi olmayan derlemelerin yol açtığı sorunlar dahil, Nelian'ın kullanımından ya da kullanılamamasından doğan hiçbir zarardan sorumlu değiliz. Bu şartlardaki hiçbir şey, yaşadığın yerdeki emredici tüketici koruma mevzuatından doğan haklarını sınırlamaz.
+## 9. Değişiklikler ve iletişim
+Bu şartları güncelleyebiliriz. Güncellediğimizde bu sayfanın en üstündeki tarihi değiştiririz; değişiklikten sonra Nelian'ı kullanmaya devam etmen yeni şartları kabul ettiğin anlamına gelir. Soruların için Discord sunucumuza (https://discord.gg/9abrHp5mGz) yaz.

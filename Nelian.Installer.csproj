@@ -47,6 +47,11 @@
     <EmbeddedResource Include="Assets\icon.ico" LogicalName="icon.ico" />
     <EmbeddedResource Include="Assets\logo-256.png" LogicalName="logo-256.png" />
     <EmbeddedResource Include="Assets\logo-512.png" LogicalName="logo-512.png" />
+    <!-- Terms of Use and Privacy Policy, copied from the website by tools/legal.py. Not "terms.tr.txt": MSBuild would move that into a Turkish satellite assembly. -->
+    <EmbeddedResource Include="Assets\legal\terms-en.txt" LogicalName="terms-en.txt" />
+    <EmbeddedResource Include="Assets\legal\terms-tr.txt" LogicalName="terms-tr.txt" />
+    <EmbeddedResource Include="Assets\legal\privacy-en.txt" LogicalName="privacy-en.txt" />
+    <EmbeddedResource Include="Assets\legal\privacy-tr.txt" LogicalName="privacy-tr.txt" />
   </ItemGroup>
 
   <ItemGroup>

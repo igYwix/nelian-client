@@ -26,6 +26,8 @@ namespace Nelian.Installer
         public bool Desktop { get; set; }
         public bool Menu { get; set; }
         public bool Elevated { get; set; }
+        /// <summary>"tr" or "en": the choice made before elevation (the elevated user may have another profile).</summary>
+        public string? Lang { get; set; }
         public string[] Raw { get; set; } = Array.Empty<string>();
 
         public static Options Parse(string[] args)
@@ -49,6 +51,7 @@ namespace Nelian.Installer
                     case "--desktop": o.Desktop = true; break;
                     case "--menu": o.Menu = true; break;
                     case "--elevated": o.Elevated = true; break;
+                    case "--lang": o.Lang = Next(); break;
                 }
             }
 
@@ -89,6 +92,7 @@ namespace Nelian.Installer
         public static int Main(string[] args)
         {
             Options = Options.Parse(args);
+            if (Options.Lang != null) Strings.Turkish = Options.Lang.Equals("tr", StringComparison.OrdinalIgnoreCase);
 
             BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
             return 0;

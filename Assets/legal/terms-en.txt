@@ -1,0 +1,39 @@
+# Terms of Use
+= Last updated: 23 December 2026
+= Applies to: Nelian Launcher, Nelian Client (1.8.9 and 1.21), Nelian Setup and nelianclient.com
+These terms apply to Nelian Launcher, Nelian Client (1.8.9 and 1.21), Nelian Setup, the Nelian cosmetics and badge service, and this website (together, “Nelian”). Nelian is a free, non-commercial project run by Ywix (“we”, “us”). By downloading, installing or using Nelian you agree to these terms. If you don't agree, please don't use Nelian.
+## Summary
+- Nelian is free, ad-free, and available for Windows, macOS and Linux.
+- The source code of Nelian Launcher and Nelian Client is public. You can use, change and share it, but only for non-commercial purposes (PolyForm Noncommercial 1.0.0).
+- Only download Nelian from nelianclient.com or our GitHub repository.
+- Nelian comes as is. Play by each server's rules; you are responsible for how you use it.
+This summary is only for convenience. The full text below is what applies.
+## 1. What Nelian is
+Nelian is a Minecraft launcher and a custom Minecraft client focused on performance, comfort and customization. It does not include cheats, hacks or features meant to give you an unfair advantage over other players. Nelian is an independent project and is not affiliated with, endorsed by or sponsored by Mojang Studios or Microsoft. Minecraft is a trademark of Mojang Studios.
+## 2. Minecraft and other services
+Playing Minecraft through Nelian is still subject to the Minecraft EULA (https://www.minecraft.net/eula) and Microsoft's terms. Services you use through Nelian, such as Modrinth, Discord, Fabric, Forge, NeoForge and the servers you join, have their own terms, and you agree to follow them when you use them. Some servers don't allow custom clients or certain mods; it is your responsibility to check and follow each server's rules.
+Since Nelian Launcher 8.2, Nelian Client does not contain Minecraft. The launcher uses the Minecraft files already on your computer or downloads them from Mojang, and adds Nelian's changes to a copy of them on your computer.
+Nelian does not sell Minecraft or give it away for free. To use Nelian you need a Microsoft account that owns Minecraft: Java Edition. Offline accounts exist only so you can keep playing the game you own when you have no internet connection or Microsoft and Minecraft services can't be reached, because Nelian can't verify your account with Minecraft's servers then. Using offline accounts to play without owning the game is against these terms and the Minecraft EULA.
+## 3. License and source code
+The original code written for Nelian Launcher, Nelian Client and Nelian Setup is available on GitHub (https://github.com/igYwix/nelian-client) under the PolyForm Noncommercial License 1.0.0 (https://polyformproject.org/licenses/noncommercial/1.0.0). You may use, study, modify, build and redistribute it for non-commercial purposes only, as that license describes, and you must keep the notice “Copyright (c) 2026 Nelian / Ywix”. Third-party code and libraries keep their own licenses. Minecraft's own code is not part of Nelian's source.
+This website (nelianclient.com) is not open source and is not covered by that license. Its code, text and design are all rights reserved.
+The Nelian name, logo, the Cheren character and the artwork on this site belong to Nelian and their artists. Don't use them in a way that makes people think your build, server or product is official Nelian.
+## 4. Acceptable use
+When you use Nelian, you agree not to:
+- sell Nelian, charge for it or use it for any commercial purpose;
+- publish modified or repackaged builds as the official Nelian, or bundle malware with it;
+- abuse the badge and cosmetics service, for example by flooding it with requests, writing fake data or trying to access other players' entries;
+- use Nelian to break the law, the Minecraft EULA or a server's rules.
+If you break these terms we may stop your access to online features such as badges and cosmetics.
+## 5. Downloads, security warnings and updates
+Official downloads are only available on nelianclient.com and our GitHub repository. Nelian Setup is not code-signed, so Windows SmartScreen, Smart App Control or macOS Gatekeeper may warn you the first time you run it. Builds from any other source, and builds you compile yourself, are used at your own risk.
+Only the latest version of Nelian is supported. Older versions may stop working, and we may remove their files, at any time. Nelian Launcher versions older than 8.2 will stop being supported soon.
+Nelian checks for updates and asks you before installing them. Some updates can be required: the launcher then can't be used until you install them. We may change, add or remove features, and we may stop online features such as badges and cosmetics at any time.
+## 6. Privacy
+How Nelian handles your data is described in the Privacy Policy.
+## 7. No warranty
+Nelian is provided free of charge, “as is” and “as available”, without any warranty or condition, express or implied, including fitness for a particular purpose, uninterrupted operation or freedom from bugs. Back up your worlds and instances; you use Nelian at your own risk.
+## 8. Limitation of liability
+As far as the law allows, we are not liable for any damages arising from the use of, or inability to use, Nelian, including lost worlds or data, account actions taken by servers or third parties, or problems caused by third-party services or unofficial builds. Nothing in these terms limits rights you have under mandatory consumer protection law where you live.
+## 9. Changes and contact
+We may update these terms. When we do, we change the date at the top of this page; continuing to use Nelian after a change means you accept the new terms. Questions: ask on our Discord server (https://discord.gg/9abrHp5mGz).

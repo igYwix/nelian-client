@@ -3,10 +3,21 @@ using Nelian.Installer.Core;
 
 namespace Nelian.Installer
 {
-    /// <summary>Turkish / English texts. Follows the launcher's language choice, then the system language.</summary>
+    /// <summary>Turkish / English texts. Starts with the launcher's language choice, then the system language; a fresh install asks on its first page.</summary>
     public static class Strings
     {
-        public static readonly bool Turkish = DetectTurkish();
+        public static bool Turkish { get; set; } = DetectTurkish();
+
+        /// <summary>Remembers the language for the launcher (same file its own language setting uses).</summary>
+        public static void Save()
+        {
+            try
+            {
+                Directory.CreateDirectory(Host.NelianData);
+                File.WriteAllText(Path.Combine(Host.NelianData, "index.language"), Turkish ? "tr" : "en");
+            }
+            catch { } // only a preference: the launcher asks again
+        }
 
         private static bool DetectTurkish()
         {
@@ -51,6 +62,16 @@ namespace Nelian.Installer
         private static readonly Dictionary<string, string> En = new()
         {
             ["Title"] = "Nelian Setup",
+            ["Next"] = "Next",
+            ["Lang.Title"] = "Choose your language",
+            ["Lang.Text"] = "Setup and Nelian Launcher will use it. You can change it later in Settings.",
+            ["Legal.Title"] = "Before you install",
+            ["Legal.Text"] = "Please read both documents. You need to accept them to continue.",
+            ["Legal.Terms"] = "Terms of Use",
+            ["Legal.Privacy"] = "Privacy Policy",
+            ["Legal.Accept"] = "I have read and accept the Terms of Use and the Privacy Policy",
+            ["Old.Notice"] = "You have version {0}. Versions older than {1} will stop working soon. Please update.",
+            ["Old.Updating"] = "Versions older than {1} will stop working soon. This update moves you from {0} to the supported version.",
             ["Welcome.Title"] = "Install Nelian",
             ["Welcome.Subtitle"] = "Minecraft launcher with Nelian Client, Vanilla and Modrinth support.",
             ["Welcome.Version"] = "Version {0} will be installed.",
@@ -129,6 +150,16 @@ namespace Nelian.Installer
         private static readonly Dictionary<string, string> Tr = new()
         {
             ["Title"] = "Nelian Kurulum",
+            ["Next"] = "İleri",
+            ["Lang.Title"] = "Dilini seç",
+            ["Lang.Text"] = "Kurulum ve Nelian Launcher bu dili kullanacak. Sonra Ayarlar'dan değiştirebilirsin.",
+            ["Legal.Title"] = "Kurmadan önce",
+            ["Legal.Text"] = "Lütfen iki metni de oku. Devam etmek için kabul etmen gerekiyor.",
+            ["Legal.Terms"] = "Kullanım Şartları",
+            ["Legal.Privacy"] = "Gizlilik Politikası",
+            ["Legal.Accept"] = "Kullanım Şartları'nı ve Gizlilik Politikası'nı okudum, kabul ediyorum",
+            ["Old.Notice"] = "Sende {0} sürümü var. {1} altındaki sürümler yakında çalışmayacak. Lütfen güncelle.",
+            ["Old.Updating"] = "{1} altındaki sürümler yakında çalışmayacak. Bu güncelleme seni {0} sürümünden desteklenen sürüme geçiriyor.",
             ["Welcome.Title"] = "Nelian'ı kur",
             ["Welcome.Subtitle"] = "Nelian Client, Vanilla ve Modrinth destekli Minecraft launcher'ı.",
             ["Welcome.Version"] = "{0} sürümü kurulacak.",

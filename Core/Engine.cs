@@ -53,24 +53,7 @@ namespace Nelian.Installer.Core
 
                 string extracted = Path.Combine(temp, "pkg");
                 if (needed.Count > 0)
-                {
-                    string archive = Path.Combine(temp, release.PackageUrl.Contains(".tar.gz") ? "Nelian.tar.gz" : "Nelian.zip");
-                    await DownloadAsync(release.PackageUrl, archive, 0.05, 0.75, ct);
-
-                    Report(0.76, "Step.Extracting");
-                    await Task.Run(() => Extract(archive, extracted), ct);
-
-                    // Verify everything before touching the installation.
-                    foreach (var f in needed)
-                    {
-                        ct.ThrowIfCancellationRequested();
-                        string src = Inside(extracted, f.Path);
-                        if (!File.Exists(src))
-                            throw new InstallerException(Strings.Get("Err.Missing", f.Path));
-                        if (!Sha1(src).Equals(f.Sha1, StringComparison.OrdinalIgnoreCase))
-                            throw new InstallerException(Strings.Get("Err.Hash", f.Path));
-                    }
-                }
+                    await FetchFilesAsync(release, needed, temp, extracted, ct);
 
                 // From here on the install is modified; cancelling is no longer offered.
                 await WaitForLauncherAsync(location, waitPid, ct);
@@ -116,6 +99,79 @@ namespace Nelian.Installer.Core
             finally
             {
                 try { if (Directory.Exists(temp)) Directory.Delete(temp, true); } catch { }
+            }
+        }
+
+        /// <summary>
+        /// Puts every file in <paramref name="needed"/> into <paramref name="extracted"/>, verified against the manifest.
+        /// Uses the small update package (only the files changed since the previous release) when it has all of them
+        /// with the right hashes, which is the case when the install is exactly one release behind; otherwise, or if
+        /// anything about it goes wrong, the full package.
+        /// </summary>
+        /// <returns>True when the update package was used.</returns>
+        private async Task<bool> FetchFilesAsync(RemoteRelease release, List<(string Path, string Sha1)> needed, string temp, string extracted, CancellationToken ct)
+        {
+            if (await TryUpdatePackageAsync(needed, temp, extracted, ct))
+                return true;
+
+            string archive = Path.Combine(temp, release.PackageUrl.Contains(".tar.gz") ? "Nelian.tar.gz" : "Nelian.zip");
+            await DownloadAsync(release.PackageUrl, archive, 0.05, 0.75, ct);
+
+            Report(0.76, "Step.Extracting");
+            await Task.Run(() => Extract(archive, extracted), ct);
+
+            // Verify everything before touching the installation.
+            foreach (var f in needed)
+            {
+                ct.ThrowIfCancellationRequested();
+                string src = Inside(extracted, f.Path);
+                if (!File.Exists(src))
+                    throw new InstallerException(Strings.Get("Err.Missing", f.Path));
+                if (!Sha1(src).Equals(f.Sha1, StringComparison.OrdinalIgnoreCase))
+                    throw new InstallerException(Strings.Get("Err.Hash", f.Path));
+            }
+            return false;
+        }
+
+        private async Task<bool> TryUpdatePackageAsync(List<(string Path, string Sha1)> needed, string temp, string extracted, CancellationToken ct)
+        {
+            var list = await Sources.TryGetUpdateListAsync(ct);
+            if (list == null)
+                return false;
+
+            // Only worth downloading when it has every file this install needs, in the version the manifest wants.
+            var offered = new Dictionary<string, string>(Host.IsWindows ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal);
+            foreach (var f in list.Files)
+                offered[f.Path] = f.Sha1;
+            if (!needed.All(f => offered.TryGetValue(f.Path, out var sha) && sha.Equals(f.Sha1, StringComparison.OrdinalIgnoreCase)))
+                return false;
+
+            string url = Sources.UpdatePackageUrl(Host.Rid);
+            string archive = Path.Combine(temp, url.EndsWith(".tar.gz", StringComparison.Ordinal) ? "update.tar.gz" : "update.zip");
+            try
+            {
+                await DownloadAsync(url, archive, 0.05, 0.75, ct);
+
+                Report(0.76, "Step.Extracting");
+                await Task.Run(() => Extract(archive, extracted), ct);
+
+                foreach (var f in needed)
+                {
+                    ct.ThrowIfCancellationRequested();
+                    string src = Inside(extracted, f.Path);
+                    if (!File.Exists(src) || !Sha1(src).Equals(f.Sha1, StringComparison.OrdinalIgnoreCase))
+                        return false;
+                }
+                return true;
+            }
+            catch (Exception) when (!ct.IsCancellationRequested)
+            {
+                // Network, a broken archive, an unsafe path: the full package decides.
+                return false;
+            }
+            finally
+            {
+                try { File.Delete(archive); } catch { }
             }
         }
 

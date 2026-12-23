@@ -1,0 +1,50 @@
+# Privacy Policy
+= Last updated: 7 December 2026
+= Applies to: Nelian Launcher, Nelian Client (1.8.9 and 1.21), Nelian Setup and nelianclient.com
+This policy explains what Nelian Launcher, Nelian Client (1.8.9 and 1.21), Nelian Setup and this website (nelianclient.com) do with your data. Nelian is a free, non-commercial project run by Ywix. We don't show ads and we don't sell or rent data to anyone.
+## Summary
+- Your accounts, passwords and tokens stay on your computer. We never receive them.
+- The only thing Nelian itself stores online is the Badge & Cosmetic Manager presence: your Minecraft UUID, a timestamp and the cosmetic you picked. You can turn it off in Nelian Client.
+- Everything else goes straight to the service you are using (Microsoft, Mojang, Modrinth, Discord, …), listed below.
+- The website has no cookies, no analytics and no tracking.
+This summary is only for convenience. The full text below is what applies.
+## 1. Your accounts
+Microsoft accounts, offline accounts and usernames are saved only on your device, in the standard Minecraft launcher account file (cml_accounts.json in your .minecraft folder). On macOS and Linux this file can only be read by your own user.
+When you sign in, your password goes directly to Microsoft (login.live.com, or microsoft.com/link on macOS and Linux). The tokens you get back are exchanged with Xbox Live and Minecraft services, exactly like the official launcher does. Nelian never sees your password and never sends your tokens to us.
+## 2. Badge & Cosmetic Manager (Nelian Client)
+So other Nelian players can see your Nelian badge and cosmetics, Nelian Client uses a database run for Nelian on Google Firebase. It is on by default and can be turned off in Nelian Client's mod menu: Badge & Cosmetic Manager in the Network category.
+- What is sent: your Minecraft UUID, a server timestamp (refreshed about every 30 seconds while you play) and the code of the cosmetic you chose. No username, email, IP address, server address or chat is written to the database.
+- Sign-in: the client signs in to Firebase anonymously. This creates a random Firebase ID that is not linked to your Minecraft or Microsoft account.
+- Other players: to show badges, the client asks the database whether the players on your server (by UUID) are currently using Nelian.
+- When you turn it off: your entry is deleted right away and nothing more is published about you. The client may still look up other players' UUIDs so their badges are shown to you.
+- How long it is kept: your entry (UUID, the last time you were online and your cosmetic) stays in the database until you turn the setting off, which deletes it right away. You can also ask us to delete it.
+Like any web request, Google (Firebase) can see your IP address when the client connects. See Firebase's privacy information (https://firebase.google.com/support/privacy).
+## 3. Services the launcher and client connect to
+Nelian needs to download the game and talk to the services you choose to use. These requests go directly from your computer to that service; Nelian does not pass them through its own servers. Each service sees your IP address and handles it under its own privacy policy.
+- Microsoft, Xbox Live, Minecraft services: When and why: Signing in, checking your session, skins.
+- Mojang (piston-meta, libraries.minecraft.net): When and why: Downloading Minecraft versions, libraries and assets.
+- GitHub (igYwix/nelian-client): When and why: Checking for and downloading Nelian updates.
+- nelianclient.com: When and why: Reading the changelog shown in the update window.
+- Eclipse Adoptium: When and why: Downloading Java when it is missing.
+- Fabric, Forge, NeoForge: When and why: Only when you install those loaders.
+- Modrinth: When and why: Only when you browse or install mods, modpacks, shaders or resource packs. The request says it comes from Nelian Launcher.
+- mc-heads.net: When and why: Your UUID, to show your skin's head in the Account Manager.
+- Discord (on your computer): When and why: If Discord is open and Rich Presence is on, your status (menu, singleplayer or the server you play on) is shown on your Discord profile.
+- api.mcsrvstat.us: When and why: With Discord Rich Presence on, the address of the server you are playing on, to get its icon for Discord.
+- Minecraft servers you add: When and why: Quick Join pings them to show their icon, MOTD and player count.
+- OptiFine (Nelian Client 1.8.9): When and why: OptiFine is built in and loads players' capes from optifine.net by player name.
+## 4. Data that stays on your computer
+Settings, instances, logs, crash reports, Quick Join servers, wallpapers and your launcher preferences are stored only on your device. Logs and crash reports are never uploaded; you decide if you share them with us (for example on Discord).
+## 5. This website
+- No cookies, no analytics, no ads and no tracking scripts.
+- Your language choice (EN/TR) is saved in your browser's local storage under nelian-lang. It never leaves your browser.
+- The Inter font is loaded from Google Fonts, so Google receives your IP address and browser details when you open the site. See Google Fonts privacy (https://developers.google.com/fonts/faq/privacy).
+- Our hosting provider may keep standard server logs (IP address, time, requested page) for security and operation.
+- Links to GitHub, Discord and other sites follow those sites' own policies.
+## 6. Your choices and rights
+You can turn off the Badge & Cosmetic Manager and Discord Rich Presence at any time, and use Nelian without Modrinth. Uninstalling Nelian and deleting its folders removes all local data; your Microsoft account can be removed from the Account Manager.
+Depending on where you live (for example under the GDPR in the EU or KVKK in Türkiye), you may have the right to access, correct or delete personal data and to object to its use. Because we only hold your UUID and cosmetic choice, the quickest way is to turn the Badge & Cosmetic Manager off. For anything else, contact us and we will help.
+## 7. Children
+Nelian does not ask for age, name, email or any contact details. Microsoft and Mojang apply their own rules for children's accounts.
+## 8. Changes and contact
+If what Nelian does with data changes, we will update this page and the date at the top, and mention it in the changelog. Questions or requests: ask on our Discord server (https://discord.gg/9abrHp5mGz).

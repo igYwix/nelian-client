@@ -95,7 +95,7 @@ namespace Nelian.Installer.UI
 
                 case Mode.Uninstall:
                     string? target = dir ?? Options.OwnLocation() ?? Host.FindExisting();
-                    if (target == null) { ShowWelcome(); break; }
+                    if (target == null) { ShowLanguage(); break; }
                     if (_opt.Quiet) RunUninstall(target, false);
                     else ShowUninstall(target);
                     break;
@@ -103,9 +103,110 @@ namespace Nelian.Installer.UI
                 default:
                     string? existing = dir ?? Options.OwnLocation() ?? Host.FindExisting();
                     if (existing != null && Host.IsInstalled(existing)) ShowMaintenance(existing);
-                    else ShowWelcome();
+                    else ShowLanguage();
                     break;
             }
+        }
+
+        // ------------------------------------------------------------------ language and legal texts (fresh install)
+
+        private bool _accepted; // kept while going back and forth
+
+        /// <summary>First page of a fresh install. The system's language is preselected.</summary>
+        private void ShowLanguage()
+        {
+            Title = Strings.Get("Title");
+            RadioButton Choice(string text, bool turkish)
+            {
+                var r = new RadioButton { Content = text, GroupName = "lang", IsChecked = Strings.Turkish == turkish, FontSize = 15, MinHeight = 40, HorizontalAlignment = HorizontalAlignment.Stretch };
+                r.IsCheckedChanged += (_, _) =>
+                {
+                    if (r.IsChecked != true || Strings.Turkish == turkish) return;
+                    Strings.Turkish = turkish;
+                    ShowLanguage(); // the page itself changes language too
+                };
+                return r;
+            }
+
+            var card = Card(new StackPanel { Spacing = 4, Children = { Choice("Türkçe", true), Choice("English", false) } });
+            card.Margin = new Thickness(0, 26, 0, 0);
+            SetPage(new StackPanel { Children = { Header(Strings.Get("Lang.Title"), Strings.Get("Lang.Text")), card } });
+
+            var next = Accent(Strings.Get("Next"));
+            next.Click += (_, _) => ShowLegal();
+            SetFooter(Array.Empty<Control>(), new Control[] { Plain(Strings.Get("Cancel"), Close), next });
+        }
+
+        /// <summary>Second page: both texts, and no way on without accepting them.</summary>
+        private void ShowLegal()
+        {
+            string lang = Strings.Turkish ? "tr" : "en";
+            var tabs = new TabControl
+            {
+                Padding = new Thickness(0),
+                Margin = new Thickness(0, 10, 0, 0),
+                ItemsSource = new[]
+                {
+                    LegalTab(Strings.Get("Legal.Terms"), $"terms-{lang}.txt"),
+                    LegalTab(Strings.Get("Legal.Privacy"), $"privacy-{lang}.txt"),
+                },
+            };
+            var accept = new CheckBox { IsChecked = _accepted, Margin = new Thickness(0, 10, 0, 0), Content = new TextBlock { Text = Strings.Get("Legal.Accept"), TextWrapping = TextWrapping.Wrap } };
+
+            var page = new Grid { RowDefinitions = new RowDefinitions("Auto,Auto,*,Auto") };
+            void Add(Control c, int row) { Grid.SetRow(c, row); page.Children.Add(c); }
+            Add(new TextBlock { Text = Strings.Get("Legal.Title"), FontSize = 24, FontWeight = FontWeight.SemiBold }, 0);
+            Add(Secondary(Strings.Get("Legal.Text")), 1);
+            Add(tabs, 2);
+            Add(accept, 3);
+            SetPage(page);
+
+            var next = Accent(Strings.Get("Next"));
+            next.IsEnabled = _accepted;
+            accept.IsCheckedChanged += (_, _) => next.IsEnabled = _accepted = accept.IsChecked == true;
+            next.Click += (_, _) => { if (_accepted) ShowWelcome(); };
+            SetFooter(new Control[] { Plain(Strings.Get("Back"), ShowLanguage) }, new Control[] { Plain(Strings.Get("Cancel"), Close), next });
+        }
+
+        private static TabItem LegalTab(string title, string resource)
+        {
+            var lines = new StackPanel { Spacing = 8, Margin = new Thickness(0, 0, 14, 0) };
+            foreach (string line in System.Text.Encoding.UTF8.GetString(Integration.Resource(resource)).Split('\n'))
+            {
+                if (line.Length == 0 || line.StartsWith("# ", StringComparison.Ordinal)) continue; // the tab is the title
+                bool section = line.StartsWith("## ", StringComparison.Ordinal), item = line.StartsWith("- ", StringComparison.Ordinal);
+                var t = new SelectableTextBlock
+                {
+                    Text = section ? line[3..] : item ? "•  " + line[2..] : line.StartsWith("= ", StringComparison.Ordinal) ? line[2..] : line,
+                    TextWrapping = TextWrapping.Wrap,
+                    FontSize = section ? 14 : 13,
+                    Margin = new Thickness(item ? 10 : 0, section ? 8 : 0, 0, 0),
+                };
+                if (section) t.FontWeight = FontWeight.SemiBold;
+                lines.Children.Add(t);
+            }
+            var card = Card(new ScrollViewer { Content = lines, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
+            card.Margin = new Thickness(0, 8, 0, 0);
+            return new TabItem { Header = title, FontSize = 14, MinHeight = 34, Content = card };
+        }
+
+        // ------------------------------------------------------------------ versions that will stop working
+
+        /// <summary>First launcher that builds the client from the player's own Minecraft; older ones need the old full jars.</summary>
+        private static readonly Version MinSupported = new(8, 2);
+
+        /// <summary>The installed version when it is older than <see cref="MinSupported"/>, else null.</summary>
+        private static string? OldVersion(string location)
+        {
+            string? v = Manifest.TryLoad(Path.Combine(Host.FilesDir(location), "manifest.json"))?.Version;
+            return System.Version.TryParse(v, out var parsed) && parsed < MinSupported ? v : null;
+        }
+
+        private static TextBlock OldNotice(string key, string version)
+        {
+            var t = new TextBlock { Text = Strings.Get(key, version, MinSupported), TextWrapping = TextWrapping.Wrap, FontWeight = FontWeight.SemiBold, Margin = new Thickness(0, 16, 0, 0) };
+            t.Bind(TextBlock.ForegroundProperty, t.GetResourceObservable("WarningText"));
+            return t;
         }
 
         // ------------------------------------------------------------------ welcome (fresh install)
@@ -177,10 +278,11 @@ namespace Nelian.Installer.UI
                     return;
                 }
 
+                Strings.Save();
                 RunInstall(loc, new Integration.Options(desktop.IsChecked == true, menu.IsChecked == true), update: false);
             };
 
-            SetFooter(Array.Empty<Control>(), new Control[] { Plain(Strings.Get("Cancel"), Close), install });
+            SetFooter(new Control[] { Plain(Strings.Get("Back"), ShowLegal) }, new Control[] { Plain(Strings.Get("Cancel"), Close), install });
             install.Focus();
 
             _ = LoadVersionAsync(v => version.Text = v == null
@@ -229,14 +331,9 @@ namespace Nelian.Installer.UI
             });
             card.Margin = new Thickness(0, 26, 0, 0);
 
-            SetPage(new StackPanel
-            {
-                Children =
-                {
-                    Header(Strings.Get("Maint.Title"), Strings.Get("Welcome.Subtitle")),
-                    card,
-                },
-            });
+            var maint = new StackPanel { Children = { Header(Strings.Get("Maint.Title"), Strings.Get("Welcome.Subtitle")), card } };
+            if (OldVersion(location) is string old) maint.Children.Add(OldNotice("Old.Notice", old));
+            SetPage(maint);
 
             var uninstall = Plain(Strings.Get("Maint.Uninstall"), () => ShowUninstall(location));
             var update = Plain(Strings.Get("Maint.Repair"), () => RunInstall(location, null, update: true, force: true, launchAfter: false));
@@ -272,7 +369,7 @@ namespace Nelian.Installer.UI
 
         private void RunInstall(string location, Integration.Options? integration, bool update, bool force = false, bool launchAfter = true)
         {
-            var (status, bar, detail) = ShowProgress(Strings.Get(update ? "Progress.Updating" : "Progress.Installing"));
+            var (status, bar, detail) = ShowProgress(Strings.Get(update ? "Progress.Updating" : "Progress.Installing"), update ? OldVersion(location) : null);
             _cts = new CancellationTokenSource();
             var ct = _cts.Token;
 
@@ -369,7 +466,7 @@ namespace Nelian.Installer.UI
                 var args = new List<string>();
                 if (update) args.Add(_opt.Mode == Mode.Update ? "--update" : "--maintain");
                 else args.Add("--install");
-                args.AddRange(new[] { "--dir", location, "--elevated" });
+                args.AddRange(new[] { "--dir", location, "--elevated", "--lang", Strings.Turkish ? "tr" : "en" });
                 if (_opt.WaitPid is int pid) args.AddRange(new[] { "--wait", pid.ToString() });
                 if (_opt.NoLaunch) args.Add("--no-launch");
                 if (integration?.DesktopShortcut == true) args.Add("--desktop");
@@ -473,7 +570,7 @@ namespace Nelian.Installer.UI
 
         // ------------------------------------------------------------------ shared pages
 
-        private (TextBlock Status, ProgressBar Bar, TextBlock Detail) ShowProgress(string title)
+        private (TextBlock Status, ProgressBar Bar, TextBlock Detail) ShowProgress(string title, string? oldVersion = null)
         {
             var status = new TextBlock { Text = "", Margin = new Thickness(0, 36, 0, 10) };
             var bar = new ProgressBar { Minimum = 0, Maximum = 100, Height = 4, MinHeight = 4 };
@@ -481,10 +578,9 @@ namespace Nelian.Installer.UI
             detail.Margin = new Thickness(0, 8, 0, 0);
             detail.TextTrimming = TextTrimming.CharacterEllipsis;
 
-            SetPage(new StackPanel
-            {
-                Children = { Header(title, null), status, bar, detail },
-            });
+            var page = new StackPanel { Children = { Header(title, null), status, bar, detail } };
+            if (oldVersion != null) page.Children.Add(OldNotice("Old.Updating", oldVersion));
+            SetPage(page);
             return (status, bar, detail);
         }
 

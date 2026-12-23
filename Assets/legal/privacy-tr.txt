@@ -1,0 +1,50 @@
+# Gizlilik Politikası
+= Son güncelleme: 7 Aralık 2026
+= Kapsam: Nelian Launcher, Nelian Client (1.8.9 ve 1.21), Nelian Setup ve nelianclient.com
+Bu politika Nelian Launcher, Nelian Client (1.8.9 ve 1.21), Nelian Setup ve bu web sitesinin (nelianclient.com) verilerinle ne yaptığını açıklar. Nelian, Ywix tarafından yürütülen ücretsiz ve ticari olmayan bir projedir. Reklam göstermeyiz, verileri kimseye satmaz ya da kiralamayız.
+## Özet
+- Hesapların, şifrelerin ve token'ların bilgisayarında kalır. Bize hiçbir zaman gelmez.
+- Nelian'ın kendisinin internette tuttuğu tek şey Rozet ve Kozmetik Yöneticisi kaydıdır: Minecraft UUID'n, bir zaman damgası ve seçtiğin kozmetik. Nelian Client'ta kapatabilirsin.
+- Geri kalan her şey doğrudan kullandığın hizmete gider (Microsoft, Mojang, Modrinth, Discord, …); listesi aşağıda.
+- Web sitesinde çerez, analiz aracı ya da takip yok.
+Bu özet yalnızca kolaylık içindir. Geçerli olan, aşağıdaki tam metindir.
+## 1. Hesapların
+Microsoft hesapları, çevrimdışı hesaplar ve kullanıcı adları yalnızca cihazında, standart Minecraft başlatıcı hesap dosyasında (.minecraft klasöründeki cml_accounts.json) saklanır. macOS ve Linux'ta bu dosyayı yalnızca kendi kullanıcın okuyabilir.
+Giriş yaptığında şifren doğrudan Microsoft'a gider (login.live.com; macOS ve Linux'ta microsoft.com/link). Dönen token'lar, resmi başlatıcıda olduğu gibi Xbox Live ve Minecraft hizmetleriyle değiştirilir. Nelian şifreni hiçbir zaman görmez ve token'larını bize göndermez.
+## 2. Rozet ve Kozmetik Yöneticisi (Nelian Client)
+Diğer Nelian oyuncularının Nelian rozetini ve kozmetiklerini görebilmesi için Nelian Client, Nelian için Google Firebase üzerinde çalışan bir veritabanı kullanır. Bu özellik varsayılan olarak açıktır ve Nelian Client'ın mod menüsünde, Network kategorisindeki Badge & Cosmetic Manager ile kapatılabilir.
+- Gönderilenler: Minecraft UUID'n, bir sunucu zaman damgası (oynarken yaklaşık 30 saniyede bir yenilenir) ve seçtiğin kozmetiğin kodu. Veritabanına kullanıcı adı, e-posta, IP adresi, sunucu adresi ya da sohbet yazılmaz.
+- Giriş: client Firebase'e anonim olarak giriş yapar. Bu, Minecraft ya da Microsoft hesabınla bağlantısı olmayan rastgele bir Firebase kimliği oluşturur.
+- Diğer oyuncular: rozetleri gösterebilmek için client, sunucundaki oyuncuların (UUID ile) şu an Nelian kullanıp kullanmadığını veritabanına sorar.
+- Kapattığında: kaydın hemen silinir ve senin hakkında başka bir şey yayınlanmaz. Client, diğer oyuncuların rozetlerini sana gösterebilmek için onların UUID'lerini sormaya devam edebilir.
+- Saklama süresi: kaydın (UUID, son çevrimiçi olduğun zaman ve kozmetiğin) ayarı kapatana kadar veritabanında kalır; ayarı kapatınca hemen silinir. Silinmesini bizden de isteyebilirsin.
+Her web isteğinde olduğu gibi, client bağlandığında Google (Firebase) IP adresini görebilir. Ayrıntılar: Firebase gizlilik bilgileri (https://firebase.google.com/support/privacy).
+## 3. Başlatıcının ve client'ın bağlandığı hizmetler
+Nelian'ın oyunu indirmesi ve kullanmayı seçtiğin hizmetlerle konuşması gerekir. Bu istekler bilgisayarından doğrudan ilgili hizmete gider; Nelian bunları kendi sunucularından geçirmez. Her hizmet IP adresini görür ve kendi gizlilik politikasına göre işler.
+- Microsoft, Xbox Live, Minecraft hizmetleri: Ne zaman ve neden: Giriş, oturum kontrolü, skinler.
+- Mojang (piston-meta, libraries.minecraft.net): Ne zaman ve neden: Minecraft sürümlerini, kütüphanelerini ve dosyalarını indirmek.
+- GitHub (igYwix/nelian-client): Ne zaman ve neden: Nelian güncellemelerini denetlemek ve indirmek.
+- nelianclient.com: Ne zaman ve neden: Güncelleme penceresinde gösterilen sürüm notlarını okumak.
+- Eclipse Adoptium: Ne zaman ve neden: Java eksikse indirmek.
+- Fabric, Forge, NeoForge: Ne zaman ve neden: Yalnızca bu yükleyicileri kurduğunda.
+- Modrinth: Ne zaman ve neden: Yalnızca mod, modpack, shader ya da kaynak paketi aradığında veya kurduğunda. İstek, Nelian Launcher'dan geldiğini belirtir.
+- mc-heads.net: Ne zaman ve neden: Hesap Yöneticisi'nde skininin kafasını göstermek için UUID'n.
+- Discord (bilgisayarındaki): Ne zaman ve neden: Discord açıksa ve Rich Presence açıksa durumun (menü, tek oyunculu ya da oynadığın sunucu) Discord profilinde görünür.
+- api.mcsrvstat.us: Ne zaman ve neden: Discord Rich Presence açıkken, Discord'da ikonunu göstermek için oynadığın sunucunun adresi.
+- Eklediğin Minecraft sunucuları: Ne zaman ve neden: Hızlı Katıl, ikonlarını, MOTD'lerini ve oyuncu sayılarını göstermek için onlara ping atar.
+- OptiFine (Nelian Client 1.8.9): Ne zaman ve neden: OptiFine yerleşiktir ve oyuncuların pelerinlerini oyuncu adıyla optifine.net'ten yükler.
+## 4. Bilgisayarında kalan veriler
+Ayarlar, profiller, loglar, çökme raporları, Hızlı Katıl sunucuları, duvar kağıtları ve başlatıcı tercihlerin yalnızca cihazında saklanır. Loglar ve çökme raporları hiçbir zaman yüklenmez; bizimle paylaşıp paylaşmamaya (örneğin Discord'da) sen karar verirsin.
+## 5. Bu web sitesi
+- Çerez, analiz aracı, reklam ya da takip betiği yok.
+- Dil seçimin (EN/TR) tarayıcının yerel depolamasında nelian-lang adıyla saklanır. Tarayıcından hiç çıkmaz.
+- Inter yazı tipi Google Fonts'tan yüklenir; bu yüzden siteyi açtığında Google IP adresini ve tarayıcı bilgilerini alır. Ayrıntılar: Google Fonts gizlilik (https://developers.google.com/fonts/faq/privacy).
+- Barındırma sağlayıcımız güvenlik ve işletim için standart sunucu kayıtları (IP adresi, zaman, istenen sayfa) tutabilir.
+- GitHub, Discord ve diğer sitelere verilen bağlantılar o sitelerin kendi politikalarına tabidir.
+## 6. Seçeneklerin ve hakların
+Rozet ve Kozmetik Yöneticisi'ni ve Discord Rich Presence'ı istediğin zaman kapatabilir, Nelian'ı Modrinth olmadan kullanabilirsin. Nelian'ı kaldırıp klasörlerini silmek tüm yerel verileri kaldırır; Microsoft hesabını Hesap Yöneticisi'nden çıkarabilirsin.
+Yaşadığın yere bağlı olarak (örneğin Türkiye'de KVKK, AB'de GDPR kapsamında) kişisel verilerine erişme, bunları düzeltme ya da sildirme ve işlenmesine itiraz etme hakkın olabilir. Yalnızca UUID'ni ve kozmetik seçimini tuttuğumuz için en hızlı yol Rozet ve Kozmetik Yöneticisi'ni kapatmaktır. Başka her şey için bize ulaş, yardımcı olalım.
+## 7. Çocuklar
+Nelian yaş, ad, e-posta ya da herhangi bir iletişim bilgisi istemez. Microsoft ve Mojang, çocuk hesapları için kendi kurallarını uygular.
+## 8. Değişiklikler ve iletişim
+Nelian'ın verilerle yaptığı şey değişirse bu sayfayı ve en üstteki tarihi güncelleriz, sürüm notlarında da belirtiriz. Soruların ve taleplerin için Discord sunucumuza (https://discord.gg/9abrHp5mGz) yaz.

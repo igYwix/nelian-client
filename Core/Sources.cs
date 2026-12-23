@@ -9,10 +9,19 @@ namespace Nelian.Installer.Core
     ///   manifest-&lt;rid&gt;.json
     ///   Nelian-&lt;rid&gt;.zip      (Windows)
     ///   Nelian-&lt;rid&gt;.tar.gz   (macOS / Linux, keeps the execute bits)
+    ///   update-&lt;rid&gt;.json + Nelian-&lt;rid&gt;-update.zip|tar.gz
+    ///                           (only the files that changed since the previous release; see <see cref="UpdateListUrl"/>)
     /// </summary>
     public static class Sources
     {
+#if DEBUG
+        // Test hook (debug builds only): NELIAN_SETUP_RELEASE=http://127.0.0.1:port/ serves a fake release.
+        private static readonly string Release =
+            Environment.GetEnvironmentVariable("NELIAN_SETUP_RELEASE") is { Length: > 0 } r ? r.TrimEnd('/') + "/"
+            : "https://github.com/igYwix/nelian-client/releases/download/launcher-latest/";
+#else
         private const string Release = "https://github.com/igYwix/nelian-client/releases/download/launcher-latest/";
+#endif
 
         public static string ManifestUrl(string rid) => $"{Release}manifest-{rid}.json";
 
@@ -20,6 +29,18 @@ namespace Nelian.Installer.Core
             rid.StartsWith("win", StringComparison.Ordinal)
                 ? $"{Release}Nelian-{rid}.zip"
                 : $"{Release}Nelian-{rid}.tar.gz";
+
+        /// <summary>
+        /// Update package list: same format as the manifest, listing only the files whose sha1 changed since the
+        /// previous release (Publisher compares with the manifest that was on the release before). Its package
+        /// (<see cref="UpdatePackageUrl"/>) holds exactly those files. Optional: missing on older releases.
+        /// </summary>
+        public static string UpdateListUrl(string rid) => $"{Release}update-{rid}.json";
+
+        public static string UpdatePackageUrl(string rid) =>
+            rid.StartsWith("win", StringComparison.Ordinal)
+                ? $"{Release}Nelian-{rid}-update.zip"
+                : $"{Release}Nelian-{rid}-update.tar.gz";
 
         public static readonly HttpClient Http = CreateClient();
 
@@ -64,6 +85,22 @@ namespace Nelian.Installer.Core
                 throw new InstallerException(Strings.Get("Err.BadManifest", "empty file list"));
 
             return new RemoteRelease(manifest, json, package);
+        }
+
+        /// <summary>The update package's file list, or null when there is none or it cannot be read.</summary>
+        public static async Task<Manifest?> TryGetUpdateListAsync(CancellationToken ct)
+        {
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            timeout.CancelAfter(TimeSpan.FromSeconds(30));
+            try
+            {
+                string? json = await TryGetStringAsync(UpdateListUrl(Host.Rid), timeout.Token);
+                return json == null ? null : Manifest.Parse(json);
+            }
+            catch (Exception) when (!ct.IsCancellationRequested)
+            {
+                return null;
+            }
         }
 
         private static async Task<string?> TryGetStringAsync(string url, CancellationToken ct)
