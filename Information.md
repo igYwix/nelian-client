@@ -38,7 +38,7 @@ Updates only download what changed. Each release has a manifest with a hash for 
 
 When Nelian starts, it checks that the required components are available and up to date before continuing.
 
-This includes the Java 21 runtime, launcher updates and the client files. The client is checked against a SHA-256 hash; if something is missing or doesn't match, the launcher downloads it again.
+This includes the Java 21 runtime, launcher updates and the client files. The client download doesn't contain Minecraft: the launcher takes the Minecraft files you already have, or downloads them from Mojang, and adds Nelian's changes to a copy. The result is checked against a SHA-256 hash; if something is missing or doesn't match, the launcher makes or downloads it again.
 
 These checks help prevent outdated or incomplete files from causing problems later.
 

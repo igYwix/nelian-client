@@ -105,8 +105,10 @@ Each product has its own branch. Builds are published as [releases](https://gith
 | Release | Assets |
 |---|---|
 | `launcher-latest` | Nelian Setup installers, launcher packages and manifests for every platform |
-| `client-1.8.9-latest` | `Nelian.jar` and its SHA-256 (`Client.hash`) |
-| `client-1.21-latest` | `Nelian.jar`, `celeritas.jar` and their SHA-256 hashes |
+| `client-1.8.9-latest` | `Nelian-overlay.jar` and its SHA-256 (`Overlay.hash`) |
+| `client-1.21-latest` | `Nelian-overlay.jar`, `celeritas.jar` and their SHA-256 hashes |
+
+`Nelian-overlay.jar` holds Nelian's own files and patches; the launcher (8.2 and newer) applies them on your computer to the Minecraft files you have or downloads from Mojang. `Nelian.jar` and `Client.hash` are for launchers older than 8.2 and will be removed.
 
 Minecraft, OptiFine and third-party library code are **not** included. The client branches contain only Nelian's own code and diffs against the decompiled game; Gradle downloads the base and applies them.
 
