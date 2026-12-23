@@ -236,7 +236,7 @@ tasks.register('installClient', Jar) {
     }
 }
 
-// Nelian: the 1.21 client jar for the launcher (same content as installClient's jar: classes + client-extra
+// Nelian: the complete 1.21 client jar, input of the published overlay (same content as installClient's jar: classes + client-extra
 // assets/data), written to build/nelian/Nelian-1.21.jar. The launcher runs it as a version that inherits
 // vanilla 1.21.11 (libraries, natives, assets). Obfuscate it afterwards (tools/build-client-1.21.sh).
 // Celeritas (LGPL-3.0) goes into its own, unobfuscated jar (see celeritas/README.md): its packages and every file
@@ -302,12 +302,12 @@ tasks.register('nelianLibraries') {
     }
 }
 
-// Nelian: runs a built client jar (default: the obfuscated one from tools/build-client-1.21.sh) with the
+// Nelian: runs a built client jar (default: vanilla + overlay from tools/build-client-1.21.sh) with the
 // same libraries as runclient, to smoke-test it: ./gradlew runNelianJar [-PnelianJar=path] [-Pworld=...]
 tasks.register('runNelianJar', JavaExec) {
     group = "Nelian"
     dependsOn ':downloadAssets'
-    def jarPath = project.findProperty('nelianJar') ?: 'C:/Users/fixzy/Desktop/Development/Nelian Source Files/1.21/output_obfuscated/Nelian.jar'
+    def jarPath = project.findProperty('nelianJar') ?: '../Overlay/build/1.21.11/Nelian-game.jar'
     def celeritasPath = project.findProperty('celeritasJar') ?: 'C:/Users/fixzy/Desktop/Development/Nelian Source Files/1.21/output/celeritas.jar'
     classpath = files(jarPath, celeritasPath) + sourceSets.main.runtimeClasspath.filter { it.isFile() && it.name.endsWith('.jar') && it.name != 'client-extra.jar' && !celeritasLibrary(it.name) }
     javaLauncher = javaToolchains.launcherFor(java.toolchain)

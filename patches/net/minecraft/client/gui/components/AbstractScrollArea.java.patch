@@ -1,6 +1,42 @@
 --- a/net/minecraft/client/gui/components/AbstractScrollArea.java
 +++ b/net/minecraft/client/gui/components/AbstractScrollArea.java
-@@ -103,8 +103,12 @@
+@@ -17,6 +17,7 @@
+     private static final Identifier SCROLLER_SPRITE = Identifier.withDefaultNamespace("widget/scroller");
+     private static final Identifier SCROLLER_BACKGROUND_SPRITE = Identifier.withDefaultNamespace("widget/scroller_background");
+     private boolean scrolling;
++    private final client.Nelian.gui.SmoothScroll nelianScroll = new client.Nelian.gui.SmoothScroll();
+ 
+     public AbstractScrollArea(int p_377709_, int p_378471_, int p_377440_, int p_376831_, Component p_375489_) {
+         super(p_377709_, p_378471_, p_377440_, p_376831_, p_375489_);
+@@ -27,7 +28,7 @@
+         if (!this.visible) {
+             return false;
+         } else {
+-            this.setScrollAmount(this.scrollAmount() - p_378419_ * this.scrollRate());
++            this.nelianScroll.wheel(this.scrollAmount, -p_378419_ * this.scrollRate(), this.maxScrollAmount()); // Nelian: smooth wheel scrolling
+             return true;
+         }
+     }
+@@ -62,7 +63,9 @@
+     }
+ 
+     public void setScrollAmount(double p_378348_) {
++        double nelianBefore = this.scrollAmount;
+         this.scrollAmount = Mth.clamp(p_378348_, 0.0, this.maxScrollAmount());
++        if (this.scrollAmount != nelianBefore) this.nelianScroll.moved(); // dragged, keyboard, list changed: stop gliding
+     }
+ 
+     public boolean updateScrolling(MouseButtonEvent p_429179_) {
+@@ -99,12 +102,21 @@
+     }
+ 
+     protected void renderScrollbar(GuiGraphics p_376117_, int p_425858_, int p_425542_) {
++        if (this.nelianScroll.gliding()) { // once per frame; the next frame is drawn at the new position
++            double nelianNext = this.nelianScroll.step(this.scrollAmount, this.maxScrollAmount());
++            this.setScrollAmount(nelianNext);
++            this.nelianScroll.stepped();
++        }
+         if (this.scrollbarVisible()) {
              int i = this.scrollBarX();
              int j = this.scrollerHeight();
              int k = this.scrollBarY();

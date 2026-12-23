@@ -22,6 +22,9 @@ public class Capesimulation {
     private static final double maxstretch = 1.03D;
     private static final double MAX_SPEED_SQ = 0.25D;
     private static final int iteration = 14;
+    private static final double maxfallwind = 0.03D; // downward body motion per tick the cloth feels as wind
+    private static final double floatout = 0.03D;    // push away from the back per tick at full fall speed
+    private static final double floatup = 0.06D;     // lift per tick at full fall speed (gravity is 0.03)
 
     private static final double scaleinv = 1.0D / 0.9375D;
     private static final double originy = 1.501D; // LivingEntityRenderer's model translate (1.8.9: 1.5078125)
@@ -31,6 +34,8 @@ public class Capesimulation {
     private final int count;
     private final double restH, restV, restD;
     private final double[] x, y, z, px, py, pz;
+    /** Positions at the start of this tick, where the drawn frames start from (px.. is only the solver's velocity). */
+    private final double[] ox, oy, oz;
     private final double[] tmp = new double[3];
     private final double[] nor = new double[3];
 
@@ -48,6 +53,7 @@ public class Capesimulation {
         this.restD = Math.sqrt(restH * restH + restV * restV);
         x = new double[count]; y = new double[count]; z = new double[count];
         px = new double[count]; py = new double[count]; pz = new double[count];
+        ox = new double[count]; oy = new double[count]; oz = new double[count];
     }
 
     private double colX(int c) { return -width / 2.0D + c * restH; }
@@ -66,9 +72,9 @@ public class Capesimulation {
             for (int c = 0; c < cols; c++) {
                 int i = r * cols + c;
                 toWorld(colX(c), r * restV, backlimit, tmp);
-                x[i] = px[i] = tmp[0];
-                y[i] = py[i] = tmp[1];
-                z[i] = pz[i] = tmp[2];
+                x[i] = px[i] = ox[i] = tmp[0];
+                y[i] = py[i] = oy[i] = tmp[1];
+                z[i] = pz[i] = oz[i] = tmp[2];
             }
         }
     }
@@ -98,6 +104,9 @@ public class Capesimulation {
 
         double speed = Math.sqrt(mx * mx + mz * mz);
         time++;
+        System.arraycopy(x, 0, ox, 0, count);
+        System.arraycopy(y, 0, oy, 0, count);
+        System.arraycopy(z, 0, oz, 0, count);
 
         for (int c = 0; c < cols; c++) {
             px[c] = x[c]; py[c] = y[c]; pz[c] = z[c];
@@ -105,7 +114,8 @@ public class Capesimulation {
             x[c] = tmp[0]; y[c] = tmp[1]; z[c] = tmp[2];
         }
 
-        integrate(speed);
+        ride(mx, my, mz);
+        integrate(Math.max(speed, Math.min(0.25D, -my)));
         for (int it = 0; it < iteration; it++) {
             solveConstraints();
             collide();
@@ -118,6 +128,25 @@ public class Capesimulation {
                 reset();
                 return;
             }
+        }
+    }
+
+    /**
+     * Going down (flying + sneak is 0.375 blocks per tick, falling): the raw wind turned the cape inside out above
+     * the shoulders, where it flipped up and down every few ticks. The cloth rides along with the body instead and
+     * a steady force lifts it, so it floats up behind the player. Flying backwards at the same time would press it
+     * over the head: that part of the wind is taken away too.
+     */
+    private void ride(double mx, double my, double mz) {
+        double carry = my + maxfallwind;
+        if (carry >= 0.0D) return;
+        double t = Math.min(1.0D, -carry / 0.35D);
+        double back = Math.max(0.0D, mx * sinT + mz * cosT) * t;
+        double out = floatout * t, up = floatup * t;
+        for (int i = cols; i < count; i++) {
+            x[i] += (back + out) * sinT; px[i] += back * sinT;
+            y[i] += carry + up; py[i] += carry;
+            z[i] += (back + out) * cosT; pz[i] += back * cosT;
         }
     }
 
@@ -282,9 +311,9 @@ public class Capesimulation {
                     out[o + 2] = backlimit;
                     continue;
                 }
-                double wx = px[i] + (x[i] - px[i]) * pt;
-                double wy = py[i] + (y[i] - py[i]) * pt;
-                double wz = pz[i] + (z[i] - pz[i]) * pt;
+                double wx = ox[i] + (x[i] - ox[i]) * pt;
+                double wy = oy[i] + (y[i] - oy[i]) * pt;
+                double wz = oz[i] + (z[i] - oz[i]) * pt;
                 double dx = wx - sx, dy = wy - sy, dz = wz - sz;
                 double p1x = dx * ct - dz * st;
                 double p1z = dx * st + dz * ct;

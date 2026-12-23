@@ -1,5 +1,14 @@
 --- a/net/minecraft/client/multiplayer/ClientPacketListener.java
 +++ b/net/minecraft/client/multiplayer/ClientPacketListener.java
+@@ -629,7 +629,7 @@
+         PacketUtils.ensureRunningOnSameThread(p_105088_, this, this.minecraft.packetProcessor());
+         Entity entity = this.level.getEntity(p_105088_.id());
+         if (entity != null) {
+-            entity.getEntityData().assignValues(p_105088_.packedItems());
++            entity.getEntityData().assignValues(client.Nelian.mods.SneakFix.withoutOwnPose(entity, p_105088_.packedItems())); // Nelian: no second sneak animation
+         }
+     }
+ 
 @@ -930,6 +930,7 @@
          this.level.getChunkSource().drop(p_105014_.pos());
          this.debugSubscriber.dropChunk(p_105014_.pos());

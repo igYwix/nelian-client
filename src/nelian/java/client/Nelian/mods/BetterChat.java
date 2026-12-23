@@ -132,6 +132,52 @@ public final class BetterChat {
         Draw.roundRect(g, 5, screenHeight - 21, w, INPUT_H, r, panelColor(p));
     }
 
+    // ------------------------------------------------------------------ command suggestions (CommandSuggestions)
+
+    /** Chat panel colour, but solid enough to read over the chat lines behind it. */
+    private static int popupColor() {
+        int a = Math.max(215, Nelianoptions.betterChatBackgroundOpacity);
+        return (a << 24) | (Nelianoptions.betterChatLightTheme ? 0xF5F7FA : 0x101014);
+    }
+
+    private static float popupRadius(float h) {
+        return Math.min(Math.min(Nelianoptions.betterChatCornerRadius, 8), h / 2.0F);
+    }
+
+    /** Panel, selected row and scroll thumb behind the suggestion list; (x, y, w, h) is vanilla's list box. */
+    public static void suggestions(GuiGraphics g, int x, int y, int w, int h, int selectedRow, int offset, int shown, int total) {
+        boolean scrolls = total > shown;
+        int pw = w + 6 + (scrolls ? 5 : 0);
+        Draw.roundRect(g, x - 3, y - 2, pw, h + 4, popupRadius(h + 4), popupColor());
+        if (selectedRow >= 0 && selectedRow < shown) {
+            Draw.roundRect(g, x - 1, y + 12 * selectedRow, w + 2, 12, Math.min(3.0F, popupRadius(12)), 0xFF6F5FD0);
+        }
+        if (scrolls) {
+            float thumb = Math.max(8.0F, h * shown / (float) total);
+            float top = y + (h - thumb) * offset / (float) (total - shown);
+            Draw.roundRect(g, x - 3 + pw - 4, top, 2, thumb, 1, Nelianoptions.betterChatLightTheme ? 0x66000000 : 0x88FFFFFF);
+        }
+    }
+
+    public static void suggestionText(GuiGraphics g, net.minecraft.client.gui.Font font, String text, int x, int y, boolean selected) {
+        boolean light = Nelianoptions.betterChatLightTheme;
+        g.drawString(font, text, x, y, selected ? 0xFFFFFFFF : light ? 0xFF26272B : 0xFFB9B9C2, !light);
+    }
+
+    /** Argument hint or error above the input bar (first line at the bottom, like vanilla). */
+    public static void usage(GuiGraphics g, net.minecraft.client.gui.Font font, java.util.List<net.minecraft.util.FormattedCharSequence> lines, int x, int screenWidth, int screenHeight) {
+        if (lines.isEmpty()) return;
+        int w = 0;
+        for (net.minecraft.util.FormattedCharSequence line : lines) w = Math.max(w, font.width(line));
+        int left = Math.max(5 + 4, Math.min(x, screenWidth - w - 6));
+        int h = 12 * lines.size(), top = screenHeight - 21 - 5 - h;
+        Draw.roundRect(g, left - 4, top - 2, w + 8, h + 4, popupRadius(h + 4), popupColor());
+        boolean light = Nelianoptions.betterChatLightTheme;
+        for (int i = 0; i < lines.size(); i++) {
+            g.drawString(font, lines.get(i), left, top + h - 12 * (i + 1) + 2, light ? 0xFF26272B : 0xFFFFFFFF, !light);
+        }
+    }
+
     /** ChatScreen closed: the next open fades in again. */
     public static void inputClosed() {
         INPUT_OPEN.setValue(0.0);

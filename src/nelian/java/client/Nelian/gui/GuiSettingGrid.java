@@ -33,7 +33,11 @@ public class GuiSettingGrid extends SettingsPage {
         return this;
     }
 
-    private int colW() { return (CARD_W * 3 + GAP * 2 - ROW_GAP) / 2; }
+    @Override
+    protected boolean isFlexible() { return true; }
+
+    private int rowW() { return isHosted() ? panelW() - 40 : CARD_W * 3 + GAP * 2; }
+    private int colW() { return (rowW() - ROW_GAP) / 2; }
 
     @Override
     protected float contentHeight() {
@@ -57,7 +61,7 @@ public class GuiSettingGrid extends SettingsPage {
                     col = 0;
                     rowH = CARD_H;
                 }
-                addSetting(st, startX + col * (colW() + ROW_GAP), y + 10, wide ? CARD_W * 3 + GAP * 2 : colW());
+                addSetting(st, startX + col * (colW() + ROW_GAP), y + 10, wide ? rowW() : colW());
                 rowH = Math.max(rowH, wide ? TEXT_H : CARD_H);
                 col = wide ? 0 : (col + 1) % 2;
             }

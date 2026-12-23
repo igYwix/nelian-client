@@ -288,12 +288,98 @@ public final class NelianModMenu extends Screen {
         for (int i = 0; i < NAV.length; i++) if (NAV[i] == tabId) return i;
         return 0;
     }
-    private boolean showFilter() { return tab == TAB_MODS && !isSearching() && segStartX() > contentX + 70; }
+    private boolean showFilter() { return !pageOpen() && tab == TAB_MODS && !isSearching() && segStartX() > contentX + 70; }
     private boolean isSearching() { return !searchQuery.trim().isEmpty(); }
 
+    // ------------------------------------------------------------------ mod settings inside the menu (as in 1.8.9)
+
+    // tab or page change: the old content fades out, then the new one fades in
+    private static final long FADE_OUT_MS = 110L, FADE_IN_MS = 170L;
+    private static final int PAGE_BACK = 18;
+    private int pendingTab = -1;
+    private Runnable pendingAction;
+    private long switchAt, shownAt;
+    /** Settings page shown in the content area, scaled to fit. */
+    private FittedScreen page;
+    private String pageTitle = "";
+    /** Search text set aside while a page opened from the results is shown. */
+    private String pageSearch = "";
+
+    private boolean pageOpen() { return page != null; }
+    private int pageBackX() { return contentX; }
+    private int pageBackY() { return headerY() + 1; }
+
+    private void dropPage() {
+        if (page == null) return;
+        page.removed();
+        page = null;
+        Nelianoptions.save();
+        ModManager.save();
+    }
+
+    /** Fades the current content out, runs {@code action}, then fades the new content in. */
+    private void switchContent(Runnable action) {
+        if (Nelianoptions.uiReduceMotion) {
+            pendingAction = null;
+            action.run();
+            pendingTab = -1;
+            return;
+        }
+        pendingAction = action;
+        switchAt = System.currentTimeMillis();
+    }
+
+    private void updateSwitch() {
+        if (pendingAction == null || System.currentTimeMillis() - switchAt < FADE_OUT_MS) return;
+        Runnable r = pendingAction;
+        pendingAction = null;
+        r.run();
+        pendingTab = -1;
+        shownAt = System.currentTimeMillis();
+    }
+
+    /** Opacity of the content area (header + list) during a change. */
+    private float contentAlpha() {
+        if (Nelianoptions.uiReduceMotion) return 1.0F;
+        long now = System.currentTimeMillis();
+        if (pendingAction != null) return 1.0F - clamp01((now - switchAt) / (float) FADE_OUT_MS);
+        float t = clamp01((now - shownAt) / (float) FADE_IN_MS);
+        return 1.0F - (1.0F - t) * (1.0F - t) * (1.0F - t);
+    }
+
+    private void openPage(FittedScreen screen, String title) {
+        screen.hostAttach(this::closePage);
+        switchContent(() -> {
+            dropPage();
+            pageSearch = searchQuery;
+            searchQuery = "";
+            searchFocused = false;
+            page = screen;
+            pageTitle = title;
+        });
+    }
+
+    private void closePage() {
+        if (!pageOpen() || pendingAction != null) return;
+        switchContent(() -> {
+            dropPage();
+            searchQuery = pageSearch; // back to the search results the page was opened from
+            pageSearch = "";
+            scrollY = targetScrollY = 0.0F;
+            calculateMaxScroll();
+            restartFilteredCardAnimations();
+        });
+    }
+
     private void selectTab(int newTab) {
-        if (tab == newTab && !isSearching()) return;
+        if (!pageOpen() && (pendingTab >= 0 ? pendingTab : tab) == newTab && !isSearching()) return;
+        pendingTab = newTab;
+        switchContent(() -> { dropPage(); pageSearch = ""; applyTab(newTab); });
+    }
+
+    private void applyTab(int newTab) {
         tab = newTab;
+        capturing = -1;
         searchQuery = ""; // picking a tab ends an all-tabs search
         scrollY = targetScrollY = 0.0F;
         calculateMaxScroll();
@@ -308,6 +394,17 @@ public final class NelianModMenu extends Screen {
             hoveredMod = null;
             hoveredSettingsIndex = -1;
         }
+    }
+
+    @Override
+    public void removed() {
+        dropPage();
+    }
+
+    /** Dev screenshots: opens a mod's settings right away. */
+    NelianModMenu devOpen(String name) {
+        for (NelianMod mod : ModManager.all()) if (mod.name.equalsIgnoreCase(name)) openModSettings(mod);
+        return this;
     }
 
     @Override
@@ -358,14 +455,18 @@ public final class NelianModMenu extends Screen {
 
         Draw.glass(g, panelX, panelY, panelW, panelH, 18, 0x700A0910, 14.0F, bg);
         drawSidebar(g, mx, my, dt, bg);
-        drawHeader(g, mx, my, dt, bg);
+        updateSwitch();
+        if (pageOpen() && isSearching() && pendingAction == null) { dropPage(); pageSearch = ""; } // typing a new search leaves the page
+        float ca = bg * contentAlpha();
+        drawHeader(g, mx, my, dt, ca);
 
         scrollY += (targetScrollY - scrollY) * smooth(14.0F, dt);
         g.enableScissor(contentX - 6, listY - 2, contentX + contentW + 6, listY + listH + 2);
         hoveredMod = null;
         hoveredSettingsIndex = -1;
         boolean mouseInList = inBox(mx, my, contentX, listY, contentW, listH);
-        List<NelianMod> mods = getFilteredMods();
+        boolean pageShown = pageOpen();
+        List<NelianMod> mods = pageShown ? List.of() : getFilteredMods();
         for (int i = 0; i < mods.size(); i++) {
             NelianMod mod = mods.get(i);
             CardState cs = state(mod);
@@ -387,17 +488,21 @@ public final class NelianModMenu extends Screen {
             cs.hover.target(hov ? 1.0F : 0.0F).update(dt);
             cs.press.update(dt);
             if (hov) hoveredMod = mod;
-            if (cy + CARD_H >= listY - 12 && cy <= listY + listH + 12) drawModCard(g, mod, cs, cx, cy, mx, my, i, dt, bg);
+            if (cy + CARD_H >= listY - 12 && cy <= listY + listH + 12) drawModCard(g, mod, cs, cx, cy, mx, my, i, dt, ca);
         }
-        if (tab == TAB_KEYS && !isSearching()) drawShortcuts(g, mx, my, dt, bg);
-        else if (tab == TAB_INTERFACE && !isSearching()) drawInterface(g, mx, my, dt, bg);
-        else if (mods.isEmpty()) drawEmptyState(g, contentX, listY, contentW, listH, bg);
+        if (pageShown) {
+            Draw.FADE = ca;
+            page.hostDraw(g, contentX, listY, contentW, listH, mx, my, partial);
+            Draw.FADE = 1.0F;
+        } else if (tab == TAB_KEYS && !isSearching()) drawShortcuts(g, mx, my, dt, ca);
+        else if (tab == TAB_INTERFACE && !isSearching()) drawInterface(g, mx, my, dt, ca);
+        else if (mods.isEmpty()) drawEmptyState(g, contentX, listY, contentW, listH, ca);
         g.disableScissor();
 
-        if (scrollY > 1.0F) g.fillGradient(contentX - 6, listY - 2, contentX + contentW + 6, listY + 8, argb(0x0A0910, 0.35F * bg), 0);
+        if (scrollY > 1.0F && !pageShown) g.fillGradient(contentX - 6, listY - 2, contentX + contentW + 6, listY + 8, argb(0x0A0910, 0.35F * bg), 0);
 
         float sbA = scrollbarA.target(maxScroll > 0 ? (inBox(mx, my, contentX, listY, contentW + 14, listH) ? 1.0F : 0.45F) : 0.0F).update(dt);
-        if (maxScroll > 0 && sbA > 0.01F) {
+        if (maxScroll > 0 && sbA > 0.01F && !pageShown) {
             float viewH = listH;
             float thumbH = Math.max(22f, viewH * viewH / (viewH + maxScroll));
             float thumbY = listY + (scrollY / maxScroll) * (viewH - thumbH);
@@ -431,7 +536,7 @@ public final class NelianModMenu extends Screen {
         int ix = navX(), iw = navW();
         int[] ys = new int[NAV.length];
         for (int i = 0; i < NAV.length; i++) ys[i] = navItemY(i);
-        int active = navIndexOf(tab);
+        int active = navIndexOf(pendingTab >= 0 ? pendingTab : tab);
         int hovered = -1;
         for (int i = 0; i < ys.length; i++) if (inBox(mx, my, ix, ys[i], iw, ITEM_H)) hovered = i;
 
@@ -480,21 +585,28 @@ public final class NelianModMenu extends Screen {
 
     private void drawHeader(GuiGraphics g, int mx, int my, float dt, float a) {
         int hy = headerY();
+        int hx = contentX;
+        if (pageOpen()) {
+            boolean bh = inBox(mx, my, pageBackX(), pageBackY(), PAGE_BACK, PAGE_BACK);
+            Draw.roundRect(g, pageBackX(), pageBackY(), PAGE_BACK, PAGE_BACK, PAGE_BACK / 2.0F, argb(0xFFFFFF, (bh ? 0.16F : 0.08F) * a));
+            Icons.chevronLeft(g, pageBackX() + PAGE_BACK / 2.0F - 1.0F, pageBackY() + PAGE_BACK / 2.0F, 7.5F, argb(bh ? 0xFFFFFF : 0xC4C2CE, a));
+            hx += PAGE_BACK + 8;
+        }
         g.pose().pushMatrix();
-        g.pose().translate(contentX, hy + 1);
+        g.pose().translate(hx, hy + 1);
         g.pose().scale(1.5F, 1.5F);
-        String heading = isSearching() ? "Search" : tab == TAB_OPTIMIZATIONS ? "Optimizations" : tab == TAB_CAMERA ? "Camera"
+        String heading = pageOpen() ? pageTitle : isSearching() ? "Search" : tab == TAB_OPTIMIZATIONS ? "Optimizations" : tab == TAB_CAMERA ? "Camera"
                 : tab == TAB_NETWORK ? "Network" : tab == TAB_KEYS ? "Key Shortcuts" : tab == TAB_INTERFACE ? "Interface"
                 : (selectedFilter == 0 ? "Mods" : FILTERS[selectedFilter]);
         Draw.text(g, heading, 0, 0, argb(0xFFFFFF, a));
         g.pose().popMatrix();
-        text(g, isSearching() ? getFilteredMods().size() + " results in all tabs"
+        text(g, pageOpen() ? "Mod settings" : isSearching() ? getFilteredMods().size() + " results in all tabs"
                 : tab == TAB_OPTIMIZATIONS ? "Nelian performance options"
                 : tab == TAB_CAMERA ? "View, zoom and mouse look"
                 : tab == TAB_NETWORK ? "What Nelian shares with other players"
                 : tab == TAB_KEYS ? "Click a key to change it, Backspace clears it"
                 : tab == TAB_INTERFACE ? "How Nelian menus look and move" : getFilteredMods().size() + " results",
-                contentX, hy + 15, 0x8A8796, a);
+                hx, hy + 15, 0x8A8796, a);
 
         if (showFilter()) {
             int sx = segStartX(), sw = segmentTotalW();
@@ -635,9 +747,21 @@ public final class NelianModMenu extends Screen {
             else capturing = -1;
             return true;
         }
-        if (event.button() != GLFW.GLFW_MOUSE_BUTTON_LEFT) return false;
         layout();
         double mx = event.x(), my = event.y();
+        if (pageOpen() && pendingAction == null) {
+            if (event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT && inBox(mx, my, pageBackX(), pageBackY(), PAGE_BACK, PAGE_BACK)) {
+                click();
+                closePage();
+                return true;
+            }
+            if (inBox(mx, my, contentX, listY, contentW, listH)) {
+                searchFocused = false;
+                page.mouseClicked(page.toPage(event), doubleClick);
+                return true;
+            }
+        }
+        if (event.button() != GLFW.GLFW_MOUSE_BUTTON_LEFT) return false;
         for (int i = 0; i < NAV.length; i++) {
             if (!inBox(mx, my, navX(), navItemY(i), navW(), ITEM_H)) continue;
             int id = NAV[i];
@@ -649,7 +773,7 @@ public final class NelianModMenu extends Screen {
                 Nelianoptions.save();
                 this.minecraft.setScreen(new NelianHudEditor(this));
             } else {
-                if (tab != id) click();
+                if (tab != id || pageOpen()) click();
                 selectTab(id);
             }
             return true;
@@ -666,7 +790,7 @@ public final class NelianModMenu extends Screen {
             }
             return true;
         }
-        if (!inBox(mx, my, contentX, listY, contentW, listH)) return true;
+        if (pageOpen() || pendingAction != null || !inBox(mx, my, contentX, listY, contentW, listH)) return true;
         if (tab == TAB_KEYS && !isSearching()) { shortcutClick(mx, my); return true; }
         if (tab == TAB_INTERFACE && !isSearching()) { interfaceClick(mx, my); return true; }
         List<NelianMod> mods = getFilteredMods();
@@ -696,12 +820,19 @@ public final class NelianModMenu extends Screen {
 
     private void openModSettings(NelianMod mod) {
         Screen screen = mod.createSettingsScreen(this);
-        if (screen == null && !mod.getSettings().isEmpty()) screen = new GuiModSettings(this, mod);
-        if (screen != null) this.minecraft.setScreen(screen);
+        if (screen == null && !mod.getSettings().isEmpty()) {
+            screen = new GuiSettingGrid(this, mod.name).section("Settings", mod.getSettings().toArray(new client.Nelian.mods.core.Setting<?>[0]));
+        }
+        if (screen instanceof FittedScreen fitted) openPage(fitted, mod.name);
+        else if (screen != null) this.minecraft.setScreen(screen);
     }
 
     @Override
     public boolean mouseScrolled(double mx, double my, double h, double v) {
+        if (pageOpen()) {
+            if (pendingAction == null) page.mouseScrolled(page.pageX(mx), page.pageY(my), h, v);
+            return true;
+        }
         if (maxScroll > 0) targetScrollY = Math.max(0, Math.min(maxScroll, targetScrollY - (float) v * 30.0F));
         return true;
     }
@@ -713,6 +844,10 @@ public final class NelianModMenu extends Screen {
             if (key == GLFW.GLFW_KEY_ESCAPE) capturing = -1;
             else if (key == GLFW.GLFW_KEY_BACKSPACE || key == GLFW.GLFW_KEY_DELETE) bindCaptured(InputConstants.UNKNOWN);
             else bindCaptured(InputConstants.getKey(event));
+            return true;
+        }
+        if (pageOpen() && pendingAction == null && !searchFocused) {
+            page.keyPressed(event); // Escape closes its colour picker or text field first, then the page
             return true;
         }
         if (key == GLFW.GLFW_KEY_ESCAPE) {
@@ -747,6 +882,7 @@ public final class NelianModMenu extends Screen {
 
     @Override
     public boolean charTyped(CharacterEvent event) {
+        if (pageOpen() && pendingAction == null && !searchFocused) return page.charTyped(event);
         if (!searchFocused) return false;
         int cp = event.codepoint();
         if (!Character.isISOControl(cp) && searchQuery.length() < 48) {
@@ -779,7 +915,8 @@ public final class NelianModMenu extends Screen {
 
     /** True while the Key Shortcuts tab waits for a key (the mod menu key must not close the menu then). */
     public static boolean isCapturingKey() {
-        return net.minecraft.client.Minecraft.getInstance().screen instanceof NelianModMenu m && m.capturing >= 0;
+        return net.minecraft.client.Minecraft.getInstance().screen instanceof NelianModMenu m
+                && (m.capturing >= 0 || m.page != null && m.page.isTyping());
     }
 
     private List<Shortcut> shortcuts() {
@@ -972,6 +1109,7 @@ public final class NelianModMenu extends Screen {
             ifSlide(event.x());
             return true;
         }
+        if (pageOpen() && pendingAction == null) return page.mouseDragged(page.toPage(event), dx / page.hostScale(), dy / page.hostScale());
         return super.mouseDragged(event, dx, dy);
     }
 
@@ -982,6 +1120,7 @@ public final class NelianModMenu extends Screen {
             Nelianoptions.save();
             return true;
         }
+        if (pageOpen()) return page.mouseReleased(page.toPage(event));
         return super.mouseReleased(event);
     }
 

@@ -54,8 +54,11 @@ public abstract class SettingsPage extends FittedScreen {
 
     // ------------------------------------------------------------------ geometry shared with 1.8.9
 
-    protected int panelX() { return (width - PANEL_W) / 2; }
-    protected int panelY() { return (height - PANEL_H) / 2; }
+    /** Window size: fixed, except for flexible pages inside the mod menu ({@link #isFlexible}). */
+    protected final int panelW() { return isHosted() && isFlexible() ? width : PANEL_W; }
+    protected final int panelH() { return isHosted() && isFlexible() ? height : PANEL_H; }
+    protected int panelX() { return (width - panelW()) / 2; }
+    protected int panelY() { return (height - panelH()) / 2; }
     /** Left edge of the list. */
     protected int startX() { return panelX() + 20; }
     /** Top of the list content (before scrolling). */
@@ -358,7 +361,7 @@ public abstract class SettingsPage extends FittedScreen {
         float ease = 1f - (1f - t) * (1f - t) * (1f - t);
         float sc = 0.97f + 0.03f * ease;
         int px = panelX(), py = panelY();
-        maxScroll = Math.max(0, contentHeight() - (PANEL_H - 75));
+        maxScroll = Math.max(0, contentHeight() - (panelH() - 75));
         if (devScroll && client.Nelian.Nelianinfo.devLaunchAllowed()) {
             devScroll = false;
             String ds = System.getenv("NELIAN_DEV_SCROLL"); // dev screenshots of the lower part of a page
@@ -373,18 +376,18 @@ public abstract class SettingsPage extends FittedScreen {
         scrollOffset = Math.max(0, Math.min(maxScroll, scrollOffset));
 
         g.pose().pushMatrix();
-        g.pose().translate(px + PANEL_W * 0.5f, py + PANEL_H * 0.5f);
+        g.pose().translate(px + panelW() * 0.5f, py + panelH() * 0.5f);
         g.pose().scale(sc, sc);
-        g.pose().translate(-(px + PANEL_W * 0.5f), -(py + PANEL_H * 0.5f));
+        g.pose().translate(-(px + panelW() * 0.5f), -(py + panelH() * 0.5f));
 
-        GuiStyle.drawBlurredPanel(g, px, py, PANEL_W, PANEL_H, 12, GuiStyle.Theme.PANEL);
+        GuiStyle.drawBlurredPanel(g, px, py, panelW(), panelH(), 12, GuiStyle.Theme.PANEL);
         GuiStyle.drawTitle(g, pageTitle, px + 25, py + 20);
-        int backSize = 35, backX = px + PANEL_W - backSize - 15, backY = py + 10;
+        int backSize = 35, backX = px + panelW() - backSize - 15, backY = py + 10;
         GuiStyle.drawBackButton(g, backX, backY, backSize,
                 mouseX >= backX && mouseX <= backX + backSize && mouseY >= backY && mouseY <= backY + backSize);
 
         int listStartY = py + 55;
-        scissor(g, px, listStartY, PANEL_W, PANEL_H - 65);
+        scissor(g, px, listStartY, panelW(), panelH() - 65);
         g.pose().pushMatrix();
         g.pose().translate(0, -scrollOffset);
         int cmy = mouseY == Integer.MIN_VALUE ? mouseY : (int) (mouseY + scrollOffset);
@@ -396,7 +399,7 @@ public abstract class SettingsPage extends FittedScreen {
         g.pose().popMatrix();
 
         if (colorPicker != null) {
-            colorPicker.setPosition(px + PANEL_W / 2 - 150, py + PANEL_H / 2 - 140);
+            colorPicker.setPosition(px + panelW() / 2 - 150, py + panelH() / 2 - 140);
             colorPicker.render(g, pickerMouseX, pickerMouseY);
         }
     }
@@ -575,12 +578,12 @@ public abstract class SettingsPage extends FittedScreen {
         }
         stopEditing();
         int px = panelX(), py = panelY();
-        int backSize = 35, backX = px + PANEL_W - backSize - 15, backY = py + 10;
+        int backSize = 35, backX = px + panelW() - backSize - 15, backY = py + 10;
         if (button == 0 && mouseX >= backX && mouseX <= backX + backSize && mouseY >= backY && mouseY <= backY + backSize) {
             onClose();
             return true;
         }
-        if (mouseY < py + 55 || mouseY > py + PANEL_H - 10) return true;
+        if (mouseY < py + 55 || mouseY > py + panelH() - 10) return true;
         int adjY = mouseY + (int) scrollOffset;
         rebuild();
         for (Control c : controls) {
@@ -714,10 +717,15 @@ public abstract class SettingsPage extends FittedScreen {
     }
 
     @Override
+    boolean isTyping() {
+        return editing != null;
+    }
+
+    @Override
     public void onClose() {
         editing = null;
         Nelianoptions.save();
         client.Nelian.mods.core.ModManager.save();
-        this.minecraft.setScreen(parent);
+        leave(parent);
     }
 }

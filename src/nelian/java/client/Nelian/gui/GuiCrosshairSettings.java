@@ -444,6 +444,6 @@ public class GuiCrosshairSettings extends FittedScreen {
     @Override
     public void onClose() {
         Nelianoptions.save();
-        this.minecraft.setScreen(parent);
+        leave(parent);
     }
 }

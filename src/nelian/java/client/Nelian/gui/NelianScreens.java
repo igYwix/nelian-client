@@ -35,8 +35,14 @@ public final class NelianScreens {
     /** In a world with no screen open (testing with -Pworld): open the dev screen once. */
     public static void tickDev(net.minecraft.client.Minecraft mc) {
         if (!devScreenShown && mc.level != null && mc.screen == null && mc.player != null && mc.player.tickCount > 40) {
-            Screen dev = devScreen(null);
+            // the chat needs the server's command list, which arrives a moment after joining
+            Screen dev = "chat".equals(System.getenv("NELIAN_DEV_SCREEN")) && (mc.player == null || mc.player.tickCount < 60) ? null : devScreen(null);
             if (dev != null) mc.setScreen(dev);
+            // NELIAN_DEV_CHAT=<text> types that into the chat opened by NELIAN_DEV_SCREEN=chat
+            String typed = System.getenv("NELIAN_DEV_CHAT");
+            if (typed != null && dev instanceof net.minecraft.client.gui.screens.ChatScreen) {
+                typed.codePoints().forEach(c -> dev.charTyped(new net.minecraft.client.input.CharacterEvent(c, 0)));
+            }
         }
         // NELIAN_DEV_VIEW=front|back switches to third person once in the world (--betaenv only)
         if (!devViewSet && mc.player != null && mc.player.tickCount > 40 && Nelianinfo.devLaunchAllowed() && System.getenv("NELIAN_DEV_VIEW") != null) {
@@ -106,6 +112,7 @@ public final class NelianScreens {
         switch (name) {
             case "accounts": return new GuiAccounts(parent);
             case "mods": return new NelianModMenu(parent);
+            case "modsettings": return new NelianModMenu(parent).devOpen(String.valueOf(System.getenv("NELIAN_DEV_MOD")));
             case "hud": return new NelianHudEditor(parent);
             case "cps": return new GuiCpsSettings(parent);
             case "keystrokes": return new GuiKeystrokesSettings(parent);

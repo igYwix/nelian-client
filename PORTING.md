@@ -33,7 +33,7 @@ The test game window is also titled "Nelian Client", like the 1.8.9 client. To s
 ## Build and launcher
 
 ```bash
-bash tools/build-client-1.21.sh        # build + ProGuard -> Nelian Source Files/1.21/output_obfuscated (Nelian.jar, mapping.txt, Client.hash)
+bash tools/build-client-1.21.sh        # build + ProGuard -> Nelian Source Files/1.21/output_obfuscated (Nelian-overlay.jar, mapping.txt, Overlay.hash; see "Client paketleri" in ../CLAUDE.md)
 ./gradlew runNelianJar                  # smoke test of the obfuscated jar with the dev libraries (-PnelianJar=... for another jar)
 NELIAN_DEV_SHOT=200 ./gradlew runclient # dev only: one screenshot (the game's own F2 code) into run/screenshots after 200 ticks
 ```

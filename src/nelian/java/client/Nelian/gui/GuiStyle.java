@@ -8,6 +8,12 @@ public final class GuiStyle {
 
     /** Settings window; the colour's alpha still controls density (0x60..0xA0). */
     public static void drawBlurredPanel(GuiGraphics g, int x, int y, int width, int height, double radius, int color) {
+        if (FittedScreen.drawingHosted()) return; // the mod menu draws the window
+        drawDialog(g, x, y, width, height, radius, color);
+    }
+
+    /** Same surface for dialogs over a page (colour picker): also drawn inside the mod menu. */
+    public static void drawDialog(GuiGraphics g, int x, int y, int width, int height, double radius, int color) {
         int a = Math.max(0x60, Math.min(0xA0, (color >>> 24) & 255));
         // no blur behind single shapes in 1.21: denser, like the other 1.21 glass surfaces
         int tint = (Math.min(255, a + 0x40) << 24) | 0x0A0910;
@@ -16,6 +22,7 @@ public final class GuiStyle {
 
     /** Round glass back button with a chevron. */
     public static void drawBackButton(GuiGraphics g, int x, int y, int size, boolean hovered) {
+        if (FittedScreen.drawingHosted()) return;
         float s = size - 8.0F;
         float bx = x + 4.0F, by = y + 4.0F;
         Draw.glass(g, bx, by, s, s, s / 2.0F, hovered ? 0x34FFFFFF : 0x1CFFFFFF, 2.0F, 1.0F);
@@ -24,6 +31,7 @@ public final class GuiStyle {
 
     /** Page title, same size as the mod menu header. */
     public static void drawTitle(GuiGraphics g, String text, int x, int y) {
+        if (FittedScreen.drawingHosted()) return;
         g.pose().pushMatrix();
         g.pose().translate(x, y - 2);
         g.pose().scale(1.5F, 1.5F);

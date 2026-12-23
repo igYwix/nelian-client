@@ -73,7 +73,7 @@ public class ColorPicker {
     }
 
     public void render(GuiGraphics g, int mouseX, int mouseY) {
-        GuiStyle.drawBlurredPanel(g, x, y, W, H, 12, GuiStyle.Theme.PANEL);
+        GuiStyle.drawDialog(g, x, y, W, H, 12, GuiStyle.Theme.PANEL);
         Draw.text(g, "Select Color", x + PAD, y + 14, TEXT);
         boolean closeHover = in(mouseX, mouseY, closeX(), closeY(), 26, 26);
         Draw.roundRect(g, closeX(), closeY(), 26, 26, 7, closeHover ? 0x33FF5A5A : 0x14FFFFFF);

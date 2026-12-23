@@ -1,0 +1,72 @@
+--- a/net/minecraft/client/gui/components/CommandSuggestions.java
++++ b/net/minecraft/client/gui/components/CommandSuggestions.java
+@@ -145,10 +145,15 @@
+                 }
+ 
+                 int j = Mth.clamp(this.input.getScreenX(suggestions.getRange().getStart()), 0, this.input.getScreenX(0) + this.input.getInnerWidth() - i);
+-                int k = this.anchorToBottom ? this.screen.height - 12 : 72;
++                int k = this.anchorToBottom ? this.screen.height - (this.nelianChat() ? 21 : 12) : 72; // Better Chat: its input bar is taller
+                 this.suggestions = new CommandSuggestions.SuggestionsList(j, k, i, this.sortSuggestions(suggestions), p_93931_);
+             }
+         }
++    }
++
++    /** Nelian Better Chat: the chat's suggestions look like its panels (command blocks stay vanilla). */
++    private boolean nelianChat() {
++        return this.anchorToBottom && client.Nelian.mods.BetterChat.on();
+     }
+ 
+     public boolean isVisible() {
+@@ -381,6 +386,10 @@
+     }
+ 
+     public void renderUsage(GuiGraphics p_282763_) {
++        if (this.nelianChat()) {
++            client.Nelian.mods.BetterChat.usage(p_282763_, this.font, this.commandUsage, this.commandUsagePosition, this.screen.width, this.screen.height);
++            return;
++        }
+         int i = 0;
+ 
+         for (FormattedCharSequence formattedcharsequence : this.commandUsage) {
+@@ -409,7 +418,7 @@
+         SuggestionsList(final int p_93957_, final int p_93958_, final int p_93959_, final List<Suggestion> p_93960_, final boolean p_93961_) {
+             int i = p_93957_ - (CommandSuggestions.this.input.isBordered() ? 0 : 1);
+             int j = CommandSuggestions.this.anchorToBottom
+-                ? p_93958_ - 3 - Math.min(p_93960_.size(), CommandSuggestions.this.suggestionLineLimit) * 12
++                ? p_93958_ - (CommandSuggestions.this.nelianChat() ? 5 : 3) - Math.min(p_93960_.size(), CommandSuggestions.this.suggestionLineLimit) * 12
+                 : p_93958_ - (CommandSuggestions.this.input.isBordered() ? 1 : 0);
+             this.rect = new Rect2i(i, j, p_93959_ + 1, Math.min(p_93960_.size(), CommandSuggestions.this.suggestionLineLimit) * 12);
+             this.originalContents = CommandSuggestions.this.input.getValue();
+@@ -429,7 +438,11 @@
+                 this.lastMouse = new Vec2(p_283591_, p_283236_);
+             }
+ 
+-            if (flag2) {
++            final boolean nelianChat = CommandSuggestions.this.nelianChat();
++            if (nelianChat) {
++                client.Nelian.mods.BetterChat.suggestions(p_282264_, this.rect.getX(), this.rect.getY(), this.rect.getWidth(), this.rect.getHeight(),
++                    this.current - this.offset, this.offset, i, this.suggestionList.size());
++            } else if (flag2) {
+                 p_282264_.fill(
+                     this.rect.getX(),
+                     this.rect.getY() - 1,
+@@ -473,7 +486,7 @@
+ 
+             for (int l = 0; l < i; l++) {
+                 Suggestion suggestion = this.suggestionList.get(l + this.offset);
+-                p_282264_.fill(
++                if (!nelianChat) p_282264_.fill(
+                     this.rect.getX(),
+                     this.rect.getY() + 12 * l,
+                     this.rect.getX() + this.rect.getWidth(),
+@@ -491,6 +504,10 @@
+                     flag4 = true;
+                 }
+ 
++                if (nelianChat) {
++                    client.Nelian.mods.BetterChat.suggestionText(p_282264_, CommandSuggestions.this.font, suggestion.getText(),
++                        this.rect.getX() + 1, this.rect.getY() + 2 + 12 * l, l + this.offset == this.current);
++                } else
+                 p_282264_.drawString(
+                     CommandSuggestions.this.font,
+                     suggestion.getText(),

@@ -57,7 +57,7 @@ public final class CrosshairPreviewView {
     }
 
     private static int[] pixelSize(Minecraft mc, RenderTarget target) {
-        float fit = mc.screen instanceof FittedScreen f ? f.fit() : 1.0F;
+        float fit = FittedScreen.drawScale();
         int sf = mc.getWindow().getGuiScale();
         int w = Math.max(16, Math.min(target.width, Math.round(boxW * fit * sf)));
         int h = Math.max(16, Math.min(target.height, Math.round(boxH * fit * sf)));

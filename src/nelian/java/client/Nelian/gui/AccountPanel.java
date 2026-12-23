@@ -64,7 +64,8 @@ public class AccountPanel {
     // ---- switcher state
     private final List<Item> items = new ArrayList<>();
     private EditBox field;
-    private float scroll;
+    private float scroll, targetScroll;
+    private long scrollClock;
     private int contentH, listH;
     private String status = "";
     private int statusColor = DIM;
@@ -143,6 +144,15 @@ public class AccountPanel {
         contentH = ry + (status.isEmpty() ? 2 : 14);
         listH = Math.max(40, Math.min(contentH, screenH - listTop() - 30));
         scroll = Math.max(0, Math.min(scroll, contentH - listH));
+        targetScroll = Math.max(0, Math.min(targetScroll, contentH - listH));
+    }
+
+    private void glide() {
+        long now = System.nanoTime();
+        float dt = scrollClock == 0L ? 0.0F : Math.min(0.1F, (now - scrollClock) / 1.0E9F);
+        scrollClock = now;
+        scroll += (targetScroll - scroll) * (1.0F - (float) Math.exp(-dt * 16.0F));
+        if (Math.abs(targetScroll - scroll) < 0.3F) scroll = targetScroll;
     }
 
     private boolean currentIsPremium() {
@@ -238,6 +248,7 @@ public class AccountPanel {
 
         boolean live = expanded && expand.get() > 0.9F && my >= top && my < top + listH;
         g.enableScissor(x, top, x + WIDTH, top + visH);
+        glide();
         int s = Math.round(scroll);
         boolean anyPremium = false;
         for (Item it : items) if (it.type == Item.PREMIUM) anyPremium = true;
@@ -422,7 +433,7 @@ public class AccountPanel {
 
     public boolean mouseScrolled(double mx, double my, double v) {
         if (!expanded || v == 0 || !inPanel(mx, my)) return false;
-        scroll = Math.max(0, Math.min(contentH - listH, scroll - (float) Math.signum(v) * 20));
+        targetScroll = Math.max(0, Math.min(contentH - listH, targetScroll - (float) Math.signum(v) * 20));
         return true;
     }
 

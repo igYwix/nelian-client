@@ -24,6 +24,7 @@ public class GuiCpsSettings extends FittedScreen {
     private final long openTime = System.currentTimeMillis();
     private final ToggleRenderer toggles = new ToggleRenderer();
     private float scrollOffset, targetScroll, maxScroll;
+    private long scrollClock;
     private int selectedColorType = -1;
     private ColorPicker colorPicker;
 
@@ -66,7 +67,10 @@ public class GuiCpsSettings extends FittedScreen {
         float sc = 0.97f + 0.03f * ease;
         int px = panelX(), py = panelY();
         maxScroll = Math.max(0, PREVIEW_Y + 80 - (PANEL_H - 75));
-        scrollOffset += (targetScroll - scrollOffset) * 0.2f;
+        long now = System.nanoTime(); // same glide at every frame rate, like SettingsPage
+        float dt = scrollClock == 0L ? 0.0F : Math.min(0.1F, (now - scrollClock) / 1.0E9F);
+        scrollClock = now;
+        scrollOffset += (targetScroll - scrollOffset) * (1.0F - (float) Math.exp(-dt * 16.0F));
         if (Math.abs(targetScroll - scrollOffset) < 0.1f) scrollOffset = targetScroll;
         scrollOffset = Math.max(0, Math.min(maxScroll, scrollOffset));
 
@@ -243,6 +247,6 @@ public class GuiCpsSettings extends FittedScreen {
     @Override
     public void onClose() {
         Nelianoptions.save();
-        this.minecraft.setScreen(parent);
+        leave(parent);
     }
 }
