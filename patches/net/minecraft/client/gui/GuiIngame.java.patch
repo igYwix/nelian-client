@@ -326,6 +326,25 @@
          Scoreboard scoreboard = objective.getScoreboard();
          Collection<Score> collection = scoreboard.getSortedScores(objective);
          List<Score> list = Lists.newArrayList(Iterables.filter(collection, new Predicate<Score>()
+@@ -569,15 +718,15 @@
+             int k = j1 - j * this.getFontRenderer().FONT_HEIGHT;
+             int l = scaledRes.getScaledWidth() - k1 + 2;
+             drawRect(l1 - 2, k, l, k + this.getFontRenderer().FONT_HEIGHT, 1342177280);
+-            this.getFontRenderer().drawString(s1, l1, k, 553648127);
+-            this.getFontRenderer().drawString(s2, l - this.getFontRenderer().getStringWidth(s2), k, 553648127);
++            this.getFontRenderer().drawString(s1, l1, k, -1);
++            this.getFontRenderer().drawString(s2, l - this.getFontRenderer().getStringWidth(s2), k, -1);
+ 
+             if (j == collection.size())
+             {
+                 String s3 = objective.getDisplayName();
+                 drawRect(l1 - 2, k - this.getFontRenderer().FONT_HEIGHT - 1, l, k - 1, 1610612736);
+                 drawRect(l1 - 2, k - 1, l, k, 1342177280);
+-                this.getFontRenderer().drawString(s3, l1 + i / 2 - this.getFontRenderer().getStringWidth(s3) / 2, k - this.getFontRenderer().FONT_HEIGHT, 553648127);
++                this.getFontRenderer().drawString(s3, l1 + i / 2 - this.getFontRenderer().getStringWidth(s3) / 2, k - this.getFontRenderer().FONT_HEIGHT, -1);
+             }
+         }
+     }
 @@ -1090,6 +1239,7 @@
      public void setRecordPlaying(String message, boolean isPlaying)
      {

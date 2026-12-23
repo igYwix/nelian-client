@@ -67,7 +67,7 @@ public class GuiListOfflineAccounts extends GuiSlot {
             targetScroll -= Math.signum(wheel) * 30;
             targetScroll = Math.max(0, Math.min(maxScroll, targetScroll));
         }
-        scrollOffset += (targetScroll - scrollOffset) * 0.2f;
+        scrollOffset += (targetScroll - scrollOffset) * client.Nelian.Render.animation.FrameTime.ease(0.2F);
         if (Math.abs(targetScroll - scrollOffset) < 0.1f) {
             scrollOffset = targetScroll;
         }

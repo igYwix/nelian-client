@@ -1,6 +1,6 @@
 --- a/net/minecraft/client/renderer/entity/layers/LayerCape.java
 +++ b/net/minecraft/client/renderer/entity/layers/LayerCape.java
-@@ -2,74 +2,371 @@
+@@ -2,74 +2,384 @@
  
  import net.minecraft.client.entity.AbstractClientPlayer;
  import net.minecraft.client.renderer.GlStateManager;
@@ -230,6 +230,19 @@
 +        }
 +        GlStateManager.translate(0.0F, 0.0F, 0.125F);
 +        GlStateManager.rotate(180.0F, 0.0F, 1.0F, 0.0F);
++        if (sneak > 0.0F)
++        {
++            // Only a cape that hangs down leans with the body. One that floats up (flying down while sneaking)
++            // would be tipped forward over the head: turn it back around the shoulder line, where it is attached.
++            int bottom = ((orows - 1) * stride + oc / 2) * 3;
++            float hang = Math.max(0.0F, Math.min(1.0F, g[bottom + 1] / 0.6F));
++            hang = hang * hang * (3.0F - 2.0F * hang);
++            // the cape hangs a little behind the back; lifted up, that gap would show above the shoulders
++            float settle = sneak * (1.0F - hang);
++            GlStateManager.translate(0.0F, 0.09F * settle, 0.06F * settle + Capesimulation.backlimit);
++            GlStateManager.rotate(0.5F * sneak * (1.0F - hang) * (180.0F / (float) Math.PI), 1.0F, 0.0F, 0.0F);
++            GlStateManager.translate(0.0F, 0.0F, -Capesimulation.backlimit);
++        }
 +
 +        Tessellator tess = Tessellator.getInstance();
 +        WorldRenderer wr = tess.getWorldRenderer();

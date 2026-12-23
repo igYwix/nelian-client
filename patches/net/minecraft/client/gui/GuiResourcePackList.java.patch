@@ -93,7 +93,7 @@
 +            this.smoothInit   = true;
 +        }
 +
-+        this.smoothScroll += (target - this.smoothScroll) * 0.25F;
++        this.smoothScroll += (target - this.smoothScroll) * client.Nelian.Render.animation.FrameTime.ease(0.25F);
 +        if (Math.abs(target - this.smoothScroll) < 0.1F) this.smoothScroll = target;
 +
 +        float realScroll = this.amountScrolled;
@@ -141,9 +141,9 @@
 +                    && mouseY >= rowY && mouseY < rowY + ROW_H;
 +
 +        if (this.hoverAnim.length > entryID)
-+            this.hoverAnim[entryID] += ((over ? 1.0F : 0.0F) - this.hoverAnim[entryID]) * 0.25F;
++            this.hoverAnim[entryID] += ((over ? 1.0F : 0.0F) - this.hoverAnim[entryID]) * client.Nelian.Render.animation.FrameTime.ease(0.25F);
 +        if (this.appearAnim.length > entryID)
-+            this.appearAnim[entryID] += (1.0F - this.appearAnim[entryID]) * 0.18F;
++            this.appearAnim[entryID] += (1.0F - this.appearAnim[entryID]) * client.Nelian.Render.animation.FrameTime.ease(0.18F);
 +
 +        float hover  = this.hoverAnim.length  > entryID ? this.hoverAnim[entryID]  : 0.0F;
 +        float appear = this.appearAnim.length > entryID ? this.appearAnim[entryID] : 1.0F;

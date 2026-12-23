@@ -11,6 +11,7 @@ import net.minecraft.client.renderer.RenderHelper;
 import net.minecraft.client.renderer.entity.RenderItem;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
+import org.lwjgl.opengl.GL11;
 
 /**
  * Replacement for the vanilla hotbar: one HudGlass surface, rounded slots and a selection
@@ -24,6 +25,8 @@ public final class CustomHotbar {
     private static final Spring SELECT = Spring.smooth(0.0F);
     private static long lastNanos;
     private static boolean initialized;
+    /** Slot of the last frame, and how often the selection went round the end of the bar since it last rested. */
+    private static int lastSlot, turns;
 
     private CustomHotbar() { }
 
@@ -62,6 +65,30 @@ public final class CustomHotbar {
         GlStateManager.popMatrix();
     }
 
+    /**
+     * Selection position (0..9, in slots). Slots 9 and 1 are neighbours, like when scrolling in vanilla: from the last
+     * slot it goes on to the right and comes in from the left of the first one. Above 8 both ends show a part of it.
+     */
+    private static float selection(int current, float dt) {
+        if (!initialized) {
+            SELECT.snap(current);
+            lastSlot = current;
+            initialized = true;
+        }
+        int step = current - lastSlot;
+        if (step <= -7) turns++;       // 9 -> 1 (or two notches in one slow frame)
+        else if (step >= 7) turns--;   // 1 -> 9
+        lastSlot = current;
+        float target = current + turns * 9;
+        float sel = SELECT.target(target).update(dt);
+        if (turns != 0 && Math.abs(sel - target) < 0.002F) {
+            turns = 0;
+            SELECT.snap(current);
+            sel = current;
+        }
+        return ((sel % 9.0F) + 9.0F) % 9.0F;
+    }
+
     /** Draws the hotbar. Called from GuiIngame instead of the vanilla hotbar, and by the HUD editor. */
     public static void render(float partialTicks) {
         if (!(MC.getRenderViewEntity() instanceof EntityPlayer)) return;
@@ -71,11 +98,7 @@ public final class CustomHotbar {
         long now = System.nanoTime();
         float dt = lastNanos == 0L ? 0.0F : (now - lastNanos) / 1.0E9F;
         lastNanos = now;
-        if (!initialized) {
-            SELECT.snap(current);
-            initialized = true;
-        }
-        float sel = SELECT.target(current).update(dt);
+        float sel = selection(current, dt);
 
         float scale = Nelianoptions.customHotbarScale;
         GlStateManager.pushMatrix();
@@ -86,8 +109,18 @@ public final class CustomHotbar {
         for (int i = 0; i < 9; i++) {
             ShaderRect.draw(PAD + i * SLOT + 1, PAD + 1, SLOT - 2, SLOT - 2, 4, 4, 0x14FFFFFF, 0x14FFFFFF, 0, 0.0F, 0.0F);
         }
-        ShaderRect.draw(PAD + sel * SLOT + 0.5F, PAD + 0.5F, SLOT - 1, SLOT - 1, 5, 5,
-                0x40FFFFFF, 0x2EFFFFFF, 0x99FFFFFF, 1.0F, 0.0F);
+        if (sel > 8.0F) {
+            // going round the end: cut both parts off at the bar's edges
+            int sf = new ScaledResolution(MC).getScaleFactor();
+            int left = Math.round((getX() + PAD * scale) * sf), right = Math.round((getX() + (W - PAD) * scale) * sf);
+            GL11.glEnable(GL11.GL_SCISSOR_TEST);
+            GL11.glScissor(left, 0, right - left, MC.displayHeight);
+            drawSelection(sel);
+            drawSelection(sel - 9.0F);
+            GL11.glDisable(GL11.GL_SCISSOR_TEST);
+        } else {
+            drawSelection(sel);
+        }
         restore();
 
         GlStateManager.enableRescaleNormal();
@@ -113,6 +146,11 @@ public final class CustomHotbar {
         GlStateManager.disableRescaleNormal();
         GlStateManager.popMatrix();
         restore();
+    }
+
+    private static void drawSelection(float sel) {
+        ShaderRect.draw(PAD + sel * SLOT + 0.5F, PAD + 0.5F, SLOT - 1, SLOT - 1, 5, 5,
+                0x40FFFFFF, 0x2EFFFFFF, 0x99FFFFFF, 1.0F, 0.0F);
     }
 
     private static void restore() {

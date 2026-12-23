@@ -79,7 +79,8 @@ public abstract class NelianSettingsScreen extends GuiScreenOF
         int relY;
         float curY;
         float appear = 1.0F;
-        int delay;
+        /** In frames of 60 FPS. */
+        float delay;
         boolean shown;
         boolean wasShown;
         Item follow;
@@ -640,7 +641,7 @@ public abstract class NelianSettingsScreen extends GuiScreenOF
         this.drawBackdrop();
 
 
-        this.scroll += (this.targetScroll - this.scroll) * 0.25F;
+        this.scroll += (this.targetScroll - this.scroll) * client.Nelian.Render.animation.FrameTime.ease(0.25F);
         float scale = 1.0F;
 
         GlStateManager.pushMatrix();
@@ -686,11 +687,11 @@ public abstract class NelianSettingsScreen extends GuiScreenOF
             {
                 if (it.delay > 0)
                 {
-                    it.delay--;
+                    it.delay -= client.Nelian.Render.animation.FrameTime.frames();
                 }
                 else
                 {
-                    it.appear += (1.0F - it.appear) * 0.25F;
+                    it.appear += (1.0F - it.appear) * client.Nelian.Render.animation.FrameTime.ease(0.25F);
 
                     if (it.appear > 0.99F)
                     {
@@ -698,7 +699,7 @@ public abstract class NelianSettingsScreen extends GuiScreenOF
                     }
                 }
 
-                it.curY += (it.relY - it.curY) * 0.3F;
+                it.curY += (it.relY - it.curY) * client.Nelian.Render.animation.FrameTime.ease(0.3F);
 
                 if (Math.abs(it.relY - it.curY) < 0.5F)
                 {

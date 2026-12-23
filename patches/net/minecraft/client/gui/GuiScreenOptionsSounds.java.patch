@@ -245,7 +245,7 @@
 +            }
 +
 +            boolean over = this.enabled && mouseX >= this.xPosition && mouseY >= this.yPosition && mouseX < this.xPosition + this.width && mouseY < this.yPosition + this.height;
-+            this.hover += ((over || this.isDragging ? 1.0F : 0.0F) - this.hover) * 0.25F;
++            this.hover += ((over || this.isDragging ? 1.0F : 0.0F) - this.hover) * client.Nelian.Render.animation.FrameTime.ease(0.25F);
 +
 +            client.Nelian.gui.GuiStyle.rect(this.xPosition, this.yPosition, this.width, this.height, client.Nelian.gui.MenuStyle.RADIUS,
 +                    client.Nelian.gui.MenuStyle.buttonFill(this.primary ? client.Nelian.gui.MenuStyle.Kind.PRIMARY : client.Nelian.gui.MenuStyle.Kind.NEUTRAL, this.enabled, this.hover));

@@ -895,7 +895,7 @@
 +
 +        this.clampScroll();
 +        float diff = this.scrollTarget - this.scrollCur;
-+        this.scrollCur = Math.abs(diff) < 0.05F ? this.scrollTarget : this.scrollCur + diff * 0.22F;
++        this.scrollCur = Math.abs(diff) < 0.05F ? this.scrollTarget : this.scrollCur + diff * client.Nelian.Render.animation.FrameTime.ease(0.22F);
 +
 +        int lx = this.listX;
 +
@@ -921,7 +921,7 @@
 +
 +        for (int i = 0; i < total; i++)
 +        {
-+            this.cardHover[i] += ((i == hoverIdx ? 1.0F : 0.0F) - this.cardHover[i]) * 0.25F;
++            this.cardHover[i] += ((i == hoverIdx ? 1.0F : 0.0F) - this.cardHover[i]) * client.Nelian.Render.animation.FrameTime.ease(0.25F);
 +            int y = Math.round(this.viewTop + i * ROW - this.scrollCur);
 +
 +            if (y + CARD_H < this.viewTop || y > this.viewBottom)
@@ -1029,7 +1029,7 @@
 -            GuiSelectWorld.this.drawString(GuiSelectWorld.this.fontRendererObj, s1, p_180791_2_ + 2, p_180791_3_ + 12, 8421504);
 -            GuiSelectWorld.this.drawString(GuiSelectWorld.this.fontRendererObj, s2, p_180791_2_ + 2, p_180791_3_ + 12 + 10, 8421504);
 +            boolean h = this.enabled && !GuiSelectWorld.this.closing && p > 0.9F && mouseX >= this.xPosition && mouseY >= this.yPosition && mouseX < this.xPosition + this.width && mouseY < this.yPosition + this.height;
-+            this.hov += ((h ? 1.0F : 0.0F) - this.hov) * 0.25F;
++            this.hov += ((h ? 1.0F : 0.0F) - this.hov) * client.Nelian.Render.animation.FrameTime.ease(0.25F);
 +            client.Nelian.gui.MenuStyle.Kind kind = this.primary ? client.Nelian.gui.MenuStyle.Kind.PRIMARY
 +                    : (this.id == 2 ? client.Nelian.gui.MenuStyle.Kind.DANGER : client.Nelian.gui.MenuStyle.Kind.NEUTRAL);
 +            GlStateManager.enableBlend();

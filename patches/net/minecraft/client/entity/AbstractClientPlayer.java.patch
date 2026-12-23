@@ -1,6 +1,18 @@
 --- a/net/minecraft/client/entity/AbstractClientPlayer.java
 +++ b/net/minecraft/client/entity/AbstractClientPlayer.java
-@@ -147,6 +147,8 @@
+@@ -81,6 +81,11 @@
+ 
+     public ResourceLocation getLocationCape()
+     {
++        if (Minecraft.devCape != null)
++        {
++            return new ResourceLocation("textures/blocks/wool_colored_red.png");
++        }
++
+         if (!Config.isShowCapes())
+         {
+             return null;
+@@ -147,6 +152,8 @@
              f = 1.0F;
          }
  
@@ -9,7 +21,7 @@
          if (this.isUsingItem() && this.getItemInUse().getItem() == Items.bow)
          {
              int i = this.getItemInUseDuration();
-@@ -161,7 +163,7 @@
+@@ -161,7 +168,7 @@
                  f1 = f1 * f1;
              }
  

@@ -110,7 +110,7 @@
  import net.minecraft.world.EnumDifficulty;
  import net.minecraft.world.WorldProviderEnd;
  import net.minecraft.world.WorldProviderHell;
-@@ -185,2918 +220,3057 @@
+@@ -185,2918 +220,3078 @@
  import org.lwjgl.opengl.PixelFormat;
  import org.lwjgl.util.glu.GLU;
  
@@ -2046,6 +2046,11 @@
 +	private String devWorld = client.Nelian.Nelianinfo.devLaunchAllowed() ? System.getenv("NELIAN_DEV_WORLD") : null;
 +	/** Dev only (--betaenv): NELIAN_DEV_COMMANDS="cmd;cmd" runs server commands (as the server) once in that world. */
 +	private String devCommands = client.Nelian.Nelianinfo.devLaunchAllowed() ? System.getenv("NELIAN_DEV_COMMANDS") : null;
++	/** Dev only (--betaenv): NELIAN_DEV_CAPE=fly|stand shows the local player from the side with a red cape, sinking while flying and sneaking (fly) or just sneaking (stand). */
++	public static String devCape;
++	{ devCape = client.Nelian.Nelianinfo.devLaunchAllowed() ? System.getenv("NELIAN_DEV_CAPE") : null; }
++	/** Dev only (--betaenv): NELIAN_DEV_CHAT=<text> opens the chat with that text once in the world. */
++	private String devChat = client.Nelian.Nelianinfo.devLaunchAllowed() ? System.getenv("NELIAN_DEV_CHAT") : null;
 +	/** Dev only (--betaenv): NELIAN_DEV_SHOT=<ticks> saves one screenshot after that many ticks in the world. */
 +	private int devShotTicks = client.Nelian.Nelianinfo.devLaunchAllowed() && System.getenv("NELIAN_DEV_SHOT") != null
 +			? Integer.parseInt(System.getenv("NELIAN_DEV_SHOT").trim()) : 0;
@@ -2061,6 +2066,21 @@
 +			String world = this.devWorld;
 +			this.devWorld = null;
 +			this.launchIntegratedServer(world, world, null);
++		}
++		if (devCape != null && this.thePlayer != null && this.thePlayer.ticksExisted > 40) {
++			this.gameSettings.thirdPersonView = 1;
++			this.thePlayer.rotationPitch = 0.0F;
++			if (devCape.equals("fly")) {
++				this.thePlayer.capabilities.allowFlying = this.thePlayer.capabilities.isFlying = true;
++				if (this.thePlayer.posY < 120.0D) this.thePlayer.setPosition(this.thePlayer.posX, 240.0D, this.thePlayer.posZ);
++			}
++			net.minecraft.client.settings.KeyBinding.setKeyBindState(this.gameSettings.keyBindSneak.getKeyCode(), true);
++			this.thePlayer.renderYawOffset = this.thePlayer.prevRenderYawOffset = this.thePlayer.rotationYaw + 80.0F;
++		}
++		if (this.devChat != null && this.thePlayer != null && this.thePlayer.ticksExisted > 60) {
++			String text = this.devChat;
++			this.devChat = null;
++			this.displayGuiScreen(new GuiChat(text));
 +		}
 +		if (this.devShotTicks > 0 && this.thePlayer != null && this.thePlayer.ticksExisted >= this.devShotTicks) {
 +			this.devShotTicks = 0;
@@ -2263,6 +2283,7 @@
 +				&& !this.theIntegratedServer.getPublic();
 +		long k = System.nanoTime();
 +		client.Nelian.mods.FrameStats.record(k - this.startNanoTime);
++		client.Nelian.Render.animation.FrameTime.frame(k - this.startNanoTime);
 +		this.frameTimer.addFrame(k - this.startNanoTime);
 +		this.startNanoTime = k;
  

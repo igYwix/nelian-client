@@ -1,0 +1,4 @@
+# our class                                   minecraft class (its patch is made against that one)
+client/Nelian/Render/venom/EntityRenderer     net/minecraft/client/renderer/EntityRenderer
+client/Nelian/Render/venom/RenderGlobal       net/minecraft/client/renderer/RenderGlobal
+client/Nelian/gui/GuiMainMenu                 net/minecraft/client/gui/GuiMainMenu

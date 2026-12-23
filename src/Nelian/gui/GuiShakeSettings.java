@@ -76,7 +76,7 @@ public class GuiShakeSettings extends FittedScreen {
         float totalH = computeContentHeight();
         maxScroll = Math.max(0, totalH - contentHeight);
 
-        scrollOffset += (targetScroll - scrollOffset) * 0.2f;
+        scrollOffset += (targetScroll - scrollOffset) * client.Nelian.Render.animation.FrameTime.ease(0.2F);
         if (Math.abs(targetScroll - scrollOffset) < 0.1f) scrollOffset = targetScroll;
        scrollOffset = Math.max(0, Math.min(maxScroll, scrollOffset));
         drawSettingsRect(0, 0, width, height, coloroverlay);

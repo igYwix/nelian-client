@@ -12,6 +12,7 @@ workspace and applies them on top.
 | `src/resources/` | Nelian's own assets (icons, shaders, cosmetics, logo) |
 | `patches/` | Changes to Minecraft/OptiFine files, one unified diff per file. `removed.txt` lists deleted files. |
 | `buildSrc/` | The setup / patch tool |
+| `Overlay/` | Makes the published file: Nelian's own files and patches, without Minecraft (both clients) |
 
 The base is [dxxxxy/mcp1.8.9op](https://github.com/dxxxxy/mcp1.8.9op) (folder `op`) at the commit pinned in
 `gradle.properties`. It is downloaded once into `.gradle/nelian/`.
@@ -61,6 +62,13 @@ NELIAN_FIREBASE_KEY=...
 
 `setup` puts the values into `work/`, and `rebuildPatches` turns them back into placeholders.
 Without the file the client still builds, but badges and cosmetics sync won't work.
+
+## The published file
+
+Since 4.7.24 the released client is `Nelian-overlay.jar`: Nelian's files plus patches for Minecraft's classes and
+assets. Nelian Launcher (8.2 and newer) takes Minecraft from your computer or from Mojang and applies them there; the
+code that does it (`Overlay/src/nelian/overlay`) is inside the file. `Overlay/make-overlay.sh` makes and checks it from a
+complete jar; the settings it needs are at the top of the script.
 
 ## Not included
 

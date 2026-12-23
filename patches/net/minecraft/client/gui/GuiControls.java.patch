@@ -875,7 +875,7 @@
 +
 +        for (int i = 0; i < total; i++)
 +        {
-+            this.cardHover[i] += ((i == hoverIdx ? 1.0F : 0.0F) - this.cardHover[i]) * 0.25F;
++            this.cardHover[i] += ((i == hoverIdx ? 1.0F : 0.0F) - this.cardHover[i]) * client.Nelian.Render.animation.FrameTime.ease(0.25F);
 +            int y = Math.round(this.viewTop + i * ROW - this.scrollCur);
 +
 +            if (y + CARD_H < this.viewTop || y > this.viewBottom)
@@ -953,7 +953,7 @@
 +            }
 +
 +            boolean h = this.enabled && !GuiControls.this.closing && p > 0.9F && mouseX >= this.xPosition && mouseY >= this.yPosition && mouseX < this.xPosition + this.width && mouseY < this.yPosition + this.height;
-+            this.hov += ((h ? 1.0F : 0.0F) - this.hov) * 0.25F;
++            this.hov += ((h ? 1.0F : 0.0F) - this.hov) * client.Nelian.Render.animation.FrameTime.ease(0.25F);
 +            GlStateManager.enableBlend();
 +            client.Nelian.gui.MenuStyle.button(this.xPosition, this.yPosition, this.width, this.height, this.displayString,
 +                    this.primary ? client.Nelian.gui.MenuStyle.Kind.PRIMARY : client.Nelian.gui.MenuStyle.Kind.NEUTRAL, this.enabled, this.hov);

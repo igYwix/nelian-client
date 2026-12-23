@@ -208,7 +208,7 @@ public class NelianInterface {
                     && mouseY >= this.yPosition && mouseY <= this.yPosition + this.height && this.enabled;
 
             float hoverTarget = isHoveredNow ? 1.0F : 0.0F;
-            hoverProgress += (hoverTarget - hoverProgress) * 0.15F;
+            hoverProgress += (hoverTarget - hoverProgress) * client.Nelian.Render.animation.FrameTime.ease(0.15F);
 
             int baseA = (int) ((120 + 80 * hoverProgress) * this.alpha);
             int bg = new Color(22, 23, 29, baseA).getRGB();

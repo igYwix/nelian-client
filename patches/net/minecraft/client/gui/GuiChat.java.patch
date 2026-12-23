@@ -17,15 +17,17 @@
  import net.minecraft.network.play.client.C14PacketTabComplete;
  import net.minecraft.util.BlockPos;
  import net.minecraft.util.ChatComponentText;
-@@ -26,6 +34,7 @@
+@@ -26,6 +34,9 @@
      private List<String> foundPlayerNames = Lists.<String>newArrayList();
      protected GuiTextField inputField;
      private String defaultInputFieldText = "";
++    /** Nelian Better Chat: list of command completions above the input bar. */
++    private client.Nelian.gui.ChatSuggestions suggestions;
 +    private final Animation inputOpenAnimation = new Animation(Easing.LINEAR, 350L);
  
      public GuiChat()
      {
-@@ -40,7 +49,14 @@
+@@ -40,12 +51,20 @@
      {
          Keyboard.enableRepeatEvents(true);
          this.sentHistoryCursor = this.mc.ingameGUI.getChatGUI().getSentMessages().size();
@@ -41,7 +43,63 @@
          this.inputField.setMaxStringLength(100);
          this.inputField.setEnableBackgroundDrawing(false);
          this.inputField.setFocused(true);
-@@ -259,8 +275,48 @@
+         this.inputField.setText(this.defaultInputFieldText);
+         this.inputField.setCanLoseFocus(false);
++        this.suggestions = new client.Nelian.gui.ChatSuggestions(this.inputField, this.fontRendererObj);
+     }
+ 
+     public void onGuiClosed()
+@@ -57,10 +76,16 @@
+     public void updateScreen()
+     {
+         this.inputField.updateCursorCounter();
++        this.suggestions.tick();
+     }
+ 
+     protected void keyTyped(char typedChar, int keyCode) throws IOException
+     {
++        if (this.suggestions.key(keyCode))
++        {
++            return;
++        }
++
+         this.waitingOnAutocomplete = false;
+ 
+         if (keyCode == 15)
+@@ -129,6 +154,11 @@
+                 i = -1;
+             }
+ 
++            if (this.suggestions.wheel(Mouse.getEventX() * this.width / this.mc.displayWidth, this.height - Mouse.getEventY() * this.height / this.mc.displayHeight - 1, i))
++            {
++                return;
++            }
++
+             if (!isShiftKeyDown())
+             {
+                 i *= 7;
+@@ -140,6 +170,11 @@
+ 
+     protected void mouseClicked(int mouseX, int mouseY, int mouseButton) throws IOException
+     {
++        if (this.suggestions.click(mouseX, mouseY, mouseButton))
++        {
++            return;
++        }
++
+         if (mouseButton == 0)
+         {
+             IChatComponent ichatcomponent = this.mc.ingameGUI.getChatGUI().getChatComponent(Mouse.getX(), Mouse.getY());
+@@ -239,6 +274,8 @@
+ 
+         if (i != this.sentHistoryCursor)
+         {
++            this.suggestions.historyUsed();
++
+             if (i == j)
+             {
+                 this.sentHistoryCursor = j;
+@@ -259,8 +296,49 @@
  
      public void drawScreen(int mouseX, int mouseY, float partialTicks)
      {
@@ -87,7 +145,21 @@
 +        }
 +        this.inputField.setRenderAlpha(Nelianoptions.betterChatEnabled ? openProgress : 1.0F);
          this.inputField.drawTextBox();
++        this.suggestions.draw(this.width, top, mouseX, mouseY, openProgress);
 +        GlStateManager.popMatrix();
          IChatComponent ichatcomponent = this.mc.ingameGUI.getChatGUI().getChatComponent(Mouse.getX(), Mouse.getY());
  
          if (ichatcomponent != null && ichatcomponent.getChatStyle().getChatHoverEvent() != null)
+@@ -273,6 +351,12 @@
+ 
+     public void onAutocompleteResponse(String[] p_146406_1_)
+     {
++        if (client.Nelian.gui.ChatSuggestions.on())
++        {
++            this.suggestions.response(p_146406_1_);
++            return;
++        }
++
+         if (this.waitingOnAutocomplete)
+         {
+             this.playerNamesFound = false;
