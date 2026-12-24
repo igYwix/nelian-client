@@ -117,6 +117,12 @@ Nelian's obfuscated jar. Never take code from upstream Iris after its licence ch
   `<gameDir>/config/embeddium-shaders.properties` (`shaderPack=`, `enableShaders=`). UI: Video Settings → Renderer →
   "Shader Packs..." (`client/Nelian/gui/GuiShaderPacks`, dev `NELIAN_DEV_SCREEN=shaders`); "Pack Options..." opens
   Iris's own screen for the pack's options. Iris's key bindings (R reload, K toggle, O screen) are not registered.
+- OptiFine's options for every pack (24 Dec 2026, the right column of `GuiShaderPacks`): `IrisVideoSettings.normalMap`,
+  `specularMap`, `shadowQuality`, `handDepth`, `oldHandLight`, `oldLighting` (the last two null = the pack decides), saved in
+  the same properties file and applied when the pack is reloaded. Used in `StandardMacros` (`MC_NORMAL_MAP`,
+  `MC_SPECULAR_MAP`, `MC_SHADOW_QUALITY`, `MC_HAND_DEPTH`), `IrisRenderingPipeline.onBindAlbedoTexture`,
+  `PackShadowDirectives.getResolution`, `HandRenderer.depth` and `PackDirectives`. Render Quality and Upscaling there are
+  Iris's own render scale. `Iris.reload()` reads the file again: save the config before calling it.
 - Tested 3 Dec 2026 with Complementary Reimagined r5.10.1 (`./gradlew runclient`, `NELIAN_DEV_SHOT`).
 - Fixed 22 Dec 2026: `HorizonRenderer.PIPELINE` needs `withDepthWrite(false)` (terrain more than 16 blocks below the
   camera, and the clouds, were hidden by the horizon's bottom plane). Name tags: the GLYPH `ShaderKey`s use the text

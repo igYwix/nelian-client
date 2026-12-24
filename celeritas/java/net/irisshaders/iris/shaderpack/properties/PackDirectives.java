@@ -1,5 +1,6 @@
 package net.irisshaders.iris.shaderpack.properties;
 
+import net.irisshaders.iris.gui.option.IrisVideoSettings;
 import com.google.common.collect.ImmutableMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectArrayMap;
 import it.unimi.dsi.fastutil.objects.Object2BooleanMap;
@@ -195,11 +196,11 @@ public class PackDirectives {
 	}
 
 	public boolean isOldLighting() {
-		return oldLighting;
+		return IrisVideoSettings.oldLighting != null ? IrisVideoSettings.oldLighting : oldLighting;
 	}
 
 	public boolean isOldHandLight() {
-		return oldHandLight;
+		return IrisVideoSettings.oldHandLight != null ? IrisVideoSettings.oldHandLight : oldHandLight;
 	}
 
 	public boolean getConcurrentCompute() {

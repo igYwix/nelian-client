@@ -12,6 +12,17 @@ public class IrisVideoSettings {
 	public static UpscaleMode upscaleMode = UpscaleMode.FSR;
 	public static int upscaleSharpness = 80;
 
+	// Nelian: OptiFine's options for every pack (its Shaders screen). They apply when the pack is (re)loaded.
+	public static boolean normalMap = true;
+	public static boolean specularMap = true;
+	/** Multiplies the pack's shadow map resolution. */
+	public static float shadowQuality = 1.0F;
+	/** Multiplies the depth scale of the first-person hand. */
+	public static float handDepth = 1.0F;
+	/** Null = the pack decides. */
+	public static Boolean oldHandLight;
+	public static Boolean oldLighting;
+
 	public static int getOverriddenShadowDistance(int base) {
 		return Iris.getPipelineManager().getPipeline()
 			.map(pipeline -> pipeline.getForcedShadowRenderDistanceChunksForDisplay().orElse(base))

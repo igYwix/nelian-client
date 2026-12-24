@@ -174,11 +174,38 @@ public class IrisConfig {
 			save();
 		}
 
+		// Nelian: OptiFine's options for every pack
+		IrisVideoSettings.normalMap = !"false".equals(properties.getProperty("normalMap"));
+		IrisVideoSettings.specularMap = !"false".equals(properties.getProperty("specularMap"));
+		IrisVideoSettings.shadowQuality = readMultiplier(properties, "shadowQuality");
+		IrisVideoSettings.handDepth = readMultiplier(properties, "handDepth");
+		IrisVideoSettings.oldHandLight = readOverride(properties, "oldHandLight");
+		IrisVideoSettings.oldLighting = readOverride(properties, "oldLighting");
+
 		if (shaderPackName != null) {
 			if (shaderPackName.equals("(internal)") || shaderPackName.isEmpty()) {
 				shaderPackName = null;
 			}
 		}
+	}
+
+	private static float readMultiplier(Properties properties, String key) {
+		try {
+			float value = Float.parseFloat(properties.getProperty(key, "1.0"));
+			return value >= 0.5F && value <= 2.0F ? value : 1.0F;
+		} catch (NumberFormatException e) {
+			return 1.0F;
+		}
+	}
+
+	/** "true", "false", or anything else for the pack's own value (null). */
+	private static Boolean readOverride(Properties properties, String key) {
+		String value = properties.getProperty(key, "default");
+		return value.equals("true") ? Boolean.TRUE : value.equals("false") ? Boolean.FALSE : null;
+	}
+
+	private static String writeOverride(Boolean value) {
+		return value == null ? "default" : value.toString();
 	}
 
 	/**
@@ -199,6 +226,12 @@ public class IrisConfig {
 		properties.setProperty("renderScale", IrisVideoSettings.renderScale.name());
 		properties.setProperty("upscaleMode", IrisVideoSettings.upscaleMode.name());
 		properties.setProperty("upscaleSharpness", String.valueOf(IrisVideoSettings.upscaleSharpness));
+		properties.setProperty("normalMap", String.valueOf(IrisVideoSettings.normalMap));
+		properties.setProperty("specularMap", String.valueOf(IrisVideoSettings.specularMap));
+		properties.setProperty("shadowQuality", String.valueOf(IrisVideoSettings.shadowQuality));
+		properties.setProperty("handDepth", String.valueOf(IrisVideoSettings.handDepth));
+		properties.setProperty("oldHandLight", writeOverride(IrisVideoSettings.oldHandLight));
+		properties.setProperty("oldLighting", writeOverride(IrisVideoSettings.oldLighting));
 		// NB: This uses ISO-8859-1 with unicode escapes as the encoding
 		try (OutputStream os = Files.newOutputStream(propertiesPath)) {
 			properties.store(os, COMMENT);

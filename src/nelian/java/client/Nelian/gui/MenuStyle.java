@@ -77,7 +77,7 @@ public final class MenuStyle {
      * the text (other buttons, or when the two parts don't fit).
      */
     public static boolean splitLabel(ActiveTextCollector out, AbstractWidget w, Component message) {
-        if (!(w instanceof CycleButton<?>) && !(w instanceof AbstractSliderButton)) return false;
+        if (!(w instanceof CycleButton<?>) && !(w instanceof AbstractSliderButton) && !(w instanceof GuiShaderPacks.OptionButton)) return false;
         String s = message.getString();
         int sep = s.indexOf(": ");
         if (sep <= 0) return false;
@@ -89,7 +89,7 @@ public final class MenuStyle {
         // like 1.8.9: the label gives way (trimmed), the value always shows in full
         label = Draw.ellipsize(label, room);
         int y = w.getY() + (w.getHeight() - 8) / 2;
-        out.accept(TextAlignment.LEFT, w.getX() + 8, y, Component.literal(label));
+        out.accept(TextAlignment.LEFT, w.getX() + 8, y, w.active ? Component.literal(label) : Component.literal(label).withColor(TEXT_OFF));
         out.accept(TextAlignment.RIGHT, w.getX() + w.getWidth() - 8, y,
                 Component.literal(value).withColor(w.active ? VALUE : TEXT_OFF));
         return true;

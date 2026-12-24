@@ -4,6 +4,7 @@ import com.mojang.blaze3d.ProjectionType;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.irisshaders.iris.Iris;
+import net.irisshaders.iris.gui.option.IrisVideoSettings;
 import net.irisshaders.iris.layer.GbufferPrograms;
 import net.irisshaders.iris.pipeline.WorldRenderingPhase;
 import net.minecraft.client.Minecraft;
@@ -28,7 +29,7 @@ import org.joml.Matrix4f;
  */
 public class HandRenderer {
 	public static final HandRenderer INSTANCE = new HandRenderer();
-	public static final float DEPTH = 0.125F;
+	private static final float DEPTH = 0.125F;
 
 	private final SubmitNodeStorage submits = new SubmitNodeStorage();
 	private final PerspectiveProjectionMatrixBuffer projectionBuffer = new PerspectiveProjectionMatrixBuffer("Iris hand projection");
@@ -39,6 +40,11 @@ public class HandRenderer {
 	private boolean submitting;
 	private boolean active;
 	private boolean renderingSolid;
+
+	/** Nelian: OptiFine's Hand Depth option. */
+	public static float depth() {
+		return DEPTH * IrisVideoSettings.handDepth;
+	}
 
 	// Nelian: 1.21.11 has no camera render state with these fields; same checks as GameRenderer.renderItemInHand.
 	private static boolean canRender() {
@@ -67,7 +73,7 @@ public class HandRenderer {
 
 		// Scaled on z so that the hand doesn't clip into blocks.
 		float hudFov = gameRenderer.getFov(gameRenderer.getMainCamera(), partialTick, false);
-		projectionMatrix.scaling(1.0F, 1.0F, DEPTH).perspective(hudFov * (float) (Math.PI / 180.0),
+		projectionMatrix.scaling(1.0F, 1.0F, depth()).perspective(hudFov * (float) (Math.PI / 180.0),
 			(float) minecraft.getWindow().getWidth() / minecraft.getWindow().getHeight(), 0.05F, gameRenderer.getDepthFar());
 
 		PoseStack poseStack = new PoseStack();

@@ -904,8 +904,9 @@ public class IrisRenderingPipeline implements WorldRenderingPipeline, ShaderRend
 		}
 
 		PBRTextureHolder pbrHolder = PBRTextureManager.INSTANCE.getOrLoadHolder(texture);
-		int normalTexture = VanillaTextures.glId(pbrHolder.normalTexture());
-		int specularTexture = VanillaTextures.glId(pbrHolder.specularTexture());
+		PBRTextureHolder defaults = PBRTextureManager.INSTANCE.getDefaultHolder();
+		int normalTexture = VanillaTextures.glId((IrisVideoSettings.normalMap ? pbrHolder : defaults).normalTexture());
+		int specularTexture = VanillaTextures.glId((IrisVideoSettings.specularMap ? pbrHolder : defaults).specularTexture());
 
 		if (normalTexture == currentNormalTexture && specularTexture == currentSpecularTexture) {
 			return;

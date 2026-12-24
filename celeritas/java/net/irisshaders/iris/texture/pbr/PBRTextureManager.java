@@ -68,6 +68,11 @@ public class PBRTextureManager {
 		defaultSpecularTexture = new NativeImageBackedSingleColorTexture(PBRType.SPECULAR.getDefaultValue());
 	}
 
+	/** Nelian: the flat normal and specular textures, for the Normal Map / Specular Map options. */
+	public PBRTextureHolder getDefaultHolder() {
+		return defaultHolder;
+	}
+
 	/**
 	 * Returns the PBR textures of a texture. Loading them draws into textures, which can't happen while a draw is being
 	 * set up, so textures not seen before have none until {@link #loadPending()} runs.

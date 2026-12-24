@@ -128,6 +128,8 @@ public final class NelianScreens {
             case "worlds": return new net.minecraft.client.gui.screens.worldselection.SelectWorldScreen(parent);
             case "disconnected": return new net.minecraft.client.gui.screens.DisconnectedScreen(parent, Component.literal("Connection Lost"), Component.literal("Timed out"));
             case "options": return new net.minecraft.client.gui.screens.options.OptionsScreen(parent, net.minecraft.client.Minecraft.getInstance().options);
+            case "controls": return new net.minecraft.client.gui.screens.options.controls.ControlsScreen(parent, net.minecraft.client.Minecraft.getInstance().options);
+            case "keybinds": return new net.minecraft.client.gui.screens.options.controls.KeyBindsScreen(parent, net.minecraft.client.Minecraft.getInstance().options);
             case "celeritas": return new GuiCeleritasSettings(parent);
             case "shaders": return new GuiShaderPacks(parent);
             case "shaderoptions": { // Iris's screen on the loaded pack's options

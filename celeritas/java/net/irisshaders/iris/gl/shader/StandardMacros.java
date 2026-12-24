@@ -8,6 +8,7 @@ import net.irisshaders.iris.compat.dh.DHCompat;
 /*import net.irisshaders.iris.compat.flywheel.Colorwheel;
 import net.irisshaders.iris.compat.flywheel.engine.ClrwlRenderingPhase;
 *///?}
+import net.irisshaders.iris.gui.option.IrisVideoSettings;
 import net.irisshaders.iris.helpers.StringPair;
 import net.irisshaders.iris.pathways.HandRenderer;
 import net.irisshaders.iris.pipeline.WorldRenderingPhase;
@@ -97,11 +98,17 @@ public class StandardMacros {
 			define(standardDefines, glExtension);
 		}
 
-		define(standardDefines, "MC_NORMAL_MAP");
-		define(standardDefines, "MC_SPECULAR_MAP");
+		if (IrisVideoSettings.normalMap) {
+			define(standardDefines, "MC_NORMAL_MAP");
+		}
+
+		if (IrisVideoSettings.specularMap) {
+			define(standardDefines, "MC_SPECULAR_MAP");
+		}
+
 		define(standardDefines, "MC_RENDER_QUALITY", "1.0");
-		define(standardDefines, "MC_SHADOW_QUALITY", "1.0");
-		define(standardDefines, "MC_HAND_DEPTH", Float.toString(HandRenderer.DEPTH));
+		define(standardDefines, "MC_SHADOW_QUALITY", Float.toString(IrisVideoSettings.shadowQuality));
+		define(standardDefines, "MC_HAND_DEPTH", Float.toString(HandRenderer.depth()));
 
 		TextureFormat textureFormat = TextureFormatLoader.getFormat();
 		if (textureFormat != null) {

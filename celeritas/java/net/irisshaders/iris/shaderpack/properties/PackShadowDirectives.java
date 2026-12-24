@@ -1,5 +1,6 @@
 package net.irisshaders.iris.shaderpack.properties;
 
+import net.irisshaders.iris.gui.option.IrisVideoSettings;
 import com.google.common.collect.ImmutableList;
 import it.unimi.dsi.fastutil.ints.Int2ObjectArrayMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
@@ -214,8 +215,9 @@ public class PackShadowDirectives {
 		}
 	}
 
+	/** Nelian: scaled by OptiFine's Shadow Quality option. */
 	public int getResolution() {
-		return resolution;
+		return Math.max(1, Math.round(resolution * IrisVideoSettings.shadowQuality));
 	}
 
 	public Float getFov() {
