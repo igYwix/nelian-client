@@ -30,11 +30,9 @@ public abstract class SettingsPage extends FittedScreen {
     /** Text rows: full width, field plus a hint/error line. */
     protected static final int TEXT_H = 48;
     private static final int ERROR_COLOR = 0xFFFF6B6B;
-    private static final int ANIM_MS = 200;
 
     private final Screen parent;
     private final String pageTitle;
-    private final long openTime = System.currentTimeMillis();
     private final ToggleRenderer toggles = new ToggleRenderer();
     private final List<Control> controls = new ArrayList<>();
     private final java.util.Map<String, GuiSlider> sliders = new java.util.HashMap<>();
@@ -357,9 +355,6 @@ public abstract class SettingsPage extends FittedScreen {
     protected void renderFitted(GuiGraphics g, int mouseX, int mouseY, float partial) {
         int pickerMouseX = mouseX, pickerMouseY = mouseY;
         if (colorPicker != null) mouseX = mouseY = Integer.MIN_VALUE;
-        float t = Math.min(1f, (System.currentTimeMillis() - openTime) / (float) ANIM_MS);
-        float ease = 1f - (1f - t) * (1f - t) * (1f - t);
-        float sc = 0.97f + 0.03f * ease;
         int px = panelX(), py = panelY();
         maxScroll = Math.max(0, contentHeight() - (panelH() - 75));
         if (devScroll && client.Nelian.Nelianinfo.devLaunchAllowed()) {
@@ -376,9 +371,6 @@ public abstract class SettingsPage extends FittedScreen {
         scrollOffset = Math.max(0, Math.min(maxScroll, scrollOffset));
 
         g.pose().pushMatrix();
-        g.pose().translate(px + panelW() * 0.5f, py + panelH() * 0.5f);
-        g.pose().scale(sc, sc);
-        g.pose().translate(-(px + panelW() * 0.5f), -(py + panelH() * 0.5f));
 
         GuiStyle.drawBlurredPanel(g, px, py, panelW(), panelH(), 12, GuiStyle.Theme.PANEL);
         GuiStyle.drawTitle(g, pageTitle, px + 25, py + 20);
@@ -406,7 +398,7 @@ public abstract class SettingsPage extends FittedScreen {
 
     private void drawControl(GuiGraphics g, Control c, int mouseX, int mouseY) {
         if (c instanceof Section) {
-            Draw.text(g, c.label.toUpperCase(Locale.ROOT), c.x, c.y, GuiStyle.Theme.DESC);
+            Draw.text(g, c.label, c.x, c.y, GuiStyle.Theme.DESC);
             return;
         }
         if (c instanceof Slider s) {
@@ -419,12 +411,12 @@ public abstract class SettingsPage extends FittedScreen {
         if (c instanceof Chip ch) {
             boolean on = ch.active.getAsBoolean();
             float a = fade(c, 1, on);
-            Draw.roundRect(g, c.x, c.y, c.w, c.h, 8, Draw.mix(Draw.mix(GuiStyle.Theme.CARD, GuiStyle.Theme.CARD_HOVER, fade(c, 0, hover)), GuiStyle.Theme.TOGGLE_ON, a));
+            Draw.roundRect(g, c.x, c.y, c.w, c.h, GuiStyle.RADIUS, Draw.mix(Draw.mix(GuiStyle.Theme.CARD, GuiStyle.Theme.CARD_HOVER, fade(c, 0, hover)), GuiStyle.Theme.TOGGLE_ON, a));
             Draw.textCentered(g, c.label, c.x + c.w / 2.0F, c.y + (c.h - 8) / 2, Draw.mix(0xFFCCCCCC, GuiStyle.Theme.TEXT, a));
             return;
         }
         if (c instanceof SwatchCard sw) {
-            Draw.roundRect(g, c.x, c.y, c.w, c.h, 8, Draw.mix(GuiStyle.Theme.CARD, GuiStyle.Theme.CARD_HOVER, fade(c, 0, hover)));
+            Draw.roundRect(g, c.x, c.y, c.w, c.h, GuiStyle.RADIUS, Draw.mix(GuiStyle.Theme.CARD, GuiStyle.Theme.CARD_HOVER, fade(c, 0, hover)));
             int rgb = sw.color.getAsInt() & 0xFFFFFF;
             Draw.roundRect(g, c.x + 10, c.y + (c.h - 22) / 2.0F, 22, 22, 6, 0xFF000000 | rgb);
             Draw.text(g, Draw.ellipsize(c.label, c.w - 46), c.x + 40, c.y + c.h / 2.0F - 11, GuiStyle.Theme.TEXT);
@@ -432,42 +424,42 @@ public abstract class SettingsPage extends FittedScreen {
             float sel = fade(c, 1, sw.selected.getAsBoolean());
             if (sel > 0.01F) {
                 int ring = (Math.round(255 * sel) << 24) | (GuiStyle.Theme.TOGGLE_ON & 0xFFFFFF);
-                Draw.roundRing(g, c.x, c.y, c.w, c.h, 8, 2, ring, ring);
+                Draw.roundRing(g, c.x, c.y, c.w, c.h, GuiStyle.RADIUS, 2, ring, ring);
             }
             return;
         }
         if (c instanceof CardSegment cs) {
-            Draw.roundRect(g, c.x, c.y, c.w, c.h, 8, Draw.mix(GuiStyle.Theme.CARD, GuiStyle.Theme.CARD_HOVER, fade(c, 0, hover)));
+            Draw.roundRect(g, c.x, c.y, c.w, c.h, GuiStyle.RADIUS, Draw.mix(GuiStyle.Theme.CARD, GuiStyle.Theme.CARD_HOVER, fade(c, 0, hover)));
             Draw.text(g, c.label, c.x + 14, c.y + 8, GuiStyle.Theme.TEXT);
             Draw.text(g, cs.desc, c.x + 14, c.y + 29, GuiStyle.Theme.DESC);
             int bx = cs.segX(), by = c.y + 12;
-            Draw.roundRect(g, bx, by, 132, 28, 8, SEGMENT_BG);
+            Draw.roundRect(g, bx, by, 132, 28, GuiStyle.RADIUS, SEGMENT_BG);
             float p = cardAnim(cs.key, cs.isRight.getAsBoolean());
-            Draw.roundRect(g, bx + 3 + Math.round(64.0F * p), by + 3, 62, 22, 7, GuiStyle.Theme.TOGGLE_ON);
+            Draw.roundRect(g, bx + 3 + Math.round(64.0F * p), by + 3, 62, 22, 4, GuiStyle.Theme.TOGGLE_ON);
             Draw.textCentered(g, cs.left, bx + 34, by + 10, Draw.mix(0xFFAAAAAA, 0xFFFFFFFF, 1.0F - p));
             Draw.textCentered(g, cs.right, bx + 98, by + 10, Draw.mix(0xFFAAAAAA, 0xFFFFFFFF, p));
             return;
         }
         if (c instanceof CardToggle ct) {
-            Draw.roundRect(g, c.x, c.y, c.w, c.h, 8, Draw.mix(GuiStyle.Theme.CARD, GuiStyle.Theme.CARD_HOVER, fade(c, 0, hover)));
+            Draw.roundRect(g, c.x, c.y, c.w, c.h, GuiStyle.RADIUS, Draw.mix(GuiStyle.Theme.CARD, GuiStyle.Theme.CARD_HOVER, fade(c, 0, hover)));
             int ty0 = c.h >= 52 ? 8 : 7;
             Draw.text(g, c.label, c.x + 14, c.y + ty0, GuiStyle.Theme.TEXT);
             Draw.text(g, ct.desc, c.x + 14, c.y + ty0 + 20 + (c.h >= 52 ? 1 : 0), GuiStyle.Theme.DESC);
             float p = cardAnim(ct.key, ct.get.getAsBoolean());
             int tx = c.x + c.w - 52, ty = c.y + (c.h - 20) / 2;
-            Draw.roundRect(g, tx, ty, 38, 20, 10, Draw.mix(GuiStyle.Theme.TOGGLE_OFF, GuiStyle.Theme.TOGGLE_ON, p));
-            Draw.roundRect(g, tx + 2 + Math.round(18 * p), ty + 2, 16, 16, 8, 0xFFFFFFFF);
+            Draw.roundRect(g, tx + 10, ty + 3, 28, 14, 7, Draw.mix(GuiStyle.Theme.TOGGLE_OFF, GuiStyle.Theme.TOGGLE_ON, p));
+            Draw.roundRect(g, tx + 12 + Math.round(14 * p), ty + 5, 10, 10, 5, 0xFFFFFFFF);
             return;
         }
         if (c instanceof CardColor cc) {
-            Draw.roundRect(g, c.x, c.y, c.w, c.h, 8, Draw.mix(GuiStyle.Theme.CARD, GuiStyle.Theme.CARD_HOVER, fade(c, 0, hover)));
+            Draw.roundRect(g, c.x, c.y, c.w, c.h, GuiStyle.RADIUS, Draw.mix(GuiStyle.Theme.CARD, GuiStyle.Theme.CARD_HOVER, fade(c, 0, hover)));
             int rgb = cc.get.getAsInt() & 0xFFFFFF;
             int ty0 = c.h >= 52 ? 8 : 7;
             Draw.text(g, c.label, c.x + 14, c.y + ty0, GuiStyle.Theme.TEXT);
             Draw.text(g, String.format("#%06X", rgb), c.x + 14, c.y + ty0 + 20 + (c.h >= 52 ? 1 : 0), GuiStyle.Theme.DESC);
             int sy = c.y + (c.h - 32) / 2;
-            Draw.roundRect(g, c.x + c.w - 62, sy, 42, 32, 8, 0x33FFFFFF);
-            Draw.roundRect(g, c.x + c.w - 60, sy + 2, 38, 28, 7, 0xFF000000 | rgb);
+            Draw.roundRect(g, c.x + c.w - 62, sy, 42, 32, 5, 0x33FFFFFF);
+            Draw.roundRect(g, c.x + c.w - 60, sy + 2, 38, 28, 4, 0xFF000000 | rgb);
             Draw.text(g, "\u25BE", c.x + c.w - 16, sy + 12, GuiStyle.Theme.DESC);
             return;
         }
@@ -551,7 +543,7 @@ public abstract class SettingsPage extends FittedScreen {
 
     private float cardAnim(int key, boolean on) {
         client.Nelian.Render.animation.Animation a = cardAnims.computeIfAbsent(key, k -> {
-            client.Nelian.Render.animation.Animation n = new client.Nelian.Render.animation.Animation(client.Nelian.Render.animation.Easing.EASE_OUT_CUBIC, 180L);
+            client.Nelian.Render.animation.Animation n = new client.Nelian.Render.animation.Animation(client.Nelian.Render.animation.Easing.EASE_OUT_CUBIC, 100L);
             n.setValue(on ? 1.0 : 0.0);
             return n;
         });
@@ -560,7 +552,7 @@ public abstract class SettingsPage extends FittedScreen {
     }
 
     protected static void card(GuiGraphics g, int x, int y, int w, int h, int color) {
-        GuiStyle.rect(g, x, y, w, h, (float) Math.min(8.0, Math.min(w, h) / 2.0), color);
+        GuiStyle.rect(g, x, y, w, h, (float) Math.min(GuiStyle.RADIUS, Math.min(w, h) / 2.0), color);
     }
 
     // ------------------------------------------------------------------ input

@@ -19,7 +19,7 @@ public final class GuiSlider {
         if (Math.abs(value - this.renderedValue) < 0.04F) this.renderedValue = value;
 
         boolean hovered = mouseX >= x && mouseX <= x + width && mouseY >= y && mouseY <= y + height;
-        Draw.roundRect(g, x, y, width, height, 8, hovered ? GuiStyle.Theme.CARD_HOVER : GuiStyle.Theme.CARD);
+        Draw.roundRect(g, x, y, width, height, GuiStyle.RADIUS, hovered ? GuiStyle.Theme.CARD_HOVER : GuiStyle.Theme.CARD);
         Draw.text(g, label, x + 14, y + 5, GuiStyle.Theme.TEXT);
         Draw.text(g, valueText, x + width - 14 - Draw.width(valueText), y + 5, GuiStyle.Theme.DESC);
 

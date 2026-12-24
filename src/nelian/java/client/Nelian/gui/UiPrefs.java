@@ -15,8 +15,7 @@ import net.minecraft.client.gui.screens.Screen;
  * <li>Transparency Level: how see-through dark menu surfaces are (0 = opaque).</li>
  * <li>Theme: colour of dark menu surfaces and of the dark layer over the world.</li>
  * </ul>
- * "Enable Glassmorphism" has no 1.21 counterpart (there is no liquid glass renderer here); its
- * value is only kept for 1.8.9. Surface changes apply while a menu is open, so the HUD keeps its look.
+ * "Draw HUD Elements with Blur" is the Glass HUD mod's switch ({@code HudGlass}), as in 1.8.9. Surface changes apply while a menu is open, so the HUD keeps its look.
  */
 public final class UiPrefs {
 

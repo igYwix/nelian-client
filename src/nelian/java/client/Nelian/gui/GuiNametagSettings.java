@@ -29,12 +29,12 @@ public class GuiNametagSettings extends SettingsPage {
 
     @Override
     protected float contentHeight() {
-        return ROW_E + CARD_H + 20;
+        return ROW_E + CARD_H + 26;
     }
 
     @Override
     protected void build() {
-        int top = top() - 10;
+        int top = top() - 4;
         addSection("Preview", startX(), top);
         addSection("Display", startX(), top + LABEL_DISPLAY);
         addToggle("Show Own Nametag", colX(0), top + ROW_A, colW(), () -> Nelianoptions.nametagShowOwn, () -> Nelianoptions.nametagShowOwn ^= true);
@@ -56,7 +56,7 @@ public class GuiNametagSettings extends SettingsPage {
 
     @Override
     protected void drawExtra(GuiGraphics g, int mouseX, int mouseY) {
-        int x = startX(), y = top() - 10 + PREVIEW_Y, w = contentW(), h = PREVIEW_H;
+        int x = startX(), y = top() - 4 + PREVIEW_Y, w = contentW(), h = PREVIEW_H;
         // Neutral mid-tone stands in for the world so both dark and light backgrounds read.
         Draw.roundRect(g, x, y, w, h, 6, 0xFF5C616C);
         Minecraft mc = Minecraft.getInstance();
@@ -64,7 +64,7 @@ public class GuiNametagSettings extends SettingsPage {
         boolean badge = mc.player != null && NametagRenderer.hasBadge(mc.player);
         if (!Nelianoptions.nametagsEnabled) {
             String note = "Turn the mod on to use these settings in game.";
-            Draw.text(g, note, x + w - Draw.width(note), top() - 10 + LABEL_DISPLAY, Draw.TEXT_FAINT);
+            Draw.text(g, note, x + w - Draw.width(note), top() - 4 + LABEL_DISPLAY, Draw.TEXT_FAINT);
         }
         float s = 2.0F * Nelianoptions.nametagScale;
         g.pose().pushMatrix();

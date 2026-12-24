@@ -9,7 +9,6 @@ import client.Nelian.cosmetics.CosmeticSync;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import java.util.Locale;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
@@ -50,7 +49,6 @@ public class GuiCosmeticsSettings extends FittedScreen {
     private static final int HAT_W = (RW - 3 * GAP) / 4, EXTRA_W = (RW - 3 * GAP) / 4;
     private static final int POSE_Y = GRID_Y + TILE_H + GAP, POSE_H = 34, POSE_SEG_W = 246;
     private static final int COLOR_Y = H - 96, SWATCH = 20, SWATCH_GAP = 10, ROW_LABEL_W = 44;
-    private static final long OPEN_MS = 200L;
     private static final float REST_YAW = 30.0F;
 
     private final Screen parent;
@@ -60,7 +58,6 @@ public class GuiCosmeticsSettings extends FittedScreen {
     private final Spring poseSpring = Spring.smooth(Nelianoptions.cosmeticFlip);
     private final Spring yawSpring = Spring.smooth(-25.0F);
     private final float[] hatYaw = new float[CosmeticProfile.HAT_COUNT], extraYaw = new float[EXTRAS.length];
-    private final long openTime = System.currentTimeMillis();
     private long lastFrame = System.nanoTime();
     private int tab;
     private int focusedExtra;
@@ -109,14 +106,8 @@ public class GuiCosmeticsSettings extends FittedScreen {
         tabSpring.target(tab).update(dt);
         yawSpring.target(yawTarget).update(dt);
 
-        float t = Math.min(1.0F, (System.currentTimeMillis() - openTime) / (float) OPEN_MS);
-        float ease = 1.0F - (1.0F - t) * (1.0F - t) * (1.0F - t);
-        float sc = 0.97F + 0.03F * ease;
         int x = px(), y = py();
         g.pose().pushMatrix();
-        g.pose().translate(x + W / 2.0F, y + H / 2.0F);
-        g.pose().scale(sc, sc);
-        g.pose().translate(-(x + W / 2.0F), -(y + H / 2.0F));
 
         GuiStyle.drawBlurredPanel(g, x, y, W, H, 14, GuiStyle.Theme.PANEL);
         GuiStyle.drawTitle(g, "Cosmetics", x + RX, y + 22);
@@ -208,7 +199,7 @@ public class GuiCosmeticsSettings extends FittedScreen {
         int x = px() + RX, y = py() + COLOR_Y;
         int target = colorTarget();
         String name = target < 0 ? null : target == 4 ? CosmeticProfile.HAT_NAMES[Nelianoptions.cosmeticHat] : target <= 1 ? "Dragon Wings" : target == 2 ? "Halo" : target == 3 ? "Cat Ears" : "Scarf";
-        Draw.text(g, (name == null ? "Color" : "Color: " + name).toUpperCase(Locale.ROOT), x, y, GuiStyle.Theme.DESC);
+        Draw.text(g, name == null ? "Color" : "Color: " + name, x, y, GuiStyle.Theme.DESC);
         if (target < 0) {
             Draw.text(g, tab == 0 && Nelianoptions.cosmeticHat == 0 ? "Pick a hat to see its options." : "This item has its own colors.",
                     x, y + 22, GuiStyle.Theme.DESC);

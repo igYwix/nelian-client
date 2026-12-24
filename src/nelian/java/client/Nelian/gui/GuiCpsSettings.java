@@ -2,7 +2,6 @@ package client.Nelian.gui;
 
 import client.Nelian.Nelianoptions;
 import client.Nelian.hud.HudGlass;
-import java.util.Locale;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
@@ -15,13 +14,11 @@ public class GuiCpsSettings extends FittedScreen {
     private static final int PANEL_W = 720, PANEL_H = 420;
     private static final int CARD_H = 34;
     private static final int ROW_GAP = 8;
-    private static final int ANIM_MS = 200;
     private static final String[] COLOR_NAMES = {"Low CPS", "Medium CPS", "High CPS", "Very High CPS"};
     private static final String[] TOGGLE_NAMES = {"Left Click CPS", "Right Click CPS", "Total CPS", "Background"};
     private static final int COLORS_Y = 22, TOGGLES_Y = COLORS_Y + 2 * (34 + 8) + 26, PREVIEW_Y = TOGGLES_Y + 2 * (34 + 8) + 26;
 
     private final Screen parent;
-    private final long openTime = System.currentTimeMillis();
     private final ToggleRenderer toggles = new ToggleRenderer();
     private float scrollOffset, targetScroll, maxScroll;
     private long scrollClock;
@@ -62,9 +59,6 @@ public class GuiCpsSettings extends FittedScreen {
     protected void renderFitted(GuiGraphics g, int mouseX, int mouseY, float partial) {
         int pickerMouseX = mouseX, pickerMouseY = mouseY;
         if (colorPicker != null) mouseX = mouseY = Integer.MIN_VALUE;
-        float t = Math.min(1f, (System.currentTimeMillis() - openTime) / (float) ANIM_MS);
-        float ease = 1f - (1f - t) * (1f - t) * (1f - t);
-        float sc = 0.97f + 0.03f * ease;
         int px = panelX(), py = panelY();
         maxScroll = Math.max(0, PREVIEW_Y + 80 - (PANEL_H - 75));
         long now = System.nanoTime(); // same glide at every frame rate, like SettingsPage
@@ -75,9 +69,6 @@ public class GuiCpsSettings extends FittedScreen {
         scrollOffset = Math.max(0, Math.min(maxScroll, scrollOffset));
 
         g.pose().pushMatrix();
-        g.pose().translate(px + PANEL_W * 0.5f, py + PANEL_H * 0.5f);
-        g.pose().scale(sc, sc);
-        g.pose().translate(-(px + PANEL_W * 0.5f), -(py + PANEL_H * 0.5f));
 
         GuiStyle.drawBlurredPanel(g, px, py, PANEL_W, PANEL_H, 12, GuiStyle.Theme.PANEL);
         GuiStyle.drawTitle(g, "CPS Display", px + 25, py + 20);
@@ -108,7 +99,7 @@ public class GuiCpsSettings extends FittedScreen {
     }
 
     private static void section(GuiGraphics g, String text, int x, int y) {
-        Draw.text(g, text.toUpperCase(Locale.ROOT), x, y, GuiStyle.Theme.DESC);
+        Draw.text(g, text, x, y, GuiStyle.Theme.DESC);
     }
 
     private static void preview(GuiGraphics g, int cx, int cy) {
@@ -153,7 +144,7 @@ public class GuiCpsSettings extends FittedScreen {
     }
 
     private static void card(GuiGraphics g, int x, int y, int w, int h, int color) {
-        GuiStyle.rect(g, x, y, w, h, (float) Math.min(8.0, Math.min(w, h) / 2.0), color);
+        GuiStyle.rect(g, x, y, w, h, (float) Math.min(GuiStyle.RADIUS, Math.min(w, h) / 2.0), color);
     }
 
     @Override

@@ -146,6 +146,10 @@ public final class Icons {
     // ------------------------------------------------------------------ shapes (same geometry as 1.8.9 Glyphs)
 
     static {
+        for (int i = 0; i < NavShapes.NAMES.length; i++) {
+            int id = i;
+            SHAPES.put(NavShapes.NAMES[i], (x, y) -> NavShapes.distance(id, x, y));
+        }
         SHAPES.put("grid", (x, y) -> {
             float gp = 0.1F, q = (0.72F - gp) / 2, o = -0.36F, r = q * 0.3F;
             float d = box(x, y, o + q / 2, o + q / 2, q / 2, q / 2, r);

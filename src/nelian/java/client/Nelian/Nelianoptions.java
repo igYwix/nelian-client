@@ -89,8 +89,8 @@ public class Nelianoptions {
     public static boolean CapeFizik = true; 
     public static boolean motionBlurEnabled = false;
     public static int     motionBlurStrength = 70;
-    // Interface tab (same keys as 1.8.9, shared through optionsnl.txt). uiGlass has no 1.21
-    // renderer (no liquid glass here) and is only kept so 1.8.9's value survives.
+    // Interface tab (same keys as 1.8.9, shared through optionsnl.txt). uiGlass is
+    // unused: it is only kept so the value of older 1.8.9 versions survives.
     public static boolean uiReduceMotion = false;
     public static boolean uiGlass = false;
     public static int uiBlurLevel = 40;           // 0..200 %, 40 = the vanilla Menu Background Blur

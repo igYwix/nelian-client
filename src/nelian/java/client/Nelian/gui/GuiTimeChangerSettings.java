@@ -43,7 +43,7 @@ public class GuiTimeChangerSettings extends SettingsPage {
     }
 
     private void buildNormal(int rx, int ry, int rw) {
-        addSection("PRESETS", rx, ry + 120);
+        addSection("Presets", rx, ry + 120);
         int cw = (rw - 5 * 6) / 6;
         for (int i = 0; i < PRESETS.length; i++) {
             final int t = TICKS[i];
@@ -59,7 +59,7 @@ public class GuiTimeChangerSettings extends SettingsPage {
         int top = ry + 170, rx2 = rx + LW + 14, rw2 = rw - LW - 14;
         int sky = Nelianoptions.skyStyle;
 
-        addSection("SKY", rx, top + 202);
+        addSection("Sky", rx, top + 202);
         int cols = 3, cw = (LW - (cols - 1) * 6) / cols;
         for (int i = 0; i < SkyStyles.STYLE_NAMES.length; i++) {
             final int style = i;
@@ -68,21 +68,21 @@ public class GuiTimeChangerSettings extends SettingsPage {
         }
         int rows = (SkyStyles.STYLE_NAMES.length + cols - 1) / cols;
         int st = top + 218 + rows * 34 + 8;
-        addSection(SkyStyles.STYLE_NAMES[sky].toUpperCase(Locale.ROOT) + " SETTINGS", rx, st);
+        addSection(SkyStyles.STYLE_NAMES[sky] + " settings", rx, st);
         String[] params = SkyStyles.PARAM_NAMES[sky];
         addTallSlider(params[0], rx, st + 16, LW, () -> Nelianoptions.skyParamA, v -> Nelianoptions.skyParamA = v, 0, 100, v -> v + "%");
         addTallSlider(params[1], rx, st + 60, LW, () -> Nelianoptions.skyParamB, v -> Nelianoptions.skyParamB = v, 0, 100, v -> v + "%");
         addTallSlider(params[2], rx, st + 104, LW, () -> Nelianoptions.skyParamC, v -> Nelianoptions.skyParamC = v, 0, 100, v -> v + "%");
         addTallSlider("Animation Speed", rx, st + 148, LW, () -> Nelianoptions.skyCycleSpeed, v -> Nelianoptions.skyCycleSpeed = v, 10, 300, v -> v + "%");
 
-        addSection("SKY COLORS", rx2, top);
+        addSection("Sky colors", rx2, top);
         int cardW = (rw2 - 6) / 2;
         for (int i = 0; i < 4; i++) {
             final int slot = i;
             addSwatchCard(SkyStyles.COLOR_NAMES[sky][i], rx2 + (i % 2) * (cardW + 6), top + 16 + (i / 2) * 46, cardW, 40,
                     () -> getColor(slot), () -> selectedColor == slot, () -> selectedColor = slot);
         }
-        addSection("EDIT " + SkyStyles.COLOR_NAMES[sky][selectedColor].toUpperCase(Locale.ROOT), rx2, top + 112);
+        addSection("Edit " + SkyStyles.COLOR_NAMES[sky][selectedColor], rx2, top + 112);
         addTallSlider("Red", rx2, top + 128, rw2, () -> (getColor(selectedColor) >> 16) & 255,
                 v -> setColor(selectedColor, (getColor(selectedColor) & 0x00FFFF) | (v << 16)), 0, 255, String::valueOf);
         addTallSlider("Green", rx2, top + 172, rw2, () -> (getColor(selectedColor) >> 8) & 255,

@@ -1,6 +1,6 @@
 --- a/net/minecraft/client/gui/components/OptionsList.java
 +++ b/net/minecraft/client/gui/components/OptionsList.java
-@@ -52,6 +52,27 @@
+@@ -52,6 +52,44 @@
          this.addEntry(OptionsList.Entry.small(p_460380_, p_453945_, p_458893_, this.screen));
      }
  
@@ -14,17 +14,61 @@
 +        if (q.isEmpty()) {
 +            for (OptionsList.AbstractEntry e : this.nelianAll) this.addEntry(e);
 +        } else {
-+            java.util.List<AbstractWidget> hits = new java.util.ArrayList<>();
++            // Pairs of half-width options; a full-width one (Preset, Master Volume...) gets a row of its own and
++            // the half waiting for a partner goes below it. Section headers are not results. The widgets keep
++            // their OptionInstance, or slider changes made in the results would not be applied on close.
++            OptionsList.OptionInstanceWidget half = null;
 +            for (OptionsList.AbstractEntry e : this.nelianAll) {
-+                for (GuiEventListener l : e.children()) {
-+                    if (l instanceof AbstractWidget w && w.getMessage().getString().toLowerCase(java.util.Locale.ROOT).contains(q)) hits.add(w);
++                if (!(e instanceof OptionsList.Entry row)) continue;
++                for (OptionsList.OptionInstanceWidget w : row.children) {
++                    if (!w.widget().getMessage().getString().toLowerCase(java.util.Locale.ROOT).contains(q)) continue;
++                    if (w.widget().getWidth() > OptionsList.Entry.X_OFFSET) {
++                        this.addEntry(new OptionsList.Entry(List.of(w), this.screen));
++                    } else if (half == null) {
++                        half = w;
++                    } else {
++                        this.addEntry(new OptionsList.Entry(List.of(half, w), this.screen));
++                        half = null;
++                    }
 +                }
 +            }
-+            this.addSmall(hits);
++            if (half != null) this.addEntry(new OptionsList.Entry(List.of(half), this.screen));
 +        }
 +        this.setScrollAmount(0.0);
++    }
++
++    /** Nelian: every row, also those the search hides right now. */
++    private java.util.List<OptionsList.AbstractEntry> nelianRows() {
++        return this.nelianAll != null ? this.nelianAll : this.children();
 +    }
 +
      public void addHeader(Component p_453184_) {
          int i = 9;
          int j = this.children().isEmpty() ? 0 : i * 2;
+@@ -64,7 +102,7 @@
+     }
+ 
+     public @Nullable AbstractWidget findOption(OptionInstance<?> p_232536_) {
+-        for (OptionsList.AbstractEntry optionslist$abstractentry : this.children()) {
++        for (OptionsList.AbstractEntry optionslist$abstractentry : this.nelianRows()) {
+             if (optionslist$abstractentry instanceof OptionsList.Entry optionslist$entry) {
+                 AbstractWidget abstractwidget = optionslist$entry.findOption(p_232536_);
+                 if (abstractwidget != null) {
+@@ -77,7 +115,7 @@
+     }
+ 
+     public void applyUnsavedChanges() {
+-        for (OptionsList.AbstractEntry optionslist$abstractentry : this.children()) {
++        for (OptionsList.AbstractEntry optionslist$abstractentry : this.nelianRows()) {
+             if (optionslist$abstractentry instanceof OptionsList.Entry optionslist$entry) {
+                 for (OptionsList.OptionInstanceWidget optionslist$optioninstancewidget : optionslist$entry.children) {
+                     if (optionslist$optioninstancewidget.optionInstance() != null
+@@ -90,7 +128,7 @@
+     }
+ 
+     public void resetOption(OptionInstance<?> p_461019_) {
+-        for (OptionsList.AbstractEntry optionslist$abstractentry : this.children()) {
++        for (OptionsList.AbstractEntry optionslist$abstractentry : this.nelianRows()) {
+             if (optionslist$abstractentry instanceof OptionsList.Entry optionslist$entry) {
+                 for (OptionsList.OptionInstanceWidget optionslist$optioninstancewidget : optionslist$entry.children) {
+                     if (optionslist$optioninstancewidget.optionInstance() == p_461019_
