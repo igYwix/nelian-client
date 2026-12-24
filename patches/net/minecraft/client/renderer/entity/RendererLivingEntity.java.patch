@@ -56,7 +56,7 @@
                  }
              }
              else
-@@ -601,62 +614,223 @@
+@@ -601,62 +614,227 @@
  
      public void renderName(T entity, double x, double y, double z)
      {
@@ -124,6 +124,10 @@
 +        {
 +            client.Nelian.Render.NametagRenderer.renderWorld(this.renderManager, this.getFontRendererFromRenderManager(), entity,
 +                    s, x, y - (entity.isChild() ? (double)(entity.height / 2.0F) : 0.0D), z, true);
++        }
++        else if (entity.isSneaking() && client.Nelian.Render.NametagBatch.defer(() -> this.renderName(entity, x, y, z)))
++        {
++            // drawn after the water
 +        }
 +        else if (entity.isSneaking())
 +        {
@@ -329,7 +333,7 @@
          }
      }
  
-@@ -677,23 +851,32 @@
+@@ -677,23 +855,32 @@
                  {
                      case ALWAYS:
                          return true;

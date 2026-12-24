@@ -153,7 +153,7 @@
              boolean flag7 = this.mc.gameSettings.fancyGraphics;
              this.mc.gameSettings.fancyGraphics = Config.isDroppedItemsFancy();
              boolean flag8 = Shaders.isShadowPass && !this.mc.thePlayer.isSpectator();
-+            client.Nelian.Render.NametagBatch.begin(); // name tags of this pass are queued, then drawn together
++            client.Nelian.Render.NametagBatch.begin(); // name tags of this pass are queued; EntityRenderer draws them after the water
              label926:
  
              for (Object o : this.renderInfosEntities)
@@ -189,7 +189,7 @@
                  }
              }
  
-+            client.Nelian.Render.NametagBatch.flush(this.renderManager);
++            client.Nelian.Render.NametagBatch.end();
              this.mc.gameSettings.fancyGraphics = flag7;
  
              if (flag6)

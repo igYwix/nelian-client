@@ -8,8 +8,10 @@ import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.FloatBuffer;
 import java.nio.IntBuffer;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Iterator;
+import java.util.List;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.FontRenderer;
@@ -27,7 +29,7 @@ import org.lwjgl.opengl.GL20;
  * so a lobby with a few hundred holograms costs thousands of GL calls a frame.
  *
  * While the entities of a frame render, {@link NametagRenderer#renderWorld} queues its label here
- * instead ({@link #add}). After the entity loop {@link #flush} draws all of them at once:
+ * instead ({@link #add}). After the translucent blocks {@link #flush} draws all of them at once:
  * backgrounds, then the faint see-through text, then the normal text (shadow first) and badges,
  * each pass one draw per texture. The billboard rotation is the same for every label, so the
  * vertices are rotated on the CPU and written straight into vertex arrays.
@@ -37,6 +39,11 @@ import org.lwjgl.opengl.GL20;
  * and the shadow option stay the same. Everything else matches the per-label path: the same
  * layout, colours, lightmap (per label), HUD-style background (same SDF as ShaderRect).
  * Sneaking players, shader packs and Fast Text off keep the per-label path.
+ *
+ * Why after the translucent blocks: water does not write depth but tests against it, so labels drawn
+ * before it cut glyph-shaped holes into the water behind them while their background went under the
+ * water. Labels on the per-label path wait for the same moment through {@link #defer} (not with a
+ * shader pack, whose entity program they need).
  */
 public final class NametagBatch {
 
@@ -171,6 +178,21 @@ public final class NametagBatch {
     private static final boolean DISABLED = Boolean.getBoolean("nelian.noTagBatch");
     private static boolean collecting;
     private static int count;
+
+    /** A label of the per-label path, with the lightmap coordinate it has to be drawn with. */
+    private static final class Deferred {
+        final Runnable draw;
+        final float lightX, lightY;
+
+        Deferred(Runnable draw, float lightX, float lightY) {
+            this.draw = draw;
+            this.lightX = lightX;
+            this.lightY = lightY;
+        }
+    }
+
+    private static boolean deferring;
+    private static final List<Deferred> DEFERRED = new ArrayList<Deferred>();
     private static float[] ax = new float[64], ay = new float[64], az = new float[64], lift = new float[64];
     private static float[] lmx = new float[64], lmy = new float[64], textX = new float[64], left = new float[64], cw = new float[64];
     private static boolean[] badge = new boolean[64];
@@ -179,8 +201,31 @@ public final class NametagBatch {
     /** Start of the entity pass: labels are queued from now on, if the batch can draw them. */
     public static void begin() {
         count = 0;
+        DEFERRED.clear();
+        deferring = !Config.isShaders();
         collecting = Nelianoptions.fastTextEnabled && !DISABLED && !Config.isShaders()
                 && (Nelianoptions.nametagBackground != NametagRenderer.STYLE_HUD || BgShader.ok());
+    }
+
+    /** End of the entity pass: labels drawn from now on (inventory, previews) are drawn directly. */
+    public static void end() {
+        collecting = false;
+        deferring = false;
+    }
+
+    /**
+     * Per-label path: keeps {@code draw} for {@link #flush} and returns true inside the world's entity
+     * pass; otherwise returns false and the caller draws the label itself.
+     */
+    public static boolean defer(Runnable draw) {
+        if (!deferring) return false;
+        DEFERRED.add(new Deferred(draw, OpenGlHelper.lastBrightnessX, OpenGlHelper.lastBrightnessY));
+        return true;
+    }
+
+    /** True when labels of this frame wait for {@link #flush}. */
+    public static boolean pending() {
+        return count > 0 || !DEFERRED.isEmpty();
     }
 
     /** True while labels can be queued (inside the world's entity pass). */
@@ -317,14 +362,46 @@ public final class NametagBatch {
 
     // ------------------------------------------------------------------ flush
 
-    /** End of the entity pass: draws every queued label. */
+    /** Draws every waiting label. Expects the state of the entity pass (lightmap and fog on). */
     public static void flush(RenderManager rm) {
-        collecting = false;
+        end();
+        flushBatch(rm);
+        if (DEFERRED.isEmpty()) return;
+        float lightX = OpenGlHelper.lastBrightnessX, lightY = OpenGlHelper.lastBrightnessY;
+        for (int i = 0; i < DEFERRED.size(); i++) {
+            Deferred d = DEFERRED.get(i);
+            OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, d.lightX, d.lightY);
+            d.draw.run();
+        }
+        DEFERRED.clear();
+        OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, lightX, lightY);
+    }
+
+    // draw order of this frame's labels
+    private static long[] sortKeys = new long[64];
+    private static int[] order = new int[64];
+
+    /** Farthest label first, so the text needs no depth writes to keep nearer labels on top. */
+    private static void sortFarToNear(int n) {
+        if (sortKeys.length < n) {
+            sortKeys = new long[ax.length];
+            order = new int[ax.length];
+        }
+        for (int i = 0; i < n; i++) {
+            float d = ax[i] * ax[i] + ay[i] * ay[i] + az[i] * az[i]; // never negative: its bits sort like the value
+            sortKeys[i] = (long) Float.floatToRawIntBits(d) << 32 | i;
+        }
+        java.util.Arrays.sort(sortKeys, 0, n);
+        for (int k = 0; k < n; k++) order[k] = (int) sortKeys[n - 1 - k];
+    }
+
+    private static void flushBatch(RenderManager rm) {
         if (count == 0) return;
         int n = count;
         count = 0;
         long now = System.nanoTime();
         sweep(now);
+        sortFarToNear(n);
 
         float viewY = rm.playerViewY, viewX = rm.playerViewX;
         if (FreeLookRenderer.isActive()) {
@@ -351,7 +428,8 @@ public final class NametagBatch {
             ensure(n * 4);
             if (style == NametagRenderer.STYLE_VANILLA) {
                 int c = glColor(fill);
-                for (int i = 0; i < n; i++) {
+                for (int k = 0; k < n; k++) {
+                    int i = order[k];
                     float l = left[i], r = l + cw[i];
                     vertex(i, l - 1.0F, -1.0F, 0, 0, lmx[i], lmy[i], c);
                     vertex(i, l - 1.0F, 8.0F, 0, 0, lmx[i], lmy[i], c);
@@ -361,7 +439,8 @@ public final class NametagBatch {
             } else {
                 // HUD style: the SDF shader gets the position inside the box (texcoord 0) and its half size (texcoord 1)
                 float pad = 2.0F;
-                for (int i = 0; i < n; i++) {
+                for (int k = 0; k < n; k++) {
+                    int i = order[k];
                     float bx = left[i] - NametagRenderer.HUD_PAD_X, by = -NametagRenderer.HUD_PAD_Y;
                     float bw = cw[i] + NametagRenderer.HUD_PAD_X * 2, bh = 7.0F + NametagRenderer.HUD_PAD_Y * 2;
                     float hw = bw / 2.0F, hh = bh / 2.0F;
@@ -376,7 +455,8 @@ public final class NametagBatch {
 
         // textures used this frame (usually one)
         textureCount = 0;
-        for (int i = 0; i < n; i++) {
+        for (int k = 0; k < n; k++) {
+            int i = order[k];
             Layout l = layouts[i];
             collectTextures(l.main);
             collectTextures(l.shadow);
@@ -388,24 +468,26 @@ public final class NametagBatch {
         if (seeThrough) {
             for (int t = 0; t < textureCount; t++) {
                 int start = v;
-                for (int i = 0; i < n; i++) emitGlyphs(i, layouts[i].faint, textures[t]);
+                for (int k = 0; k < n; k++) emitGlyphs(order[k], layouts[order[k]].faint, textures[t]);
                 range(start, textures[t]);
             }
             int start = v;
-            for (int i = 0; i < n; i++) emitLines(i, layouts[i].faint);
+            for (int k = 0; k < n; k++) emitLines(order[k], layouts[order[k]].faint);
             range(start, -1);
         }
         int normalFrom = rangeCount;
         for (int t = 0; t < textureCount; t++) {
             int start = v;
-            for (int i = 0; i < n; i++) {
+            for (int k = 0; k < n; k++) {
+                int i = order[k];
                 emitGlyphs(i, layouts[i].shadow, textures[t]);
                 emitGlyphs(i, layouts[i].main, textures[t]);
             }
             range(start, textures[t]);
         }
         int start = v;
-        for (int i = 0; i < n; i++) {
+        for (int k = 0; k < n; k++) {
+            int i = order[k];
             emitLines(i, layouts[i].shadow);
             emitLines(i, layouts[i].main);
         }
@@ -414,7 +496,8 @@ public final class NametagBatch {
         // 4. badges
         int badgeStart = v;
         int white = glColor(0xFFFFFFFF);
-        for (int i = 0; i < n; i++) {
+        for (int k = 0; k < n; k++) {
+            int i = order[k];
             if (!badge[i]) continue;
             ensure(4);
             float l = left[i];
@@ -489,8 +572,8 @@ public final class NametagBatch {
 
             // 2. faint see-through text (depth off), 3. normal text with depth
             drawRanges(faintFrom, normalFrom);
+            // no depth writes: shadow and text lie in one plane, and writing it made them cut stripes into each other
             GlStateManager.enableDepth();
-            GlStateManager.depthMask(true);
             drawRanges(normalFrom, rangeCount);
 
             if (smooth) GlStateManager.alphaFunc(516, 0.1F);

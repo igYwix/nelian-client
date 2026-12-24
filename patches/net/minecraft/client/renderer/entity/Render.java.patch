@@ -19,7 +19,7 @@
          }
      }
  
-@@ -327,20 +330,36 @@
+@@ -327,20 +330,41 @@
          return this.renderManager.getFontRenderer();
      }
  
@@ -34,6 +34,11 @@
 +            {
 +                client.Nelian.Render.NametagRenderer.renderWorld(this.renderManager, this.getFontRendererFromRenderManager(), entityIn, str, x, y, z, false);
 +                return;
++            }
++
++            if (client.Nelian.Render.NametagBatch.defer(() -> this.renderLivingLabel(entityIn, str, x, y, z, maxDistance)))
++            {
++                return; // drawn after the water
 +            }
 +
              FontRenderer fontrenderer = this.getFontRendererFromRenderManager();
@@ -58,7 +63,7 @@
              GlStateManager.scale(-f1, -f1, f1);
              GlStateManager.disableLighting();
              GlStateManager.depthMask(false);
-@@ -369,6 +388,25 @@
+@@ -369,6 +393,25 @@
              GlStateManager.enableDepth();
              GlStateManager.depthMask(true);
              fontrenderer.drawString(str, -fontrenderer.getStringWidth(str) / 2, i, -1);

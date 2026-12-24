@@ -642,7 +642,27 @@
              GlStateManager.tryBlendFuncSeparate(770, 771, 1, 0);
              Reflector.callVoid(Reflector.ForgeHooksClient_setRenderPass, new Object[] {Integer.valueOf(-1)});
              RenderHelper.disableStandardItemLighting();
-@@ -1901,7 +2043,7 @@
+@@ -1806,6 +1948,19 @@
+             this.renderCloudsCheck(renderglobal, partialTicks, pass);
+         }
+ 
++        if (client.Nelian.Render.NametagBatch.pending())
++        {
++            // Name tags after the water: drawn before it, their text cut holes into the water behind them.
++            this.mc.mcProfiler.endStartSection("nametags");
++            this.enableLightmap();
++            this.setupFog(0, partialTicks);
++            GlStateManager.enableFog();
++            client.Nelian.Render.NametagBatch.flush(this.mc.getRenderManager());
++            GlStateManager.disableLighting();
++            GlStateManager.disableFog();
++            this.disableLightmap();
++        }
++
+         if (Reflector.ForgeHooksClient_dispatchRenderLast.exists())
+         {
+             this.mc.mcProfiler.endStartSection("forge_render_last");
+@@ -1901,7 +2056,7 @@
                  BlockPos blockpos2 = blockpos1.down();
                  Block block = world.getBlockState(blockpos2).getBlock();
  
@@ -651,7 +671,7 @@
                  {
                      double d3 = this.random.nextDouble();
                      double d4 = this.random.nextDouble();
-@@ -2006,7 +2148,7 @@
+@@ -2006,7 +2161,7 @@
                      blockpos$mutableblockpos.set(l1, 0, k1);
                      BiomeGenBase biomegenbase = world.getBiomeGenForCoords(blockpos$mutableblockpos);
  
@@ -660,7 +680,7 @@
                      {
                          int j2 = world.getPrecipitationHeight(blockpos$mutableblockpos).getY();
                          int k2 = j - i1;
-@@ -2035,7 +2177,7 @@
+@@ -2035,7 +2190,7 @@
                              blockpos$mutableblockpos.set(l1, k2, k1);
                              float f1 = biomegenbase.getFloatTemperature(blockpos$mutableblockpos);
  
@@ -669,7 +689,7 @@
                              {
                                  if (j1 != 0)
                                  {
-@@ -2239,6 +2381,15 @@
+@@ -2239,6 +2394,15 @@
          this.fogColorRed *= f13;
          this.fogColorGreen *= f13;
          this.fogColorBlue *= f13;
@@ -685,7 +705,7 @@
          double d1 = (entity.lastTickPosY + (entity.posY - entity.lastTickPosY) * (double)partialTicks) * world.provider.getVoidFogYFactor();
  
          if (entity instanceof EntityLivingBase && ((EntityLivingBase)entity).isPotionActive(Potion.blindness))
-@@ -2319,7 +2470,13 @@
+@@ -2319,7 +2483,13 @@
              this.fogColorGreen = Reflector.getFieldValueFloat(object, Reflector.EntityViewRenderEvent_FogColors_green, this.fogColorGreen);
              this.fogColorBlue = Reflector.getFieldValueFloat(object, Reflector.EntityViewRenderEvent_FogColors_blue, this.fogColorBlue);
          }
@@ -700,7 +720,7 @@
          Shaders.setClearColor(this.fogColorRed, this.fogColorGreen, this.fogColorBlue, 0.0F);
      }
  
-@@ -2438,6 +2595,8 @@
+@@ -2438,6 +2608,8 @@
                  GlStateManager.setFogEnd(f3);
              }
  
@@ -709,7 +729,7 @@
              if (Reflector.ForgeHooksClient_onFogRender.exists())
              {
                  Reflector.callVoid(Reflector.ForgeHooksClient_onFogRender, new Object[] {this, entity, block, Float.valueOf(partialTicks), Integer.valueOf(startCoords), Float.valueOf(f3)});
-@@ -2556,23 +2715,36 @@
+@@ -2556,23 +2728,36 @@
          }
      }
  

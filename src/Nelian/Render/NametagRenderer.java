@@ -64,7 +64,7 @@ public final class NametagRenderer {
         boolean badge = hasBadge(entity, str);
 
         if (!sneaking && NametagBatch.collecting()) {
-            // drawn with every other label after the entity pass (NametagBatch.flush)
+            // drawn with every other label after the translucent blocks (NametagBatch.flush)
             float lift = ROW_BOTTOM / k - ROW_BOTTOM;
             if ("deadmau5".equals(str)) lift -= 10.0F;
             float w = contentWidth(fr, str, badge);
@@ -73,6 +73,7 @@ public final class NametagRenderer {
                     l + (badge ? BADGE_W : 0), l, w, badge);
             return;
         }
+        if (NametagBatch.defer(() -> renderWorld(rm, fr, entity, str, x, y, z, sneaking))) return;
 
         GlStateManager.pushMatrix();
         GlStateManager.translate((float) x, (float) y + entity.height + 0.5F, (float) z);

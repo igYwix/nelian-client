@@ -41,7 +41,17 @@
  import net.minecraft.util.AxisAlignedBB;
  import net.minecraft.util.BlockPos;
  import net.minecraft.util.EnumFacing;
-@@ -312,6 +321,11 @@
+@@ -273,6 +282,9 @@
+         if (optionsIn.thirdPersonView == 2)
+         {
+             this.playerViewY += 180.0F;
++            // Nelian: the front camera looks back at the player, so its pitch is mirrored too. Vanilla only
++            // turns the yaw, which tilted name tags and other billboards away from the camera.
++            this.playerViewX = -this.playerViewX;
+         }
+ 
+         this.viewerPosX = livingPlayerIn.lastTickPosX + (livingPlayerIn.posX - livingPlayerIn.lastTickPosX) * (double)partialTicks;
+@@ -312,6 +324,11 @@
  
      public boolean shouldRender(Entity entityIn, ICamera camera, double camX, double camY, double camZ)
      {
@@ -53,7 +63,7 @@
          Render<Entity> render = this.<Entity>getEntityRenderObject(entityIn);
          return render != null && render.shouldRender(entityIn, camera, camX, camY, camZ);
      }
-@@ -368,6 +382,22 @@
+@@ -368,6 +385,22 @@
  
      public boolean doRenderEntity(Entity entity, double x, double y, double z, float entityYaw, float partialTicks, boolean hideDebugBox)
      {
@@ -76,7 +86,7 @@
          Render<Entity> render = null;
  
          try
-@@ -407,7 +437,7 @@
+@@ -407,7 +440,7 @@
                      throw new ReportedException(CrashReport.makeCrashReport(throwable1, "Post-rendering entity in world"));
                  }
  
@@ -85,7 +95,7 @@
                  {
                      try
                      {
-@@ -442,39 +472,56 @@
+@@ -442,39 +475,56 @@
  
      private void renderDebugBoundingBox(Entity entityIn, double x, double y, double z, float entityYaw, float partialTicks)
      {
