@@ -100,7 +100,8 @@ public final class Glyphs
         float d(float x, float y);
     }
 
-    private static final java.util.Map<String, Integer> SDF_TEX = new java.util.HashMap<String, Integer>();
+    /** name -> texture by pixel size; looked up for every icon every frame, so no key string is built. */
+    private static final java.util.Map<String, int[]> SDF_TEX = new java.util.HashMap<String, int[]>();
 
     /**
      * Draws an SDF icon the way 1.21's {@code Icons} does: rasterized once per physical pixel size
@@ -113,13 +114,14 @@ public final class Glyphs
         net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getMinecraft();
         int scale = Math.max(1, new net.minecraft.client.gui.ScaledResolution(mc).getScaleFactor());
         int px = Math.max(4, Math.round(s * scale));
-        String key = name + "_" + px;
-        Integer tex = SDF_TEX.get(key);
-        if (tex == null)
+        int[] sizes = SDF_TEX.get(name);
+        if (sizes == null || px >= sizes.length)
         {
-            tex = rasterize(sdf, px);
-            SDF_TEX.put(key, tex);
+            sizes = sizes == null ? new int[Math.max(64, px + 1)] : java.util.Arrays.copyOf(sizes, px + 1);
+            SDF_TEX.put(name, sizes);
         }
+        if (sizes[px] == 0) sizes[px] = rasterize(sdf, px);
+        int tex = sizes[px];
         float w = px / (float) scale;
         float x = rotDeg == 0 ? Math.round(cx * scale - px / 2.0F) / (float) scale : cx - w / 2.0F;
         float y = rotDeg == 0 ? Math.round(cy * scale - px / 2.0F) / (float) scale : cy - w / 2.0F;
@@ -235,6 +237,22 @@ public final class Glyphs
             return Math.min(sdfSeg(x, y, -0.28F, 0.02F, -0.08F, 0.22F, th), sdfSeg(x, y, -0.08F, 0.22F, 0.3F, -0.18F, th));
         }
     };
+
+    private static final Sdf[] NAV = new Sdf[client.Nelian.gui.NavShapes.NAMES.length];
+    static
+    {
+        for (int i = 0; i < NAV.length; i++)
+        {
+            final int id = i;
+            NAV[i] = (x, y) -> client.Nelian.gui.NavShapes.distance(id, x, y);
+        }
+    }
+
+    /** Mod menu sidebar icon, {@code id} from {@code NavShapes}. */
+    public static void nav(int id, float cx, float cy, float s, int c)
+    {
+        sdfIcon(client.Nelian.gui.NavShapes.NAMES[id], NAV[id], cx, cy, s, 0, c);
+    }
 
     /** Power icon (main menu quit), smooth SDF like 1.21. */
     public static void power(float cx, float cy, float s, int c)

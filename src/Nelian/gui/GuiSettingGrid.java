@@ -44,7 +44,6 @@ public class GuiSettingGrid extends FittedScreen {
 	private static final int cardheight = 34;
 	private static final int ROW_GAP = 8;
 	private static final int LABEL_H = 16;
-	private static final int ANIM_MS = 200;
 	/** Text rows: full width, field plus a hint/error line. */
 	private static final int TEXT_H = 48;
 	private static final int ERROR_COLOR = 0xFFFF6B6B;
@@ -80,7 +79,6 @@ public class GuiSettingGrid extends FittedScreen {
 
 	private float scrollOffset = 0f, targetScroll = 0f, maxScroll = 0f;
 	private final long[] scrollClock = new long[1];
-	private long openTime;
 
 	private Setting.Slider dragging;
 	private int draggingX, draggingW;
@@ -126,7 +124,6 @@ public class GuiSettingGrid extends FittedScreen {
 	public GuiSettingGrid(GuiScreen parent, String title) {
 		this.parent = parent;
 		this.title = title;
-		this.openTime = System.currentTimeMillis();
 	}
 
 	public GuiSettingGrid section(String label, Setting<?>... settings) {
@@ -136,7 +133,6 @@ public class GuiSettingGrid extends FittedScreen {
 
 	@Override
 	public void initGui() {
-		this.openTime = System.currentTimeMillis();
 		Keyboard.enableRepeatEvents(true);
 	}
 
@@ -182,9 +178,6 @@ public class GuiSettingGrid extends FittedScreen {
 			mouseX = Integer.MIN_VALUE;
 			mouseY = Integer.MIN_VALUE;
 		}
-		float t = Math.min(1f, (System.currentTimeMillis() - openTime) / (float) ANIM_MS);
-		float ease = 1f - (1f - t) * (1f - t) * (1f - t);
-		float sc = 0.97f + 0.03f * ease;
 
 		layout();
 		int px = panelX(), py = panelY();
@@ -197,9 +190,6 @@ public class GuiSettingGrid extends FittedScreen {
 		drawSettingsRect(0, 0, width, height, coloroverlay);
 
 		GlStateManager.pushMatrix();
-		GlStateManager.translate(px + screenwidth * 0.5f, py + screenheight * 0.5f, 0);
-		GlStateManager.scale(sc, sc, 1);
-		GlStateManager.translate(-(px + screenwidth * 0.5f), -(py + screenheight * 0.5f), 0);
 
 		GuiStyle.drawBlurredPanel(px, py, screenwidth, screenheight, 12, backgroundcolor);
 		GuiStyle.drawTitle(title, px + 25, py + 20);
@@ -214,7 +204,7 @@ public class GuiSettingGrid extends FittedScreen {
 		int cmy = (int) (mouseY + scrollOffset);
 
 		int startX = px + 20;
-		for (Label l : labels) mc.fontRendererObj.drawString(l.text.toUpperCase(Locale.ROOT), startX, l.y, colordesc);
+		for (Label l : labels) mc.fontRendererObj.drawString(l.text, startX, l.y, colordesc);
 		for (Row r : rows) drawRow(r, mouseX, cmy);
 
 		GlStateManager.popMatrix();
@@ -251,7 +241,7 @@ public class GuiSettingGrid extends FittedScreen {
 		GlStateManager.pushMatrix();
 		GlStateManager.translate(0, -scrollOffset, 0);
 		int cmy = mouseY == Integer.MIN_VALUE ? mouseY : (int) (mouseY + scrollOffset);
-		for (Label l : labels) str(l.text.toUpperCase(Locale.ROOT), ex, l.y, colordesc);
+		for (Label l : labels) str(l.text, ex, l.y, colordesc);
 		for (Row r : rows) drawRow(r, mouseX, cmy);
 		GlStateManager.popMatrix();
 		GL11.glDisable(GL11.GL_SCISSOR_TEST);
@@ -534,6 +524,6 @@ public class GuiSettingGrid extends FittedScreen {
 		int left = Math.min(x1, x2), top = Math.min(y1, y2);
 		int w = Math.abs(x2 - x1), h = Math.abs(y2 - y1);
 		if (w == 0 || h == 0) return;
-		GuiStyle.rect(left, top, w, h, (float) Math.min(8.0, Math.min(w, h) / 2.0), color);
+		GuiStyle.rect(left, top, w, h, (float) Math.min(GuiStyle.RADIUS, Math.min(w, h) / 2.0), color);
 	}
 }

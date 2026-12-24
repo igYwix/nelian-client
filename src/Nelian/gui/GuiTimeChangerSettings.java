@@ -35,7 +35,6 @@ public class GuiTimeChangerSettings extends FittedScreen {
     private static final int[] stary = {20, 48, 12, 66, 30, 8, 52, 24, 70, 16, 40, 58, 82, 76, 36, 84};
 
     private final GuiScreen parent;
-    private long openTime;
     private int dragging = -1;
     private int selectedColor = 0;
     private final SmoothScroll scroll = new SmoothScroll();
@@ -50,11 +49,9 @@ public class GuiTimeChangerSettings extends FittedScreen {
 
     public GuiTimeChangerSettings(GuiScreen parent) {
         this.parent = parent;
-        this.openTime = System.currentTimeMillis();
         for (int i = 0; i < sliders.length; i++) sliders[i] = new GuiSlider();
     }
 
-    @Override public void initGui() { this.openTime = System.currentTimeMillis(); }
 
     private int px() { return (width - panelwidth) / 2; }
     private int py() { return (height - panelheight) / 2; }
@@ -76,8 +73,6 @@ public class GuiTimeChangerSettings extends FittedScreen {
     }
 
     @Override public void drawScreen(int mx, int my, float partialTicks) {
-        float t = Math.min(1, (System.currentTimeMillis() - openTime) / 200.0F);
-        float ease = 1 - (1 - t) * (1 - t) * (1 - t), scale = 0.97F + 0.03F * ease;
         int x = px(), y = py();
         boolean advanced = Nelianoptions.timeChangerAdvanced;
 
@@ -89,9 +84,6 @@ public class GuiTimeChangerSettings extends FittedScreen {
         Arrays.fill(sliderOn, false);
         client.Nelian.gui.BlurManager.backdrop();
         GlStateManager.pushMatrix();
-        GlStateManager.translate(x + panelwidth / 2F, y + panelheight / 2F, 0);
-        GlStateManager.scale(scale, scale, 1);
-        GlStateManager.translate(-(x + panelwidth / 2F), -(y + panelheight / 2F), 0);
         GuiStyle.drawBlurredPanel(x, y, panelwidth, panelheight, 12, 0xFF1A1A1A);
         GuiStyle.drawTitle("Time Changer", x + 25, y + 20);
         int back = 35, bx = x + panelwidth - back - 15, by = y + 10;
@@ -119,7 +111,7 @@ public class GuiTimeChangerSettings extends FittedScreen {
 
 
     private void drawNormal(int rx, int ry, int rw, int mx, int my) {
-        label("PRESETS", rx, ry + 120);
+        label("Presets", rx, ry + 120);
         int cw = (rw - 5 * 6) / 6;
         for (int i = 0; i < names.length; i++) {
             chip(rx + i * (cw + 6), ry + 136, cw, 34, names[i],
@@ -140,7 +132,7 @@ public class GuiTimeChangerSettings extends FittedScreen {
         int sky = Nelianoptions.skyStyle;
 
         drawPreview(rx, top, lw, 190);
-        label("SKY", rx, top + 202);
+        label("Sky", rx, top + 202);
         int cols = 3, cw = (lw - (cols - 1) * 6) / cols;
         for (int i = 0; i < SkyRenderer.STYLE_NAMES.length; i++) {
             chip(rx + (i % cols) * (cw + 6), top + 218 + (i / cols) * 34, cw, 28, SkyRenderer.STYLE_NAMES[i],
@@ -148,16 +140,16 @@ public class GuiTimeChangerSettings extends FittedScreen {
         }
         int rows = (SkyRenderer.STYLE_NAMES.length + cols - 1) / cols;
         int st = top + 218 + rows * 34 + 8;
-        label(SkyRenderer.STYLE_NAMES[sky].toUpperCase() + " SETTINGS", rx, st);
+        label(SkyRenderer.STYLE_NAMES[sky] + " settings", rx, st);
         for (int k = 0; k < 3; k++) drawSlider(4 + k, rx, st + 16 + k * 44, lw, mx, my);
         drawSlider(7, rx, st + 16 + 3 * 44, lw, mx, my);
 
-        label("SKY COLORS", rx2, top);
+        label("Sky colors", rx2, top);
         int cardW = (rw2 - 6) / 2;
         for (int i = 0; i < 4; i++) {
             colorCard(i, rx2 + (i % 2) * (cardW + 6), top + 16 + (i / 2) * 46, cardW, mx, my);
         }
-        label("EDIT " + colorName(selectedColor).toUpperCase(), rx2, top + 112);
+        label("Edit " + colorName(selectedColor), rx2, top + 112);
         for (int k = 0; k < 3; k++) drawSlider(1 + k, rx2, top + 128 + k * 44, rw2, mx, my);
         toggleCard(3, rx2, top + 264, rw2, "Freeze Time", "Stop the clock at this time.",
                 Nelianoptions.timeChangerFreeze, mx, my, stoptime);
@@ -188,7 +180,7 @@ public class GuiTimeChangerSettings extends FittedScreen {
     private float anim(int id, boolean on) {
         Animation a = toggleAnimations.get(id);
         if (a == null) {
-            a = new Animation(Easing.EASE_OUT_CUBIC, 180L);
+            a = new Animation(Easing.EASE_OUT_CUBIC, 100L);
             a.setValue(on ? 1.0 : 0.0);
             toggleAnimations.put(id, a);
         }
@@ -202,8 +194,8 @@ public class GuiTimeChangerSettings extends FittedScreen {
         fontRendererObj.drawString(desc, x + 14, y + 29, GuiStyle.Theme.DESC);
         float p = anim(id, on);
         int tx = x + w - 52, ty = y + 16;
-        GuiStyle.rect(tx, ty, 38, 20, 10, interpolateColor(GuiStyle.Theme.TOGGLE_OFF, GuiStyle.Theme.TOGGLE_ON, p));
-        GuiStyle.rect(tx + 2 + 18 * p, ty + 2, 16, 16, 8, 0xFFFFFFFF);
+        GuiStyle.rect(tx + 10, ty + 3, 28, 14, 7, interpolateColor(GuiStyle.Theme.TOGGLE_OFF, GuiStyle.Theme.TOGGLE_ON, p));
+        GuiStyle.rect(tx + 12 + 14 * p, ty + 5, 10, 10, 5, 0xFFFFFFFF);
         hits.add(new int[]{x, y, w, 52, action, 0});
     }
 
@@ -212,9 +204,9 @@ public class GuiTimeChangerSettings extends FittedScreen {
         fontRendererObj.drawString("Mode", x + 14, y + 8, GuiStyle.Theme.TEXT);
         fontRendererObj.drawString("Normal uses vanilla time. Advanced adds shader skies.", x + 14, y + 29, GuiStyle.Theme.DESC);
         int bw = 200, bh = 28, bx = x + w - bw - 12, by = y + 12;
-        GuiStyle.rect(bx, by, bw, bh, 8, GuiStyle.SEGMENT_BG);
+        GuiStyle.rect(bx, by, bw, bh, GuiStyle.RADIUS, GuiStyle.SEGMENT_BG);
         float p = anim(1, Nelianoptions.timeChangerAdvanced);
-        GuiStyle.rect(bx + 3 + 94 * p, by + 3, 94, 22, 7, GuiStyle.Theme.TOGGLE_ON);
+        GuiStyle.rect(bx + 3 + 94 * p, by + 3, 94, 22, 4, GuiStyle.Theme.TOGGLE_ON);
         drawCenteredString(fontRendererObj, "Normal", bx + 50, by + 10, interpolateColor(0xFFAAAAAA, 0xFFFFFFFF, 1.0F - p));
         drawCenteredString(fontRendererObj, "Advanced", bx + 150, by + 10, interpolateColor(0xFFAAAAAA, 0xFFFFFFFF, p));
         hits.add(new int[]{bx, by, bw / 2, bh, normal, 0});
@@ -224,7 +216,7 @@ public class GuiTimeChangerSettings extends FittedScreen {
     private void chip(int x, int y, int w, int h, String text, boolean active, int mx, int my, int action, int param) {
         boolean hover = mx >= x && mx < x + w && my >= y && my < y + h;
         float h1 = anim(2000 + action * 64 + param, hover), a1 = anim(3000 + action * 64 + param, active);
-        GuiStyle.rect(x, y, w, h, 8, GuiStyle.mix(GuiStyle.mix(GuiStyle.Theme.CARD, GuiStyle.Theme.CARD_HOVER, h1), GuiStyle.Theme.TOGGLE_ON, a1));
+        GuiStyle.rect(x, y, w, h, GuiStyle.RADIUS, GuiStyle.mix(GuiStyle.mix(GuiStyle.Theme.CARD, GuiStyle.Theme.CARD_HOVER, h1), GuiStyle.Theme.TOGGLE_ON, a1));
         drawCenteredString(fontRendererObj, text, x + w / 2, y + (h - 8) / 2, GuiStyle.mix(0xFFCCCCCC, 0xFFFFFFFF, a1));
         hits.add(new int[]{x, y, w, h, action, param});
     }
@@ -235,7 +227,7 @@ public class GuiTimeChangerSettings extends FittedScreen {
         RenderUtil.roundedRectangle(x + 10, y + 9, 22, 22, 6, 0xFF000000 | c);
         fontRendererObj.drawString(fontRendererObj.trimStringToWidth(colorName(i), w - 46), x + 40, y + 9, 0xFFFFFFFF);
         fontRendererObj.drawString(String.format("#%06X", c), x + 40, y + 22, GuiStyle.Theme.DESC);
-        if (selectedColor == i) RenderUtil.roundedOutlineRectangle(x, y, w, 40, 8, 2.0, new Color(GuiStyle.Theme.TOGGLE_ON & 0xFFFFFF));
+        if (selectedColor == i) RenderUtil.roundedOutlineRectangle(x, y, w, 40, GuiStyle.RADIUS, 2.0, new Color(GuiStyle.Theme.TOGGLE_ON & 0xFFFFFF));
         hits.add(new int[]{x, y, w, 40, color, i});
     }
 

@@ -11,7 +11,7 @@ import net.minecraft.client.renderer.GlStateManager;
 /**
  * Shared look for HUD widgets: one surface style, one title style, one text style.
  *
- * With "Glass HUD" on, the backdrop is blurred lazily, at most once per frame and only when a
+ * With "Glass HUD" on (also Interface -> "Draw HUD Elements with Blur"), the backdrop is blurred lazily, at most once per frame and only when a
  * widget actually draws a surface. With it off the same shapes are drawn as flat translucent
  * rounded rectangles, which costs nothing extra.
  */

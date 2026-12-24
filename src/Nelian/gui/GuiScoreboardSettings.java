@@ -41,7 +41,6 @@ public class GuiScoreboardSettings extends FittedScreen {
     private static int previewBg = 0; // 0 = World, 1 = Panorama
 
     private final GuiScreen parent;
-    private long openTime;
     private long lastFrame = System.nanoTime();
     private int dragging = -1;
     private boolean colorPickerOpen = false;
@@ -57,11 +56,9 @@ public class GuiScoreboardSettings extends FittedScreen {
 
     public GuiScoreboardSettings(GuiScreen parent) {
         this.parent = parent;
-        this.openTime = System.currentTimeMillis();
         for (int i = 0; i < sliders.length; i++) sliders[i] = new GuiSlider();
     }
 
-    @Override public void initGui() { this.openTime = System.currentTimeMillis(); }
 
     private int px() { return (width - panelwidth) / 2; }
     private int py() { return (height - panelheight) / 2; }
@@ -81,16 +78,11 @@ public class GuiScoreboardSettings extends FittedScreen {
         CrosshairPreviewView.setBox(LW, PREVIEW_H);
         CrosshairPreviewView.preparePanorama(frameDt, 4.0F);
 
-        float t = Math.min(1, (System.currentTimeMillis() - openTime) / 200.0F);
-        float ease = 1 - (1 - t) * (1 - t) * (1 - t), scale = 0.97F + 0.03F * ease;
         int x = px(), y = py();
 
         hits.clear();
         client.Nelian.gui.BlurManager.backdrop();
         GlStateManager.pushMatrix();
-        GlStateManager.translate(x + panelwidth / 2F, y + panelheight / 2F, 0);
-        GlStateManager.scale(scale, scale, 1);
-        GlStateManager.translate(-(x + panelwidth / 2F), -(y + panelheight / 2F), 0);
         GuiStyle.drawBlurredPanel(x, y, panelwidth, panelheight, 12, panelbackground);
         GuiStyle.drawTitle("Scoreboard", x + 25, y + 20);
         int back = 35, bx = x + panelwidth - back - 15, by = y + 10;
@@ -99,18 +91,18 @@ public class GuiScoreboardSettings extends FittedScreen {
 
         int rx = x + 20, ry = y + 58, rw = panelwidth - 40;
         int rx2 = rx + LW + 14, rw2 = rw - LW - 14;
-        label("PREVIEW", rx, ry);
+        label("Preview", rx, ry);
         drawPreview(rx, ry + 16, LW, PREVIEW_H);
         int cw = (LW - 4 * (bgn.length - 1)) / bgn.length;
         for (int i = 0; i < bgn.length; i++) {
             chip(rx + i * (cw + 4), ry + 144, cw, 28, bgn[i], previewBg == i, mouseX, mouseY, apbg, i);
         }
-        label("STYLE", rx, ry + 182);
+        label("Style", rx, ry + 182);
         drawSlider(0, rx, ry + 198, LW, mouseX, mouseY);
         drawSlider(1, rx, ry + 242, LW, mouseX, mouseY);
         drawSlider(2, rx, ry + 286, LW, mouseX, mouseY);
 
-        label("OPTIONS", rx2, ry);
+        label("Options", rx2, ry);
         toggleCard(0, rx2, ry + 16, rw2, "Show Numbers", "Show the score numbers.",
                 Nelianoptions.scoreboardHudNumbers, mouseX, mouseY, anums);
         colorCard(rx2, ry + 70, rw2, mouseX, mouseY);
@@ -157,13 +149,13 @@ public class GuiScoreboardSettings extends FittedScreen {
 
     private void card(int x, int y, int w, int h, int mx, int my) {
         boolean hover = mx >= x && mx < x + w && my >= y && my < y + h;
-        RenderUtil.roundedRectangle(x, y, w, h, 8, hover ? cardhover : cardbackground);
+        GuiStyle.rect(x, y, w, h, GuiStyle.RADIUS, hover ? cardhover : cardbackground);
     }
 
     private float anim(int id, boolean on) {
         Animation a = toggleAnimations.get(id);
         if (a == null) {
-            a = new Animation(Easing.EASE_OUT_CUBIC, 180L);
+            a = new Animation(Easing.EASE_OUT_CUBIC, 100L);
             a.setValue(on ? 1.0 : 0.0);
             toggleAnimations.put(id, a);
         }
@@ -176,8 +168,8 @@ public class GuiScoreboardSettings extends FittedScreen {
         fontRendererObj.drawString(desc, x + 14, y + 27, desccolor);
         float p = anim(id, on);
         int tx = x + w - 52, ty = y + 14;
-        RenderUtil.roundedRectangle(tx, ty, 38, 20, 10, interpolateColor(offcolor, oncolor, p));
-        RenderUtil.roundedRectangle(tx + 2 + Math.round(18 * p), ty + 2, 16, 16, 8, 0xFFFFFFFF);
+        RenderUtil.roundedRectangle(tx + 10, ty + 3, 28, 14, 7, interpolateColor(offcolor, oncolor, p));
+        RenderUtil.roundedRectangle(tx + 12 + Math.round(14 * p), ty + 5, 10, 10, 5, 0xFFFFFFFF);
         hits.add(new int[]{x, y, w, 48, action, 0});
     }
 
@@ -186,15 +178,15 @@ public class GuiScoreboardSettings extends FittedScreen {
         int rgb = Nelianoptions.scoreboardHudNumberColor & 0xFFFFFF;
         fontRendererObj.drawString("Number Color", x + 14, y + 7, titlecolor);
         fontRendererObj.drawString(String.format("#%06X", rgb), x + 14, y + 27, desccolor);
-        RenderUtil.roundedRectangle(x + w - 62, y + 8, 42, 32, 8, 0x33FFFFFF);
-        RenderUtil.roundedRectangle(x + w - 60, y + 10, 38, 28, 7, 0xFF000000 | rgb);
+        RenderUtil.roundedRectangle(x + w - 62, y + 8, 42, 32, 5, 0x33FFFFFF);
+        RenderUtil.roundedRectangle(x + w - 60, y + 10, 38, 28, 4, 0xFF000000 | rgb);
         fontRendererObj.drawString("\u25BE", x + w - 16, y + 20, desccolor);
         hits.add(new int[]{x, y, w, 48, apick, 0});
     }
 
     private void chip(int x, int y, int w, int h, String text, boolean active, int mx, int my, int action, int param) {
         boolean hover = mx >= x && mx < x + w && my >= y && my < y + h;
-        RenderUtil.roundedRectangle(x, y, w, h, 8, active ? oncolor : hover ? cardhover : cardbackground);
+        GuiStyle.rect(x, y, w, h, GuiStyle.RADIUS, active ? oncolor : hover ? cardhover : cardbackground);
         drawCenteredString(fontRendererObj, text, x + w / 2, y + (h - 8) / 2, active ? titlecolor : 0xFFCCCCCC);
         hits.add(new int[]{x, y, w, h, action, param});
     }

@@ -10,7 +10,7 @@ import net.minecraft.client.gui.GuiScreen;
  * drawing helpers read them here:
  * <ul>
  * <li>Reduce Motion: {@code Spring} and {@code Animation} jump straight to their target.</li>
- * <li>Enable Glassmorphism (off by default): without it {@code LiquidGlass} draws flat rounded rects, no backdrop capture.</li>
+ * <li>Draw HUD Elements with Blur: liquid glass behind HUD widgets ({@link HudGlass}, the same value as the Glass HUD mod); menus are always flat.</li>
  * <li>Blur Level: strength of {@link BlurManager} (0 = off).</li>
  * <li>Transparency Level: how see-through dark menu surfaces are (0 = opaque).</li>
  * <li>Theme: colour of dark menu surfaces and of the dark layer over the world.</li>
@@ -24,8 +24,6 @@ public final class UiPrefs {
     private UiPrefs() { }
 
     public static boolean reduceMotion() { return Nelianoptions.uiReduceMotion; }
-
-    public static boolean noGlass() { return !Nelianoptions.uiGlass; }
 
     /** Blur multiplier, 0..2. */
     public static float blur() { return Nelianoptions.uiBlurLevel / 100.0F; }

@@ -38,7 +38,6 @@ public class GuiCosmeticsSettings extends FittedScreen {
     private static final int HAT_W = (RW - 3 * GAP) / 4, EXTRA_W = (RW - 3 * GAP) / 4;
     private static final int POSE_Y = GRID_Y + TILE_H + GAP, POSE_H = 34, POSE_SEG_W = 246;
     private static final int COLOR_Y = H - 96, SWATCH = 20, SWATCH_GAP = 10, ROW_LABEL_W = 44;
-    private static final long OPEN_MS = 200L;
     private static final float REST_YAW = 30.0F;
 
     private final GuiScreen parent;
@@ -48,7 +47,6 @@ public class GuiCosmeticsSettings extends FittedScreen {
     private final Spring poseSpring = Spring.smooth(Nelianoptions.cosmeticFlip);
     private final Spring yawSpring = Spring.smooth(-25.0F);
     private final float[] hatYaw = new float[CosmeticProfile.HAT_COUNT], extraYaw = new float[EXTRAS.length];
-    private final long openTime = System.currentTimeMillis();
     private long lastFrame = System.nanoTime();
     private int tab;
     private int focusedExtra;
@@ -91,14 +89,8 @@ public class GuiCosmeticsSettings extends FittedScreen {
         yawSpring.target(yawTarget).update(dt);
 
         client.Nelian.gui.BlurManager.backdrop();
-        float t = Math.min(1.0F, (System.currentTimeMillis() - openTime) / (float) OPEN_MS);
-        float ease = 1.0F - (1.0F - t) * (1.0F - t) * (1.0F - t);
-        float sc = 0.97F + 0.03F * ease;
         int x = px(), y = py();
         GlStateManager.pushMatrix();
-        GlStateManager.translate(x + W / 2.0F, y + H / 2.0F, 0.0F);
-        GlStateManager.scale(sc, sc, 1.0F);
-        GlStateManager.translate(-(x + W / 2.0F), -(y + H / 2.0F), 0.0F);
 
         GuiStyle.drawBlurredPanel(x, y, W, H, 14, GuiStyle.Theme.PANEL);
         GuiStyle.drawTitle("Cosmetics", x + RX, y + 22);
@@ -278,7 +270,7 @@ public class GuiCosmeticsSettings extends FittedScreen {
     }
 
     private void caption(String text, int x, int y) {
-        fontRendererObj.drawString(text.toUpperCase(), x, y, GuiStyle.Theme.DESC);
+        fontRendererObj.drawString(text, x, y, GuiStyle.Theme.DESC);
     }
 
     /** Rounded rect with a top/bottom gradient and a 1px border (0 = none). */

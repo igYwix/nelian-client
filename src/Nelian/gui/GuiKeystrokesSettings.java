@@ -36,8 +36,6 @@ public class GuiKeystrokesSettings extends FittedScreen {
     private float targetScroll = 0f;
     private float maxScroll = 0f;
 
-    private long openTime;
-    private static final int ANIM_MS = 200;
 
     private final GuiScreen parent;
 
@@ -55,7 +53,6 @@ public class GuiKeystrokesSettings extends FittedScreen {
 
     public GuiKeystrokesSettings(GuiScreen parent) {
         this.parent = parent;
-        this.openTime = System.currentTimeMillis();
     }
 
     private int panelX() { return (width - PANEL_W) / 2; }
@@ -88,9 +85,6 @@ public class GuiKeystrokesSettings extends FittedScreen {
             mouseX = Integer.MIN_VALUE;
             mouseY = Integer.MIN_VALUE;
         }
-        float t = Math.min(1f, (System.currentTimeMillis() - openTime) / (float) ANIM_MS);
-        float ease = 1f - (1f - t) * (1f - t) * (1f - t);
-        float sc = 0.97f + 0.03f * ease;
 
         int px = panelX();
         int py = panelY();
@@ -108,9 +102,6 @@ public class GuiKeystrokesSettings extends FittedScreen {
         drawSettingsRect(0, 0, width, height, C_BG_OVERLAY);
 
         GlStateManager.pushMatrix();
-        GlStateManager.translate(px + PANEL_W * 0.5f, py + PANEL_H * 0.5f, 0);
-        GlStateManager.scale(sc, sc, 1.0f);
-        GlStateManager.translate(-(px + PANEL_W * 0.5f), -(py + PANEL_H * 0.5f), 0);
 
         GuiStyle.drawBlurredPanel(px, py, PANEL_W, PANEL_H, 12, C_PANEL_BG);
 
@@ -194,7 +185,7 @@ public class GuiKeystrokesSettings extends FittedScreen {
     }
 
     private void drawSectionLabel(String text, int x, int y) {
-        mc.fontRendererObj.drawString(text.toUpperCase(), x, y, C_TEXT_DESC);
+        mc.fontRendererObj.drawString(text, x, y, C_TEXT_DESC);
     }
 
     /** The in-game widget itself (same renderer as the HUD), scaled down to fit when the keys are large. */
@@ -440,7 +431,7 @@ public class GuiKeystrokesSettings extends FittedScreen {
         int rectWidth = Math.abs(x2 - x1);
         int rectHeight = Math.abs(y2 - y1);
         if (rectWidth == 0 || rectHeight == 0) return;
-        double radius = Math.min(8.0, Math.min(rectWidth, rectHeight) / 2.0);
+        double radius = Math.min(GuiStyle.RADIUS, Math.min(rectWidth, rectHeight) / 2.0);
         GuiStyle.rect(left, top, rectWidth, rectHeight, (float) radius, color);
     }
 }

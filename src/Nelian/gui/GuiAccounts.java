@@ -195,7 +195,6 @@ public class GuiAccounts extends GuiScreen {
         if (mc.theWorld == null) GlobalMenuBackground.get().render(this, width, height);
         else if (BlurManager.isEnabled()) BlurManager.drawblur(BlurManager.radious * a);
         drawGradientRect(0, 0, width, height, argb(0x05040A, 0.30F * a), argb(0x05040A, 0.55F * a));
-        LiquidGlass.captureBackdrop();
 
         float s = 0.98F + 0.02F * a;
         GlStateManager.pushMatrix();
@@ -203,8 +202,7 @@ public class GuiAccounts extends GuiScreen {
         GlStateManager.scale(s, s, 1);
         GlStateManager.translate(-width / 2F, -height / 2F, 0);
 
-        LiquidGlass.draw(wx, wy, ww, wh, 18, windowStyle.alpha(a).noHover());
-        LiquidGlass.captureBackdrop();
+        LiquidGlass.flat(wx, wy, ww, wh, 18, windowStyle.alpha(a).noHover());
 
         FontRenderer fr = fontRendererObj;
         Session session = mc.getSession();
@@ -217,13 +215,13 @@ public class GuiAccounts extends GuiScreen {
 
         // close
         boolean closeHover = in(mouseX, mouseY, closeX(), wy + 14, 22, 22);
-        LiquidGlass.draw(closeX(), wy + 14, 22, 22, 11, controlStyle.alpha(a).tint(closeHover ? 0x34FFFFFF : 0x1CFFFFFF).noHover());
+        LiquidGlass.flat(closeX(), wy + 14, 22, 22, 11, controlStyle.alpha(a).tint(closeHover ? 0x34FFFFFF : 0x1CFFFFFF).noHover());
         Glyphs.close(closeX() + 11, wy + 25, 8, argb(closeHover ? 0xFFFFFF : 0xC4C2CE, a));
         restore();
 
         // current account
         int cy = wy + 50;
-        LiquidGlass.draw(wx + 16, cy, ww - 32, 46, 12, controlStyle.alpha(a).tint(0x22FFFFFF).noHover());
+        LiquidGlass.flat(wx + 16, cy, ww - 32, 46, 12, controlStyle.alpha(a).tint(0x22FFFFFF).noHover());
         boolean currentPremium = currentIsPremium();
         HeadCache.draw(currentPremium ? session.getPlayerID() : null, wx + 26, cy + 9, 28, a);
         text(session == null ? "?" : session.getUsername(), wx + 64, cy + 12, 0xFFFFFF, a);
@@ -275,7 +273,7 @@ public class GuiAccounts extends GuiScreen {
         } else {
             int bx = fieldX() + fieldW() + 8;
             boolean actionHover = in(mouseX, mouseY, bx, by, actionW(), 24);
-            LiquidGlass.draw(fieldX(), by, fieldW(), 24, 12, controlStyle.alpha(a)
+            LiquidGlass.flat(fieldX(), by, fieldW(), 24, 12, controlStyle.alpha(a)
                     .tint(field.isFocused() ? 0x30FFFFFF : 0x1CFFFFFF).noHover());
             field.xPosition = fieldX() + 12;
             field.yPosition = by + 8;
@@ -301,11 +299,11 @@ public class GuiAccounts extends GuiScreen {
         FontRenderer fr = fontRendererObj;
         boolean cancelHover = in(mx, my, cancelX(), by - 14, cancelW(), 12);
         if (signMode == 1) {
-            LiquidGlass.draw(fieldX(), by, ww - 32, 24, 12, controlStyle.alpha(a).tint(0x22FFFFFF).noHover());
+            LiquidGlass.flat(fieldX(), by, ww - 32, 24, 12, controlStyle.alpha(a).tint(0x22FFFFFF).noHover());
             text("Finish signing in in the Microsoft window the launcher opened.", fieldX() + 12, by + 8, 0xE6E4EE, a);
             text("Waiting for Microsoft...", wx + 16, by - 12, 0x9C9AA8, a);
         } else {
-            LiquidGlass.draw(fieldX(), by, copyX() - 8 - fieldX(), 24, 12, controlStyle.alpha(a).tint(0x22FFFFFF).noHover());
+            LiquidGlass.flat(fieldX(), by, copyX() - 8 - fieldX(), 24, 12, controlStyle.alpha(a).tint(0x22FFFFFF).noHover());
             GlStateManager.pushMatrix();
             GlStateManager.translate(fieldX() + 12, by + 5, 0);
             GlStateManager.scale(1.6F, 1.6F, 1);

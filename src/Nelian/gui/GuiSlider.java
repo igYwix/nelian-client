@@ -21,7 +21,7 @@ public final class GuiSlider {
         if (Math.abs(value - this.renderedValue) < 0.04F) this.renderedValue = value;
 
         boolean hovered = mouseX >= x && mouseX <= x + width && mouseY >= y && mouseY <= y + height;
-        ShaderRect.draw(x, y, width, height, 8, 8, hovered ? GuiStyle.Theme.CARD_HOVER : GuiStyle.Theme.CARD,
+        ShaderRect.draw(x, y, width, height, GuiStyle.RADIUS, GuiStyle.RADIUS, hovered ? GuiStyle.Theme.CARD_HOVER : GuiStyle.Theme.CARD,
                 hovered ? GuiStyle.Theme.CARD_HOVER : GuiStyle.Theme.CARD, 0, 0.0F, 0.0F);
         font.drawString(label, x + 14, y + 5, GuiStyle.Theme.TEXT, false);
         font.drawString(valueText, x + width - 14 - font.getStringWidth(valueText), y + 5, GuiStyle.Theme.DESC, false);
@@ -35,7 +35,7 @@ public final class GuiSlider {
         float fill = knobX + KNOB_SIZE / 2.0F - trackX;
         if (fill > 0) GuiStyle.pill(trackX, trackY + 0.5F, fill, 3, GuiStyle.Theme.TOGGLE_ON);
         ShaderRect.draw(knobX, trackY - 3, KNOB_SIZE, KNOB_SIZE, KNOB_SIZE / 2.0F, KNOB_SIZE / 2.0F,
-                0xFFFFFFFF, 0xFFE8E6F0, 0, 0.0F, hovered ? 3.0F : 1.5F);
+                0xFFFFFFFF, 0xFFFFFFFF, 0, 0.0F, 0.0F);
         GlStateManager.enableBlend();
         GlStateManager.enableTexture2D();
         return this.renderedValue;

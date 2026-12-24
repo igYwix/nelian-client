@@ -23,7 +23,6 @@ public class GuiNametagSettings extends FittedScreen {
 	private static final int gap = NelianInterface.gap;
 	private static final int cardheight = 34;
 	private static final int ROW_GAP = 8;
-	private static final int ANIM_MS = 200;
 
 	// Layout, relative to the top of the scrolled content.
 	private static final int PREVIEW_Y = 14, PREVIEW_H = 48;
@@ -41,7 +40,6 @@ public class GuiNametagSettings extends FittedScreen {
 
 	private final GuiScreen parent;
 	private final ToggleRenderer toggleRenderer = new ToggleRenderer();
-	private final long openTime = System.currentTimeMillis();
 
 	private float scrollOffset, targetScroll, maxScroll;
 	private final long[] scrollClock = new long[1];
@@ -74,9 +72,6 @@ public class GuiNametagSettings extends FittedScreen {
 			mouseX = Integer.MIN_VALUE;
 			mouseY = Integer.MIN_VALUE;
 		}
-		float t = Math.min(1f, (System.currentTimeMillis() - openTime) / (float) ANIM_MS);
-		float ease = 1f - (1f - t) * (1f - t) * (1f - t);
-		float sc = 0.97f + 0.03f * ease;
 
 		int px = panelX(), py = panelY();
 		maxScroll = Math.max(0, CONTENT_H - (screenheight - 75));
@@ -87,9 +82,6 @@ public class GuiNametagSettings extends FittedScreen {
 		rect(0, 0, width, height, GuiStyle.Theme.OVERLAY);
 
 		GlStateManager.pushMatrix();
-		GlStateManager.translate(px + screenwidth * 0.5f, py + screenheight * 0.5f, 0);
-		GlStateManager.scale(sc, sc, 1);
-		GlStateManager.translate(-(px + screenwidth * 0.5f), -(py + screenheight * 0.5f), 0);
 
 		GuiStyle.drawBlurredPanel(px, py, screenwidth, screenheight, 12, GuiStyle.Theme.PANEL);
 		GuiStyle.drawTitle("Nametags", px + 25, py + 20);
@@ -169,7 +161,7 @@ public class GuiNametagSettings extends FittedScreen {
 	}
 
 	private void sectionLabel(String text, int x, int y) {
-		mc.fontRendererObj.drawString(text.toUpperCase(Locale.ROOT), x, y, GuiStyle.Theme.DESC);
+		mc.fontRendererObj.drawString(text, x, y, GuiStyle.Theme.DESC);
 	}
 
 	private void card(String label, int x, int y, int mouseX, int mouseY, boolean enabled) {
@@ -397,6 +389,6 @@ public class GuiNametagSettings extends FittedScreen {
 		}
 		int w = Math.abs(x2 - x1), h = Math.abs(y2 - y1);
 		if (w == 0 || h == 0) return;
-		GuiStyle.rect(Math.min(x1, x2), Math.min(y1, y2), w, h, (float) Math.min(8.0, Math.min(w, h) / 2.0), color);
+		GuiStyle.rect(Math.min(x1, x2), Math.min(y1, y2), w, h, (float) Math.min(GuiStyle.RADIUS, Math.min(w, h) / 2.0), color);
 	}
 }

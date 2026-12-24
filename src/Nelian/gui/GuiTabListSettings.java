@@ -46,7 +46,6 @@ public class GuiTabListSettings extends FittedScreen {
     private static int previewBg = 0;
 
     private final GuiScreen parent;
-    private long openTime;
     private int dragging = -1;
     private float scrollOffset = 0F, targetScroll = 0F, maxScroll = 0F;
     private final long[] scrollClock = new long[1];
@@ -60,11 +59,9 @@ public class GuiTabListSettings extends FittedScreen {
 
     public GuiTabListSettings(GuiScreen parent) {
         this.parent = parent;
-        this.openTime = System.currentTimeMillis();
         for (int i = 0; i < sliders.length; i++) sliders[i] = new GuiSlider();
     }
 
-    @Override public void initGui() { this.openTime = System.currentTimeMillis(); }
 
     private int px() { return (width - panelwidth) / 2; }
     private int py() { return (height - panelheight) / 2; }
@@ -88,8 +85,6 @@ public class GuiTabListSettings extends FittedScreen {
     }
 
     @Override public void drawScreen(int mouseX, int mouseY, float partialTicks) {
-        float t = Math.min(1, (System.currentTimeMillis() - openTime) / 200.0F);
-        float ease = 1 - (1 - t) * (1 - t) * (1 - t), scale = 0.97F + 0.03F * ease;
         int x = px(), y = py();
 
         maxScroll = Math.max(0, ch - (panelheight - 65F));
@@ -102,9 +97,6 @@ public class GuiTabListSettings extends FittedScreen {
         hits.clear();
         client.Nelian.gui.BlurManager.backdrop();
         GlStateManager.pushMatrix();
-        GlStateManager.translate(x + panelwidth / 2F, y + panelheight / 2F, 0);
-        GlStateManager.scale(scale, scale, 1);
-        GlStateManager.translate(-(x + panelwidth / 2F), -(y + panelheight / 2F), 0);
         GuiStyle.drawBlurredPanel(x, y, panelwidth, panelheight, 12, panelbackground);
         GuiStyle.drawTitle("Tab List", x + 25, y + 20);
         int back = 35, bx = x + panelwidth - back - 15, by = y + 10;
@@ -116,19 +108,19 @@ public class GuiTabListSettings extends FittedScreen {
 
         int rx = x + 20, ry = y + 58, rw = panelwidth - 40;
         int rx2 = rx + LW + 14, rw2 = rw - LW - 14;
-        label("PREVIEW", rx, ry);
+        label("Preview", rx, ry);
         drawPreview(rx, ry + 16, LW, 120);
         int cw = (LW - 5 * 4) / 6;
         for (int i = 0; i < bgn.length; i++) {
             chip(rx + i * (cw + 4), ry + 144, cw, 28, bgn[i], previewBg == i, mouseX, mouseY, apbg, i);
         }
-        label("STYLE", rx, ry + 182);
+        label("Style", rx, ry + 182);
         drawSlider(0, rx, ry + 198, LW, mouseX, mouseY);
         drawSlider(1, rx, ry + 242, LW, mouseX, mouseY);
         drawSlider(2, rx, ry + 286, LW, mouseX, mouseY);
         GlStateManager.pushMatrix();
         GlStateManager.translate(0, -scrollOffset, 0);
-        label("OPTIONS", rx2, ry);
+        label("Options", rx2, ry);
         toggleCard(0, rx2, ry + 16, rw2, "Rounded Corners", "Soft corners on the panel.",
                 Nelianoptions.tabHudRounded, mouseX, cmy, around);
         toggleCard(1, rx2, ry + 70, rw2, "Row Backgrounds", "Light box behind each player.",
@@ -141,12 +133,12 @@ public class GuiTabListSettings extends FittedScreen {
                 Nelianoptions.tabHudShadow, mouseX, cmy, ashadow);
         toggleCard(5, rx2, ry + 286, rw2, "Header & Footer", "Show the server header/footer.",
                 Nelianoptions.tabHudHeaderFooter, mouseX, cmy, ahf);
-        label("PING", rx2, ry + 346);
+        label("Ping", rx2, ry + 346);
         toggleCard(6, rx2, ry + 362, rw2, "Show Ping", "Show each player's latency.",
                 Nelianoptions.tabHudPing, mouseX, cmy, aping);
         toggleCard(7, rx2, ry + 416, rw2, "Numeric Ping", "Show ms instead of bars.",
                 Nelianoptions.tabHudPingNumber, mouseX, cmy, apingnum);
-        label("LAYOUT", rx2, ry + 476);
+        label("Layout", rx2, ry + 476);
         drawSlider(3, rx2, ry + 492, rw2, mouseX, cmy);
         drawSlider(4, rx2, ry + 536, rw2, mouseX, cmy);
         GlStateManager.popMatrix();
@@ -163,7 +155,7 @@ public class GuiTabListSettings extends FittedScreen {
         drawFlatBackground(x, y, w, h, previewBg);
         TabListHud.drawPreview(x, y, w, h);
         RenderUtil.roundedOutlineRectangle(x - 4, y - 4, w + 8, h + 8, 12, 4.0, new Color(0x1A, 0x1A, 0x1A));
-        RenderUtil.roundedOutlineRectangle(x, y, w, h, 8, 1.0, new Color(0x3A, 0x3A, 0x3A));
+        RenderUtil.roundedOutlineRectangle(x, y, w, h, GuiStyle.RADIUS, 1.0, new Color(0x3A, 0x3A, 0x3A));
         RenderUtil.roundedRectangle(x + 8, y + 8, 78, 16, 8, 0x99000000);
         fontRendererObj.drawString("Live preview", x + 14, y + 12, 0xFFFFFFFF);
     }
@@ -210,13 +202,13 @@ public class GuiTabListSettings extends FittedScreen {
 
     private void card(int x, int y, int w, int h, int mx, int my) {
         boolean hover = mx >= x && mx < x + w && my >= y && my < y + h;
-        RenderUtil.roundedRectangle(x, y, w, h, 8, hover ? cardhover : cardbackground);
+        GuiStyle.rect(x, y, w, h, GuiStyle.RADIUS, hover ? cardhover : cardbackground);
     }
 
     private float anim(int id, boolean on) {
         Animation a = toggleAnimations.get(id);
         if (a == null) {
-            a = new Animation(Easing.EASE_OUT_CUBIC, 180L);
+            a = new Animation(Easing.EASE_OUT_CUBIC, 100L);
             a.setValue(on ? 1.0 : 0.0);
             toggleAnimations.put(id, a);
         }
@@ -230,14 +222,14 @@ public class GuiTabListSettings extends FittedScreen {
         fontRendererObj.drawString(desc, x + 14, y + 27, desccolor);
         float p = anim(id, on);
         int tx = x + w - 52, ty = y + 14;
-        RenderUtil.roundedRectangle(tx, ty, 38, 20, 10, interpolateColor(offcolor, oncolor, p));
-        RenderUtil.roundedRectangle(tx + 2 + Math.round(18 * p), ty + 2, 16, 16, 8, 0xFFFFFFFF);
+        RenderUtil.roundedRectangle(tx + 10, ty + 3, 28, 14, 7, interpolateColor(offcolor, oncolor, p));
+        RenderUtil.roundedRectangle(tx + 12 + Math.round(14 * p), ty + 5, 10, 10, 5, 0xFFFFFFFF);
         hits.add(new int[]{x, y, w, 48, action, 0, 1});
     }
 
     private void chip(int x, int y, int w, int h, String text, boolean active, int mx, int my, int action, int param) {
         boolean hover = mx >= x && mx < x + w && my >= y && my < y + h;
-        RenderUtil.roundedRectangle(x, y, w, h, 8, active ? oncolor : hover ? cardhover : cardbackground);
+        GuiStyle.rect(x, y, w, h, GuiStyle.RADIUS, active ? oncolor : hover ? cardhover : cardbackground);
         drawCenteredString(fontRendererObj, text, x + w / 2, y + (h - 8) / 2, active ? titlecolor : 0xFFCCCCCC);
         hits.add(new int[]{x, y, w, h, action, param, 0});
     }

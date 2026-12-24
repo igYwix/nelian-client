@@ -15,20 +15,17 @@ public class GuiMotionBlurSettings extends FittedScreen {
     private static final int MIN = 10, MAX = 95;
 
     private final GuiScreen parent;
-    private long openTime;
     private boolean dragging = false;
     private final GuiSlider slider = new GuiSlider();
-    private final Animation toggleAnim = new Animation(Easing.EASE_OUT_CUBIC, 180L);
+    private final Animation toggleAnim = new Animation(Easing.EASE_OUT_CUBIC, 100L);
     private boolean animInit = false;
 
     public GuiMotionBlurSettings(GuiScreen parent) {
         this.parent = parent;
-        this.openTime = System.currentTimeMillis();
     }
 
     @Override
     public void initGui() {
-        this.openTime = System.currentTimeMillis();
     }
 
     private int px() { return (width - panelwidth) / 2; }
@@ -36,17 +33,11 @@ public class GuiMotionBlurSettings extends FittedScreen {
 
     @Override
     public void drawScreen(int mx, int my, float partialTicks) {
-        float t = Math.min(1, (System.currentTimeMillis() - openTime) / 200.0F);
-        float ease = 1 - (1 - t) * (1 - t) * (1 - t);
-        float scale = 0.97F + 0.03F * ease;
         int x = px(), y = py();
 
         client.Nelian.gui.BlurManager.backdrop();
 
         GlStateManager.pushMatrix();
-        GlStateManager.translate(x + panelwidth / 2F, y + panelheight / 2F, 0);
-        GlStateManager.scale(scale, scale, 1);
-        GlStateManager.translate(-(x + panelwidth / 2F), -(y + panelheight / 2F), 0);
 
         GuiStyle.drawBlurredPanel(x, y, panelwidth, panelheight, 12, 0xFF1A1A1A);
         GuiStyle.drawTitle("Motion Blur", x + 25, y + 20);
@@ -71,7 +62,7 @@ public class GuiMotionBlurSettings extends FittedScreen {
 
     private void toggleRow(int x, int y, int w, String title, String desc, boolean on, int mx, int my) {
         boolean hover = mx >= x && mx < x + w && my >= y && my < y + 52;
-        RenderUtil.roundedRectangle(x, y, w, 52, 8, hover ? 0xFF36363A : 0xFF2A2A2A);
+        GuiStyle.rect(x, y, w, 52, GuiStyle.RADIUS, hover ? GuiStyle.Theme.CARD_HOVER : GuiStyle.Theme.CARD);
         fontRendererObj.drawString(title, x + 14, y + 8, 0xFFFFFFFF);
         fontRendererObj.drawString(desc, x + 14, y + 29, 0xFFAAAAAA);
         int tx = x + w - 52, ty = y + 16;
@@ -83,10 +74,10 @@ public class GuiMotionBlurSettings extends FittedScreen {
         toggleAnim.animateTo(on ? 1.0 : 0.0);
         float progress = (float) toggleAnim.getValue();
 
-        int trackColor = interpolateColor(0xFF555555, 0xFF8A2BE2, progress);
-        RenderUtil.roundedRectangle(tx, ty, 38, 20, 10, trackColor);
-        int thumbX = tx + 2 + Math.round(18 * progress);
-        RenderUtil.roundedRectangle(thumbX, ty + 2, 16, 16, 8, 0xFFFFFFFF);
+        int trackColor = interpolateColor(GuiStyle.Theme.TOGGLE_OFF, GuiStyle.Theme.TOGGLE_ON, progress);
+        RenderUtil.roundedRectangle(tx + 10, ty + 3, 28, 14, 7, trackColor);
+        int thumbX = tx + 12 + Math.round(14 * progress);
+        RenderUtil.roundedRectangle(thumbX, ty + 5, 10, 10, 5, 0xFFFFFFFF);
     }
 
     private static int interpolateColor(int from, int to, float progress) {

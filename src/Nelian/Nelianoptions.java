@@ -29,7 +29,6 @@ public class Nelianoptions {
     public static boolean hudGlassEnabled   = true;
     // Interface (mod menu -> Interface): see client.Nelian.gui.UiPrefs
     public static boolean uiReduceMotion = false;
-    public static boolean uiGlass = false;        // glassmorphism, off by default
     public static int uiBlurLevel = 40;           // 0..200 %, 0 = off
     public static int uiTransparencyLevel = 100;  // 0..100 %, 100 = current glass look
     public static String uiTheme = "Default";     // Default / OLED / Graphite
@@ -300,7 +299,6 @@ public class Nelianoptions {
                 pw.println("fps:"        + b(fpsEnabled));
                 pw.println("hudGlass:"   + b(hudGlassEnabled));
                 pw.println("uiReduceMotion:" + b(uiReduceMotion));
-                pw.println("uiGlass:" + b(uiGlass));
                 pw.println("uiBlurLevel:" + uiBlurLevel);
                 pw.println("uiTransparencyLevel:" + uiTransparencyLevel);
                 pw.println("uiTheme:" + uiTheme);
@@ -589,7 +587,6 @@ public class Nelianoptions {
                 case "fps":                 fpsEnabled        = parseBool(val); break;
                 case "hudGlass":            hudGlassEnabled   = parseBool(val); break;
                 case "uiReduceMotion":      uiReduceMotion = parseBool(val); break;
-                case "uiGlass":             uiGlass = parseBool(val); break;
                 case "uiBlurLevel":         uiBlurLevel = Math.max(0, Math.min(200, Integer.parseInt(val.trim()))); break;
                 case "uiTransparencyLevel": uiTransparencyLevel = Math.max(0, Math.min(100, Integer.parseInt(val.trim()))); break;
                 case "uiTheme":             uiTheme = val.trim(); break;

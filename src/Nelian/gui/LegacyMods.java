@@ -60,7 +60,7 @@ public final class LegacyMods {
                 () -> Nelianoptions.shakeDisableHurtCam,
                 v -> Nelianoptions.shakeDisableHurtCam = v);
 
-        reg(31, "Reduce Bobbing", "Turns off view bobbing while walking.", ModCategory.CAMERA,
+        reg(31, "Reduce Bobbing", "Stops the camera from bobbing while walking. Your hand still moves.", ModCategory.CAMERA,
                 () -> Nelianoptions.shakeMinimalizeBobbing,
                 v -> Nelianoptions.shakeMinimalizeBobbing = v);
 

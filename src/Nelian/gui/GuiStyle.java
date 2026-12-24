@@ -1,35 +1,31 @@
 package client.Nelian.gui;
 
 import client.Nelian.Render.ShaderRect;
-import client.Nelian.Render.glass.GlassStyle;
 import client.Nelian.Render.glass.Glyphs;
-import client.Nelian.Render.glass.LiquidGlass;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.FontRenderer;
 import net.minecraft.client.renderer.GlStateManager;
 
 /** Shared chrome for the mod settings pages (window, back button, title). */
 public final class GuiStyle {
-    private static final GlassStyle WINDOW = GlassStyle.panel().tint(0x780A0910).shadow(22.0F).refraction(8.0F).edge(14.0F);
-    private static final GlassStyle BACK = GlassStyle.control().shadow(3.0F);
+    /** Corner radius of cards, rows and controls. */
+    public static final float RADIUS = 5.0F;
+    /** Flat window colour, the same as the mod menu's. */
+    static final int PANEL = 0xD0141519;
 
     private GuiStyle() { }
 
-    /** Settings window. Keeps the old signature; the colour's alpha still controls density. */
+    /** Settings window. Keeps the old signature; every page has the same corners and colour. */
     public static void drawBlurredPanel(int x, int y, int width, int height, double radius, int color) {
         if (FittedScreen.drawingHosted()) return; // the mod menu draws the window
-        int a = Math.max(0x60, Math.min(0xA0, (color >>> 24) & 255));
-        LiquidGlass.captureBackdrop();
-        LiquidGlass.draw(x, y, width, height, (float) Math.max(radius, 14.0), WINDOW.tint((a << 24) | 0x0A0910).noHover());
-        restore();
+        rect(x, y, width, height, 8.0F, PANEL);
     }
 
-    /** Round glass back button with a chevron. */
+    /** Back chevron, brighter under the mouse. */
     public static void drawBackButton(FontRenderer font, int x, int y, int size, boolean hovered) {
         if (FittedScreen.drawingHosted()) return;
         float s = size - 8.0F;
         float bx = x + 4.0F, by = y + 4.0F;
-        LiquidGlass.draw(bx, by, s, s, s / 2.0F, BACK.tint(hovered ? 0x34FFFFFF : 0x1CFFFFFF).noHover());
         Glyphs.chevronLeft(bx + s / 2.0F - 1.0F, by + s / 2.0F, s * 0.42F, hovered ? 0xFFFFFFFF : 0xFFC4C2CE);
         restore();
     }
@@ -40,7 +36,7 @@ public final class GuiStyle {
         FontRenderer fr = Minecraft.getMinecraft().fontRendererObj;
         GlStateManager.pushMatrix();
         GlStateManager.translate(x, y - 2, 0.0F);
-        GlStateManager.scale(1.5F, 1.5F, 1.0F);
+        GlStateManager.scale(1.25F, 1.25F, 1.0F);
         fr.drawString(text, 0, 0, 0xFFFFFFFF, false);
         GlStateManager.popMatrix();
     }
@@ -56,12 +52,12 @@ public final class GuiStyle {
     public static final class Theme {
         public static final int OVERLAY = 0x00000000;
         public static final int PANEL = 0x780A0910;
-        public static final int CARD = 0x14FFFFFF;
-        public static final int CARD_HOVER = 0x22FFFFFF;
+        public static final int CARD = 0x0DFFFFFF;
+        public static final int CARD_HOVER = 0x17FFFFFF;
         public static final int TOGGLE_ON = 0xFF6F5FD0;
         public static final int TOGGLE_OFF = 0xFF3A3944;
         public static final int TEXT = 0xFFFFFFFF;
-        public static final int DESC = 0xFF9C9AA8;
+        public static final int DESC = 0xFF9AA0AE;
 
         private Theme() { }
     }
@@ -102,7 +98,7 @@ public final class GuiStyle {
 
     /** Theme card; {@code hover} 0..1 fades it to the hover colour. */
     public static void card(float x, float y, float w, float h, float hover) {
-        rect(x, y, w, h, 8, mix(Theme.CARD, Theme.CARD_HOVER, hover));
+        rect(x, y, w, h, RADIUS, mix(Theme.CARD, Theme.CARD_HOVER, hover));
     }
 
     /** Background of a segmented (two/three option) switch. */

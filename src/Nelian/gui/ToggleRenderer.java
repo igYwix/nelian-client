@@ -7,17 +7,19 @@ import client.Nelian.Render.animation.Easing;
 
 import java.util.HashMap;
 import java.util.Map;
+
+/** Small flat switch of the settings pages, at the right edge of its 36x20 hit box. */
 public class ToggleRenderer {
+	private static final int switchwidth = 28, switchheight = 14;
 	private static final int C_TOGGLE_ON = GuiStyle.Theme.TOGGLE_ON;
 	private static final int C_TOGGLE_OFF = GuiStyle.Theme.TOGGLE_OFF;
 	private static final int disabledtoggle = 0xFF2A2A30;
 	private static final int onthumb = 0xFFFFFFFF;
 	private static final int disabledthumb = 0xFF666666;
-	private static final int overlayhover = 0x22FFFFFF;
 
 	private static final int renderwidth = 36;
 	private static final int renderheight = 20;
-	private static final long animMS = 180L;
+	private static final long animMS = 100L;
 
 	private final Map<Integer, Animation> animations = new HashMap<>();
 	/** Opacity multiplier for fading pages in and out. */
@@ -40,12 +42,12 @@ public class ToggleRenderer {
 		int track = disabled ? disabledtoggle : interpolateColor(offColor, onColor, progress);
 		if (hovered && !disabled) track = interpolateColor(track, 0xFFFFFFFF, 0.08F);
 		track = mul(track);
-		ShaderRect.draw(x, y, renderwidth, renderheight, renderheight / 2.0F, renderheight / 2.0F,
-				track, track, mul(0x14FFFFFF), 1.0F, 0.0F);
-		float knob = renderheight - 6.0F;
-		float kx = x + 3.0F + (renderwidth - knob - 6.0F) * (disabled ? 0.0F : progress);
+		float sx = x + renderwidth - switchwidth, sy = y + (renderheight - switchheight) / 2.0F;
+		ShaderRect.draw(sx, sy, switchwidth, switchheight, switchheight / 2.0F, switchheight / 2.0F, track, track, 0, 0.0F, 0.0F);
+		float knob = switchheight - 4.0F;
+		float kx = sx + 2.0F + (switchwidth - knob - 4.0F) * (disabled ? 0.0F : progress);
 		int kc = mul(disabled ? disabledthumb : onthumb);
-		ShaderRect.draw(kx, y + 3.0F, knob, knob, knob / 2.0F, knob / 2.0F, kc, kc, 0, 0.0F, 1.5F);
+		ShaderRect.draw(kx, sy + 2.0F, knob, knob, knob / 2.0F, knob / 2.0F, kc, kc, 0, 0.0F, 0.0F);
 		GlStateManager.enableBlend();
 		GlStateManager.enableTexture2D();
 

@@ -36,8 +36,6 @@ public class GuiHitboxSettings extends FittedScreen {
 	private float targetScroll = 0f;
 	private float maxScroll = 0f;
 
-	private long openTime;
-	private static final int ANIM_MS = 200;
 
 	private final GuiScreen parent;
 	private final ToggleRenderer toggleRenderer = new ToggleRenderer();
@@ -51,7 +49,6 @@ public class GuiHitboxSettings extends FittedScreen {
 
 	public GuiHitboxSettings(GuiScreen parent) {
 		this.parent = parent;
-		this.openTime = System.currentTimeMillis();
 	}
 
 	private int panelX() { return (width - screenwidth) / 2; }
@@ -79,9 +76,6 @@ public class GuiHitboxSettings extends FittedScreen {
 			mouseX = Integer.MIN_VALUE;
 			mouseY = Integer.MIN_VALUE;
 		}
-		float t = Math.min(1f, (System.currentTimeMillis() - openTime) / (float) ANIM_MS);
-		float ease = 1f - (1f - t) * (1f - t) * (1f - t);
-		float sc = 0.97f + 0.03f * ease;
 
 		int px = panelX(), py = panelY();
 		int contentHeight = screenheight - 75;
@@ -95,9 +89,6 @@ public class GuiHitboxSettings extends FittedScreen {
 		drawSettingsRect(0, 0, width, height, coloroverlay);
 
 		GlStateManager.pushMatrix();
-		GlStateManager.translate(px + screenwidth * 0.5f, py + screenheight * 0.5f, 0);
-		GlStateManager.scale(sc, sc, 1);
-		GlStateManager.translate(-(px + screenwidth * 0.5f), -(py + screenheight * 0.5f), 0);
 
 		GuiStyle.drawBlurredPanel(px, py, screenwidth, screenheight, 12, backgroundcolor);
 
@@ -176,7 +167,7 @@ public class GuiHitboxSettings extends FittedScreen {
 	}
 
 	private void drawSectionLabel(String text, int x, int y) {
-		mc.fontRendererObj.drawString(text.toUpperCase(), x, y, colordesc);
+		mc.fontRendererObj.drawString(text, x, y, colordesc);
 	}
 
 	private int drawColorPickerRow(String label, int color, int x, int y, int w, int mouseX, int mouseY) {
@@ -389,7 +380,7 @@ public class GuiHitboxSettings extends FittedScreen {
 		int rectWidth = Math.abs(x2 - x1);
 		int rectHeight = Math.abs(y2 - y1);
 		if (rectWidth == 0 || rectHeight == 0) return;
-		double radius = Math.min(8.0, Math.min(rectWidth, rectHeight) / 2.0);
+		double radius = Math.min(GuiStyle.RADIUS, Math.min(rectWidth, rectHeight) / 2.0);
 		GuiStyle.rect(left, top, rectWidth, rectHeight, (float) radius, color);
 	}
 }

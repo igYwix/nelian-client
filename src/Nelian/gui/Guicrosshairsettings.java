@@ -50,7 +50,6 @@ public class Guicrosshairsettings extends FittedScreen {
     private static int animSpeed = 100;
 
     private final GuiScreen parent;
-    private long openTime;
     private long lastFrame = System.nanoTime();
     private float frameDt = 0.016F;
     private float crossOffX = 0F, crossOffY = 0F, hoverAmt = 0F;
@@ -73,12 +72,10 @@ public class Guicrosshairsettings extends FittedScreen {
 
     public Guicrosshairsettings(GuiScreen parent) {
         this.parent = parent;
-        this.openTime = System.currentTimeMillis();
         Nelianoptions.crosshairThickness = Math.max(0, (Nelianoptions.crosshairThickness / 2) * 2);
         for (int i = 0; i < sliders.length; i++) sliders[i] = new GuiSlider();
     }
 
-    @Override public void initGui() { this.openTime = System.currentTimeMillis(); }
 
     private int px() { return (width - panelwidth) / 2; }
     private int py() { return (height - panelheight) / 2; }
@@ -117,8 +114,6 @@ public class Guicrosshairsettings extends FittedScreen {
         CrosshairPreviewView.setBox(LW, PREVIEW_H);
         CrosshairPreviewView.preparePanorama(frameDt, 4.0F * animSpeed / 100.0F);
 
-        float t = Math.min(1, (System.currentTimeMillis() - openTime) / 200.0F);
-        float ease = 1 - (1 - t) * (1 - t) * (1 - t), scale = 0.97F + 0.03F * ease;
         int x = px(), y = py();
 
         maxScroll = Math.max(0, (customTab ? CONTENT_CUSTOM : CONTENT_STATIC) + 11F - (panelheight - 65F));
@@ -131,9 +126,6 @@ public class Guicrosshairsettings extends FittedScreen {
         Arrays.fill(sliderOn, false);
         client.Nelian.gui.BlurManager.backdrop();
         GlStateManager.pushMatrix();
-        GlStateManager.translate(x + panelwidth / 2F, y + panelheight / 2F, 0);
-        GlStateManager.scale(scale, scale, 1);
-        GlStateManager.translate(-(x + panelwidth / 2F), -(y + panelheight / 2F), 0);
         GuiStyle.drawBlurredPanel(x, y, panelwidth, panelheight, 12, panelbackground);
         GuiStyle.drawTitle("Crosshair", x + 25, y + 20);
         int back = 35, bx = x + panelwidth - back - 15, by = y + 10;
@@ -147,13 +139,13 @@ public class Guicrosshairsettings extends FittedScreen {
         int rx = x + 20, ry = y + 58, rw = panelwidth - 40;
         int rx2 = rx + LW + 14, rw2 = rw - LW - 14;
 
-        label("PREVIEW", rx, ry);
+        label("Preview", rx, ry);
         drawPreview(rx, ry + 16, LW, PREVIEW_H, mouseX, cmy);
         int cw = (LW - 4 * (namesbg.length - 1)) / namesbg.length;
         for (int i = 0; i < namesbg.length; i++) {
             chip(rx + i * (cw + 4), ry + 194, cw, 28, namesbg[i], previewBg == i, mouseX, cmy, abg, i);
         }
-        label("STYLE", rx, ry + 236);
+        label("Style", rx, ry + 236);
         drawSlider(0, rx, ry + 252, LW, mouseX, cmy);
         drawSlider(1, rx, ry + 296, LW, mouseX, cmy);
         drawSlider(2, rx, ry + 340, LW, mouseX, cmy);
@@ -162,14 +154,14 @@ public class Guicrosshairsettings extends FittedScreen {
             drawCustomTab(rx2, ry, rw2, mouseX, cmy);
         } else {
             drawModeSelector(rx2, ry, rw2, mouseX, cmy);
-            label("COLOR", rx2, ry + 64);
+            label("Color", rx2, ry + 64);
             colorCard(rx2, ry + 80, rw2, mouseX, cmy);
-            label("OPTIONS", rx2, ry + 148);
+            label("Options", rx2, ry + 148);
             toggleCard(0, rx2, ry + 164, rw2, "MidPoint", "Show a dot in the center.",
                     Nelianoptions.crosshairDot, mouseX, cmy, adot);
             toggleCard(1, rx2, ry + 222, rw2, "Rainbow", "Cycle through all colors.",
                     Nelianoptions.crosshairRainbow, mouseX, cmy, arainbow);
-            label("PREVIEW SETTINGS", rx2, ry + 290);
+            label("Preview settings", rx2, ry + 290);
             toggleCard(3, rx2, ry + 306, rw2, "Follow Cursor", "Move the crosshair inside the preview.",
                     followOn, mouseX, cmy, afollow);
             toggleCard(4, rx2, ry + 364, rw2, "Use vanilla blending", "Match vanilla crosshair blending.",
@@ -194,7 +186,7 @@ public class Guicrosshairsettings extends FittedScreen {
 
     private void drawCustomTab(int x, int y, int w, int mx, int my) {
         drawModeSelector(x, y, w, mx, my);
-        label("DRAW YOUR CROSSHAIR", x, y + 62);
+        label("Draw your crosshair", x, y + 62);
         fontRendererObj.drawString("Click/drag to paint; right-click to erase.", x, y + 78, desccolor);
         canvasCell = 8;
         canvasX = x;
@@ -209,7 +201,7 @@ public class Guicrosshairsettings extends FittedScreen {
                     bits.charAt(row * 21 + col) == '1' ? Nelianoptions.getCrosshairARGB() : shade);
         }
         int cx = x + size + 18, cw = w - size - 18;
-        label("COLOR", cx, y + 62);
+        label("Color", cx, y + 62);
         colorCard(cx, y + 101, cw, mx, my);
         chip(cx, y + 161, cw, 32, "Clear drawing", false, mx, my, 23, 0);
         fontRendererObj.drawString("21 x 21 pixels", cx, y + 204, desccolor);
@@ -220,21 +212,21 @@ public class Guicrosshairsettings extends FittedScreen {
 
     private void drawModeSelector(int x, int y, int w, int mx, int my) {
         boolean hover = mx >= x && mx < x + w && my >= y && my < y + 52;
-        RenderUtil.roundedRectangle(x, y, w, 52, 8, hover ? cardhover : cardbackground);
+        GuiStyle.rect(x, y, w, 52, GuiStyle.RADIUS, hover ? cardhover : cardbackground);
         fontRendererObj.drawString("Crosshair Type", x + 14, y + 8, titlecolor);
         fontRendererObj.drawString("Choose Static or Custom.", x + 14, y + 29, desccolor);
         int bw = Math.min(132, Math.max(110, w - 170));
         int bh = 28, bx = x + w - bw - 12, by = y + 12, half = (bw - 6) / 2;
-        GuiStyle.rect(bx, by, bw, bh, 8, GuiStyle.SEGMENT_BG);
+        GuiStyle.rect(bx, by, bw, bh, GuiStyle.RADIUS, GuiStyle.SEGMENT_BG);
         Animation mode = toggleAnimations.get(5);
         if (mode == null) {
-            mode = new Animation(Easing.EASE_OUT_CUBIC, 180L);
+            mode = new Animation(Easing.EASE_OUT_CUBIC, 100L);
             mode.setValue(customTab ? 1.0 : 0.0);
             toggleAnimations.put(5, mode);
         }
         mode.animateTo(customTab ? 1.0 : 0.0);
         float progress = (float) mode.getValue();
-        RenderUtil.roundedRectangle(bx + 3 + Math.round((half + 3) * progress), by + 3, half, 22, 7, oncolor);
+        RenderUtil.roundedRectangle(bx + 3 + Math.round((half + 3) * progress), by + 3, half, 22, 4, oncolor);
         fontRendererObj.drawString("Static", bx + 10, by + 10,
                 interpolateColor(0xFFAAAAAA, 0xFFFFFFFF, 1.0F - progress));
         fontRendererObj.drawString("Custom", bx + half + 12, by + 10,
@@ -313,13 +305,13 @@ public class Guicrosshairsettings extends FittedScreen {
 
     private void card(int x, int y, int w, int h, int mx, int my) {
         boolean hover = mx >= x && mx < x + w && my >= y && my < y + h;
-        RenderUtil.roundedRectangle(x, y, w, h, 8, hover ? cardhover : cardbackground);
+        GuiStyle.rect(x, y, w, h, GuiStyle.RADIUS, hover ? cardhover : cardbackground);
     }
 
     private float anim(int id, boolean on) {
         Animation a = toggleAnimations.get(id);
         if (a == null) {
-            a = new Animation(Easing.EASE_OUT_CUBIC, 180L);
+            a = new Animation(Easing.EASE_OUT_CUBIC, 100L);
             a.setValue(on ? 1.0 : 0.0);
             toggleAnimations.put(id, a);
         }
@@ -333,14 +325,14 @@ public class Guicrosshairsettings extends FittedScreen {
         fontRendererObj.drawString(desc, x + 14, y + 29, desccolor);
         float p = anim(id, on);
         int tx = x + w - 52, ty = y + 16;
-        RenderUtil.roundedRectangle(tx, ty, 38, 20, 10, interpolateColor(offcolor, oncolor, p));
-        RenderUtil.roundedRectangle(tx + 2 + Math.round(18 * p), ty + 2, 16, 16, 8, 0xFFFFFFFF);
+        RenderUtil.roundedRectangle(tx + 10, ty + 3, 28, 14, 7, interpolateColor(offcolor, oncolor, p));
+        RenderUtil.roundedRectangle(tx + 12 + Math.round(14 * p), ty + 5, 10, 10, 5, 0xFFFFFFFF);
         hits.add(new int[]{x, y, w, 52, action, 0});
     }
 
     private void chip(int x, int y, int w, int h, String text, boolean active, int mx, int my, int action, int param) {
         boolean hover = mx >= x && mx < x + w && my >= y && my < y + h;
-        RenderUtil.roundedRectangle(x, y, w, h, 8, active ? oncolor : hover ? cardhover : cardbackground);
+        GuiStyle.rect(x, y, w, h, GuiStyle.RADIUS, active ? oncolor : hover ? cardhover : cardbackground);
         drawCenteredString(fontRendererObj, text, x + w / 2, y + (h - 8) / 2, active ? titlecolor : 0xFFCCCCCC);
         hits.add(new int[]{x, y, w, h, action, param});
     }
@@ -350,8 +342,8 @@ public class Guicrosshairsettings extends FittedScreen {
         int rgb = Nelianoptions.getCrosshairARGB() & 0xFFFFFF;
         fontRendererObj.drawString("Crosshair Color", x + 14, y + 8, titlecolor);
         fontRendererObj.drawString(String.format("#%06X", rgb), x + 14, y + 29, desccolor);
-        RenderUtil.roundedRectangle(x + w - 62, y + 10, 42, 32, 8, 0x33FFFFFF);
-        RenderUtil.roundedRectangle(x + w - 60, y + 12, 38, 28, 7, 0xFF000000 | rgb);
+        RenderUtil.roundedRectangle(x + w - 62, y + 10, 42, 32, 5, 0x33FFFFFF);
+        RenderUtil.roundedRectangle(x + w - 60, y + 12, 38, 28, 4, 0xFF000000 | rgb);
         fontRendererObj.drawString("\u25BE", x + w - 16, y + 22, desccolor);
         hits.add(new int[]{x, y, w, 52, apick, 0});
     }

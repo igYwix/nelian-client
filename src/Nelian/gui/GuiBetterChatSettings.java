@@ -17,15 +17,13 @@ public class GuiBetterChatSettings extends FittedScreen {
     private static final int panelwidth = NelianInterface.screenwidth, panelheight = NelianInterface.screenheight;
     private static final float contentheight = 414F;
     private final GuiScreen parent;
-    private long openTime;
     private int dragging = -1;
     private final SmoothScroll scroll = new SmoothScroll();
     private final GuiSlider[] sliders = {new GuiSlider(), new GuiSlider(), new GuiSlider(), new GuiSlider(), new GuiSlider()};
     private static final int[] min = {160, 45, 0, 0, 100};
     private static final int[] max = {500, 250, 220, 16, 1000};
     private static final String[] texts = {"Chat Width", "Chat Height", "Background Opacity", "Corner Radius", "Animation Duration"};
-    public GuiBetterChatSettings(GuiScreen parent) { this.parent = parent; this.openTime = System.currentTimeMillis(); }
-    @Override public void initGui() { this.openTime = System.currentTimeMillis(); }
+    public GuiBetterChatSettings(GuiScreen parent) { this.parent = parent; }
     private int px() { return (width - panelwidth) / 2; }
     private int py() { return (height - panelheight) / 2; }
     private final Map<Integer, Animation> toggleAnimations = new HashMap<>();
@@ -47,8 +45,6 @@ public class GuiBetterChatSettings extends FittedScreen {
     }
 
     @Override public void drawScreen(int mx, int my, float partialTicks) {
-        float t = Math.min(1, (System.currentTimeMillis() - openTime) / 200.0F);
-        float ease = 1 - (1 - t) * (1 - t) * (1 - t), scale = 0.97F + 0.03F * ease;
         int x = px(), y = py();
 
         scroll.setMax(contentheight - (panelheight - 65));
@@ -56,9 +52,6 @@ public class GuiBetterChatSettings extends FittedScreen {
         int cmy = (int)(my + scrollOffset);
 	    client.Nelian.gui.BlurManager.backdrop();
         GlStateManager.pushMatrix();
-        GlStateManager.translate(x + panelwidth / 2F, y + panelheight / 2F, 0);
-        GlStateManager.scale(scale, scale, 1);
-        GlStateManager.translate(-(x + panelwidth / 2F), -(y + panelheight / 2F), 0);
         GuiStyle.drawBlurredPanel(x, y, panelwidth, panelheight, 12, 0xFF1A1A1A);
         GuiStyle.drawTitle("Better Chat", x + 25, y + 20);
         int back = 35, bx = x + panelwidth - back - 15, by = y + 10;
@@ -92,15 +85,15 @@ public class GuiBetterChatSettings extends FittedScreen {
 
         Animation anim = toggleAnimations.get(id);
         if (anim == null) {
-            anim = new Animation(Easing.EASE_OUT_CUBIC, 180L);
+            anim = new Animation(Easing.EASE_OUT_CUBIC, 100L);
             anim.setValue(on ? 1.0 : 0.0);
             toggleAnimations.put(id, anim);
         }
         anim.animateTo(on ? 1.0 : 0.0);
         float progress = (float) anim.getValue();
 
-        GuiStyle.rect(tx, ty, 38, 20, 10, interpolateColor(GuiStyle.Theme.TOGGLE_OFF, GuiStyle.Theme.TOGGLE_ON, progress));
-        GuiStyle.rect(tx + 2 + 18 * progress, ty + 2, 16, 16, 8, 0xFFFFFFFF);
+        GuiStyle.rect(tx + 10, ty + 3, 28, 14, 7, interpolateColor(GuiStyle.Theme.TOGGLE_OFF, GuiStyle.Theme.TOGGLE_ON, progress));
+        GuiStyle.rect(tx + 12 + 14 * progress, ty + 5, 10, 10, 5, 0xFFFFFFFF);
     }
 
     private void alignmentRow(int x, int y, int w, int mx, int my) {
@@ -111,16 +104,16 @@ public class GuiBetterChatSettings extends FittedScreen {
 
         int buttonWidth = 132, buttonHeight = 28;
         int buttonX = x + w - buttonWidth - 12, buttonY = y + 12;
-        GuiStyle.rect(buttonX, buttonY, buttonWidth, buttonHeight, 8, GuiStyle.SEGMENT_BG);
+        GuiStyle.rect(buttonX, buttonY, buttonWidth, buttonHeight, GuiStyle.RADIUS, GuiStyle.SEGMENT_BG);
         Animation alignment = toggleAnimations.get(2);
         if (alignment == null) {
-            alignment = new Animation(Easing.EASE_OUT_CUBIC, 180L);
+            alignment = new Animation(Easing.EASE_OUT_CUBIC, 100L);
             alignment.setValue(Nelianoptions.betterChatInputCentered ? 1.0 : 0.0);
             toggleAnimations.put(2, alignment);
         }
         alignment.animateTo(Nelianoptions.betterChatInputCentered ? 1.0 : 0.0);
         float progress = (float)alignment.getValue();
-        GuiStyle.rect(buttonX + 3 + 64.0F * progress, buttonY + 3, 62, 22, 7, GuiStyle.Theme.TOGGLE_ON);
+        GuiStyle.rect(buttonX + 3 + 64.0F * progress, buttonY + 3, 62, 22, 4, GuiStyle.Theme.TOGGLE_ON);
         fontRendererObj.drawString("Left", buttonX + 17, buttonY + 10, interpolateColor(0xFFAAAAAA, 0xFFFFFFFF, 1.0F - progress));
         fontRendererObj.drawString("Center", buttonX + 75, buttonY + 10, interpolateColor(0xFFAAAAAA, 0xFFFFFFFF, progress));
     }
@@ -133,16 +126,16 @@ public class GuiBetterChatSettings extends FittedScreen {
 
         int buttonWidth = 132, buttonHeight = 28;
         int buttonX = x + w - buttonWidth - 12, buttonY = y + 12;
-        GuiStyle.rect(buttonX, buttonY, buttonWidth, buttonHeight, 8, GuiStyle.SEGMENT_BG);
+        GuiStyle.rect(buttonX, buttonY, buttonWidth, buttonHeight, GuiStyle.RADIUS, GuiStyle.SEGMENT_BG);
         Animation theme = toggleAnimations.get(3);
         if (theme == null) {
-            theme = new Animation(Easing.EASE_OUT_CUBIC, 180L);
+            theme = new Animation(Easing.EASE_OUT_CUBIC, 100L);
             theme.setValue(Nelianoptions.betterChatLightTheme ? 1.0 : 0.0);
             toggleAnimations.put(3, theme);
         }
         theme.animateTo(Nelianoptions.betterChatLightTheme ? 1.0 : 0.0);
         float progress = (float)theme.getValue();
-        GuiStyle.rect(buttonX + 3 + 64.0F * progress, buttonY + 3, 62, 22, 7, GuiStyle.Theme.TOGGLE_ON);
+        GuiStyle.rect(buttonX + 3 + 64.0F * progress, buttonY + 3, 62, 22, 4, GuiStyle.Theme.TOGGLE_ON);
         fontRendererObj.drawString("Dark", buttonX + 17, buttonY + 10, interpolateColor(0xFFAAAAAA, 0xFFFFFFFF, 1.0F - progress));
         fontRendererObj.drawString("Light", buttonX + 78, buttonY + 10, interpolateColor(0xFFAAAAAA, 0xFFFFFFFF, progress));
     }

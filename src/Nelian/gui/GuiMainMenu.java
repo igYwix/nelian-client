@@ -386,7 +386,6 @@ public class GuiMainMenu extends GuiScreen implements GuiYesNoCallback {
 		} else {
 			GlobalMenuBackground.get().render(this, this.width, this.height);
 		}
-		LiquidGlass.captureBackdrop();
 
 		boolean live = interactive();
 		int mx = live ? mouseX : -10000;
@@ -404,7 +403,7 @@ public class GuiMainMenu extends GuiScreen implements GuiYesNoCallback {
 
 		if (this.openGLWarning1 != null && !this.openGLWarning1.isEmpty()) {
 			int w = Math.max(this.fontRendererObj.getStringWidth(openGLWarning1), this.fontRendererObj.getStringWidth(openGLWarning2)) + 16;
-			LiquidGlass.draw((this.width - w) / 2.0F, 4, w, 26, 8, tileStyle.copy().tint(0x55401018).noHover());
+			LiquidGlass.flat((this.width - w) / 2.0F, 4, w, 26, 8, tileStyle.copy().tint(0x55401018).noHover());
 			this.drawCenteredString(this.fontRendererObj, this.openGLWarning1, this.width / 2, 7, 0xFFFFFF);
 			this.drawCenteredString(this.fontRendererObj, this.openGLWarning2, this.width / 2, 18, 0xFFFFFF);
 		}

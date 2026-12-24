@@ -12,7 +12,7 @@ import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL20;
 
 /**
- * "Liquid glass" panels.
+ * "Liquid glass" panels, used by the HUD ({@code HudGlass}). Menus are flat: {@link #flat}.
  *
  * Usage per frame:
  *   1. draw whatever should be behind the glass (background, world...)
@@ -197,7 +197,6 @@ public final class LiquidGlass
     {
         backdropReady = false;
         if (!isSupported() || !OpenGlHelper.isFramebufferEnabled()) return;
-        if (client.Nelian.gui.UiPrefs.noGlass() || client.Nelian.gui.UiPrefs.blur() <= 0.0F) return;
         // Over the menu panorama an OptiFine shader pack turns the blurred copy into flat grey; glass then draws without it.
         if (net.minecraft.src.Config.isShaders() && Minecraft.getMinecraft().theWorld == null) return;
         Minecraft mc = Minecraft.getMinecraft();
@@ -290,11 +289,6 @@ public final class LiquidGlass
     {
         if (w <= 0.0F || h <= 0.0F || s.alpha <= 0.003F) return;
         radius = Math.max(0.0F, Math.min(radius, Math.min(w, h) / 2.0F));
-        if (client.Nelian.gui.UiPrefs.noGlass())
-        {
-            flat(x, y, w, h, radius, s);
-            return;
-        }
         if (!isSupported())
         {
             fallback(x, y, w, h, radius, s);
@@ -328,7 +322,7 @@ public final class LiquidGlass
         }
         GL20.glUniform2f(gHalf, hw, hh);
         GL20.glUniform1f(gRadius, radius);
-        col4(gTint, client.Nelian.gui.UiPrefs.surface(s.tint));
+        col4(gTint, s.tint); // not UiPrefs.surface: the HUD keeps its look behind an open menu
         GL20.glUniform1f(gAlpha, Math.min(1.0F, s.alpha));
         GL20.glUniform1f(gRefract, s.refraction);
         GL20.glUniform1f(gEdge, Math.max(1.0F, Math.min(s.edge, Math.min(hw, hh))));
@@ -354,9 +348,11 @@ public final class LiquidGlass
         GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
     }
 
-    /** "Remove Glassmorphism": plain rounded rect, no refraction, rim, shadow or backdrop. */
-    private static void flat(float x, float y, float w, float h, float r, GlassStyle s)
+    /** Menu surface: plain rounded rect in the style's tint, no refraction, rim, shadow or backdrop. */
+    public static void flat(float x, float y, float w, float h, float r, GlassStyle s)
     {
+        if (w <= 0.0F || h <= 0.0F) return;
+        r = Math.max(0.0F, Math.min(r, Math.min(w, h) / 2.0F));
         int c = client.Nelian.gui.UiPrefs.surface(s.tint);
         int a = c >>> 24;
         int rgb = c & 0xFFFFFF;

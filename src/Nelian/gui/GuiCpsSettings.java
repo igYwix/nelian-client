@@ -17,8 +17,6 @@ public class GuiCpsSettings extends FittedScreen {
     private static final int panelbackground = GuiStyle.Theme.PANEL;
     private static final int cardbackground = GuiStyle.Theme.CARD;
     private static final int cardhover = GuiStyle.Theme.CARD_HOVER;
-    private static final int coloron = GuiStyle.Theme.TOGGLE_ON;
-    private static final int coloroff = GuiStyle.Theme.TOGGLE_OFF;
     private static final int colortext = GuiStyle.Theme.TEXT;
     private static final int colordesc = GuiStyle.Theme.DESC;
     private static final int panelwidth = NelianInterface.screenwidth;
@@ -30,8 +28,6 @@ public class GuiCpsSettings extends FittedScreen {
     private final long[] scrollClock = new long[1];
     private float targetScroll = 0f;
     private float maxScroll = 0f;
-    private long openTime;
-    private static final int ANIM_MS = 200;
     private final GuiScreen parent;
 
     private int selectedColorType = -1;
@@ -42,13 +38,13 @@ public class GuiCpsSettings extends FittedScreen {
 
     public GuiCpsSettings(GuiScreen parent) {
         this.parent = parent;
-        this.openTime = System.currentTimeMillis();
     }
 
     private int panelX() { return (width - panelwidth) / 2; }
     private int panelY() { return (height - panelheight) / 2; }
 
     private static final String[] COLOR_NAMES = {"Low CPS", "Medium CPS", "High CPS", "Very High CPS"};
+    private final ToggleRenderer toggles = new ToggleRenderer();
     private static final String[] TOGGLE_NAMES = {"Left Click CPS", "Right Click CPS", "Total CPS", "Background"};
     private static final int ROW_GAP = 8;
 
@@ -88,9 +84,6 @@ public class GuiCpsSettings extends FittedScreen {
             mouseX = Integer.MIN_VALUE;
             mouseY = Integer.MIN_VALUE;
         }
-        float t = Math.min(1f, (System.currentTimeMillis() - openTime) / (float) ANIM_MS);
-        float ease = 1f - (1f - t) * (1f - t) * (1f - t);
-        float sc = 0.97f + 0.03f * ease;
 
         int px = panelX();
         int py = panelY();
@@ -108,9 +101,6 @@ public class GuiCpsSettings extends FittedScreen {
         drawSettingsRect(0, 0, width, height, coloroverlay);
 
         GlStateManager.pushMatrix();
-        GlStateManager.translate(px + panelwidth * 0.5f, py + panelheight * 0.5f, 0);
-        GlStateManager.scale(sc, sc, 1.0f);
-        GlStateManager.translate(-(px + panelwidth * 0.5f), -(py + panelheight * 0.5f), 0);
 
         GuiStyle.drawBlurredPanel(px, py, panelwidth, panelheight, 12, panelbackground);
 
@@ -184,7 +174,7 @@ public class GuiCpsSettings extends FittedScreen {
     }
 
     private void drawSectionLabel(String text, int x, int y) {
-        mc.fontRendererObj.drawString(text.toUpperCase(), x, y, colordesc);
+        mc.fontRendererObj.drawString(text, x, y, colordesc);
     }
 
     private int getCpsColor(int cps) {
@@ -216,21 +206,7 @@ public class GuiCpsSettings extends FittedScreen {
 
         mc.fontRendererObj.drawString(label, x + 12, y + (cardh - 8) / 2, colortext);
 
-        int tgW = 36;
-        int tgH = 20;
-        int tgX = x + w - tgW - 10;
-        int tgY = y + (cardh - tgH) / 2;
-
-        drawSettingsRect(tgX, tgY, tgX + tgW, tgY + tgH, value ? coloron : coloroff);
-
-        int thumbSize = tgH - 4;
-        int thumbX = value ? tgX + tgW - thumbSize - 2 : tgX + 2;
-        int thumbY = tgY + 2;
-        drawSettingsRect(thumbX, thumbY, thumbX + thumbSize, thumbY + thumbSize, 0xFFFFFFFF);
-
-        if (mouseX >= tgX && mouseX <= tgX + tgW && mouseY >= tgY && mouseY <= tgY + tgH) {
-            drawSettingsRect(tgX, tgY, tgX + tgW, tgY + tgH, 0x22FFFFFF);
-        }
+        toggles.draw(id, x + w - ToggleRenderer.getWidth() - 10, y + (cardh - ToggleRenderer.getHeight()) / 2, value, false, mouseX, mouseY);
 
         return y;
     }
@@ -361,7 +337,7 @@ public class GuiCpsSettings extends FittedScreen {
         int rectWidth = Math.abs(x2 - x1);
         int rectHeight = Math.abs(y2 - y1);
         if (rectWidth == 0 || rectHeight == 0) return;
-        double radius = Math.min(8.0, Math.min(rectWidth, rectHeight) / 2.0);
+        double radius = Math.min(GuiStyle.RADIUS, Math.min(rectWidth, rectHeight) / 2.0);
         GuiStyle.rect(left, top, rectWidth, rectHeight, (float) radius, color);
     }
 }
