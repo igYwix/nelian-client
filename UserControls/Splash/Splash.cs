@@ -13,7 +13,7 @@ using System.Threading;
 
 namespace Nelian
 {
-    /// <summary>Startup checks/downloads. The visuals are drawn by the shell's splash overlay.</summary>
+    /// <summary>Startup checks/downloads. The visuals are a Nelian.Forms form (Pages/SplashForm).</summary>
     public sealed class Splash : IDisposable
     {
         private string adr;
@@ -50,9 +50,20 @@ namespace Nelian
             AppHost.SetSplash(percent: p);
         }
 
+        // The line shows the whole start, not one download: every step has its share of it, and a download moves the
+        // line only inside the share of the step it belongs to. It never runs backwards.
+        private volatile float _from, _to;
+
+        private void Step(float from, float to)
+        {
+            _from = from;
+            _to = to;
+            tp = Math.Max(tp, from);
+        }
+
         private void OnUpdateProgressChanged(int progress)
         {
-            tp = Math.Max(0, Math.Min(100, progress));
+            tp = Math.Max(tp, _from + (_to - _from) * Math.Clamp(progress, 0, 100) / 100f);
         }
 
         public void StartLoading()
@@ -107,6 +118,7 @@ namespace Nelian
             try
             {
                 UpdateStatus(LanguageManager.Get("Splash.CheckingUpdates"));
+                Step(5, 20);
 
                 if (await UpdateManager.CheckUpdaterUpdateAsync().ConfigureAwait(false))
                 {
@@ -115,6 +127,8 @@ namespace Nelian
                 }
 
                 UpdateStatus(LanguageManager.Get("Splash.CheckingUpdates"));
+
+                Step(20, 35);
 
                 // launcher + both clients, asked once in the sheet that grows out of the splash logo
                 var found = await UpdatePrompt.CheckAsync().ConfigureAwait(false);
@@ -128,7 +142,7 @@ namespace Nelian
                 }
                 if (chosen != null)
                 {
-                    tp = 0;
+                    Step(35, 60);
                     if (!await UpdatePrompt.InstallAsync(chosen, UpdateStatus).ConfigureAwait(false))
                         return;
                 }
@@ -147,6 +161,7 @@ namespace Nelian
 
                 // the client runtime of the selected version is downloaded when Play is pressed (MainBackend)
                 UpdateStatus(LanguageManager.Get("Splash.InstallingJava"));
+                Step(60, 90);
                 await JavaUtil.ac(initial: true).ConfigureAwait(false);
                 await setup.ConfigureAwait(false);
 

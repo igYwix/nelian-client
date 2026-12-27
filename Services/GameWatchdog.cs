@@ -1,7 +1,6 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Text;
-using System.Text.Json;
 using System.Text.RegularExpressions;
 using Nelian.Platform;
 using Nelian.Services.LogService;
@@ -14,7 +13,7 @@ namespace Nelian.Services
     /// Watches a running game for a crash that leaves its window on screen (Minecraft printed
     /// <c>#@!@# Game crashed!</c> but the JVM is still alive, or on Windows the window stopped responding for 15 s).
     /// Then the game window is hidden (Windows), the launcher comes to the front and, once it is really visible,
-    /// the shell's sheet asks: wait for it to respond, or force stop. The arrow on the crash report row shows the
+    /// a panel on the splash (Pages/CrashPanel) asks: wait for it to respond, or force stop. The arrow on the crash report row shows the
     /// crash report (or the last lines the game printed) in the same panel.
     /// <para>"Wait" keeps watching: a window that responds again comes back on screen, one still stuck after 30 s
     /// is asked about again.</para>
@@ -24,7 +23,6 @@ namespace Nelian.Services
         private const int HungSeconds = 15, CrashGraceMs = 4000, AskAgainMs = 30000, KeepLines = 400;
 
         private static readonly Regex VersionLine = new(@"Nelian v(\d+(?:\.\d+){1,3})", RegexOptions.Compiled);
-        private static long _seq;
 
         private readonly Process _p;
         private readonly string _game;
@@ -37,7 +35,6 @@ namespace Nelian.Services
         private string? _version, _crashFile;
         private bool _crashed, _asking, _hidden, _splash;
         private IntPtr _hwnd;
-        private long _askId;
 
         /// <summary>True once the user has been told about the crash (the exit-code message is then redundant).</summary>
         public bool Fired { get; private set; }
@@ -51,7 +48,6 @@ namespace Nelian.Services
             _game = game;
             _channel = channel;
             _kill = kill;
-            AppHost.ShellEvent += OnShell;
             if (OperatingSystem.IsWindows())
                 _ = Task.Run(WatchWindowAsync);
         }
@@ -165,31 +161,15 @@ namespace Nelian.Services
             string name = version.Length > 0 ? $"{_game} v{version}" : _game;
             var (logTitle, logText) = CrashLog();
 
-            _askId = Interlocked.Increment(ref _seq);
-            AppHost.Post(new
-            {
-                t = "qs_crash",
-                id = _askId,
-                title = LanguageManager.GetFormatted(crashed ? "Crash.Title" : "Crash.HungTitle", name),
-                sub = T("Crash.Sub"),
-                row = T("Crash.ViewLogs"),
-                log = logTitle,
-                logText,
-                note = T("Crash.Redacted"),
-                wait = T("Crash.Wait"),
-                stop = T("Crash.Stop"),
-                back = T("Tutorial.Back"),
-                copy = T("Crash.Copy")
-            });
+            string title = LanguageManager.GetFormatted(crashed ? "Crash.Title" : "Crash.HungTitle", name);
+            // the panel closes by itself when the game exits meanwhile (Dispose cancels _cts)
+            var answer = await SplashScreen.AskAsync<Nelian.Pages.CrashPanel, Nelian.Pages.CrashAnswer?>(() => new("crashPanel"), p => p.Show(title, logTitle, logText), none: null, _cts.Token);
+            if (answer is { } a && !_cts.IsCancellationRequested)
+                OnAnswer(stop: a == Nelian.Pages.CrashAnswer.Stop);
         }
 
-        private void OnShell(string type, JsonElement r)
+        private void OnAnswer(bool stop)
         {
-            if (type != "qs" || !r.TryGetProperty("a", out var a) || a.GetString() != "crash"
-                || !r.TryGetProperty("id", out var i) || !i.TryGetInt64(out long id) || id != _askId)
-                return;
-
-            bool stop = r.TryGetProperty("v", out var v) && v.GetString() == "stop";
             Logger.LogInfo("Crash prompt: " + (stop ? "force stop" : "wait"));
             if (stop)
             {
@@ -428,11 +408,7 @@ namespace Nelian.Services
             if (_cts.IsCancellationRequested)
                 return;
             _cts.Cancel();
-            AppHost.ShellEvent -= OnShell;
             HideSplash();
-            // the game is gone: drop the question if it is still open
-            if (_asking)
-                AppHost.Post(new { t = "qs_crash_close", id = _askId });
         }
 
         // ------------------------------------------------------------------ native

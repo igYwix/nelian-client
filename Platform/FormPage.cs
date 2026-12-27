@@ -17,6 +17,8 @@ namespace Nelian.Platform
         //   nel_crop: a picture (data URI) cover-cropped to a size x size PNG (instance icons; small pixel art stays sharp).
         //   nel_region: parts of a skin/cape texture (in 64-px texture units) drawn over each other into a w x h PNG
         //               (skin heads: face + hat layer; cape fronts).
+        //   nel_blur: a picture made very soft and dark once, as a small PNG (a CSS blur is worked out again every frame).
+        //   nel_size: a control's size on screen (the splash panel grows to its content's size).
         private const string PageHelpers = """
 window.chrome.webview.addEventListener('message',function(e){
 var m;try{m=JSON.parse(e.data)}catch(x){return}
@@ -24,6 +26,17 @@ if(m&&m.t==='nel_wpinfo'){
 var ans=function(d){window.chrome.webview.postMessage(JSON.stringify({t:'nel_wpinfo',id:m.id,data:d}))};
 try{parent.__nelTheme.wpInfo(m.it).then(function(r){ans(JSON.stringify(r))},function(){ans(null)})}catch(x){ans(null)}
 return}
+if(m&&m.t==='nel_size'){
+var se=document.getElementById(m.el);
+window.chrome.webview.postMessage(JSON.stringify({t:'nel_size',id:m.id,data:se?se.offsetWidth+','+se.offsetHeight:null}));
+return}
+if(m&&m.t==='nel_blur'){
+var bi=new Image(),put=function(d){window.chrome.webview.postMessage(JSON.stringify({t:'nel_blur',id:m.id,data:d}))};
+bi.onload=function(){try{
+var step=function(from,w){var c=document.createElement('canvas');c.width=w;c.height=Math.max(1,Math.round(w*bi.naturalHeight/bi.naturalWidth));var g=c.getContext('2d');g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.drawImage(from,0,0,c.width,c.height);return c};
+var c=bi;[320,160,80,40,20,40,80,160,320].forEach(function(w){c=step(c,w)});
+var g=c.getContext('2d');g.fillStyle='rgba(0,0,0,.5)';g.fillRect(0,0,c.width,c.height);put(c.toDataURL('image/png'))}catch(x){put(null)}};
+bi.onerror=function(){put(null)};bi.src=m.src;return}
 if(!m||(m.t!=='nel_crop'&&m.t!=='nel_region'))return;
 if(m.t==='nel_region'){
 var ri=new Image();
@@ -72,6 +85,7 @@ body.noblur *,body.perf *{backdrop-filter:none!important}
 .nf-navitem{height:36px;gap:14px;font-size:13px}
 .nf-navicon,.nf-navicon img{width:16px;height:16px;border-radius:0}
 .nf-navind{left:0}
+@media (prefers-reduced-motion:reduce){#sheet,#sheet>*{transition-duration:.01s!important;transition-delay:0s!important}}
 """;
         private static readonly string LookJson = System.Text.Json.JsonSerializer.Serialize(Look);
 
@@ -87,8 +101,8 @@ body.noblur *,body.perf *{backdrop-filter:none!important}
         // Set on <body>: the form runtime rewrites <html>'s inline style on every render.
         private const string ThemeMirror = """
 (function(){
-var V=['--pu','--pl','--pd','--pdr','--pr','--plr','--sfr','--sf2r','--ga','--sa','--bk'];
-var D={'--pu':'#6f5fd0','--pl':'#a59af0','--pr':'111,95,208','--plr':'165,154,240','--sfr':'32,32,32','--sf2r':'44,44,44','--ga':'.5','--sa':'.97','--bk':'1','--mut':'#9f9fa6','--bd':'rgba(255,255,255,.075)'};
+var V=['--bar','--pu','--pl','--pd','--pdr','--pr','--plr','--sfr','--sf2r','--ga','--sa','--bk'];
+var D={'--bar':'22,13,38','--pu':'#6f5fd0','--pl':'#a59af0','--pr':'111,95,208','--plr':'165,154,240','--sfr':'32,32,32','--sf2r':'44,44,44','--ga':'.5','--sa':'.97','--bk':'1','--mut':'#9f9fa6','--bd':'rgba(255,255,255,.075)'};
 function src(){try{var d=parent.document;return d&&d.body&&parent.__nelTheme?d:null}catch(e){return null}}
 function sync(){
 var b=document.body;if(!b)return;
@@ -121,14 +135,16 @@ if(document.readyState==='loading')addEventListener('DOMContentLoaded',watch);el
         private void OnDownloadCard(string id, string title, int pct, string state, string label) =>
             Ui.Post(() => Cards.Show(id, state, title, label, pct));
 
-        public FormView(string id, Nelian.Forms.Form form)
+        /// <param name="downloadCards">False for a form that is not a page (the splash): no download cards on it.</param>
+        public FormView(string id, Nelian.Forms.Form form, bool downloadCards = true)
         {
             UseLauncherStrings();
             _id = id;
             _view = new WebView(id);
             _host = new EmbeddedHost(form, json => AppHost.DeliverToView(id, json));
             Cards = new Nelian.Pages.CardStack(form);
-            MainBackend.DownloadCard += OnDownloadCard;
+            if (downloadCards)
+                MainBackend.DownloadCard += OnDownloadCard;
             _view.WebMessageReceived += (_, e) =>
             {
                 string m = e.TryGetWebMessageAsString();
@@ -170,6 +186,29 @@ if(document.readyState==='loading')addEventListener('DOMContentLoaded',watch);el
             lock (_pending) { id = ++_seq; _pending[id] = tcs; }
             AppHost.DeliverToView(_id, System.Text.Json.JsonSerializer.Serialize(new { t = "nel_wpinfo", id, it = new { name, url, video, v } }));
             return tcs.Task;
+        }
+
+        /// <summary>The picture blurred and darkened to half, as a small PNG data URI to stretch behind something (null if unreadable).</summary>
+        public Task<string?> BlurImageAsync(string src)
+        {
+            var tcs = new TaskCompletionSource<string?>(TaskCreationOptions.RunContinuationsAsynchronously);
+            int id;
+            lock (_pending) { id = ++_seq; _pending[id] = tcs; }
+            AppHost.DeliverToView(_id, System.Text.Json.JsonSerializer.Serialize(new { t = "nel_blur", id, src }));
+            return tcs.Task;
+        }
+
+        /// <summary>A control's size on screen, after the changes made so far are drawn (null: not there).</summary>
+        public async Task<Size?> MeasureAsync(Nelian.Forms.Control control)
+        {
+            await Task.Delay(20);   // the form sends its changes when the running handler is done
+            var tcs = new TaskCompletionSource<string?>(TaskCreationOptions.RunContinuationsAsynchronously);
+            int id;
+            lock (_pending) { id = ++_seq; _pending[id] = tcs; }
+            AppHost.DeliverToView(_id, System.Text.Json.JsonSerializer.Serialize(new { t = "nel_size", id, el = control.Id }));
+            await Task.WhenAny(tcs.Task, Task.Delay(3000));
+            var parts = tcs.Task.IsCompletedSuccessfully ? tcs.Task.Result?.Split(',') : null;
+            return parts is { Length: 2 } ? new Size(int.Parse(parts[0]), int.Parse(parts[1])) : null;
         }
 
         private void Helper(string json)

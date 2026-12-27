@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 using Nelian.Helper;
+using Nelian.Pages;
 using Nelian.Services;
 using Nelian.Services.LogService;
 using Nelian.Services.UI.Backend;
@@ -9,7 +10,7 @@ using Nelian.Services.UI.LanguageService;
 namespace Nelian.Platform
 {
     /// <summary>
-    /// First launch after a fresh install: a short setup in the shell's sheet, which grows out of the splash
+    /// First launch after a fresh install: a short setup in a panel (Pages/SetupPanel) that grows out of the splash
     /// logo (language, Nelian version, memory, wallpaper + theme, Discord status, launch behavior).
     /// Runs while the splash keeps installing Java underneath. An existing install (the launcher settings file
     /// is already there) never sees it. <c>NELIAN_SETUP=1</c> forces it for testing.
@@ -25,16 +26,6 @@ namespace Nelian.Platform
 
         /// <summary>Completes once the setup is finished (immediately when there is none).</summary>
         public static Task Completed => Done.Task;
-
-        private static readonly string[] Keys =
-        {
-            "Setup.WelcomeTitle", "Setup.WelcomeText", "Setup.Language", "Setup.VersionTitle", "Setup.VersionText", "Setup.Version",
-            "Setup.Ver189", "Setup.Ver121", "Setup.MemoryTitle", "Setup.MemoryText", "Setup.MemoryFor", "Setup.MemoryHint",
-            "Setup.Recommended", "Setup.LookTitle", "Setup.LookText", "Setup.Wallpaper", "Setup.Default", "Setup.AddWallpaper",
-            "Setup.Theme", "Setup.ThemeDefault", "Setup.ThemeOled", "Setup.ThemeGraphite", "Setup.PrefsTitle", "Setup.PrefsText",
-            "Setup.RpcTitle", "Setup.RpcText", "Setup.Behavior", "Setup.KeepOpen", "Setup.Minimize", "Setup.Close",
-            "Setup.DoneTitle", "Setup.DoneText", "Setup.Back", "Setup.Continue", "Setup.Start"
-        };
 
         /// <summary>Call once at startup, before anything writes the settings file.</summary>
         public static void Detect()
@@ -75,45 +66,72 @@ namespace Nelian.Platform
             catch (Exception ex) { Logger.LogWarning($"Quick setup marker: {ex.Message}"); }
         }
 
-        /// <summary>Opens the setup in the shell; the task completes when the user finishes it.</summary>
+        /// <summary>Shows the setup on the splash; the task completes when the user finishes it.</summary>
         public static Task RunAsync()
         {
             if (!Pending || _running)
                 return Done.Task;
 
             _running = true;
-            AppHost.ShellEvent += OnEvent;
-
-            var (total, max, rec) = MemoryAdvice();
-            string lang = File.Exists(SettingsHelper.ConfigPath)
-                ? LanguageManager.CurrentLanguage
-                : CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "tr" ? "tr" : "en";
-            var cur = SettingsHelper.Load();
-
-            AppHost.Post(new
-            {
-                t = "qs_setup",
-                strings = new { en = Strings("en"), tr = Strings("tr") },
-                totalMb = total,
-                maxMb = max,
-                recMb = rec,
-                wp = WallpaperService.Snapshot(),
-                state = new
-                {
-                    lang,
-                    ver = cur.NelianVersion,
-                    mem = File.Exists(SettingsHelper.ConfigPath) ? Math.Min(cur.Memory, max) : rec,
-                    wp = "",
-                    theme = cur.Theme,
-                    rpc = cur.DiscordRpc,
-                    lb = cur.LaunchBehavior.ToString()
-                }
-            });
+            _ = ShowAsync();
             return Done.Task;
         }
 
-        private static Dictionary<string, string> Strings(string lang) =>
-            Keys.ToDictionary(k => k, k => LanguageManager.GetIn(k, lang));
+        private static async Task ShowAsync()
+        {
+            var (total, max, rec) = MemoryAdvice();
+            bool existing = File.Exists(SettingsHelper.ConfigPath);
+            string lang = existing ? LanguageManager.CurrentLanguage
+                : CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "tr" ? "tr" : "en";
+            var cur = SettingsHelper.Load();
+            var start = new SetupChoices(lang, cur.NelianVersion, existing ? Math.Min(cur.Memory, max) : rec, "", cur.Theme, cur.DiscordRpc, cur.LaunchBehavior);
+
+            var chosen = await SplashScreen.AskAsync<SetupPanel, SetupChoices?>(() =>
+            {
+                UseLanguage(lang);
+                return new("setupPanel");
+            }, p =>
+            {
+                p.LanguagePicked += l => { UseLanguage(l); p.RefreshTexts(); };
+                p.ColorChanged += SplashScreen.SetPanelColor;
+                p.BackgroundChanged += SplashScreen.SetBackground;
+                p.AddWallpaperRequested += () => _ = Task.Run(() => AddWallpaper(p));
+                p.Show(start, total, max, rec);
+                FillWallpapers(p, null);
+            }, none: null);
+
+            // the launcher was closed in the middle: the setup comes back on the next launch
+            if (chosen != null)
+                Finish(chosen);
+            else if (AppHost.ShellReady)
+                Done.TrySetResult();   // the panel couldn't be shown: start without it
+        }
+
+        /// <summary>The splash status underneath follows right away.</summary>
+        private static void UseLanguage(string lang)
+        {
+            LanguageManager.SetLanguage(lang);
+            FormView.UseLauncherStrings();
+        }
+
+        private static void FillWallpapers(SetupPanel panel, string? select)
+        {
+            var items = JsonSerializer.SerializeToElement(WallpaperService.Snapshot()).GetProperty("items").EnumerateArray()
+                .Select(i => (Name: i.GetProperty("name").GetString()!, Url: i.GetProperty("url").GetString()!, Video: i.GetProperty("video").GetBoolean(), V: i.GetProperty("v").GetString()!)).ToList();
+            panel.SetWallpapers(items.Select(i => (i.Name, i.Video ? null : (string?)i.Url)).Prepend(("", Nelian.Services.UI.HTML.UiBase.BgUrl)), select);
+            foreach (var i in items.Where(i => i.Video))
+                _ = LoadFrame(panel, i.Name, i.Url, i.V);
+        }
+
+        /// <summary>A video's still picture, for its tile and the background.</summary>
+        private static async Task LoadFrame(SetupPanel panel, string name, string url, string v)
+        {
+            if (await SplashScreen.WallpaperInfoAsync(name, url, true, v) is not { } json)
+                return;
+            using var doc = JsonDocument.Parse(json);
+            if (doc.RootElement.GetProperty("t").GetString() is { Length: > 0 } picture)
+                Ui.Post(() => panel.SetPicture(name, picture));
+        }
 
         /// <summary>Total RAM, the most worth giving the game, and the suggested amount (MB).
         /// Shared by quick setup and the Memory setting.</summary>
@@ -137,31 +155,7 @@ namespace Nelian.Platform
             return 8192;
         }
 
-        private static void OnEvent(string type, JsonElement r)
-        {
-            if (type != "qs")
-                return;
-
-            switch (Str(r, "a"))
-            {
-                case "lang":
-                    // the splash status underneath follows right away
-                    if (Str(r, "v") is string l && (l == "tr" || l == "en"))
-                        LanguageManager.SetLanguage(l);
-                    break;
-
-                case "wp_add":
-                    _ = Task.Run(AddWallpaper);
-                    break;
-
-                case "done":
-                    if (r.TryGetProperty("v", out var v) && v.ValueKind == JsonValueKind.Object)
-                        Finish(v);
-                    break;
-            }
-        }
-
-        private static void AddWallpaper()
+        private static void AddWallpaper(SetupPanel panel)
         {
             try
             {
@@ -180,7 +174,7 @@ namespace Nelian.Platform
                 }
 
                 var (last, _) = WallpaperService.Import(files);
-                AppHost.Post(new { t = "qs_wp", wp = WallpaperService.Snapshot(), select = last });
+                Ui.Post(() => FillWallpapers(panel, last));
             }
             catch (Exception ex)
             {
@@ -188,27 +182,24 @@ namespace Nelian.Platform
             }
         }
 
-        private static void Finish(JsonElement v)
+        private static void Finish(SetupChoices v)
         {
             try
             {
                 var s = SettingsHelper.Load();
-                string lang = Str(v, "lang") == "tr" ? "tr" : "en";
+                string lang = v.Language == "tr" ? "tr" : "en";
                 s.Language = lang;
                 s.VersionType = "Nelian";
                 s.VanillaMode = false;
-                s.NelianVersion = Str(v, "ver") == "1.21" ? "1.21" : "1.8.9";
-                if (v.TryGetProperty("mem", out var m) && m.TryGetInt32(out int mem))
-                    s.Memory = Math.Clamp(mem, 1024, 16384);
-                s.Theme = SettingsHelper.NormalizeTheme(Str(v, "theme"));
-                if (v.TryGetProperty("rpc", out var rpc) && (rpc.ValueKind == JsonValueKind.True || rpc.ValueKind == JsonValueKind.False))
-                    s.DiscordRpc = rpc.GetBoolean();
-                if (Enum.TryParse<LaunchBehavior>(Str(v, "lb"), true, out var lb))
-                    s.LaunchBehavior = lb;
+                s.NelianVersion = v.Version == "1.21" ? "1.21" : "1.8.9";
+                s.Memory = Math.Clamp(v.MemoryMb, 1024, 16384);
+                s.Theme = SettingsHelper.NormalizeTheme(v.Theme);
+                s.DiscordRpc = v.DiscordRpc;
+                s.LaunchBehavior = v.Behavior;
 
                 LanguageManager.SetLanguage(lang);
                 SettingsHelper.Save(s);
-                WallpaperService.Select(Str(v, "wp"));
+                WallpaperService.Select(v.Wallpaper);
                 try { DiscordPresence.Refresh(); } catch { }
 
                 Logger.LogInfo($"Quick setup: {lang}, Nelian {s.NelianVersion}, {s.Memory} MB, theme {s.Theme}, RPC {s.DiscordRpc}, {s.LaunchBehavior}");
@@ -221,11 +212,8 @@ namespace Nelian.Platform
             Mark();
             Pending = false;
             _running = false;
-            AppHost.ShellEvent -= OnEvent;
             Done.TrySetResult();
         }
 
-        private static string? Str(JsonElement r, string n) =>
-            r.TryGetProperty(n, out var x) && x.ValueKind == JsonValueKind.String ? x.GetString() : null;
     }
 }

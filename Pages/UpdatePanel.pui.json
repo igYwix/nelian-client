@@ -1,0 +1,38 @@
+{
+  "userControl": "Nelian.Pages.UpdatePanel",
+  "width": 460,
+  "height": 330,
+  "style": {"minHeight": "fit-content", "maxHeight": "fit-content"},
+  "controls": [
+    { "id": "main", "type": "StackPanel", "surface": "none", "spacing": 0, "padding": "24px", "style": {"position": "relative"}, "children": [
+      { "id": "head", "type": "StackPanel", "surface": "none", "spacing": 14, "orientation": "horizontal", "align": "center", "children": [
+        { "id": "picLogo", "type": "PictureBox", "width": 46, "height": 46, "style": {"imageRendering": "pixelated"} },
+        { "id": "headText", "type": "StackPanel", "surface": "none", "spacing": 3, "style": {"flex": "1 1 0"}, "children": [
+          { "id": "lblTitle", "type": "Label", "text": "", "style": {"fontSize": 16, "fontWeight": 600, "lineHeight": "21px", "color": "#fff"} },
+          { "id": "lblSub", "type": "Label", "text": "", "style": {"fontSize": 12, "fontWeight": 400, "lineHeight": "16px", "color": "rgba(255,255,255,.5)"} }
+        ] }
+      ] },
+      { "id": "lblWarn", "type": "Label", "text": "", "style": {"fontSize": 12, "fontWeight": 400, "lineHeight": "18px", "color": "#f2cf63", "marginTop": 14, "padding": "9px 12px", "borderRadius": 8, "background": "rgba(234,179,8,.08)", "border": "1px solid rgba(234,179,8,.24)"}, "visible": false },
+      { "id": "rows", "type": "StackPanel", "surface": "none", "spacing": 6, "style": {"marginTop": 18}, "children": [
+
+      ] },
+      { "id": "lblQuestion", "type": "Label", "text": "", "style": {"fontSize": 13, "fontWeight": 400, "lineHeight": "17px", "color": "rgba(255,255,255,.75)", "marginTop": 16} },
+      { "id": "buttons", "type": "StackPanel", "surface": "none", "spacing": 8, "orientation": "horizontal", "style": {"marginTop": 18, "justifyContent": "flex-end"}, "children": [
+        { "id": "btnNo", "type": "Button", "height": 36, "text": "", "style": {"minHeight": 0, "padding": "0 20px", "borderRadius": 6, "border": "0", "fontSize": 12, "fontWeight": 600, "color": "rgba(255,255,255,.75)", "background": "rgba(255,255,255,.06)"}, "states": {"hover": {"background": "rgba(255,255,255,.1)", "color": "#fff"}, "disabled": {"opacity": 0.4, "background": "rgba(255,255,255,.06)", "color": "rgba(255,255,255,.75)"}}, "events": {"Click": "OnNo"} },
+        { "id": "btnYes", "type": "Button", "height": 36, "text": "", "style": {"minHeight": 0, "padding": "0 20px", "borderRadius": 6, "border": "0", "fontSize": 12, "fontWeight": 600, "color": "#111", "background": "#fff"}, "states": {"hover": {"background": "#e9e9ee"}, "disabled": {"opacity": 0.4, "background": "#fff", "color": "#111"}}, "events": {"Click": "OnYes"} }
+      ] }
+    ] },
+    { "id": "notes", "type": "StackPanel", "surface": "none", "spacing": 0, "padding": "24px", "visible": false, "style": {"position": "relative", "boxSizing": "border-box", "maxHeight": "calc(100vh - 48px)"}, "children": [
+      { "id": "viewHead", "type": "StackPanel", "surface": "none", "spacing": 12, "orientation": "horizontal", "align": "center", "children": [
+        { "id": "btnBack", "type": "Button", "width": 34, "height": 34, "tooltip": "@Tutorial.Back", "style": {"minHeight": 0, "padding": 0, "borderRadius": "50%", "border": "1px solid rgba(255,255,255,.1)", "background": "rgba(255,255,255,.06)"}, "states": {"hover": {"background": "rgba(255,255,255,.12)"}}, "events": {"Click": "OnBack"} },
+        { "id": "viewText", "type": "StackPanel", "surface": "none", "spacing": 3, "style": {"flex": "1 1 0"}, "children": [
+          { "id": "lblViewTitle", "type": "Label", "text": "", "style": {"fontSize": 14, "fontWeight": 600, "lineHeight": "19px", "color": "#fff", "whiteSpace": "nowrap", "overflow": "hidden", "textOverflow": "ellipsis"} },
+          { "id": "lblViewSub", "type": "Label", "text": "", "style": {"fontSize": 12, "fontWeight": 400, "lineHeight": "16px", "color": "rgba(255,255,255,.5)", "whiteSpace": "nowrap", "overflow": "hidden", "textOverflow": "ellipsis"} }
+        ] }
+      ] },
+      { "id": "list", "type": "StackPanel", "surface": "none", "spacing": 0, "autoScroll": true, "style": {"marginTop": 16, "flex": "0 1 auto", "minHeight": 0, "paddingRight": 6, "marginRight": -6}, "children": [
+
+      ] }
+    ] }
+  ]
+}

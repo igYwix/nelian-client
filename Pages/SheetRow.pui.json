@@ -1,0 +1,11 @@
+{
+  "userControl": "Nelian.Pages.SheetRow",
+  "width": 412,
+  "height": 42,
+  "anchor": "top,left,right",
+  "controls": [
+    { "id": "btnRow", "type": "Button", "x": 0, "y": 0, "width": 366, "height": 42, "anchor": "top,bottom,left,right", "style": {"minHeight": 0, "justifyContent": "flex-start", "gap": 11, "padding": "0 44px 0 13px", "borderRadius": 12, "background": "rgba(255,255,255,.04)", "border": "1px solid rgba(255,255,255,.06)", "fontSize": 12, "fontWeight": 400, "color": "#fff", "transition": "background-color .2s,border-color .2s,opacity .2s"}, "states": {"hover": {"background": "rgba(255,255,255,.07)"}}, "events": {"Click": "OnRow"} },
+    { "id": "picCheck", "type": "PictureBox", "x": 334, "y": 12, "width": 18, "height": 18, "anchor": "top,right", "visible": false, "style": {"pointerEvents": "none", "transition": "opacity .2s"} },
+    { "id": "btnMore", "type": "Button", "x": 372, "y": 0, "width": 40, "height": 42, "anchor": "top,bottom,right", "style": {"minHeight": 0, "padding": 0, "borderRadius": 12, "background": "rgba(255,255,255,.04)", "border": "1px solid rgba(255,255,255,.06)"}, "states": {"hover": {"background": "rgba(255,255,255,.08)"}}, "events": {"Click": "OnMore"} }
+  ]
+}

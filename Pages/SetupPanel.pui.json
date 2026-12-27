@@ -1,0 +1,99 @@
+{
+  "userControl": "Nelian.Pages.SetupPanel",
+  "width": 860,
+  "height": 560,
+  "style": {"maxHeight": "calc(100vh - 48px)"},
+  "controls": [
+    { "id": "picHead", "type": "PictureBox", "x": 34, "y": 26, "width": 20, "height": 20, "style": {"imageRendering": "pixelated"} },
+    { "id": "lblHead", "type": "Label", "text": "Nelian", "style": {"fontSize": 11, "fontWeight": 600, "lineHeight": "15px", "color": "rgba(255,255,255,.55)"}, "x": 63, "y": 28, "width": 200, "height": 15 },
+    { "id": "lblStep", "type": "Label", "text": "", "style": {"fontSize": 11, "fontWeight": 500, "lineHeight": "15px", "color": "rgba(255,255,255,.35)", "textAlign": "right", "fontVariantNumeric": "tabular-nums"}, "x": 726, "y": 28, "width": 100, "height": 15, "anchor": "top,right" },
+    { "id": "tabs", "type": "TabControl", "x": 34, "y": 64, "width": 792, "height": 424, "anchor": "top,bottom,left,right", "headerVisible": false, "transition": "slide", "selectedIndex": 0, "style": {"background": "none", "border": "0", "borderRadius": 0}, "children": [
+      { "id": "pgLang", "type": "TabPage", "children": [
+        { "id": "pgLangBody", "type": "StackPanel", "surface": "none", "spacing": 0, "x": 0, "y": 0, "width": 792, "height": 424, "anchor": "top,bottom,left,right", "children": [
+          { "id": "lblLangTitle", "type": "Label", "text": "@Setup.WelcomeTitle", "style": {"fontSize": 24, "fontWeight": 600, "lineHeight": "29px", "color": "#fff"} },
+          { "id": "lblLangText", "type": "Label", "text": "@Setup.WelcomeText", "style": {"fontSize": 13, "fontWeight": 400, "lineHeight": "21px", "color": "rgba(255,255,255,.55)", "marginTop": 7, "maxWidth": 560} },
+          { "id": "capLang", "type": "Label", "text": "@Setup.Language", "style": {"fontSize": 10, "fontWeight": 600, "lineHeight": "13px", "color": "rgba(255,255,255,.4)", "margin": "24px 0 10px"} },
+          { "id": "cardsLang", "type": "TableLayoutPanel", "columns": "1fr 1fr", "spacing": 12, "surface": "none", "children": [
+            { "id": "cardEn", "type": "ChoiceCard", "height": 74, "style": {"minWidth": "100%", "maxWidth": "100%"} },
+            { "id": "cardTr", "type": "ChoiceCard", "height": 74, "style": {"minWidth": "100%", "maxWidth": "100%"} }
+          ] }
+        ] }
+      ] },
+      { "id": "pgVer", "type": "TabPage", "children": [
+        { "id": "pgVerBody", "type": "StackPanel", "surface": "none", "spacing": 0, "x": 0, "y": 0, "width": 792, "height": 424, "anchor": "top,bottom,left,right", "children": [
+          { "id": "lblVerTitle", "type": "Label", "text": "@Setup.VersionTitle", "style": {"fontSize": 24, "fontWeight": 600, "lineHeight": "29px", "color": "#fff"} },
+          { "id": "lblVerText", "type": "Label", "text": "@Setup.VersionText", "style": {"fontSize": 13, "fontWeight": 400, "lineHeight": "21px", "color": "rgba(255,255,255,.55)", "marginTop": 7, "maxWidth": 560} },
+          { "id": "capVer", "type": "Label", "text": "@Setup.Version", "style": {"fontSize": 10, "fontWeight": 600, "lineHeight": "13px", "color": "rgba(255,255,255,.4)", "margin": "24px 0 10px"} },
+          { "id": "cardsVer", "type": "TableLayoutPanel", "columns": "1fr 1fr", "spacing": 12, "surface": "none", "children": [
+            { "id": "card189", "type": "ChoiceCard", "height": 74, "style": {"minWidth": "100%", "maxWidth": "100%"} },
+            { "id": "card121", "type": "ChoiceCard", "height": 74, "style": {"minWidth": "100%", "maxWidth": "100%"} }
+          ] }
+        ] }
+      ] },
+      { "id": "pgMem", "type": "TabPage", "children": [
+        { "id": "pgMemBody", "type": "StackPanel", "surface": "none", "spacing": 0, "x": 0, "y": 0, "width": 792, "height": 424, "anchor": "top,bottom,left,right", "children": [
+          { "id": "lblMemTitle", "type": "Label", "text": "@Setup.MemoryTitle", "style": {"fontSize": 24, "fontWeight": 600, "lineHeight": "29px", "color": "#fff"} },
+          { "id": "lblMemText", "type": "Label", "text": "", "style": {"fontSize": 13, "fontWeight": 400, "lineHeight": "21px", "color": "rgba(255,255,255,.55)", "marginTop": 7, "maxWidth": 560} },
+          { "id": "memNow", "type": "StackPanel", "surface": "none", "spacing": 10, "orientation": "horizontal", "style": {"marginTop": 26, "alignItems": "baseline"}, "children": [
+            { "id": "lblMem", "type": "Label", "text": "", "style": {"fontSize": 40, "fontWeight": 600, "lineHeight": "53px", "color": "#fff", "fontVariantNumeric": "tabular-nums"} },
+            { "id": "lblMemFor", "type": "Label", "text": "@Setup.MemoryFor", "style": {"fontSize": 12, "fontWeight": 400, "lineHeight": "16px", "color": "rgba(255,255,255,.45)"} }
+          ] },
+          { "id": "trkMem", "type": "TrackBar", "height": 22, "minimum": 1024, "maximum": 16384, "step": 512, "style": {"marginTop": 10, "--pu": "#fff"}, "events": {"ValueChanged": "OnMemory"} },
+          { "id": "chips", "type": "FlowLayoutPanel", "spacing": 8, "surface": "none", "style": {"marginTop": 18}, "children": [
+
+          ] },
+          { "id": "lblMemHint", "type": "Label", "text": "@Setup.MemoryHint", "style": {"fontSize": 11, "fontWeight": 400, "lineHeight": "15px", "color": "rgba(255,255,255,.4)", "marginTop": 14} }
+        ] }
+      ] },
+      { "id": "pgLook", "type": "TabPage", "children": [
+        { "id": "pgLookBody", "type": "StackPanel", "surface": "none", "spacing": 0, "x": 0, "y": 0, "width": 792, "height": 424, "anchor": "top,bottom,left,right", "children": [
+          { "id": "lblLookTitle", "type": "Label", "text": "@Setup.LookTitle", "style": {"fontSize": 24, "fontWeight": 600, "lineHeight": "29px", "color": "#fff"} },
+          { "id": "lblLookText", "type": "Label", "text": "@Setup.LookText", "style": {"fontSize": 13, "fontWeight": 400, "lineHeight": "21px", "color": "rgba(255,255,255,.55)", "marginTop": 7, "maxWidth": 560} },
+          { "id": "capWp", "type": "Label", "text": "@Setup.Wallpaper", "style": {"fontSize": 10, "fontWeight": 600, "lineHeight": "13px", "color": "rgba(255,255,255,.4)", "margin": "24px 0 10px"} },
+          { "id": "flowWp", "type": "FlowLayoutPanel", "autoScroll": true, "spacing": 10, "surface": "none", "style": {"display": "grid", "gridTemplateColumns": "repeat(auto-fill,minmax(140px,1fr))", "gap": "10px", "flex": "0 1 auto", "minHeight": 90, "maxHeight": 204, "padding": "2px"}, "children": [
+            { "id": "btnAddWp", "type": "Button", "height": 86, "text": "@Setup.AddWallpaper", "style": {"minWidth": "100%", "maxWidth": "100%", "minHeight": 0, "flexDirection": "column", "gap": 6, "padding": 0, "borderRadius": 6, "border": "1px solid rgba(255,255,255,.12)", "background": "rgba(255,255,255,.03)", "fontSize": 11, "fontWeight": 500, "color": "rgba(255,255,255,.65)"}, "states": {"hover": {"background": "rgba(255,255,255,.06)"}}, "events": {"Click": "OnAddWallpaper"} }
+          ] },
+          { "id": "capTheme", "type": "Label", "text": "@Setup.Theme", "style": {"fontSize": 10, "fontWeight": 600, "lineHeight": "13px", "color": "rgba(255,255,255,.4)", "margin": "24px 0 10px"} },
+          { "id": "segTheme", "type": "StackPanel", "surface": "none", "spacing": 2, "orientation": "horizontal", "style": {"alignSelf": "flex-start", "padding": "3px", "borderRadius": 12, "background": "rgba(255,255,255,.05)", "border": "1px solid rgba(255,255,255,.07)"}, "children": [
+            { "id": "btnThDefault", "type": "Button", "height": 32, "text": "@Setup.ThemeDefault", "style": {"minHeight": 0, "padding": "0 16px", "borderRadius": 6, "border": "0", "background": "transparent", "fontSize": 12, "fontWeight": 600, "color": "rgba(255,255,255,.6)", "transition": "background-color .25s,color .25s"}, "states": {"hover": {"color": "#fff"}}, "events": {"Click": "OnTheme"} },
+            { "id": "btnThOled", "type": "Button", "height": 32, "text": "@Setup.ThemeOled", "style": {"minHeight": 0, "padding": "0 16px", "borderRadius": 6, "border": "0", "background": "transparent", "fontSize": 12, "fontWeight": 600, "color": "rgba(255,255,255,.6)", "transition": "background-color .25s,color .25s"}, "states": {"hover": {"color": "#fff"}}, "events": {"Click": "OnTheme"} },
+            { "id": "btnThGraphite", "type": "Button", "height": 32, "text": "@Setup.ThemeGraphite", "style": {"minHeight": 0, "padding": "0 16px", "borderRadius": 6, "border": "0", "background": "transparent", "fontSize": 12, "fontWeight": 600, "color": "rgba(255,255,255,.6)", "transition": "background-color .25s,color .25s"}, "states": {"hover": {"color": "#fff"}}, "events": {"Click": "OnTheme"} }
+          ] }
+        ] }
+      ] },
+      { "id": "pgPrefs", "type": "TabPage", "children": [
+        { "id": "pgPrefsBody", "type": "StackPanel", "surface": "none", "spacing": 0, "x": 0, "y": 0, "width": 792, "height": 424, "anchor": "top,bottom,left,right", "children": [
+          { "id": "lblPrefsTitle", "type": "Label", "text": "@Setup.PrefsTitle", "style": {"fontSize": 24, "fontWeight": 600, "lineHeight": "29px", "color": "#fff"} },
+          { "id": "lblPrefsText", "type": "Label", "text": "@Setup.PrefsText", "style": {"fontSize": 13, "fontWeight": 400, "lineHeight": "21px", "color": "rgba(255,255,255,.55)", "marginTop": 7, "maxWidth": 560} },
+          { "id": "rowRpc", "type": "StackPanel", "surface": "none", "spacing": 16, "orientation": "horizontal", "align": "center", "style": {"marginTop": 24, "padding": "16px 18px", "borderRadius": 12, "background": "rgba(255,255,255,.035)", "border": "1px solid rgba(255,255,255,.07)"}, "children": [
+            { "id": "rpcText", "type": "StackPanel", "surface": "none", "spacing": 3, "style": {"flex": "1 1 0"}, "children": [
+              { "id": "lblRpc", "type": "Label", "text": "@Setup.RpcTitle", "style": {"fontSize": 13, "fontWeight": 600, "lineHeight": "17px", "color": "#fff"} },
+              { "id": "lblRpcDesc", "type": "Label", "text": "@Setup.RpcText", "style": {"fontSize": 12, "fontWeight": 400, "lineHeight": "16px", "color": "rgba(255,255,255,.5)"} }
+            ] },
+            { "id": "tglRpc", "type": "ToggleSwitch", "checked": true, "style": {"--nf-accent": "#34c759"}, "events": {"CheckedChanged": "OnRpc"} }
+          ] },
+          { "id": "capBehavior", "type": "Label", "text": "@Setup.Behavior", "style": {"fontSize": 10, "fontWeight": 600, "lineHeight": "13px", "color": "rgba(255,255,255,.4)", "margin": "24px 0 10px"} },
+          { "id": "segBehavior", "type": "StackPanel", "surface": "none", "spacing": 2, "orientation": "horizontal", "style": {"alignSelf": "flex-start", "padding": "3px", "borderRadius": 12, "background": "rgba(255,255,255,.05)", "border": "1px solid rgba(255,255,255,.07)"}, "children": [
+            { "id": "btnKeepOpen", "type": "Button", "height": 32, "text": "@Setup.KeepOpen", "style": {"minHeight": 0, "padding": "0 16px", "borderRadius": 6, "border": "0", "background": "transparent", "fontSize": 12, "fontWeight": 600, "color": "rgba(255,255,255,.6)", "transition": "background-color .25s,color .25s"}, "states": {"hover": {"color": "#fff"}}, "events": {"Click": "OnBehavior"} },
+            { "id": "btnMinimize", "type": "Button", "height": 32, "text": "@Setup.Minimize", "style": {"minHeight": 0, "padding": "0 16px", "borderRadius": 6, "border": "0", "background": "transparent", "fontSize": 12, "fontWeight": 600, "color": "rgba(255,255,255,.6)", "transition": "background-color .25s,color .25s"}, "states": {"hover": {"color": "#fff"}}, "events": {"Click": "OnBehavior"} },
+            { "id": "btnClose", "type": "Button", "height": 32, "text": "@Setup.Close", "style": {"minHeight": 0, "padding": "0 16px", "borderRadius": 6, "border": "0", "background": "transparent", "fontSize": 12, "fontWeight": 600, "color": "rgba(255,255,255,.6)", "transition": "background-color .25s,color .25s"}, "states": {"hover": {"color": "#fff"}}, "events": {"Click": "OnBehavior"} }
+          ] }
+        ] }
+      ] },
+      { "id": "pgDone", "type": "TabPage", "children": [
+        { "id": "pgDoneBody", "type": "StackPanel", "surface": "none", "spacing": 0, "x": 0, "y": 0, "width": 792, "height": 424, "anchor": "top,bottom,left,right", "style": {"alignItems": "center", "justifyContent": "center"}, "children": [
+          { "id": "picDone", "type": "PictureBox", "width": 68, "height": 68 },
+          { "id": "lblDoneTitle", "type": "Label", "text": "@Setup.DoneTitle", "style": {"fontSize": 24, "fontWeight": 600, "lineHeight": "29px", "color": "#fff", "marginTop": 20, "textAlign": "center"} },
+          { "id": "lblDoneText", "type": "Label", "text": "@Setup.DoneText", "style": {"fontSize": 13, "fontWeight": 400, "lineHeight": "21px", "color": "rgba(255,255,255,.55)", "marginTop": 7, "maxWidth": 420, "textAlign": "center"} }
+        ] }
+      ] }
+    ] },
+    { "id": "dots", "type": "StackPanel", "surface": "none", "spacing": 6, "orientation": "horizontal", "align": "center", "x": 34, "y": 517, "width": 140, "height": 6, "anchor": "bottom,left", "children": [
+
+    ] },
+    { "id": "nav", "type": "StackPanel", "surface": "none", "spacing": 8, "orientation": "horizontal", "x": 526, "y": 502, "width": 300, "height": 36, "anchor": "bottom,right", "style": {"justifyContent": "flex-end"}, "children": [
+      { "id": "btnBack", "type": "Button", "height": 36, "text": "@Setup.Back", "style": {"minHeight": 0, "padding": "0 20px", "borderRadius": 6, "border": "0", "fontSize": 12, "fontWeight": 600, "color": "rgba(255,255,255,.75)", "background": "rgba(255,255,255,.06)"}, "states": {"hover": {"background": "rgba(255,255,255,.1)", "color": "#fff"}, "disabled": {"opacity": 0.4, "background": "rgba(255,255,255,.06)", "color": "rgba(255,255,255,.75)"}}, "events": {"Click": "OnBack"} },
+      { "id": "btnNext", "type": "Button", "height": 36, "text": "@Setup.Continue", "style": {"minHeight": 0, "padding": "0 20px", "borderRadius": 6, "border": "0", "fontSize": 12, "fontWeight": 600, "color": "#111", "background": "#fff"}, "states": {"hover": {"background": "#e9e9ee"}, "disabled": {"opacity": 0.4, "background": "#fff", "color": "#111"}}, "events": {"Click": "OnNext"} }
+    ] }
+  ]
+}

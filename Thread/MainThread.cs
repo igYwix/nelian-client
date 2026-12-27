@@ -76,7 +76,7 @@ namespace Nelian
         }
 
         /// <summary>
-        /// Another launcher is already open (<see cref="SingleInstance"/>): show only the splash, let the sheet grow out
+        /// Another launcher is already open (<see cref="SingleInstance"/>): show only the splash, let a panel grow out
         /// of the logo with the warning, then close. Nothing else starts (no pages, bridge, Discord or update checks).
         /// </summary>
         public void RunSecondary()
@@ -89,30 +89,11 @@ namespace Nelian
 
         private static async Task SecondaryAsync()
         {
-            var tcs = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-            void On(string type, System.Text.Json.JsonElement r)
-            {
-                if (type == "qs" && r.TryGetProperty("a", out var a) && a.GetString() == "note")
-                    tcs.TrySetResult(r.TryGetProperty("v", out var v) && v.ValueKind == System.Text.Json.JsonValueKind.True);
-            }
-            AppHost.ShellEvent += On;
-            AppHost.Closed += () => tcs.TrySetResult(false);
-
-            // let the splash logo sit for a moment, like a normal start, before the sheet grows out of it
+            // let the splash logo sit for a moment, like a normal start, before the panel grows out of it
             await Task.Delay(350);
             string T(string k) => LanguageManager.Get(k);
-            AppHost.Post(new
-            {
-                t = "qs_note",
-                title = T("Instance.Title"),
-                sub = T("Instance.Sub"),
-                text = T("Instance.Text"),
-                yes = T("Instance.Show"),
-                no = T("Instance.Close")
-            });
-
-            bool show = await tcs.Task;
-            AppHost.ShellEvent -= On;
+            bool show = await SplashScreen.AskAsync<Nelian.Pages.NoticePanel, bool>(() => new("noticePanel"),
+                p => p.Show(T("Instance.Title"), T("Instance.Sub"), T("Instance.Text"), T("Instance.Show"), T("Instance.Close")), none: false);
             if (show)
                 await SingleInstance.ShowRunningAsync();
             AppHost.Window?.Close();
@@ -376,7 +357,7 @@ namespace Nelian
         private void OnBack()
         {
             var page = _current;
-            if (page == null || page is MainBackend || !_ids.TryGetValue(page, out string? id))
+            if (page == null || page is MainBackend)
                 return;
 
             if (page is AccountManagerbackend)
@@ -386,7 +367,7 @@ namespace Nelian
                 return;
             }
 
-            // Form pages have no page script: their back logic is in C# (closes a detail view first, then leaves).
+            // The pages' back logic is in C# (closes a detail view first, then leaves).
             if (page is ModrinthBackend discover)
             {
                 discover.GoBack();
@@ -395,11 +376,7 @@ namespace Nelian
             if (page is SkinBackend skins)
             {
                 skins.GoBack();
-                return;
             }
-
-            // Let the page run its own exit animation / back logic, exactly like its old in-page button.
-            _ = AppHost.EvalInView(id, "window.goBack?goBack():(window.sk&&sk.back)?sk.back():send(\"back\")");
         }
 
         private async Task PlayDiscoverEnter(ModrinthBackend m)

@@ -25,7 +25,10 @@ namespace Nelian.Services.UpdateService
 
         private static readonly HttpClient _http = BuildClient(TimeSpan.FromSeconds(30));
         private static readonly HttpClient _dl = BuildClient(TimeSpan.FromMinutes(5));
-        private static readonly SemaphoreSlim _lock = new(1, 1);
+        private static readonly SemaphoreSlim _lock = new(1, 1);   // _cache and its file
+        // one request at a time per address; different addresses never wait for each other (the splash's update check
+        // used to stand behind the home page's changelog)
+        private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, SemaphoreSlim> _urlLocks = new();
         private static readonly Dictionary<string, CacheEntry> _cache = new();
         private static bool _diskLoaded;
         private static bool _repoOk;
@@ -120,11 +123,18 @@ namespace Nelian.Services.UpdateService
         {
             TimeSpan maxAge = ttl ?? CacheTtl;
 
-            await _lock.WaitAsync();
+            var gate = _urlLocks.GetOrAdd(url, _ => new SemaphoreSlim(1, 1));
+            await gate.WaitAsync();
             try
             {
-                LoadDiskCache();
-                _cache.TryGetValue(url, out var entry);
+                CacheEntry? entry;
+                await _lock.WaitAsync();
+                try
+                {
+                    LoadDiskCache();
+                    _cache.TryGetValue(url, out entry);
+                }
+                finally { _lock.Release(); }
 
                 if (entry != null && DateTime.UtcNow - entry.Time < maxAge)
                     return entry.Body;
@@ -138,21 +148,14 @@ namespace Nelian.Services.UpdateService
 
                     if (res.StatusCode == HttpStatusCode.NotModified && entry != null)
                     {
-                        entry.Time = DateTime.UtcNow;
-                        SaveDiskCache();
+                        await StoreAsync(url, entry.Body, entry.Etag);
                         return entry.Body;
                     }
 
                     res.EnsureSuccessStatusCode();
 
                     string body = await res.Content.ReadAsStringAsync();
-                    _cache[url] = new CacheEntry
-                    {
-                        Body = body,
-                        Etag = res.Headers.ETag?.Tag,
-                        Time = DateTime.UtcNow
-                    };
-                    SaveDiskCache();
+                    await StoreAsync(url, body, res.Headers.ETag?.Tag);
                     return body;
                 }
                 catch (Exception ex)
@@ -163,8 +166,20 @@ namespace Nelian.Services.UpdateService
             }
             finally
             {
-                _lock.Release();
+                gate.Release();
             }
+        }
+
+        private static async Task StoreAsync(string url, string? body, string? etag)
+        {
+            await _lock.WaitAsync();
+            try
+            {
+                LoadDiskCache();
+                _cache[url] = new CacheEntry { Body = body, Etag = etag, Time = DateTime.UtcNow };
+                SaveDiskCache();
+            }
+            finally { _lock.Release(); }
         }
 
         /// <summary>
@@ -183,16 +198,7 @@ namespace Nelian.Services.UpdateService
                 }
 
                 string body = await res.Content.ReadAsStringAsync();
-
-                await _lock.WaitAsync();
-                try
-                {
-                    LoadDiskCache();
-                    _cache[url] = new CacheEntry { Body = body, Etag = res.Headers.ETag?.Tag, Time = DateTime.UtcNow };
-                    SaveDiskCache();
-                }
-                finally { _lock.Release(); }
-
+                await StoreAsync(url, body, res.Headers.ETag?.Tag);
                 return body;
             }
             catch (Exception ex)

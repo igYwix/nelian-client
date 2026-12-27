@@ -1,5 +1,4 @@
-﻿using System.Text.Json;
-using Nelian.Api.NelianAPI;
+﻿using Nelian.Api.NelianAPI;
 using Nelian.Helper;
 using Nelian.Platform;
 using Nelian.Services.LogService;
@@ -10,7 +9,7 @@ namespace Nelian.Services.UpdateService
     // I hate this class so much
     /// <summary>
     /// Splash-time update check: launcher, Nelian Client 1.8.9 and 1.21 together. When anything is new the
-    /// shell's sheet grows out of the splash logo and asks once:
+    /// a panel (Pages/UpdatePanel) grows out of the splash logo and asks once:
     /// <code>
     /// Launcher Update - version 8.1.21
     /// Nelian Client 4.7.10 update for Minecraft 1.8.9
@@ -34,8 +33,6 @@ namespace Nelian.Services.UpdateService
             public bool Any => Launcher || Client189 || Client121 || Test;
         }
 
-        private static long _seq;
-
         public static async Task<Found> CheckAsync()
         {
             bool test = Environment.GetEnvironmentVariable("NELIAN_UPDATE_PROMPT") == "1";
@@ -56,13 +53,12 @@ namespace Nelian.Services.UpdateService
         /// With <see cref="Found.Force"/> null means "Exit": the caller has to close the launcher.</summary>
         public static async Task<Found?> AskAsync(Found f)
         {
-            var lines = new List<object>();
+            var lines = new List<Nelian.Pages.UpdateLine>();
             var log = new List<string>();
             // notes: changelog entries in the launcher's language, newest first (the row's arrow shows them)
             void Line(string k, string text, IEnumerable<Changelog.Entry?> notes)
             {
-                var n = notes.Where(e => e != null).Select(e => new { e!.version, e.date, e.sections }).ToList();
-                lines.Add(new { k, text, notes = n });
+                lines.Add(new Nelian.Pages.UpdateLine(k, text, notes.OfType<Changelog.Entry>().ToList()));
                 log.Add(text);
             }
             string? lv = null, cur = null;
@@ -98,61 +94,17 @@ namespace Nelian.Services.UpdateService
             if (f.Client121 || f.Test)
                 Line("c121", Client(n121?.version, "1.21.11"), new[] { n121 });
 
-            long id = Interlocked.Increment(ref _seq);
+            string? warning = !f.Force && f.Policy?.MinSupported is { } min ? LanguageManager.GetFormatted("Update.OldWarning", f.Policy.Current, min) : null;
             // null = later; otherwise the keys of the checked lines
-            var tcs = new TaskCompletionSource<HashSet<string>?>(TaskCreationOptions.RunContinuationsAsynchronously);
-            void On(string type, JsonElement r)
-            {
-                if (type != "qs" || !r.TryGetProperty("a", out var a) || a.GetString() != "answer"
-                    || !r.TryGetProperty("id", out var i) || !i.TryGetInt64(out long n) || n != id)
-                    return;
-                if (!r.TryGetProperty("v", out var v) || v.ValueKind != JsonValueKind.True)
-                {
-                    tcs.TrySetResult(null);
-                    return;
-                }
-                var sel = new HashSet<string>();
-                if (r.TryGetProperty("sel", out var arr) && arr.ValueKind == JsonValueKind.Array)
-                    foreach (var e in arr.EnumerateArray())
-                        if (e.GetString() is string k) sel.Add(k);
-                tcs.TrySetResult(sel);
-            }
-
-            AppHost.ShellEvent += On;
-            AppHost.Closed += Cancel;
-            void Cancel() => tcs.TrySetResult(null);
-            try
-            {
-                AppHost.Post(new
-                {
-                    t = "qs_ask",
-                    id,
-                    title = T(f.Force ? "Update.ForceTitle" : "Update.Title"),
-                    sub = T(f.Force ? "Update.ForceSub" : "Update.Sub"),
-                    lines,
-                    force = f.Force,
-                    warn = !f.Force && f.Policy?.MinSupported is { } min ? LanguageManager.GetFormatted("Update.OldWarning", f.Policy.Current, min) : null,
-                    q = T(f.Force ? "Update.ForceQuestion" : "Update.Question"),
-                    yes = T(f.Force ? "Update.Download" : "Update.Install"),
-                    no = T(f.Force ? "Update.Exit" : "Update.Later"),
-                    notes = T("Update.WhatsNew"),
-                    back = T("Tutorial.Back")
-                });
-                var sel = await tcs.Task.ConfigureAwait(false);
-                // The test prompt (NELIAN_UPDATE_PROMPT=1) never installs anything.
-                var chosen = sel == null ? null : new Found(
-                    f.Force || f.Launcher && sel.Contains("launcher"),
-                    f.Client189 && sel.Contains("c189"),
-                    f.Client121 && sel.Contains("c121"));
-                Logger.LogInfo($"Update prompt: {string.Join(" | ", log)} -> "
-                    + (f.Force ? "(forced) " : "") + (sel == null ? f.Force ? "exit" : "later" : sel.Count == 0 ? "nothing selected" : "install " + string.Join(", ", sel)));
-                return chosen is { Any: true } ? chosen : null;
-            }
-            finally
-            {
-                AppHost.ShellEvent -= On;
-                AppHost.Closed -= Cancel;
-            }
+            var sel = await SplashScreen.AskAsync<Nelian.Pages.UpdatePanel, HashSet<string>?>(() => new("updatePanel"), p => p.Show(lines, f.Force, warning), none: null).ConfigureAwait(false);
+            // The test prompt (NELIAN_UPDATE_PROMPT=1) never installs anything.
+            var chosen = sel == null ? null : new Found(
+                f.Force || f.Launcher && sel.Contains("launcher"),
+                f.Client189 && sel.Contains("c189"),
+                f.Client121 && sel.Contains("c121"));
+            Logger.LogInfo($"Update prompt: {string.Join(" | ", log)} -> "
+                + (f.Force ? "(forced) " : "") + (sel == null ? f.Force ? "exit" : "later" : sel.Count == 0 ? "nothing selected" : "install " + string.Join(", ", sel)));
+            return chosen is { Any: true } ? chosen : null;
         }
 
         /// <summary>Downloads the client updates, then hands over to Nelian Setup for the launcher (which restarts it).

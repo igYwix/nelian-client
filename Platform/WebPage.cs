@@ -32,9 +32,6 @@ namespace Nelian.Platform
 
         public void Navigate(string url) => AppHost.NavigateView(Id, url);
 
-        /// <summary>Runs script inside the page and returns the JSON-encoded result (same contract as WebView2).</summary>
-        public Task<string> ExecuteScriptAsync(string script) => AppHost.EvalInView(Id, script);
-
         internal void RaiseMessage(string data) => WebMessageReceived?.Invoke(this, new WebMessageEventArgs(data));
 
         public void Dispose()

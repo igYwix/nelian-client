@@ -15,12 +15,12 @@ public partial class WallpaperTile
 
     public event Action<WallpaperTile>? Chosen, Removed;
 
-    public void Show(string name, string label, string? picture, string accent)
+    public void Show(string name, string label, string? picture, string accent, bool removable = true)
     {
         WallpaperName = name;
         lblName.Text = label;
         Tooltip = label;
-        btnRemove.Visible = name.Length > 0;
+        btnRemove.Visible = removable && name.Length > 0;
         SetPicture(picture, accent);
         Click += (_, _) => OnChoose();
     }

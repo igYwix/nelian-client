@@ -1,0 +1,24 @@
+{
+  "form": "Nelian.Pages.SplashForm",
+  "title": "Nelian Launcher",
+  "width": 1254,
+  "height": 646,
+  "theme": "dark",
+  "events": { "Load": "OnLoad" },
+  "transparent": true,
+  "controls": [
+    { "id": "picBackA", "type": "PictureBox", "x": -60, "y": -60, "width": 1374, "height": 766, "anchor": "top,bottom,left,right", "sizeMode": "cover", "style": { "opacity": 0, "transition": "opacity .8s ease", "pointerEvents": "none" }, "events": { "Click": "OnPicBackAClick" } },
+    { "id": "picBackB", "type": "PictureBox", "x": -60, "y": -60, "width": 1374, "height": 766, "anchor": "top,bottom,left,right", "sizeMode": "cover", "style": { "opacity": 0, "transition": "opacity .8s ease", "pointerEvents": "none" }, "events": { "Click": "OnPicBackBClick" } },
+    { "id": "logo", "type": "PictureBox", "x": 567, "y": 263, "width": 120, "height": 120, "anchor": "none", "image": "icon.ico", "style": { "imageRendering": "pixelated" } },
+    { "id": "lblStatus", "type": "Label", "x": 5, "y": 617, "width": 1214, "height": 15, "anchor": "bottom,left,right", "text": "@Splash.CheckingUpdates", "style": { "fontSize": 11, "fontWeight": 400, "lineHeight": "15px", "color": "rgba(255,255,255,.45)", "whiteSpace": "nowrap", "overflow": "hidden", "textOverflow": "ellipsis" } },
+    { "id": "bar", "type": "Panel", "x": 0, "y": 640, "width": 1254, "height": 6, "anchor": "bottom,left,right", "surface": "none", "style": { "background": "rgba(255,255,255,.06)", "borderRadius": 0, "overflow": "hidden" }, "children": [
+      { "id": "barFill", "type": "Panel", "x": 0, "y": 0, "width": 1254, "height": 10, "anchor": "top,bottom,left,right", "surface": "none", "style": { "background": "rgba(255,255,255,.8)", "borderRadius": 0, "transformOrigin": "left", "transform": "scaleX(.4)" } }
+    ] },
+    { "id": "stage", "type": "StackPanel", "dock": "fill", "surface": "none", "style": { "alignItems": "center", "justifyContent": "center", "overflow": "hidden" }, "events": { "Click": "OnStageClick" }, "children": [
+      { "id": "sheet", "type": "StackPanel", "width": 120, "height": 120, "surface": "none", "visible": false, "style": { "alignItems": "center", "justifyContent": "center", "maxHeight": "calc(100vh - 48px)" }, "children": [
+        { "id": "sheetBack", "type": "Panel", "width": 120, "height": 120, "surface": "none", "style": { "position": "absolute", "borderRadius": 14, "background": "rgb(var(--bar))", "maxHeight": "calc(100vh - 48px)", "boxShadow": "inset 0 0 0 1px rgba(255,255,255,.09),0 34px 90px rgba(0,0,0,.45)" } },
+        { "id": "sheetLogo", "type": "PictureBox", "width": 120, "height": 120, "image": "icon.ico", "style": { "position": "absolute", "imageRendering": "pixelated", "pointerEvents": "none" } }
+      ] }
+    ] }
+  ]
+}

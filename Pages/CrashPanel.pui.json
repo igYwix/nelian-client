@@ -1,0 +1,35 @@
+{
+  "userControl": "Nelian.Pages.CrashPanel",
+  "width": 480,
+  "height": 220,
+  "style": {"minHeight": "fit-content", "maxHeight": "fit-content"},
+  "controls": [
+    { "id": "main", "type": "StackPanel", "surface": "none", "spacing": 0, "padding": "24px", "style": {"position": "relative"}, "children": [
+      { "id": "head", "type": "StackPanel", "surface": "none", "spacing": 14, "orientation": "horizontal", "align": "center", "children": [
+        { "id": "picLogo", "type": "PictureBox", "width": 46, "height": 46, "style": {"imageRendering": "pixelated"} },
+        { "id": "headText", "type": "StackPanel", "surface": "none", "spacing": 3, "style": {"flex": "1 1 0"}, "children": [
+          { "id": "lblTitle", "type": "Label", "text": "", "style": {"fontSize": 16, "fontWeight": 600, "lineHeight": "21px", "color": "#fff"} },
+          { "id": "lblSub", "type": "Label", "text": "", "style": {"fontSize": 12, "fontWeight": 400, "lineHeight": "16px", "color": "rgba(255,255,255,.5)"} }
+        ] }
+      ] },
+      { "id": "rows", "type": "StackPanel", "surface": "none", "spacing": 0, "style": {"marginTop": 18}, "children": [
+
+      ] },
+      { "id": "buttons", "type": "StackPanel", "surface": "none", "spacing": 8, "orientation": "horizontal", "style": {"marginTop": 18, "justifyContent": "flex-end"}, "children": [
+        { "id": "btnWait", "type": "Button", "height": 36, "text": "@Crash.Wait", "style": {"minHeight": 0, "padding": "0 20px", "borderRadius": 6, "border": "0", "fontSize": 12, "fontWeight": 600, "color": "rgba(255,255,255,.75)", "background": "rgba(255,255,255,.06)"}, "states": {"hover": {"background": "rgba(255,255,255,.1)", "color": "#fff"}, "disabled": {"opacity": 0.4, "background": "rgba(255,255,255,.06)", "color": "rgba(255,255,255,.75)"}}, "events": {"Click": "OnWait"} },
+        { "id": "btnStop", "type": "Button", "height": 36, "text": "@Crash.Stop", "style": {"minHeight": 0, "padding": "0 20px", "borderRadius": 6, "border": "0", "fontSize": 12, "fontWeight": 600, "color": "#fff", "background": "#c42b1c"}, "states": {"hover": {"background": "#b52a1c"}, "disabled": {"opacity": 0.4, "background": "#c42b1c", "color": "#fff"}}, "events": {"Click": "OnStop"} }
+      ] }
+    ] },
+    { "id": "log", "type": "StackPanel", "surface": "none", "spacing": 0, "height": 560, "padding": "24px", "visible": false, "style": {"position": "relative", "boxSizing": "border-box", "maxHeight": "calc(100vh - 48px)"}, "children": [
+      { "id": "viewHead", "type": "StackPanel", "surface": "none", "spacing": 12, "orientation": "horizontal", "align": "center", "children": [
+        { "id": "btnBack", "type": "Button", "width": 34, "height": 34, "tooltip": "@Tutorial.Back", "style": {"minHeight": 0, "padding": 0, "borderRadius": "50%", "border": "1px solid rgba(255,255,255,.1)", "background": "rgba(255,255,255,.06)"}, "states": {"hover": {"background": "rgba(255,255,255,.12)"}}, "events": {"Click": "OnBack"} },
+        { "id": "viewText", "type": "StackPanel", "surface": "none", "spacing": 3, "style": {"flex": "1 1 0"}, "children": [
+          { "id": "lblViewTitle", "type": "Label", "text": "", "style": {"fontSize": 14, "fontWeight": 600, "lineHeight": "19px", "color": "#fff", "whiteSpace": "nowrap", "overflow": "hidden", "textOverflow": "ellipsis"} },
+          { "id": "lblViewSub", "type": "Label", "text": "", "style": {"fontSize": 12, "fontWeight": 400, "lineHeight": "16px", "color": "rgba(255,255,255,.5)", "whiteSpace": "nowrap", "overflow": "hidden", "textOverflow": "ellipsis"} }
+        ] },
+        { "id": "btnCopy", "type": "Button", "height": 30, "text": "@Crash.Copy", "style": {"minHeight": 0, "padding": "0 20px", "borderRadius": 6, "border": "0", "fontSize": 12, "fontWeight": 600, "color": "rgba(255,255,255,.75)", "background": "rgba(255,255,255,.06)"}, "states": {"hover": {"background": "rgba(255,255,255,.1)", "color": "#fff"}, "disabled": {"opacity": 0.4, "background": "rgba(255,255,255,.06)", "color": "rgba(255,255,255,.75)"}}, "events": {"Click": "OnCopy"} }
+      ] },
+      { "id": "rtbLog", "type": "RichTextBox", "readOnly": true, "wordWrap": false, "style": {"flex": "1 1 0", "minHeight": 0, "marginTop": 16, "borderRadius": 12, "background": "rgba(0,0,0,.32)", "border": "1px solid rgba(255,255,255,.06)", "color": "rgba(255,255,255,.78)", "font": "11px/1.55 ui-monospace,\"Cascadia Mono\",Consolas,monospace"} }
+    ] }
+  ]
+}

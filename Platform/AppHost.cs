@@ -17,7 +17,6 @@ namespace Nelian.Platform
 
         private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
         private static readonly ConcurrentDictionary<string, WebView> Views = new();
-        private static readonly ConcurrentDictionary<long, TaskCompletionSource<string>> Evals = new();
         private static readonly ConcurrentDictionary<long, TaskCompletionSource<string?>> Prompts = new();
         private static readonly ConcurrentDictionary<long, TaskCompletionSource<bool>> Confirms = new();
         private static readonly ConcurrentDictionary<long, TaskCompletionSource<int>> Choices = new();
@@ -43,7 +42,7 @@ namespace Nelian.Platform
 
         public static event Action? UpdateClicked;
 
-        /// <summary>Quick setup / update sheet ("qs") and page tour ("tour_done") messages from the shell.</summary>
+        /// <summary>Page tour ("tour_done") messages from the shell.</summary>
         internal static event Action<string, JsonElement>? ShellEvent;
 
         internal static void Post(object message) => PostShell(message);
@@ -233,9 +232,12 @@ namespace Nelian.Platform
                         if (OperatingSystem.IsWindows() && NativeWindow != null)
                             AppWindow.Native.SetIcon(NativeWindow.WindowHandle, IconFile);
                         NativeWindow?.SendWebMessage(JsonSerializer.Serialize(new { t = "chrome", custom = WindowsChrome.Active || UnixChrome.Active, os = Os.IsWindows ? "win" : Os.IsMac ? "mac" : "linux", max = NativeWindow.Maximized }, Json));
-                        Ready?.Invoke();
-                        // Queued behind everything Ready posted, so the first painted frame already has it.
-                        PostShell(new { t = "reveal" });
+                        _ = StartAsync();
+                        break;
+
+                    case "load":
+                        if (Str(r, "p") == SplashScreen.PageId)
+                            SplashScreen.OnLoaded();
                         break;
 
                     case "painted":
@@ -245,11 +247,6 @@ namespace Nelian.Platform
                     case "msg":
                         if (Str(r, "p") is string p && Views.TryGetValue(p, out var view))
                             view.RaiseMessage(Str(r, "d") ?? "");
-                        break;
-
-                    case "ret":
-                        if (r.TryGetProperty("id", out var idEl) && idEl.TryGetInt64(out long id) && Evals.TryRemove(id, out var tcs))
-                            tcs.TrySetResult(Str(r, "v") ?? "null");
                         break;
 
                     case "prompt":
@@ -293,7 +290,6 @@ namespace Nelian.Platform
                         UpdateClicked?.Invoke();
                         break;
 
-                    case "qs":
                     case "tour_done":
                         ShellEvent?.Invoke(t, r.Clone());
                         break;
@@ -304,6 +300,16 @@ namespace Nelian.Platform
             {
                 Logger.LogError($"Shell message error: {ex.Message}");
             }
+        }
+
+        /// <summary>The splash first, then everything else: building the pages keeps the UI thread busy for a while.</summary>
+        private static async Task StartAsync()
+        {
+            await SplashScreen.CreateAsync();
+            try { Ready?.Invoke(); }
+            catch (Exception ex) { Logger.LogError($"Startup error: {ex.Message}"); }
+            // Queued behind everything Ready posted, so the first painted frame already has it.
+            PostShell(new { t = "reveal" });
         }
 
         private static string? Str(JsonElement r, string n) =>
@@ -355,15 +361,6 @@ namespace Nelian.Platform
         /// <summary>A message for a page's chrome.webview "message" listeners (Nelian.Forms pages).</summary>
         internal static void DeliverToView(string id, string data) => PostShell(new { t = "deliver", p = id, d = data });
 
-        internal static Task<string> EvalInView(string id, string js)
-        {
-            long n = Interlocked.Increment(ref _seq);
-            var tcs = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
-            Evals[n] = tcs;
-            PostShell(new { t = "eval", p = id, id = n, js });
-            return tcs.Task;
-        }
-
         public static void ShowPage(string id) => PostShell(new { t = "show", p = id });
 
         /// <summary>Shows or hides (animated) the shell's universal back button.
@@ -397,11 +394,11 @@ namespace Nelian.Platform
 
         public static void SetSplash(bool? show = null, string? status = null, int? percent = null)
         {
-            var m = new Dictionary<string, object> { ["t"] = "splash" };
-            if (show.HasValue) m["show"] = show.Value;
-            if (status != null) m["status"] = status;
-            if (percent.HasValue) m["pct"] = percent.Value;
-            PostShell(m);
+            // the text and the progress are the form's (Pages/SplashForm); the shell only shows or hides its layer
+            if (status != null || percent.HasValue)
+                SplashScreen.Set(status, percent);
+            if (show.HasValue)
+                PostShell(new { t = "splash", show = show.Value });
         }
 
         public static void Toast(string title, string text, int ms = 5000) => PostShell(new { t = "toast", title, text, ms });
@@ -504,7 +501,6 @@ namespace Nelian.Platform
             try { Closed?.Invoke(); }
             catch (Exception ex) { Logger.LogError($"Closed handler error: {ex.Message}"); }
 
-            foreach (var t in Evals.Values) t.TrySetResult("null");
             foreach (var t in Prompts.Values) t.TrySetResult(null);
             foreach (var t in Confirms.Values) t.TrySetResult(false);
             foreach (var t in Choices.Values) t.TrySetResult(0);
