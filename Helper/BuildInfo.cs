@@ -10,7 +10,7 @@ namespace Nelian.Helper
        private static string prefix = "[NELIAN BUILD HELPER] ";
         private static string beta = "Beta ";
         public static string Code = "Humanslop" + " " + getversion();
-        public static bool isbeta = true;
+        public static bool isbeta = false;
         private static string launcherversion = "8.2.1";
 
         /// <summary>The bare version, without the "Beta " prefix that <see cref="getversion"/> adds.</summary>
