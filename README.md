@@ -2,7 +2,7 @@
 
 # Nelian
 
-**A fast, clean Minecraft client and launcher, made for players.**
+**A fast, clean Minecraft client and launcher.**
 [Website](https://nelianclient.com) · [Download](#download) · [Releases](https://github.com/igYwix/nelian-client/releases) · [Changelog](./CHANGELOG.md) · [How it works](./Information.md) · [License](#license)
 
 ![Minecraft 1.8.9](https://img.shields.io/badge/Minecraft-1.8.9-3c8527)
@@ -16,13 +16,13 @@
 
 ## Overview
 
-Nelian is a family of products that work together:
+Nelian's tree:
 
 | Product | What it does | Built with |
 |---|---|---|
 | **Nelian Launcher** | Launches Nelian Client, vanilla Minecraft and modded instances. Manages accounts, skins, Modrinth content and wallpapers. | C# / .NET 8, Photino.NET |
 | **Nelian Client 1.8.9** | The main PvP client: dozens of built-in mods, a customizable HUD, cosmetics and a clean, modern menu. | Java 8, MCP 1.8.9 + OptiFine |
-| **Nelian Client 1.21** | The same experience on modern Minecraft, with the Celeritas renderer for performance. | Java 21, MCP-Reborn 1.21.11 |
+| **Nelian Client 1.21** | The same experience on modern Minecraft, with the Celeritas(/NOTICE) renderer for performance. | Java 21, MCP-Reborn 1.21.11 |
 | **Nelian Setup** | Installs, updates, repairs and removes the launcher.| C# / .NET 8, Avalonia |
 
 Every feature has a reason to exist. If it doesn't make Minecraft faster, more comfortable or more fun, it doesn't belong in Nelian.
@@ -62,7 +62,7 @@ The recommended way to install Nelian is **Nelian Setup**. It installs the launc
 | Linux (arm64) | [NelianSetup-linux-arm64.tar.gz](https://github.com/igYwix/nelian-client/releases/download/launcher-latest/NelianSetup-linux-arm64.tar.gz) | `~/.local/share/Nelian` |
 
 > [!NOTE]
-> Windows is the primary platform. macOS and Linux builds are available but still in early testing.
+> Windows and Linux are the primary platform. macOS builds are available but I'm broke so i can't test it.
 
 Java, the client and the game files are downloaded automatically on first launch. Nothing is written outside your user folder.
 
@@ -71,7 +71,7 @@ Java, the client and the game files are downloaded automatically on first launch
 A launcher asks for your trust, so here is exactly what Nelian does with your data.
 
 - **Your accounts stay on your device.** Microsoft and offline accounts are stored locally and are only sent to Microsoft's and Mojang's own services, like any normal login.
-- **No analytics, no tracking, no ads.**
+- **No analytics, no tracking and zero ads, i personally hate them**
 - **NelianGuard has been removed** from all Nelian products.
 - **The launcher and the client talk only over `localhost`**, protected by a key that only the two of them know.
 
