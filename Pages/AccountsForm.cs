@@ -109,4 +109,14 @@ public partial class AccountsForm
         dim.Visible = false;
         AddOfflineRequested?.Invoke(u);
     }
+
+    private void OnAdd2Click(UiEventArgs e)
+    {
+        
+    }
+
+    private void OnAddClick(UiEventArgs e)
+    {
+        
+    }
 }

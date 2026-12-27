@@ -281,4 +281,9 @@ public partial class SkinsForm
         flyModal.Hide();
         Post("apply_skin", d);
     }
+
+    private void OnDimClick(UiEventArgs e)
+    {
+        
+    }
 }

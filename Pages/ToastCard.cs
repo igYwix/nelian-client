@@ -34,4 +34,9 @@ public partial class ToastCard
         SetStyle("opacity", on ? "1" : "0");
         SetStyle("transform", on ? "none" : "translateY(-8px)");
     }
+
+    private void OnFormLoad(UiEventArgs e)
+    {
+        
+    }
 }

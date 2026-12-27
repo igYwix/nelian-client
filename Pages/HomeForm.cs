@@ -345,4 +345,10 @@ public partial class HomeForm
     private void OnServer(UiEventArgs e) { if (!_busy) Post("open_settings", new { s = "sServer" }); }
 
     public void ShowError(string message) => Toasted?.Invoke(message);
+
+    private void OnSegClick(UiEventArgs e)
+    {
+        
+        
+    }
 }

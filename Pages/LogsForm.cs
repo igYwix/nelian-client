@@ -144,7 +144,21 @@ public partial class LogsForm
     {
         Clipboard.SetText(ShownText());
         btnCopy.Tooltip = Application.Translate("@logs.coppied");
+        Nelian.Services.LogService.Logger.LogInfo(btnCopy.Tooltip);
+        // Copy button now disables when clicked because the tooltip isn't always visible, also logged cuz still bad ux :D
+        btnCopy.Enabled = false;
         await Task.Delay(1500);
         btnCopy.Tooltip = Application.Translate("@logs.copy");
+        btnCopy.Enabled = true;
+    }
+
+    private void OnRtbTextChanged(UiEventArgs e)
+    {
+        
+    }
+
+    private void OnBarClick(UiEventArgs e)
+    {
+        
     }
 }

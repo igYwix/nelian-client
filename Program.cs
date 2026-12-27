@@ -7,7 +7,7 @@ namespace Nelian
         [STAThread]
         static void Main()
         {
-            Nelian.Services.UI.LanguageService.LanguageManager.ExportDesignStrings();   // debug: strings.json for Cheren
+            Nelian.Services.UI.LanguageService.LanguageManager.CheckStrings();   // debug: stops on a mistake in strings.json
 #if WINDOWS
             // Own taskbar identity, so the taskbar uses Nelian's window icon instead of the host exe's.
             try { SetCurrentProcessExplicitAppUserModelID("Nelian.Launcher"); } catch { }

@@ -81,6 +81,11 @@ public partial class AccountRow
         btnRemove.SetStyle("borderColor", null);
         btnLogin.X = RowWidth - Pad - TrashWidth - Gap - LoginWidth;
     }
+
+    private void OnFormLoad(UiEventArgs e)
+    {
+        
+    }
 }
 
 public sealed record AccountItem(string Identifier, string Name, bool Offline, string HeadKey, bool Active);

@@ -7,6 +7,7 @@ using Nelian.Services.UI.LanguageService;
 
 namespace Nelian.Services.UpdateService
 {
+    // I hate this class so much
     /// <summary>
     /// Splash-time update check: launcher, Nelian Client 1.8.9 and 1.21 together. When anything is new the
     /// shell's sheet grows out of the splash logo and asks once:

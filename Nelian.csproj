@@ -51,6 +51,8 @@
     <!-- Cheren in a santa hat: used in December when present (LocalServer.AppAssets.Seasonal) -->
     <EmbeddedResource Include="Resources\logo_xmas.png" LogicalName="assets/logo_xmas.png" Condition="Exists('Resources\logo_xmas.png')" />
     <EmbeddedResource Include="Resources\icon_xmas.ico" LogicalName="assets/icon_xmas.ico" Condition="Exists('Resources\icon_xmas.ico')" />
+    <!-- every text of the launcher (LanguageManager); Cheren's designer reads the same file -->
+    <EmbeddedResource Include="strings.json" LogicalName="strings.json" />
     <None Remove="Resources\**" />
   </ItemGroup>
 
@@ -64,7 +66,7 @@
     <PackageReference Include="Photino.NET" Version="4.0.16" />
   </ItemGroup>
   <!-- The pages are Nelian.Forms forms (Pages/*.pui.json), like any project Cheren's IDE makes: the package
-       (in packages/, see nuget.config) brings the runtime, the source generator and the build props. -->
+       (from the SDK's feed, see nuget.config) brings the runtime, the source generator and the build props. -->
   <ItemGroup>
     <PackageReference Include="Nelian.Forms" Version="0.8.4" />
     <PackageReference Include="System.Configuration.ConfigurationManager" Version="8.0.1" />

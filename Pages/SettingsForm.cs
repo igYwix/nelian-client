@@ -405,4 +405,9 @@ public partial class SettingsForm
     {
         
     }
+
+    private void OnStGameClick(UiEventArgs e)
+    {
+        
+    }
 }
