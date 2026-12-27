@@ -3,9 +3,6 @@
 # Nelian
 
 **A fast, clean Minecraft client and launcher, made for players.**
-
-No ads. No paid features. No bloat.
-
 [Website](https://nelianclient.com) · [Download](#download) · [Releases](https://github.com/igYwix/nelian-client/releases) · [Changelog](./CHANGELOG.md) · [How it works](./Information.md) · [License](#license)
 
 ![Minecraft 1.8.9](https://img.shields.io/badge/Minecraft-1.8.9-3c8527)
