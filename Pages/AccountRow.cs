@@ -45,7 +45,10 @@ public partial class AccountRow
         if (busy) ResetConfirm();
     }
 
-    private void OnLogin() => LoginClicked?.Invoke(this);
+    private void OnLogin() 
+    {
+        LoginClicked?.Invoke(this);
+    }
 
     // Removing asks once: the first click turns the trash button into a red "Remove?" pill, a second click
     // (within 4 s) removes. Clicking another row's trash cancels it.

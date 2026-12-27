@@ -36,6 +36,11 @@ public partial class QuickRow
 
     private void OnJoin() => Join?.Invoke(this);
     private void OnRemove() => Remove?.Invoke(this);
+
+    private void OnFormLoad(UiEventArgs e)
+    {
+        
+    }
 }
 
 public sealed record QuickItem(string Ip, string? Icon, bool? Online, int Players, int MaxPlayers, string? Motd);

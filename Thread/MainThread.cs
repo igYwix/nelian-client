@@ -82,7 +82,7 @@ namespace Nelian
         public void RunSecondary()
         {
             var cfg = LoadWindow();
-            Logger.LogInfo("Nelian is already running; showing the second-instance notice.");
+            Logger.LogInfo("Nelian is already running!");
             AppHost.Ready += () => _ = SecondaryAsync();
             AppHost.Run("Nelian Launcher", cfg.W, cfg.H, MinWidth, MinHeight, null, bridge: false);
         }
@@ -199,28 +199,28 @@ namespace Nelian
 
         private AccountManagerbackend Accounts() => Get("accounts", () =>
         {
-            var a = new AccountManagerbackend(_login);
-            a.OpenMainRequested += OpenMain;
-            return a;
+            var __accountbackend = new AccountManagerbackend(_login);
+            __accountbackend.OpenMainRequested += OpenMain;
+            return __accountbackend;
         });
 
         private MainBackend Main() => Get("main", () =>
         {
-            var m = new MainBackend();
-            _main = m;
+            var mainback = new MainBackend();
+            _main = mainback;
             // The main page's "See all" opens the Nelian.Forms settings page at the changelog.
-            m.SettingsRequested += section =>
+            mainback.SettingsRequested += section =>
             {
                 var page = SettingsPage();
                 Show(page);
                 if (page.Form is Nelian.Pages.SettingsForm sf) sf.ShowSection(section);
             };
-            m.GoAccountManagerClicked += (s, e) => Show(Accounts());
-            m.OpenModrinthRequested += (s, e) => Show(_inDiscover ? Discover() : Instances());
-            m.OpenSkinsRequested += (s, e) => Show(Skins());
-            m.ThemeChanged += AppHost.SetTheme;
-            if (AppHost.LastWallpaperTheme is { } th) m.WpTheme(th.Bg, th.Bar);
-            return m;
+            mainback.GoAccountManagerClicked += (s, e) => Show(Accounts());
+            mainback.OpenModrinthRequested += (s, e) => Show(_inDiscover ? Discover() : Instances());
+            mainback.OpenSkinsRequested += (s, e) => Show(Skins());
+            mainback.ThemeChanged += AppHost.SetTheme;
+            if (AppHost.LastWallpaperTheme is { } th) mainback.WpTheme(th.Bg, th.Bar);
+            return mainback;
         });
 
         private ModrinthBackend Discover() => Get("modrinth_discover", () =>
@@ -264,9 +264,9 @@ namespace Nelian
 
         private void OpenMain(MSession session)
         {
-            var m = Main();
-            Show(m);
-            m.SetSession(session);
+            var main__ = Main();
+            Show(main__);
+            main__.SetSession(session);
             // the rail was locked while there was no account; SetSession set it
             UpdateBackButton();
         }
@@ -419,14 +419,14 @@ namespace Nelian
         {
             try
             {
-                var m = Main();
-                var r = Instances();
-                var s = Discover();
-                var k = Skins();
+                var __main = Main();
+                var __instances = Instances();
+                var __search = Discover();
+                var __skins = Skins();
                 // Every page is ready behind the splash, so the first click on the rail never waits.
                 Accounts();
                 SettingsPage();
-                await Task.WhenAny(Task.WhenAll(m.ReadyTask, r.ReadyTask, s.ReadyTask, k.ReadyTask), Task.Delay(10000));
+                await Task.WhenAny(Task.WhenAll(__main.ReadyTask, __instances.ReadyTask, __search.ReadyTask, __skins.ReadyTask), Task.Delay(10000));
             }
             catch (Exception ex) { Debug.WriteLine(ex); }
         }

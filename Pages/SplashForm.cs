@@ -11,12 +11,13 @@ public partial class SplashForm
 {
     private void OnLoad()
     {
-        // The schema's picture, status text and 40% line are only there to be seen in the designer.
+        // The schema's picture, status text and 40% line are only there to be seen in the designer dont edit em they wont change anything
         logo.Image = sheetLogo.Image = SheetIcons.Logo;
+        //me when setstatus boii im so tuff 6767(im sorry)
         SetStatus("");
         barFill.SetStyle("transform", "scaleX(0)");   // at once, without SetProgress's glide
         KeyDown += (_, e) => Key?.Invoke(e.Key, e.Target is { Length: > 0 } id && Controls[id] is Button);
-        if (Helper.BuildInfo.isbeta == true) 
+        if (Helper.BuildInfo.isbeta) 
         {
             Services.LogService.Logger.LogInfo("Smells like.. beta?");
         }
@@ -160,16 +161,16 @@ public partial class SplashForm
 
     private void OnStageClick(UiEventArgs e)
     {
-        
+        //miss click 
     }
 
     private void OnPicBackBClick(UiEventArgs e)
     {
-        
+        //miss click
     }
 
     private void OnPicBackAClick(UiEventArgs e)
     {
-        
+        //miss click
     }
 }
