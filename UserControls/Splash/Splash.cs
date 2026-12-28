@@ -167,10 +167,17 @@ namespace Nelian
 
                 try
                 {
-                    if (Directory.Exists(tmp))
-                        Directory.Delete(tmp, true);
+                if (Directory.Exists(tmp))
+                 Directory.Delete(tmp, true);
                 }
-                catch { }
+                catch (DirectoryNotFoundException)
+                {
+                    Logger.LogWarning($"Dir. {tmp} does not exist.");
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    Logger.LogWarning($"Failed to delete temp directory {tmp}: {ex}");
+                }
 
                 UpdateStatus(LanguageManager.Get("Splash.LoadingUI"));
                 tp = 100;
@@ -184,6 +191,7 @@ namespace Nelian
             {
                 UpdateStatus(string.Format(LanguageManager.Get("Splash.DownloadError"), ex.Message));
                 ShowError(string.Format(LanguageManager.Get("Splash.DownloadErrorMessage"), ex.Message));
+                Logger.LogError(LanguageManager.Get("Splash.DownloadError")+ $"{ex}: {ex.Message}");
             }
         }
 

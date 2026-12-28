@@ -155,7 +155,7 @@ namespace Nelian
                 var loc = window.Location;
                 File.WriteAllText(WindowCfg, size.Width + "," + size.Height + "," + (max ? 1 : 0) + "," + loc.X + "," + loc.Y);
             }
-            catch { }
+            catch(Exception ex)  { Logger.LogError($"Failed to save window state: {ex}"); }
         }
 
         private void OnReady()
@@ -166,7 +166,7 @@ namespace Nelian
                 if (LoadWindow().Max)
                     AppHost.NativeWindow?.SetMaximized(true);
             }
-            catch { }
+            catch(Exception ex) {Logger.LogError($"I have no idea: {ex}"); }
 
             // Save once a move/resize settles, so a crash or a forced restart keeps the last bounds.
             if (AppHost.NativeWindow is { } nativewindow)
@@ -179,11 +179,12 @@ namespace Nelian
             if (BuildInfo.isbeta == true)
             {
                 NotificationProvider.CreateNotification("Warning", $"This build might not be the most stable, Beta Build:{BuildInfo.Code}");
+                Logger.LogWarning($"This build might not be the most stable, Beta Build:{BuildInfo.Code}");
             }
             StartSplash();
         }
 
-        // ------------------------------------------------------------------ pages
+        // pages
 
         private T Get<T>(string id, Func<T> create) where T : WebPage
         {
@@ -208,7 +209,6 @@ namespace Nelian
         {
             var mainback = new MainBackend();
             _main = mainback;
-            // The main page's "See all" opens the Nelian.Forms settings page at the changelog.
             mainback.SettingsRequested += section =>
             {
                 var page = SettingsPage();
@@ -314,7 +314,7 @@ namespace Nelian
         /// leaving main with the drawer open saves it first, like Esc does.</summary>
         private void OnNav(string item)
         {
-            if (item == "logs")
+            if (item == "logs") //guess
             {
                 if (_main != null) _main.OpenLog(); else Nelian.LogViewer.OpenLogger();
                 return;
@@ -537,7 +537,7 @@ namespace Nelian
 
             foreach (var page in _pages.Values)
             {
-                try { page.Dispose(); } catch(Exception err) { Logger.LogError("Something went wrong while dispoing page: "+ err); }
+                try { page.Dispose(); } catch(Exception err) { Logger.LogError($"Something went wrong while dispoing page: {err}");}
             }
 
             _pages.Clear();
