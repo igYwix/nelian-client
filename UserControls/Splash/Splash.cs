@@ -168,15 +168,21 @@ namespace Nelian
                 try
                 {
                 if (Directory.Exists(tmp))
-                 Directory.Delete(tmp, true);
+                 Directory.Delete(tmp, true); 
                 }
+                
                 catch (DirectoryNotFoundException)
                 {
                     Logger.LogWarning($"Dir. {tmp} does not exist.");
                 }
-                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                // this is NOT safer :sob:
+               // catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                //{
+               //     Logger.LogWarning($"Failed to delete temp directory {tmp}: {ex}");
+               // }
+                catch (Exception ex)
                 {
-                    Logger.LogWarning($"Failed to delete temp directory {tmp}: {ex}");
+                Logger.LogWarning($"Failed to delete temp directory {tmp}: {ex}");
                 }
 
                 UpdateStatus(LanguageManager.Get("Splash.LoadingUI"));
