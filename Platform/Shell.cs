@@ -36,7 +36,7 @@ document.addEventListener("wheel",function(e){if(e.ctrlKey)e.preventDefault()},{
 })();
 """;
 
-        public static readonly string Html = Template.Replace("%%TIP%%", Nelian.Services.UI.HTML.UiBase.Tip).Replace("%%BG%%", Nelian.Services.UI.HTML.UiBase.BgUrl);
+        public static readonly string Html = Template.Replace("%%TIP%%", Nelian.Services.UI.HTML.UiBase.Tip).Replace("%%BG%%", Nelian.Services.UI.HTML.UiBase.BgUrl).Replace("%%NEWYEAR%%", NewYear.Block);
 
         private const string Template = """
 <!doctype html>
@@ -769,6 +769,7 @@ send({t:"ready"});
 })();
 </script>
 %%TIP%%
+%%NEWYEAR%%
 </body>
 </html>
 """;
