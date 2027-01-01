@@ -8,6 +8,9 @@ namespace Nelian.Services.UI.LanguageService
         private static string _currentLanguage = "en";
         public static string CurrentLanguage => _currentLanguage;
 
+        /// <summary>The language was switched (may come from any thread).</summary>
+        public static event Action? Changed;
+
         private static string LanguageFilePath => Path.Combine(
             Os.AppData,"Microsoft", "Game","Nelian", "index.language"
         );
@@ -81,6 +84,7 @@ namespace Nelian.Services.UI.LanguageService
             if (lang != "tr" && lang != "en")
                 lang = "en";
 
+            bool changed = _currentLanguage != lang;
             _currentLanguage = lang;
 
             try
@@ -91,6 +95,8 @@ namespace Nelian.Services.UI.LanguageService
                 File.WriteAllText(LanguageFilePath, lang);
             }
             catch (Exception ex) { Debug.WriteLine("Something went wrong on LanguageManager.cs/SetLanguage " + ex); Logger.LogWarning("Something went wrong on LanguageManager.cs/SetLanguage " + ex); }
+
+            if (changed) Changed?.Invoke();
         }
 
         public static string Get(string key)

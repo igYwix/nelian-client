@@ -142,7 +142,9 @@ namespace Nelian.Platform
 
                 if (path == "/logs")
                 {
-                    WriteBytes(ctx, Encoding.UTF8.GetBytes(Nelian.LogViewer.PageHtml ?? Nelian.LogViewer.Html), "text/html; charset=utf-8");
+                    string? page = Nelian.LogViewer.PageHtml;
+                    if (page == null) { res.StatusCode = 404; return; }
+                    WriteBytes(ctx, Encoding.UTF8.GetBytes(page), "text/html; charset=utf-8");
                     return;
                 }
 

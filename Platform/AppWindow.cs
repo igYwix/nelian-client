@@ -80,6 +80,22 @@ namespace Nelian.Platform
 
             [System.Runtime.Versioning.SupportedOSPlatform("windows")] [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
             [System.Runtime.Versioning.SupportedOSPlatform("windows")] [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr hWnd);
+            [System.Runtime.Versioning.SupportedOSPlatform("windows")] [DllImport("user32.dll")] private static extern bool GetWindowRect(IntPtr hWnd, out NativeRect rect);
+            [System.Runtime.Versioning.SupportedOSPlatform("windows")] [DllImport("user32.dll")] private static extern bool GetClientRect(IntPtr hWnd, out NativeRect rect);
+            [System.Runtime.Versioning.SupportedOSPlatform("windows")] [DllImport("user32.dll")] private static extern uint GetDpiForWindow(IntPtr hWnd);
+            [StructLayout(LayoutKind.Sequential)] private struct NativeRect { public int Left, Top, Right, Bottom; }
+
+            /// <summary>The outer size (pixels) <paramref name="hWnd"/> needs for a client area of width x height DIPs, at the scale of the screen <paramref name="on"/> is on.</summary>
+            [System.Runtime.Versioning.SupportedOSPlatform("windows")]
+            public static Size OuterSize(IntPtr hWnd, IntPtr on, int width, int height)
+            {
+                GetWindowRect(hWnd, out var o);
+                GetClientRect(hWnd, out var c);
+                double scale = Math.Max(96u, GetDpiForWindow(on)) / 96.0;
+                return new Size((int)Math.Ceiling(width * scale) + (o.Right - o.Left) - c.Right,
+                                (int)Math.Ceiling(height * scale) + (o.Bottom - o.Top) - c.Bottom);
+            }
+
             [System.Runtime.Versioning.SupportedOSPlatform("windows")] [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern IntPtr LoadImage(IntPtr hInst, string name, uint type, int cx, int cy, uint load);
             [System.Runtime.Versioning.SupportedOSPlatform("windows")] [DllImport("user32.dll", EntryPoint = "SendMessageW")] private static extern IntPtr SendMessage(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam);
             [System.Runtime.Versioning.SupportedOSPlatform("windows")] [DllImport("user32.dll")] private static extern int GetSystemMetrics(int index);

@@ -26,6 +26,7 @@ public partial class LogsForm
         rtb.MaxLines = MaxLines;
         PaintFilter();
         Refresh();
+
     }
 
     // the old page's cls(): launcher tags and Minecraft's [thread/LEVEL]
@@ -54,6 +55,9 @@ public partial class LogsForm
         Add(lines, false);
         Refresh();
     }
+
+    /// <summary>The texts with a count in them; the form translates its plain "@key" texts itself.</summary>
+    public void OnLanguageChanged() => PaintCounts();
 
     /// <summary>New lines (LogViewer flushes them every 150 ms while the window is shown).</summary>
     public void Append(IEnumerable<string> lines) => Add(lines, true);
@@ -144,11 +148,12 @@ public partial class LogsForm
     {
         Clipboard.SetText(ShownText());
         btnCopy.Tooltip = Application.Translate("@logs.coppied");
-        Nelian.Services.LogService.Logger.LogInfo(btnCopy.Tooltip);
-        // Copy button now disables when clicked because the tooltip isn't always visible, also logged cuz still bad ux :D
+        btnCopy.Text = btnCopy.Tooltip;
+        // Yea i didn't do this earlier cuz i was lazy, better ux for the logview hoorayy!!
+        // Also no more log bullshit :D
         btnCopy.Enabled = false;
         await Task.Delay(1500);
-        btnCopy.Tooltip = Application.Translate("@logs.copy");
+        btnCopy.Tooltip = btnCopy.Text = "@logs.copy"; // the key, not its translation: it follows a language change
         btnCopy.Enabled = true;
     }
 

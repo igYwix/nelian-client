@@ -22,9 +22,6 @@ namespace Nelian
         private string jvr;
         private string pfr;
         public event Action LoadingFinished;
-        private bool nu = false;
-
-        private string cfp;
         private volatile float _tp = 0;
         private bool _disposed;
         private System.Threading.Timer? _st;
@@ -81,7 +78,6 @@ namespace Nelian
             jvr = Path.Combine(mcr, "JRE");
             adr = Path.Combine(appData, "Microsoft", "Game", "Nelian");
             tmp = Path.Combine(adr, "temp");
-            cfp = Path.Combine(mcr, "NelianLauncherProperties.txt");
 
             try
             {
@@ -132,7 +128,6 @@ namespace Nelian
 
                 // launcher + both clients, asked once in the sheet that grows out of the splash logo
                 var found = await UpdatePrompt.CheckAsync().ConfigureAwait(false);
-                nu = found.Launcher;
                 // only the updates left checked in the prompt are installed; unchecked ones wait (top bar icon)
                 var chosen = found.Any && !_disposed ? await UpdatePrompt.AskAsync(found).ConfigureAwait(false) : null;
                 if (found.Force && chosen == null)
