@@ -20,9 +20,17 @@ namespace Nelian
             // before anything starts GTK/WebKit (blank white window on Wayland otherwise)
             Nelian.Platform.LinuxWebView.Apply();
             BuildInfo.SendCode();
+            // a double-clicked .mrpack: this launcher asks about it, or hands it to the one that is already open
+            string? pack = Nelian.Platform.PackFiles.FromArgs(Environment.GetCommandLineArgs().Skip(1));
+            // Explorer starts us in the pack's folder (Downloads): never look for DLLs or files there
+            if (pack != null)
+                Environment.CurrentDirectory = AppContext.BaseDirectory;
             if (Nelian.Platform.SingleInstance.Acquire())
-                new MainThread().Run();
-            else
+            {
+                Nelian.Platform.PackFiles.Register();
+                new MainThread().Run(pack);
+            }
+            else if (pack == null || !Nelian.Platform.SingleInstance.SendPackAsync(pack).GetAwaiter().GetResult())
                 new MainThread().RunSecondary();
             Environment.Exit(0);
         }

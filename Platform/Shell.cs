@@ -3,7 +3,7 @@ namespace Nelian.Platform
     /// <summary>
     /// The top-level document loaded into the Photino window. It hosts every launcher page in a
     /// same-origin iframe, draws the title strip / update indicator, the splash screen, the log
-    /// console, a prompt dialog and toasts, and relays messages between the pages and C#.
+    /// console, a prompt dialog and the card layer, and relays messages between the pages and C#.
     /// </summary>
     internal static class Shell
     {
@@ -165,14 +165,9 @@ body.wpx #pages::before{opacity:0}
 #pb{display:flex;justify-content:flex-end;gap:8px}
 #pcode{display:none;align-self:center;font:600 28px/1 ui-monospace,Consolas,monospace;letter-spacing:5px;padding:14px 22px;border-radius:12px;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.12);user-select:text;-webkit-user-select:text;cursor:text}
 #prompt.code #pcode{display:block}#prompt.code #pi{display:none}#prompt.nook #py{display:none}
-#toast{position:absolute;left:calc(50% + var(--nw)/2);bottom:22px;transform:translate(-50%,8px);z-index:40;background:rgb(var(--bar));border:1px solid rgba(255,255,255,.09);border-radius:12px;box-shadow:0 8px 16px rgba(0,0,0,.26);padding:12px 16px;max-width:80vw;opacity:0;pointer-events:none;transition:opacity .25s ease,transform .25s ease}
-#toast.show{opacity:1;transform:translate(-50%,0)}
-/* page messages: the old pages' toast (one line, coloured by outcome) */
-#toast.pg{max-width:460px;padding:12px 16px;border-radius:6px;color:#fff;font-size:13px;line-height:1.4;border-color:rgba(255,255,255,.07);background:#442726;transition:opacity .17s linear,transform .25s cubic-bezier(0,0,0,1)}
-#toast.pg.ok{background:#393d1b}
-#toast.pg b{display:none}#toast.pg span{color:#fff}
-#toast b{display:block;margin-bottom:2px}
-#toast span{color:#b9b9c4}
+/* progress, results and errors: a Nelian.Forms form (Pages/CardsForm) above everything, never in the way of a click */
+#cards{position:absolute;left:calc(50% + var(--nw)/2);transform:translateX(-50%);top:var(--tb);bottom:0;width:372px;max-width:100%;z-index:40;pointer-events:none}
+#cards>iframe{width:100%;height:100%;border:0;background:transparent;pointer-events:none}
 /* dialogs (confirmations, Java/GPU questions, errors): Windows 11 ContentDialog (smoke layer, 8px corners, footer band, equal buttons) */
 #dlg{align-items:center;justify-content:center;z-index:35;background:rgba(0,0,0,.4);opacity:0;transition:opacity .17s linear}
 #dlg.in{opacity:1}
@@ -236,7 +231,7 @@ body.wpx #pages::before{opacity:0}
 <div id="tour"><div id="tor"></div><div id="toc"><div id="tos"></div><div id="tot"></div><div id="tox"></div><div class="tof"><button class="tob g" id="tok"></button><div><button class="tob g" id="tob"></button><button class="tob p" id="ton"></button></div></div></div></div>
 <div id="prompt" class="ov"><div id="pc"><h3 id="ph"></h3><p id="pt"></p><div id="pcode"></div><input id="pi" spellcheck="false" autocomplete="off"><div id="pb"><button class="btn" id="pn">Cancel</button><button class="btn pri" id="py">OK</button></div></div></div>
 <div id="dlg" class="ov"><div id="dlb" role="alertdialog" aria-modal="true" aria-labelledby="dlt" aria-describedby="dlx"><div id="dlc"><div id="dlt"></div><div id="dlx"></div><input id="dli" spellcheck="false" autocomplete="off"></div><div id="dlf"><button class="db" id="dly"></button><button class="db" id="dlz"></button><button class="db" id="dln"></button></div></div></div>
-<div id="toast"><b id="tt"></b><span id="ts"></span></div>
+<div id="cards"></div>
 <script>
 (function(){
 const ext=window.external;
@@ -350,7 +345,7 @@ try{f.el.contentWindow.__nelSetHidden&&f.el.contentWindow.__nelSetHidden(h)}catc
 const H={
 add(m){
 if(frames[m.p])return;
-const el=document.createElement("iframe"),sp=m.p==="splash";
+const el=document.createElement("iframe"),layer={splash:"splash",cards:"cards"}[m.p],sp=!!layer;
 el.setAttribute("data-page",m.p);
 if(!sp){el.setAttribute("data-hidden","1");el.setAttribute("inert","")}
 el.setAttribute("allow","autoplay; fullscreen; clipboard-read; clipboard-write");
@@ -363,7 +358,7 @@ try{el.contentWindow.__nelSetHidden&&el.contentWindow.__nelSetHidden(!sp&&curren
 const dq=f.dq||[];f.dq=[];dq.forEach(d=>{try{el.contentWindow.__nelDeliver(d)}catch(e){}});
 send({t:"load",p:m.p});
 });
-$(sp?"splash":"pages").appendChild(el);
+$(layer||"pages").appendChild(el);
 if(m.url)el.setAttribute("src",m.url);
 },
 nav(m){const f=frames[m.p];if(!f)return;f.ready=false;f.el.setAttribute("src",m.url)},
@@ -412,12 +407,9 @@ winstate(m){document.body.classList.toggle("max",!!m.max)},
 focus(m){document.body.classList.toggle("inactive",!m.on)},
 reveal(){let d=0;const go=()=>{if(!d){d=1;send({t:"painted"})}};requestAnimationFrame(()=>requestAnimationFrame(go));setTimeout(go,300)},
 dlg(m){Dlg.open(m)},
-tours(m){Tour.set(m)},
-toast(m){
-$("tt").textContent=m.title||"";$("ts").textContent=m.text||"";
-const t=$("toast");t.classList.toggle("pg",m.ok!=null);t.classList.toggle("ok",!!m.ok);t.classList.add("show");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("show"),m.ms||5000);
-}
+tours(m){Tour.set(m)}
 };
+const RM=matchMedia("(prefers-reduced-motion: reduce)").matches;   // used by the dialog and the tours
 // ---------------------------------------------------------------- dialog (confirmations and errors)
 // Windows 11 ContentDialog. Two buttons (focus on the safe one) or one OK button when m.cancel is empty.
 // Dialogs that arrive while one is open wait in line.

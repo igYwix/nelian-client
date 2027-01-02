@@ -426,7 +426,7 @@ namespace Nelian.Services.UI.Backend
         private void HideLoading() => BeginInvoke(new Action(() => _form.SetBusy(false)));
 
         // Like the old page: errors are a toast (the shell's InfoBar).
-        private void SendErrorToUI(string message) => AppHost.PageToast(message);
+        private void SendErrorToUI(string message) => Cards.Message(message);
 
         private bool _leaving;
 

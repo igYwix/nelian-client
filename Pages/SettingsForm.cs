@@ -362,7 +362,7 @@ public partial class SettingsForm
         {
             tblServices.Controls.Add(Cell(name, "rgba(255,255,255,.86)"));
             var link = new LinkLabel("adv" + n++) { Text = url };
-            link.LinkClicked += (_, _) => Os.Open(url);
+            link.LinkClicked += (_, _) => _ = Links.AskAsync(url);
             tblServices.Controls.Add(link);
         }
     }

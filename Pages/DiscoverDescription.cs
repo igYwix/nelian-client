@@ -134,6 +134,8 @@ walk(doc.body);
 const f=document.createDocumentFragment();
 [...doc.body.childNodes].forEach(n=>f.append(document.importNode(n,true)));
 f.querySelectorAll("img").forEach(im=>im.onerror=()=>im.remove());
+// without a real href the browser neither shows the address in its corner nor opens a window of its own (middle click)
+f.querySelectorAll("a[href]").forEach(a=>{a.dataset.to=a.getAttribute("href");a.removeAttribute("href");a.tabIndex=0;a.setAttribute("role","link")});
 return f
 }
 function show(m){
@@ -143,13 +145,15 @@ else{const p=document.createElement("div");p.className="pse";p.textContent=(m&&m
 scrollTo(0,0)
 }
 // links leave the launcher only through C# (it asks first); in-page anchors just scroll
-document.addEventListener("click",e=>{
+const follow=e=>{
 const a=e.target.closest("a");if(!a)return;
 e.preventDefault();
-const h=a.getAttribute("href")||"";
+const h=a.dataset.to||"";
 if(h.startsWith("#")){const t=document.getElementById(h.slice(1))||document.getElementsByName(h.slice(1))[0];if(t)t.scrollIntoView();return}
-if(/^https?:/i.test(a.href))nelian.post({open:a.href})
-});
+if(/^https?:/i.test(h))nelian.post({open:h})
+};
+document.addEventListener("click",follow);
+document.addEventListener("keydown",e=>{if(e.key==="Enter")follow(e)});
 nelian.onMessage(show);
 </script>
 """;

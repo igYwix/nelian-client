@@ -302,25 +302,21 @@ public partial class HomeForm
         foreach (var r in _rows) r.SetLocked(_busy || _ingame);
     }
 
-    /// <summary>The page's top-centre cards (MainBackend sets it: its FormView's).</summary>
-    public CardStack? Cards { get; set; }
-
     public void SetLaunching(bool on, string message)
     {
         SetButtonsEnabled(!on);
         if (on) LaunchCard(message);
-        else Cards?.Hide("launch");
+        else Nelian.Platform.Cards.Hide("launch");
     }
 
     // The steps carry their own percentage in the text ("Downloading client... 45%"), as in the old launcher.
-    private void LaunchCard(string message) => Cards?.Show("launch", "info", T("Main.Launching", "Launching"), message);
+    private void LaunchCard(string message) => Nelian.Platform.Cards.Show("launch", "info", T("Main.Launching", "Launching"), message);
 
     public void UpdateStatus(string message, bool error)
     {
         if (error)
         {
-            Cards?.Hide("launch");
-            Cards?.Show("launcherr", "err", T("Common.Error", "Error"), message);
+            Nelian.Platform.Cards.Show("launch", "err", T("Common.Error", "Error"), message);
         }
         else if (_busy) LaunchCard(message);
         else lblStatus.Text = message;
@@ -333,7 +329,7 @@ public partial class HomeForm
         btnLaunch.Visible = !on;
         btnKill.Visible = on;
         btnKill.Enabled = true;
-        if (on) { Cards?.Hide("launch"); lblStatus.Text = ""; SetButtonsEnabled(true); }
+        if (on) { Nelian.Platform.Cards.Hide("launch"); lblStatus.Text = ""; SetButtonsEnabled(true); }
         else btnLaunch.Enabled = !_busy;
         foreach (var r in _rows) r.SetLocked(_busy || _ingame);
     }

@@ -1,0 +1,11 @@
+{
+  "form": "Nelian.Pages.CardsForm",
+  "title": "Nelian Launcher",
+  "width": 372,
+  "height": 646,
+  "theme": "dark",
+  "transparent": true,
+  "controls": [
+    { "id": "stack", "type": "StackPanel", "x": 16, "y": 16, "width": 340, "height": 614, "anchor": "top,bottom,left,right", "surface": "none", "spacing": 8 }
+  ]
+}

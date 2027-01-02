@@ -39,6 +39,9 @@ namespace Nelian.Platform
         /// <summary>Set by MainThread before the window starts.</summary>
         public static JELoginHandler? Login { get; set; }
 
+        /// <summary>Raised on the UI thread when a second launcher was started with a .mrpack (SingleInstance.SendPackAsync).</summary>
+        public static event Action<string>? PackOpened;
+
         /// <summary>Raised on the UI thread after the client added or removed an account.</summary>
         public static event Action? AccountsChanged;
 
@@ -119,6 +122,12 @@ namespace Nelian.Platform
                 return;
             }
 
+            if (req.Url!.AbsolutePath == "/bridge/pack/open")
+            {
+                OpenPack(req, res);
+                return;
+            }
+
             var handler = Login;
             if (handler == null)
             {
@@ -155,6 +164,28 @@ namespace Nelian.Platform
                 Logger.LogError($"Client bridge {req.Url?.AbsolutePath}: {ex.Message}");
                 Reply(res, 500, new { ok = false, error = "The launcher couldn't do that." });
             }
+        }
+
+        /// <summary>Only passes the path on: nothing is installed before the user says yes (ModrinthMainBackend.OpenPackAsync).</summary>
+        private static void OpenPack(HttpListenerRequest req, HttpListenerResponse res)
+        {
+            string? path = null;
+            try
+            {
+                using var reader = new StreamReader(req.InputStream, Encoding.UTF8);
+                using var doc = JsonDocument.Parse(reader.ReadToEnd());
+                path = PackFiles.Check(Str(doc.RootElement, "path"));
+            }
+            catch (JsonException) { }
+
+            if (path == null)
+            {
+                Reply(res, 400, new { ok = false, error = "Not a .mrpack file." });
+                return;
+            }
+            ShowWindow();
+            Ui.Post(() => PackOpened?.Invoke(path));
+            Reply(res, 200, new { ok = true });
         }
 
         private static void ShowWindow()

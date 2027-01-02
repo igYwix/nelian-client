@@ -195,9 +195,8 @@ namespace Nelian.Services.UI.Backend
                 // The page is a Nelian.Forms form (Pages/HomeForm); it sends the old page's { action } messages.
                 Directory.CreateDirectory(WallpaperService.Dir);
                 _home.Send += root => Handle(root);
-                _home.Toasted += m => AppHost.PageToast(m);
+                _home.Toasted += m => Cards.Message(m);
                 web = new FormView("main", _home);
-                _home.Cards = web.Cards;
                 _ready = true;
                 await web.LoadAsync();
             }
@@ -474,7 +473,7 @@ namespace Nelian.Services.UI.Backend
         }
 
         private void Toast(string message, bool ok = false) =>
-            AppHost.PageToast(message, ok);
+            Cards.Message(message, ok);
 
         /// <summary>Java installations for the settings dropdown, plus the current choice ("" = automatic).</summary>
         private async Task SendJava()
@@ -860,6 +859,26 @@ namespace Nelian.Services.UI.Backend
             return p;
         }
 
+#if DEBUG
+        /// <summary>NELIAN_TEST_GAME="exe|arguments": that program is the running game, to test the watchdog and the
+        /// close question without Minecraft.</summary>
+        internal void StartTestGame()
+        {
+            if (Environment.GetEnvironmentVariable("NELIAN_TEST_GAME") is not { Length: > 0 } cmd)
+                return;
+            string[] c = cmd.Split('|', 2);
+            var p = new Process { StartInfo = new ProcessStartInfo(c[0], c.Length > 1 ? c[1] : ""), EnableRaisingEvents = true };
+            _runningGameProcess = p;
+            _killed = false;
+            Output(p);
+            p.Start();
+            Watch(p, "Test");
+            p.BeginOutputReadLine();
+            p.BeginErrorReadLine();
+            _ = WaitModrinth(p, LaunchBehavior.KeepOpen);
+        }
+#endif
+
         private async Task WaitModrinth(Process p, LaunchBehavior behavior)
         {
             try
@@ -1192,11 +1211,6 @@ namespace Nelian.Services.UI.Backend
             try { action(_home); }
             catch (Exception ex) { Logger.LogError($"MainBackend UI error: {ex.Message}"); }
         }
-
-        /// <summary>A download card (Discover's installs); every page shows it (<see cref="FormView"/>).</summary>
-        public static event Action<string, string, int, string, string>? DownloadCard;
-        internal static void ReportDownload(string id, string title, int pct, string state, string label) =>
-            DownloadCard?.Invoke(id, title, pct, state, label);
 
         private void Lock()
         {

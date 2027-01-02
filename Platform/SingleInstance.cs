@@ -61,28 +61,8 @@ namespace Nelian.Platform
                 try { AllowSetForegroundWindow(-1); } catch { }
             }
 
-            try
-            {
-                string file = Path.Combine(Os.NelianData, "bridge.json");
-                using var doc = JsonDocument.Parse(await File.ReadAllTextAsync(file).ConfigureAwait(false));
-                int port = doc.RootElement.GetProperty("port").GetInt32();
-                string token = doc.RootElement.GetProperty("token").GetString() ?? "";
-                string host = doc.RootElement.TryGetProperty("host", out var h) && h.GetString() is { Length: > 0 } hs ? hs : "localhost";
-
-                using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(3) };
-                using var req = new HttpRequestMessage(HttpMethod.Post, $"http://{host}:{port}/bridge/window/show")
-                {
-                    Content = new StringContent("{}", Encoding.UTF8, "application/json")
-                };
-                req.Headers.Add("X-Nelian-Bridge", token);
-                using var res = await http.SendAsync(req).ConfigureAwait(false);
-                if (res.IsSuccessStatusCode)
-                    return true;
-            }
-            catch (Exception ex)
-            {
-                Logger.LogInfo($"Running launcher did not answer: {ex.Message}");
-            }
+            if (await PostAsync("/bridge/window/show", new { }).ConfigureAwait(false))
+                return true;
 
             // older launchers have no /bridge/window/show: bring their window up directly
             if (OperatingSystem.IsWindows())
@@ -104,6 +84,44 @@ namespace Nelian.Platform
                     }
                 }
                 catch { }
+            }
+            return false;
+        }
+
+        /// <summary>Hands a double-clicked .mrpack to the running launcher, which comes to the front and asks about it.
+        /// False when it did not take it (an older launcher).</summary>
+        public static async Task<bool> SendPackAsync(string path)
+        {
+            if (OperatingSystem.IsWindows())
+            {
+                try { AllowSetForegroundWindow(-1); } catch { }
+            }
+            return await PostAsync("/bridge/pack/open", new { path }).ConfigureAwait(false);
+        }
+
+        /// <summary>A call to the running launcher's client bridge; false when it did not answer with success.</summary>
+        private static async Task<bool> PostAsync(string path, object body)
+        {
+            try
+            {
+                string file = Path.Combine(Os.NelianData, "bridge.json");
+                using var doc = JsonDocument.Parse(await File.ReadAllTextAsync(file).ConfigureAwait(false));
+                int port = doc.RootElement.GetProperty("port").GetInt32();
+                string token = doc.RootElement.GetProperty("token").GetString() ?? "";
+                string host = doc.RootElement.TryGetProperty("host", out var h) && h.GetString() is { Length: > 0 } hs ? hs : "localhost";
+
+                using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(3) };
+                using var req = new HttpRequestMessage(HttpMethod.Post, $"http://{host}:{port}{path}")
+                {
+                    Content = new StringContent(JsonSerializer.Serialize(body), Encoding.UTF8, "application/json")
+                };
+                req.Headers.Add("X-Nelian-Bridge", token);
+                using var res = await http.SendAsync(req).ConfigureAwait(false);
+                return res.IsSuccessStatusCode;
+            }
+            catch (Exception ex)
+            {
+                Logger.LogInfo($"Running launcher did not answer: {ex.Message}");
             }
             return false;
         }

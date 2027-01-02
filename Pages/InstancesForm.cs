@@ -157,21 +157,9 @@ public partial class InstancesForm
         UpdateCount();
     }
 
-    public void Progress(string status, int value, int max, string detail)
-    {
-        pg.Visible = true;
-        int p = max > 0 ? (int)Math.Round(value * 100.0 / max) : 0;
-        lblPs.Text = status;
-        lblPp.Text = p + "%";
-        lblPd.Text = detail;
-        bar.Value = p;
-    }
-
-    public void HideProgress() => pg.Visible = false;
-
     public void Toast(string message, bool ok = false) => Toasted?.Invoke(message, ok);
 
-    /// <summary>The page has no toast of its own: the backend shows it in the shell.</summary>
+    /// <summary>A message for the shared cards (Platform/Cards.cs).</summary>
     public event Action<string, bool>? Toasted;
 
     /// <summary>After a rename the selection follows the new name.</summary>

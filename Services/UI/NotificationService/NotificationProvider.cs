@@ -6,7 +6,7 @@ namespace Nelian.Services.UI.NotificationService
     {
         public static void CreateNotification(string message, string altmessage)
         {
-            AppHost.Toast(message, altmessage);
+            Cards.Note(message, altmessage);
         }
     }
 }

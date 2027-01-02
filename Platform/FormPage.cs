@@ -129,22 +129,12 @@ if(document.readyState==='loading')addEventListener('DOMContentLoaded',watch);el
 
         public Nelian.Forms.Form Form => _host.Form;
 
-        /// <summary>The page's top-centre cards. Downloads show on every page, like the HTML pages did.</summary>
-        public Nelian.Pages.CardStack Cards { get; }
-
-        private void OnDownloadCard(string id, string title, int pct, string state, string label) =>
-            Ui.Post(() => Cards.Show(id, state, title, label, pct));
-
-        /// <param name="downloadCards">False for a form that is not a page (the splash): no download cards on it.</param>
-        public FormView(string id, Nelian.Forms.Form form, bool downloadCards = true)
+        public FormView(string id, Nelian.Forms.Form form)
         {
             UseLauncherStrings();
             _id = id;
             _view = new WebView(id);
             _host = new EmbeddedHost(form, json => AppHost.DeliverToView(id, json));
-            Cards = new Nelian.Pages.CardStack(form);
-            if (downloadCards)
-                MainBackend.DownloadCard += OnDownloadCard;
             _view.WebMessageReceived += (_, e) =>
             {
                 string m = e.TryGetWebMessageAsString();
@@ -242,11 +232,7 @@ if(document.readyState==='loading')addEventListener('DOMContentLoaded',watch);el
             Nelian.Forms.Application.Language = lang;
         }
 
-        public void Dispose()
-        {
-            MainBackend.DownloadCard -= OnDownloadCard;
-            _view.Dispose();
-        }
+        public void Dispose() => _view.Dispose();
     }
 
     /// <summary>A launcher page that is only a form (Settings).</summary>

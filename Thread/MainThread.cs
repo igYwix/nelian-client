@@ -50,8 +50,16 @@ namespace Nelian
         public UpdateCheckResult result;
         public bool hasUpdate;
 
-        public void Run()
+        /// <param name="pack">A .mrpack the launcher was opened with (double click).</param>
+        public void Run(string? pack = null)
         {
+            if (pack != null) _packs.Enqueue(pack);
+            ClientBridge.PackOpened += path =>
+            {
+                _packs.Enqueue(path);
+                _ = OpenPacksAsync();
+            };
+
             var cfg = LoadWindow();
             QuickSetup.Detect();
             Tours.Attach();
@@ -269,6 +277,42 @@ namespace Nelian
             main__.SetSession(session);
             // the rail was locked while there was no account; SetSession set it
             UpdateBackButton();
+            _ = OpenPacksAsync();
+        }
+
+        // .mrpack files the launcher was opened with, waiting for their question
+        private readonly Queue<string> _packs = new();
+        private bool _openingPacks, _packSignInShown;
+
+        /// <summary>
+        /// Asks about the waiting .mrpack files one after another and installs the ones the user wants. They wait
+        /// until the splash (with its update and setup questions) is over and an account is signed in, like the rest of
+        /// the Instances section. On the UI thread.
+        /// </summary>
+        private async Task OpenPacksAsync()
+        {
+            if (_starting || _openingPacks || _packs.Count == 0)
+                return;
+            if (MainBackend._session == null)
+            {
+                // OpenMain comes back here after the sign-in
+                if (!_packSignInShown)
+                    Cards.Note(LanguageManager.GetFormatted("Modrinth.OpenPackSignIn", Path.GetFileName(_packs.Peek())));
+                _packSignInShown = true;
+                return;
+            }
+
+            _openingPacks = true;
+            try
+            {
+                while (_packs.TryDequeue(out string? path))
+                {
+                    var instances = Instances();
+                    await instances.OpenPackAsync(path, () => Show(instances));
+                }
+            }
+            catch (Exception ex) { Logger.LogError($"Opening a .mrpack failed: {ex}"); }
+            finally { _openingPacks = false; }
         }
 
         private void Show(WebPage page)
@@ -447,6 +491,10 @@ namespace Nelian
             AppHost.SetUpdateIndicator(visible: true);
             Tours.Send();
             StartUpdateChecks();
+            _ = OpenPacksAsync();
+#if DEBUG
+            _main?.StartTestGame();
+#endif
         }
 
         //updates

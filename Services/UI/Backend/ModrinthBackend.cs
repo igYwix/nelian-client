@@ -33,13 +33,6 @@ namespace Nelian.Services.UI.Backend
 
         private readonly TaskCompletionSource _readyTcs = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public Task ReadyTask => _readyTcs.Task;
-        // dlCard: the download card; like the HTML pages, every page shows it (MainBackend.DownloadCard, FormView.Cards).
-        private void Global(string fn, params object?[] args)
-        {
-            if (fn == "dlCard" && args.Length >= 5)
-                MainBackend.ReportDownload(args[0]?.ToString() ?? "", args[1]?.ToString() ?? "", args[2] is int p ? p : 0, args[3]?.ToString() ?? "", args[4]?.ToString() ?? "");
-        }
-
         private static string L(string key, string fallback)
         {
             return LanguageManager.Get(key, fallback);
@@ -77,8 +70,8 @@ namespace Nelian.Services.UI.Backend
             {
                 // The page is a Nelian.Forms form (Pages/DiscoverForm); it sends the old page's { action } messages.
                 _form.Send += Handle;
-                _form.Toasted += m => AppHost.PageToast(m);
-                _form.LinkRequested += url => _ = AskOpenLink(url);
+                _form.Toasted += m => Cards.Message(m);
+                _form.LinkRequested += url => _ = Links.AskAsync(url);
                 _view = new FormView("modrinth_discover", _form);
                 await _view.LoadAsync();
 
@@ -139,9 +132,6 @@ namespace Nelian.Services.UI.Backend
                         _ = ProjectAsync(root);
                         break;
 
-                    case "open":
-                        OpenLink(GetStr(root, "url"));
-                        break;
 
                     case "back":
                         BackRequested?.Invoke(this, EventArgs.Empty);
@@ -176,17 +166,6 @@ namespace Nelian.Services.UI.Backend
 
         /// <summary>Esc / the shell's back button.</summary>
         public void GoBack() => _form.GoBack();
-
-        /// <summary>Links leave the launcher only after a yes in the shell dialog (the old page's own box).</summary>
-        private async Task AskOpenLink(string url)
-        {
-            if (!Uri.TryCreate(url, UriKind.Absolute, out var u) || (u.Scheme != Uri.UriSchemeHttps && u.Scheme != Uri.UriSchemeHttp))
-                return;
-            bool yes = await AppHost.ConfirmAsync(LanguageManager.Get("Modrinth.LinkTitle"), LanguageManager.Get("Modrinth.LinkText") + "\n" + u.AbsoluteUri,
-                LanguageManager.Get("Modrinth.LinkOpen"), LanguageManager.Get("AccountManager.Cancel"));
-            if (yes)
-                OpenLink(u.AbsoluteUri);
-        }
 
         public void PlayEnterAnimation() => Call("enter");
 
@@ -408,13 +387,6 @@ namespace Nelian.Services.UI.Backend
 
         private CancellationTokenSource? _projectCts;
 
-        /// <summary>Only web links leave the launcher (description links, source, issues, …).</summary>
-        private static void OpenLink(string? url)
-        {
-            if (Uri.TryCreate(url, UriKind.Absolute, out var u) && (u.Scheme == Uri.UriSchemeHttps || u.Scheme == Uri.UriSchemeHttp))
-                Os.Open(u.AbsoluteUri);
-        }
-
         /// <summary>Mod detail page: the project, its versions and its team, sent as one object.</summary>
         private async Task ProjectAsync(JsonElement r)
         {
@@ -600,11 +572,10 @@ namespace Nelian.Services.UI.Backend
                 if (pct == last && now - lastTick < ProgressThrottleMs) return;
                 last = pct;
                 lastTick = now;
-                Call("installProgress", id, pct);
-                Global("dlCard", id, title, pct, "run", lblRun);
+                Cards.Show(id, "run", title, lblRun, pct);
             }
 
-            Global("dlCard", id, title, 0, "run", lblRun);
+            Cards.Show(id, "run", title, lblRun);
 
             try
             {
@@ -614,23 +585,23 @@ namespace Nelian.Services.UI.Backend
                 else
                     missingDeps = await InstallFileAsync(id, type, instanceName, requestedVersionId, Report);
 
-                Call("installDone", id, true, "");
+                Call("installDone", id, true);
                 if (missingDeps.Count > 0)
                     Call("notice", LanguageManager.GetFormatted("Modrinth.DepsMissing", string.Join(", ", missingDeps)));
-                Global("dlCard", id, title, 100, "ok", L("Modrinth.Installed", "Download complete"));
+                Cards.Show(id, "ok", title, L("Modrinth.Installed", "Download complete"));
             }
             catch (PackSafety.DeclinedException ex)
             {
                 Logger.LogInfo($"Modrinth install of {id} declined by the user");
-                Call("installDone", id, false, ex.Message);
-                Global("dlCard", id, title, 0, "err", ex.Message);
+                Call("installDone", id, false);
+                Cards.Show(id, "note", title, ex.Message);
             }
             catch (Exception ex)
             {
                 Logger.LogError($"Modrinth install error: {ex.Message}");
                 string msg = LanguageManager.GetFormatted("Modrinth.InstallFailed", ex.Message);
-                Call("installDone", id, false, msg);
-                Global("dlCard", id, title, 0, "err", msg);
+                Call("installDone", id, false);
+                Cards.Show(id, "err", title, msg);
             }
         }
 

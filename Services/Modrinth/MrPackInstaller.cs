@@ -39,6 +39,16 @@ namespace Nelian.Services.Modrinth
             return s.Length == 0 ? "Modpack" : s;
         }
 
+        /// <summary>The pack's name for a question: one short line, without characters that could reorder or hide text.</summary>
+        public static string DisplayName(ModrinthIndex index)
+        {
+            string s = new string(CleanName(index.Name ?? index.VersionId)
+                .Where(c => char.GetUnicodeCategory(c) is not (System.Globalization.UnicodeCategory.Format
+                    or System.Globalization.UnicodeCategory.Control or System.Globalization.UnicodeCategory.LineSeparator
+                    or System.Globalization.UnicodeCategory.ParagraphSeparator)).ToArray()).Trim();
+            return s.Length == 0 ? "Modpack" : s.Length <= 80 ? s : s[..79] + "…";
+        }
+
         private static string SafePath(string root, string relative)
         {
             string rootFull = Path.GetFullPath(root);

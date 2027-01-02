@@ -36,7 +36,7 @@ public partial class DiscoverForm
     private List<string> _instNames = new();
     private List<string> _versions = new();
     private readonly List<ResultCard> _cards = new();
-    private readonly Dictionary<string, (string State, int Pct)> _install = new();
+    private readonly Dictionary<string, string> _install = new();
 
     /// <summary>A message for the backend: { action, ...data } (the HTML page's post()).</summary>
     public event Action<JsonElement>? Send;
@@ -76,10 +76,8 @@ public partial class DiscoverForm
             case "setVersions": SetVersions(a[0]); break;
             case "setResults": SetResults(a[0]); break;
             case "setSearchError": if (a[0].GetInt32() == _gen) { ShowMessage(a[1].GetString() ?? "Error"); pager.Visible = false; } break;
-            case "installProgress": SetInstall(a[0].GetString()!, "busy", a[1].GetInt32()); break;
             case "installDone":
-                SetInstall(a[0].GetString()!, a[1].GetBoolean() ? "done" : "idle", 0);
-                if (!a[1].GetBoolean()) Toasted?.Invoke(a[2].GetString() ?? "");
+                SetInstall(a[0].GetString()!, a[1].GetBoolean() ? "done" : "idle");
                 break;
             case "notice": if (a[0].GetString() is { Length: > 0 } m) Toasted?.Invoke(m); break;
             case "setProject": SetProject(a[0]); break;
@@ -318,8 +316,8 @@ public partial class DiscoverForm
         {
             var c = new ResultCard("rc" + ++_seq);
             c.Show(h, color, dl);
-            if (!_install.ContainsKey(h.Id) || _install[h.Id].State != "busy")
-                _install[h.Id] = (h.Installed ? (h.HasUpdate ? "update" : "done") : "idle", 0);
+            if (!_install.ContainsKey(h.Id) || _install[h.Id] != "busy")
+                _install[h.Id] = h.Installed ? (h.HasUpdate ? "update" : "done") : "idle";
             c.Opened += x => OpenProject(x.Hit, pt);
             c.InstallClicked += x => StartInstall(x.Hit.Id, pt, null);
             lstResults.Controls.Add(c);
@@ -349,13 +347,13 @@ public partial class DiscoverForm
     private void StartInstall(string id, string pt, string? versionId)
     {
         var st = _install.GetValueOrDefault(id);
-        if (st.State == "busy" || (versionId == null && st.State == "done")) return;
+        if (st == "busy" || (versionId == null && st == "done")) return;
         if (pt == "mod" && cbInst.SelectedItem is { } n && _instRunning.Contains(n))
         {
             Toasted?.Invoke(_runMsg.Length > 0 ? _runMsg : Application.Translate("@Modrinth.RunningNoMods"));
             return;
         }
-        SetInstall(id, "busy", 0);
+        SetInstall(id, "busy");
         Post("install", new
         {
             id,
@@ -367,30 +365,26 @@ public partial class DiscoverForm
         });
     }
 
-    private void SetInstall(string id, string state, int pct)
+    private void SetInstall(string id, string state)
     {
-        _install[id] = (state, pct);
+        _install[id] = state;
         foreach (var c in _cards.Where(c => c.Hit.Id == id)) PaintButton(c.InstallButton, id, _type);
         if (_pvOpen && _pvId == id) PaintButton(btnPvInstall, id, _pvType);
     }
 
     private void PaintButton(Button b, string id, string pt)
     {
-        var (state, pct) = _install.GetValueOrDefault(id);
+        string state = _install.GetValueOrDefault(id, "idle");
         string c = state switch { "done" => "#55c878", "update" => "#ff8200", _ => TypeColor.GetValueOrDefault(pt, "var(--pl,#a59af0)") };
         b.Text = state switch
         {
-            "busy" => pct + "%",
+            "busy" => "•••",   // the progress is on the shared card (Platform/Cards.cs)
             "done" => T("Modrinth.InstalledBadge"),
             "update" => T("Modrinth.Update"),
             _ => T(pt == "modpack" ? "Modrinth.Import" : "Modrinth.Install")
         };
         b.ForeColor = c;
-        // busy: a progress fill (a gradient is a background image, not a colour: Forms 0.8 BackColor = background-color)
         b.BackColor = $"color-mix(in srgb,{c} 14%,transparent)";
-        b.SetStyle("background", state == "busy"
-            ? $"linear-gradient(90deg,color-mix(in srgb,{c} 30%,transparent) {pct}%,color-mix(in srgb,{c} 10%,transparent) {pct}%)"
-            : null);
         b.SetStyle("borderColor", $"color-mix(in srgb,{c} 28%,transparent)");
         b.SetStyle("pointerEvents", state is "busy" or "done" ? "none" : null);
     }
@@ -481,7 +475,7 @@ public partial class DiscoverForm
 
     private void OnDescMessage(HtmlMessageEventArgs e)
     {
-        if (e.Data.ValueKind == JsonValueKind.Object && e.Data.TryGetProperty("open", out var u) && u.GetString() is { } url)
+        if (e.Message.ValueKind == JsonValueKind.Object && e.Message.TryGetProperty("open", out var u) && u.GetString() is { } url)
             LinkRequested?.Invoke(url);
     }
 
@@ -506,8 +500,8 @@ public partial class DiscoverForm
         if (owner.Name == null && team.Count > 0) owner = team[0];
         long downloads = d.GetProperty("downloads").GetInt64(), followers = d.GetProperty("followers").GetInt64();
         lblPvMeta.Text = Meta(owner.Name ?? "", downloads, followers, S(d, "updated"));
-        if (_install.GetValueOrDefault(_pvId).State != "busy")
-            _install[_pvId] = (d.GetProperty("installed").GetBoolean() ? (d.GetProperty("hasUpdate").GetBoolean() ? "update" : "done") : "idle", 0);
+        if (_install.GetValueOrDefault(_pvId) != "busy")
+            _install[_pvId] = d.GetProperty("installed").GetBoolean() ? (d.GetProperty("hasUpdate").GetBoolean() ? "update" : "done") : "idle";
         PaintButton(btnPvInstall, _pvId, _pvType);
 
         ShowDescription(new { body = S(d, "body"), empty = S(d, "desc") is { Length: > 0 } ds ? ds : T("Modrinth.NoDescription") });

@@ -18,7 +18,6 @@ namespace Nelian.Services.UI.Backend
     public class ModrinthMainBackend : WebPage
     {
         public event EventHandler? DiscoverRequested;
-        public event EventHandler<string>? LaunchStatusChanged;
         public event EventHandler? BackRequested;
 
         public Func<Instance, IProgress<Prog>, Task<Process?>>? LaunchFunc { get; set; }
@@ -34,7 +33,7 @@ namespace Nelian.Services.UI.Backend
 
             // The page is a Nelian.Forms form (Pages/InstancesForm); it sends the old page's { action } messages.
             _form.Send += root => _ = HandleAsync(root);
-            _form.Toasted += (m, ok) => AppHost.PageToast(m, ok);
+            _form.Toasted += (m, ok) => Cards.Message(m, ok);
             SettingsHelper.SettingsChanged += OnSettingsChanged;
             MainBackend.GameStateChanged += OnGameStateChanged;
 
@@ -301,20 +300,18 @@ namespace Nelian.Services.UI.Backend
 
             try
             {
-                ShowProgress(status, 0, 100, instance.Name);
+                ShowProgress(instance.Name, status, 0);
                 await MrPackExporter.ExportAsync(instance, dialog.FileName,
-                    (step, pct) => ShowProgress(status, pct, 100, instance.Name));
-                Ui(f => f.Toast(string.Format(GetOr("Modrinth.Exported", "Exported '{0}'"), instance.Name), true));
+                    (step, pct) => ShowProgress(instance.Name, status, pct));
+                ShowResult("ok", instance.Name, string.Format(GetOr("Modrinth.Exported", "Exported '{0}'"), instance.Name));
             }
             catch (Exception ex)
             {
                 Logger.LogError($"Export error: {ex.Message}");
-                SendError(string.Format(GetOr("Modrinth.ExportError", "Export failed: {0}"), ex.Message));
+                ShowResult("err", instance.Name, string.Format(GetOr("Modrinth.ExportError", "Export failed: {0}"), ex.Message));
             }
             finally
             {
-                await Task.Delay(400);
-                HideProgress();
                 SetBusy(false);
             }
         }
@@ -539,16 +536,13 @@ namespace Nelian.Services.UI.Backend
             }
         }
 
-        public void ShowProgress(string status, int value = 0, int max = 100, string detail = "")
-        {
-            max = Math.Max(1, max);
-            value = Math.Clamp(value, 0, max);
+        // Importing, exporting and starting lock each other (_busy), so they share one card.
+        private const string JobCard = "instances";
 
-            Ui(f => f.Progress(status, value, max, detail));
-            LaunchStatusChanged?.Invoke(this, status);
-        }
+        private static void ShowProgress(string title, string step, int percent) => Cards.Show(JobCard, "run", title, step, percent);
 
-        public void HideProgress() => Ui(f => f.HideProgress());
+        /// <summary>The progress turns into its result: "ok", "err" or "note".</summary>
+        private static void ShowResult(string state, string title, string text) => Cards.Show(JobCard, state, title, text);
 
         private void SetBusy(bool busy)
         {
@@ -583,23 +577,56 @@ namespace Nelian.Services.UI.Backend
             if (dialog.ShowDialog() != DialogResult.OK)
                 return;
 
+            await ImportFileAsync(dialog.FileName);
+        }
+
+        /// <summary>
+        /// A .mrpack opened from outside (double click): asks first, then imports it exactly like the Import button,
+        /// so the questions about unverified files still come. <paramref name="accepted"/> runs after the yes.
+        /// </summary>
+        public async Task OpenPackAsync(string path, Action accepted)
+        {
+            string file = Path.GetFileName(path);
+            if (!MrPackInstaller.ReadIndex(path, out var index, out string? error) || index == null)
+            {
+                Logger.LogWarning($"Opened .mrpack can't be read: {error}");
+                await AppHost.ConfirmAsync(Get("Modrinth.Error"), file + "\n\n" + error, Get("Common.OK"), "");
+                return;
+            }
+
+            if (!await AppHost.ConfirmAsync(Get("Modrinth.OpenPackTitle"),
+                    LanguageManager.GetFormatted("Modrinth.OpenPackAsk", MrPackInstaller.DisplayName(index), path),
+                    Get("Modrinth.Install"), Get("Safety.Cancel")))
+                return;
+
+            if (_busy)
+            {
+                SendError(LanguageManager.GetFormatted("Modrinth.OpenPackBusy", file));
+                return;
+            }
+            accepted();
+            await ImportFileAsync(path);
+        }
+
+        private async Task ImportFileAsync(string path)
+        {
+            string title = Path.GetFileNameWithoutExtension(path);
             SetBusy(true);
 
             try
             {
-                ShowProgress(Get("Modrinth.ReadingPack"), 0, 100, Get("Modrinth.ScanningFile"));
+                ShowProgress(title, Get("Modrinth.ReadingPack"), 0);
 
-                bool success = await MrPackInstaller.InstallAsync(dialog.FileName,
+                bool success = await MrPackInstaller.InstallAsync(path,
                     onProgress: (status, current, total) =>
                     {
                         int percent = total > 0 ? (int)((double)current / total * 100) : 0;
-                        ShowProgress(status, percent, 100, status);
+                        ShowProgress(title, status, percent);
                     });
 
                 if (success)
                 {
-                    ShowProgress(Get("Modrinth.Complete"), 100, 100, Get("Modrinth.InstanceCreated"));
-                    await Task.Delay(500);
+                    ShowResult("ok", title, Get("Modrinth.InstanceCreated"));
                     LoadInstances();
                 }
             }
@@ -607,17 +634,15 @@ namespace Nelian.Services.UI.Backend
             {
                 // the user turned the pack down: nothing was created
                 Logger.LogInfo("mrpack import declined by the user");
-                ShowProgress(ex.Message, 0, 100, ex.Message);
+                ShowResult("note", title, ex.Message);
             }
             catch (Exception ex)
             {
-                ShowProgress(Get("Modrinth.Error"), 0, 100, ex.Message);
-                SendError(string.Format(Get("Modrinth.ErrorMessage"), ex.Message));
+                Logger.LogError($"mrpack import failed: {ex.Message}");
+                ShowResult("err", title, string.Format(Get("Modrinth.ErrorMessage"), ex.Message));
             }
             finally
             {
-                await Task.Delay(1000);
-                HideProgress();
                 SetBusy(false);
             }
         }
@@ -643,18 +668,24 @@ namespace Nelian.Services.UI.Backend
 
             SetBusy(true);
             CardState(instance.Name, "busy", Get("Modrinth.Preparing"));
+            bool starting = true;
 
             try
             {
                 await ResolveVersionAsync(instance);
 
-                var progress = new Progress<Prog>(p => ShowProgress(p.Status, p.Value, p.Max, p.Detail));
+                // its reports are queued: one that comes after the start must not bring the card back
+                var progress = new Progress<Prog>(p =>
+                {
+                    if (starting) ShowProgress(instance.Name, p.Detail.Length > 0 ? p.Detail + "  " + p.Status : p.Status, p.Value * 100 / Math.Max(1, p.Max));
+                });
                 Process? proc = await launch(instance, progress);
 
                 instance.LastPlayed = DateTime.Now;
                 try { InstanceManager.UpdateInstance(instance); } catch { }
 
-                HideProgress();
+                starting = false;
+                Cards.Hide(JobCard);
                 CardState(instance.Name, "run", Get("Modrinth.Running"));
                 SetBusy(false);
                 Ui(f => f.SetGame(true));
@@ -671,9 +702,9 @@ namespace Nelian.Services.UI.Backend
             }
             catch (Exception ex)
             {
-                HideProgress();
+                starting = false;
                 CardState(instance.Name, "crash", Get("Modrinth.Error"));
-                SendError(string.Format(Get("Modrinth.LaunchError"), ex.Message));
+                ShowResult("err", instance.Name, string.Format(Get("Modrinth.LaunchError"), ex.Message));
                 SetBusy(false);
             }
         }
@@ -687,7 +718,7 @@ namespace Nelian.Services.UI.Backend
             string mc = instance.MinecraftVersion;
             string lv = instance.LoaderVersion;
 
-            ShowProgress(Get("Modrinth.Preparing"), 0, 100, $"{loader} {lv}");
+            ShowProgress(instance.Name, $"{Get("Modrinth.Preparing")} {loader} {lv}", 0);
 
             string version = loader switch
             {

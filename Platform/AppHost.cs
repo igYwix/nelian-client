@@ -306,6 +306,7 @@ namespace Nelian.Platform
         private static async Task StartAsync()
         {
             await SplashScreen.CreateAsync();
+            _ = Cards.CreateAsync();
             try { Ready?.Invoke(); }
             catch (Exception ex) { Logger.LogError($"Startup error: {ex.Message}"); }
             // Queued behind everything Ready posted, so the first painted frame already has it.
@@ -400,11 +401,6 @@ namespace Nelian.Platform
             if (show.HasValue)
                 PostShell(new { t = "splash", show = show.Value });
         }
-
-        public static void Toast(string title, string text, int ms = 5000) => PostShell(new { t = "toast", title, text, ms });
-
-        /// <summary>A page's message like the old pages showed it: one line, green when it worked, red when not.</summary>
-        public static void PageToast(string text, bool ok = false) => PostShell(new { t = "toast", title = "", text, ms = 4200, ok });
 
         /// <summary>Shows an in-app text prompt. Returns null when cancelled.</summary>
         public static Task<string?> PromptAsync(string title, string text, string placeholder = "", string ok = "OK", string cancel = "Cancel")

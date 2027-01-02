@@ -26,7 +26,7 @@ namespace Nelian.Platform
             try
             {
                 _form = new SplashForm();
-                _view = new FormView(PageId, _form, downloadCards: false);
+                _view = new FormView(PageId, _form);
                 await _view.LoadAsync();
                 await Task.WhenAny(Loaded.Task, Task.Delay(2000));
             }

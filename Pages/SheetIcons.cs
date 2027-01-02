@@ -13,6 +13,9 @@ internal static class SheetIcons
 
     public static readonly string Download = Line(Soft, "1.8", "<path d='M12 4v11M7 10.5l5 5 5-5M5 20h14'/>");
     public static readonly string Document = Line(Soft, "1.8", "<path d='M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z'/><path d='M14 3v5h5M9 13h6M9 17h4'/>");
+    /// <summary>The watchdog's picture: Resources/icon_warning.png when the build has it, otherwise a triangle.</summary>
+    public static readonly string Warning = Nelian.Platform.AppAssets.Get("icon_warning.png") != null ? "/app/icon_warning.png"
+        : Line("%23ff8a80", "1.8", "<path d='M12 4 2.8 19.5h18.4z'/><path d='M12 10v4.5M12 17.2v.1'/>");
     public static readonly string Next = Line(Soft, "2", "<path d='M9 6l6 6-6 6'/>");
     public static readonly string Back = Line("%23ddd", "2", "<path d='M15 6l-6 6 6 6'/>");
     public static readonly string Plus = Line(Soft, "1.8", "<path d='M12 5v14M5 12h14'/>");

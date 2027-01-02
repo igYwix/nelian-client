@@ -291,7 +291,7 @@ namespace Nelian.Services.UI.Backend
             FormView.UseLauncherStrings();   // the form translates its own "@key" texts
         }
 
-        private void Toast(string message, bool ok) => AppHost.PageToast(message, ok);
+        private void Toast(string message, bool ok) => Cards.Message(message, ok);
 
         /// <summary>Runs on the form's (UI) thread.</summary>
         private void Form(Action<Nelian.Pages.SkinsForm> action)

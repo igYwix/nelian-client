@@ -13,10 +13,11 @@ namespace Nelian.Services
     /// Watches a running game for a crash that leaves its window on screen (Minecraft printed
     /// <c>#@!@# Game crashed!</c> but the JVM is still alive, or on Windows the window stopped responding for 15 s).
     /// Then the game window is hidden (Windows), the launcher comes to the front and, once it is really visible,
-    /// a panel on the splash (Pages/CrashPanel) asks: wait for it to respond, or force stop. The arrow on the crash report row shows the
+    /// a panel on the splash (Pages/CrashPanel) asks: wait for it to respond, show the window again, or force stop. The arrow on the crash report row shows the
     /// crash report (or the last lines the game printed) in the same panel.
     /// <para>"Wait" keeps watching: a window that responds again comes back on screen, one still stuck after 30 s
-    /// is asked about again.</para>
+    /// is asked about again. "Show" puts the window back as it is; it is asked about again only when it responded in
+    /// between and then hangs anew.</para>
     /// </summary>
     internal sealed class GameWatchdog : IDisposable
     {
@@ -111,7 +112,10 @@ namespace Nelian.Services
                     hung = 0;
                     // waited and it came back: put it on screen again (a crashed one stays hidden)
                     if (_hidden && !_crashed && !_asking && ++ok >= 3)
+                    {
+                        Logger.LogInfo($"{_game} responds again; showing it.");
                         Restore();
+                    }
                 }
             }
         }
@@ -162,16 +166,26 @@ namespace Nelian.Services
             var (logTitle, logText) = CrashLog();
 
             string title = LanguageManager.GetFormatted(crashed ? "Crash.Title" : "Crash.HungTitle", name);
+            bool hidden = _hidden;   // only on Windows, and only when the game had a window
+            string text = crashed ? T("Crash.CrashText") : LanguageManager.GetFormatted("Crash.HungText", HungSeconds);
+            if (hidden) text += " " + T("Crash.HiddenText");
+            string wait = LanguageManager.GetFormatted(crashed ? "Crash.WaitTextCrashed" : "Crash.WaitText", AskAgainMs / 1000);
             // the panel closes by itself when the game exits meanwhile (Dispose cancels _cts)
-            var answer = await SplashScreen.AskAsync<Nelian.Pages.CrashPanel, Nelian.Pages.CrashAnswer?>(() => new("crashPanel"), p => p.Show(title, logTitle, logText), none: null, _cts.Token);
+            var answer = await SplashScreen.AskAsync<Nelian.Pages.CrashPanel, Nelian.Pages.CrashAnswer?>(() => new("crashPanel"), p => p.Show(title, text, wait, hidden, logTitle, logText), none: null, _cts.Token);
             if (answer is { } a && !_cts.IsCancellationRequested)
-                OnAnswer(stop: a == Nelian.Pages.CrashAnswer.Stop);
+                OnAnswer(a);
         }
 
-        private void OnAnswer(bool stop)
+        private void OnAnswer(Nelian.Pages.CrashAnswer answer)
         {
-            Logger.LogInfo("Crash prompt: " + (stop ? "force stop" : "wait"));
-            if (stop)
+            Logger.LogInfo("Crash prompt: " + answer);
+            if (answer == Nelian.Pages.CrashAnswer.Show)
+            {
+                Restore();
+                lock (_gate) _asking = false;
+                return;
+            }
+            if (answer == Nelian.Pages.CrashAnswer.Stop)
             {
                 Dispose();
                 try { _kill(); } catch (Exception ex) { Logger.LogError($"Force stop failed: {ex.Message}"); }
@@ -234,6 +248,7 @@ namespace Nelian.Services
             AppHost.SetSplash(show: false, status: "");
         }
 
+        /// <summary>Puts the game's window back on screen, above the launcher.</summary>
         private void Restore()
         {
             _hidden = false;
@@ -246,11 +261,12 @@ namespace Nelian.Services
             {
                 if (_hwnd != IntPtr.Zero)
                 {
+                    // async and in this order: a hung window runs them, after the hiding, once it responds again
                     ShowWindowAsync(_hwnd, SW_SHOW);
+                    SetWindowPos(_hwnd, IntPtr.Zero /* HWND_TOP */, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_ASYNCWINDOWPOS);
                     SetForegroundWindow(_hwnd);
                 }
                 HideSplash();
-                Logger.LogInfo($"{_game} responds again; showing it.");
             }
             catch { }
         }
