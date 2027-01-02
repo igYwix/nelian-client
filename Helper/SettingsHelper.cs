@@ -158,6 +158,10 @@
         public static string GetJavaPath() => Get("JavaPath", "");
         public static void SetJavaPath(string path) { lock (_fileLock) Set("JavaPath", path ?? ""); }
 
+        /// <summary>The "support Forge" question was answered; it is asked only once (Services/Modrinth/ForgeSupport).</summary>
+        public static bool IsForgeSupportAsked() => GetBool("ForgeSupportAsked", false);
+        public static void SetForgeSupportAsked() { lock (_fileLock) Set("ForgeSupportAsked", "true"); }
+
         public static LaunchBehavior GetLaunchBehavior()
         {
             string value = Get("LaunchBehavior", "Minimize");

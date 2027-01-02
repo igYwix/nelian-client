@@ -699,6 +699,8 @@ namespace Nelian.Services.UI.Backend
                 }
 
                 NotifyGameClosed(instance.Name, crashed);
+                // an instance made by hand gets its Forge on the first start: ask after the game, not before it
+                if (!crashed) _ = ForgeSupport.AskAsync();
             }
             catch (Exception ex)
             {

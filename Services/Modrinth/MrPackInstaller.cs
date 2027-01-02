@@ -189,6 +189,7 @@ namespace Nelian.Services.Modrinth
                 await Task.Run(() => CopyOverrides(mrpackPath, instance.Path, plan.Overrides, onProgress));
 
                 Report(onProgress, LanguageManager.Get("Modrinth.InstallComplete"), 100);
+                _ = ForgeSupport.AskAsync();
                 return true;
             }
             catch
